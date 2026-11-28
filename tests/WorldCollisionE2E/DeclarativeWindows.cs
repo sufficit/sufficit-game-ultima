@@ -54,11 +54,11 @@ internal static partial class DeclarativeWindows
                 const api = game.live.api;
                 game.live.api = () => window.testGardenEdits ? location.origin : api();
                 game.live.token = () => window.testGardenEdits ? 'browser-test-token' : null;
-                game.aiCpu.garden = (prompt, text, tokens, history) => {
-                    window.guardianProbe = { prompt, text, tokens, history };
+                game.aiCpu.garden = (prompt, text, tokens, history, signal, tools) => {
+                    window.guardianProbe = { prompt, text, tokens, history, tools };
                     if (window.holdGuardianReply)
                         return new Promise(resolve => { window.finishGuardianReply = resolve; });
-                    return window.guardianReplyOverride ?? 'Olá, caminhante.';
+                    return window.guardianReplyQueue?.shift() ?? window.guardianReplyOverride ?? 'Olá, caminhante.';
                 };
                 if (sessionStorage.getItem('guardian-test-engine') === 'gpu') {
                     game.ai.init = () => {};

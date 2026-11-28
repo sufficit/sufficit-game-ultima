@@ -31,16 +31,19 @@ internal static partial class Garden
                         const tool = (name, arguments_) => JSON.stringify({calls:[{type:'function',function:{
                             name, arguments:JSON.stringify(arguments_)
                         }}]});
-                        if (tools.some(entry => entry.function.name === 'inspect_scene')) {
-                            const nearby = prompt.split('\n').find(item => item.startsWith('Nearby scene: '));
-                            const scene = JSON.parse(nearby.slice('Nearby scene: '.length));
+                        const nearby = 'Cenário próximo (somente leitura). Use estes dados se forem suficientes para localizar o que foi pedido: ';
+                        const inspected = 'Resultado da inspeção (somente leitura). Responda ao pedido original usando esses dados: ';
+                        const initial = tools.some(entry => entry.function.name === 'inspect_scene');
+                        const prefix = initial ? nearby : inspected;
+                        const lines = prompt.split('\n').filter(item => item.startsWith(nearby) || item.startsWith(inspected));
+                        if (lines.length !== 1 || !lines[0].startsWith(prefix)) throw Error('Expected one current scene observation.');
+                        const scene = JSON.parse(lines[0].slice(prefix.length));
+                        if (initial) {
                             if (!Number.isFinite(scene.player.x) || !scene.instances.some(item => item.asset === 'flora.fern'))
                                 throw Error('Expected real player and placement context on the first model call.');
                             return tool('inspect_scene', {asset:'flora.fern',x:3,z:-12,radius:1});
                         }
-                        const prefix = 'Scene observation (read-only): ';
-                        const line = prompt.split('\n').find(item => item.startsWith(prefix));
-                        const fern = JSON.parse(line.slice(prefix.length)).instances.find(p => p.asset === 'flora.fern' && p.x === 3);
+                        const fern = scene.instances.find(p => p.asset === 'flora.fern' && p.x === 3);
                         return plan('Ajustei a samambaia.',
                             [{action: 'customize', uid: fern.uid, parameters: {scaleY: 2, rotationY: 1.2}}]);
                     }
@@ -71,6 +74,7 @@ internal static partial class Garden
             await page.GetByRole(AriaRole.Button, new() { Name = "Enviar para a Guardiã", Exact = true }).ClickAsync();
         }
 
+        const string appliedReceipt = "Apliquei as mudanças no jardim.";
         var initial = await MapAsync(page);
         await AskAsync("provedor fora");
         await page.GetByText("Minha IA está indisponível.", new() { Exact = false }).WaitForAsync();
@@ -137,7 +141,7 @@ internal static partial class Garden
         await page.GetByText("Proponho 3 alterações no jardim. Quer aplicar?", new() { Exact = true }).WaitForAsync();
         Check((await MapAsync(page)).Revision == beforePlan.Revision, "The hosted preview does not edit the map.");
         await page.GetByRole(AriaRole.Button, new() { Name = "Aplicar alteração", Exact = true }).ClickAsync();
-        await page.GetByText("Apliquei as mudanças no jardim. Trilha, luz e flores.", new() { Exact = true }).WaitForAsync();
+        await page.Locator(".ultima-dialog__line").GetByText(appliedReceipt, new() { Exact = true }).WaitForAsync();
         var edited = await MapAsync(page);
         Check(edited.Revision == beforePlan.Revision + 7, "The confirmation applies five brushes and two objects.");
         var previous = lit.Placements.Select(p => p.Uid).ToHashSet(StringComparer.Ordinal);
@@ -190,11 +194,11 @@ internal static partial class Garden
         Check((await MapAsync(page)).Revision == edited.Revision, "resposta inválida preserva o jardim");
         await AskAsync("Plante uma samambaia");
         await page.GetByRole(AriaRole.Button, new() { Name = "Aplicar alteração", Exact = true }).ClickAsync();
-        await page.GetByText("Uma samambaia para o jardim.", new() { Exact = false }).WaitForAsync();
+        await page.Locator(".ultima-dialog__line").GetByText(appliedReceipt, new() { Exact = true }).WaitForAsync();
         var fern = (await MapAsync(page)).Placements.Single(p => p.Asset == "flora.fern");
         await AskAsync("Plante outra samambaia mantendo o tamanho padrão");
         await page.GetByRole(AriaRole.Button, new() { Name = "Aplicar alteração", Exact = true }).ClickAsync();
-        await page.GetByText("Plantei a outra samambaia.", new() { Exact = false }).WaitForAsync();
+        await page.Locator(".ultima-dialog__line").GetByText(appliedReceipt, new() { Exact = true }).WaitForAsync();
         var original = (await MapAsync(page)).Placements.Single(p => p.Asset == "flora.fern" && p.Uid != fern.Uid);
         var beforeInspection = await MapAsync(page);
         await AskAsync("Deixe a samambaia duas vezes mais alta e gire um pouco");
@@ -202,7 +206,7 @@ internal static partial class Garden
         await applyInspected.WaitForAsync();
         Check((await MapAsync(page)).Revision == beforeInspection.Revision, "Inspection and proposal leave the world unchanged.");
         await applyInspected.ClickAsync();
-        await page.GetByText("Ajustei a samambaia.", new() { Exact = false }).WaitForAsync();
+        await page.Locator(".ultima-dialog__line").GetByText(appliedReceipt, new() { Exact = true }).WaitForAsync();
         var changed = (await MapAsync(page)).Placements.Single(p => p.Uid == fern.Uid);
         Check(changed.Parameters is { ScaleY: 2, RotationY: 1.2 }, "o plano alterou os parâmetros da mesma samambaia");
         await WaitAsync(() => RenderAsync<bool>(page, """

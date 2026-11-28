@@ -17,7 +17,7 @@ public sealed partial class Workshop
         },"additionalProperties":false}}}
         """;
 
-    private static string BuildGardenTools(Dictionary<string, GardenProperty> properties, bool inspect)
+    private static string BuildGardenTools(Dictionary<string, GardenProperty> properties, bool inspect, bool includePlan = true)
     {
         var tools = new JsonArray();
         var colors = properties.Values.Where(property => property.Unit == SrgbUnit).Select(property => property.Id).ToArray();
@@ -28,7 +28,7 @@ public sealed partial class Workshop
             tools.Add(JsonNode.Parse(ModelTool(numeric)));
         tools.Add(JsonNode.Parse(ClarificationSchema));
         if (inspect) tools.Add(JsonNode.Parse(InspectSceneSchema));
-        tools.Add(JsonNode.Parse(GardenPlanTool));
+        if (includePlan) tools.Add(JsonNode.Parse(GardenPlanTool));
         return tools.ToJsonString();
     }
 

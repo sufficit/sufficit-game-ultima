@@ -26,17 +26,25 @@ internal static partial class DeclarativeWindows
             await page.EvaluateAsync("""
                 () => {
                     window.testGardenEdits = true;
-                    window.guardianReplyOverride = JSON.stringify({
-                        calls: [{type:'function', function:{name:'set_model_color',
-                            arguments:'{"property":"prop.lantern/lightRgb","value":"#90EE90"}'}}]
-                    });
+                    window.guardianReplyQueue = [
+                        JSON.stringify({ calls: [{type:'function', function:{name:'submit_garden_plan',
+                            arguments:'{"actions":[{"action":"customize"}]}'}}] }),
+                        JSON.stringify({ calls: [{type:'function', function:{name:'set_model_color',
+                            arguments:'{"property":"prop.lantern/lightRgb","value":"#90EE90"}'}}] })
+                    ];
                 }
                 """);
             await draft.FillAsync("troque a cor das luzes para verde claro");
             await Button(conversation, "Enviar para a Guardiã").ClickAsync();
             var line = conversation.Locator(".ultima-dialog__line");
             await line.GetByText("Definir #90EE90 em Cor da luz", new() { Exact = false }).WaitForAsync();
-            Check(mutation is null, "An emitted color is previewed before writing.");
+            Check(mutation is null, "A regenerated color proposal is previewed before writing.");
+            Check(await page.EvaluateAsync<bool>("""
+                () => guardianReplyQueue.length === 0 &&
+                    guardianProbe.prompt.includes('A chamada anterior de personalização estava incompleta') &&
+                    guardianProbe.tools.some(entry => entry.function.name === 'set_model_color') &&
+                    !guardianProbe.tools.some(entry => entry.function.name === 'submit_garden_plan')
+                """), "An incomplete single-property plan gets one targeted regeneration.");
             await Button(conversation, "Aplicar alteração").ClickAsync();
             await line.GetByText("Atualizei a cor da luz.", new() { Exact = false }).WaitForAsync();
             using var call = JsonDocument.Parse(mutation!);
@@ -50,7 +58,7 @@ internal static partial class DeclarativeWindows
         }
         finally
         {
-            await page.EvaluateAsync("() => { window.testGardenEdits = false; delete window.guardianReplyOverride; }");
+            await page.EvaluateAsync("() => { window.testGardenEdits = false; delete window.guardianReplyQueue; }");
             await page.UnrouteAsync(tools);
         }
     }

@@ -17,13 +17,16 @@ internal static partial class GuardianCpuTools
                 if (Property is null) return calls.GetArrayLength() == 0;
                 if (calls.GetArrayLength() != 1) return false;
                 var function = calls[0].GetProperty("function");
-                if (function.GetProperty("name").GetString() != "customize_model") return false;
+                var color = Value!.StartsWith('#');
+                var tool = color ? "set_model_color" : "customize_model";
+                if (function.GetProperty("name").GetString() != tool) return false;
                 using var arguments = JsonDocument.Parse(function.GetProperty("arguments").GetString() ?? "");
                 var args = arguments.RootElement;
                 var value = args.GetProperty("value");
                 return args.GetProperty("property").GetString() == Property
-                    && args.GetProperty("operation").GetString() == Operation
-                    && (Value!.StartsWith('#')
+                    && !args.TryGetProperty("uid", out _)
+                    && (color || args.GetProperty("operation").GetString() == Operation)
+                    && (color
                         ? value.ValueKind == JsonValueKind.String && string.Equals(value.GetString(), Value, StringComparison.OrdinalIgnoreCase)
                         : value.ValueKind == JsonValueKind.Number && value.GetDouble() == double.Parse(Value, System.Globalization.CultureInfo.InvariantCulture));
             }

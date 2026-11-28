@@ -55,16 +55,31 @@ internal static partial class GuardianCpuTools
                 await route.FulfillAsync(new() { Status = 200, ContentType = "text/javascript", Body = script });
             });
         }
+        var quietScene = Environment.GetEnvironmentVariable("ULTIMA_CPU_QUIET_SCENE") == "1";
+        await page.AddInitScriptAsync($"window.quietCpuTrialScene = {quietScene.ToString().ToLowerInvariant()};");
         await page.AddInitScriptAsync("""
             document.addEventListener('DOMContentLoaded', () => {
                 const garden = game.aiCpu.garden;
                 game.aiCpu.garden = async (...args) => {
-                    const output = await garden(...args);
-                    if (args[5]) {
-                        window.lastGardenToolOutput = output;
-                        window.gardenToolTurns = (window.gardenToolTurns ?? 0) + 1;
+                    const quiet = window.quietCpuTrialScene && args[5];
+                    // Compare inference independently of software rendering contention.
+                    if (quiet) {
+                        Object.defineProperty(document, 'hidden', {configurable:true, value:true});
+                        document.dispatchEvent(new Event('visibilitychange'));
                     }
-                    return output;
+                    try {
+                        const output = await garden(...args);
+                        if (args[5]) {
+                            window.lastGardenToolOutput = output;
+                            window.gardenToolTurns = (window.gardenToolTurns ?? 0) + 1;
+                        }
+                        return output;
+                    } finally {
+                        if (quiet) {
+                            delete document.hidden;
+                            document.dispatchEvent(new Event('visibilitychange'));
+                        }
+                    }
                 };
             }, { once: true });
             """);
@@ -89,7 +104,7 @@ internal static partial class GuardianCpuTools
         var loading = System.Diagnostics.Stopwatch.StartNew();
         var ready = await page.EvaluateAsync<bool>("() => game.aiCpu.load()");
         var loadMs = loading.ElapsedMilliseconds;
-        if (trial is not null) Log(new { trial, mode = Mode, loadMs, ready });
+        if (trial is not null) Log(new { trial, mode = Mode, loadMs, ready, quietScene });
         Check(ready, "The CPU model could not load.",
             ready ? null : await page.EvaluateAsync<JsonElement>("() => game.aiCpu.debug().lastError"));
         if (selectLfm)
@@ -118,6 +133,7 @@ internal static partial class GuardianCpuTools
         {
             await VerifyNamedLightColorAsync(page, dialog, SubmitAsync, ReadMapAsync);
             Check(errors.IsEmpty, "The named-color scenario has no browser page errors.", errors.ToArray());
+            if (trial is not null) Log(new { trial, qualified = true, namedColor = true });
             return;
         }
         var baseline = await ReadMapAsync();
@@ -125,20 +141,13 @@ internal static partial class GuardianCpuTools
         await using var measurements = trial is null ? null : await CpuTrialMeasurements.StartAsync(browser, page);
         var clock = System.Diagnostics.Stopwatch.StartNew();
         await SubmitAsync(request);
-        await WaitAsync(async () =>
-        {
-            var reply = await dialog.Locator(".ultima-dialog__line").InnerTextAsync();
-            return trial is not null
-                ? await Button("Enviar para a Guardiã").IsEnabledAsync()
-                : reply.EndsWith("Quer aplicar?", StringComparison.Ordinal) ||
-                  reply.Contains("Nenhuma alteração foi aplicada", StringComparison.Ordinal);
-        }, "The real tool turn finished.", 125_000);
+        var firstFinished = await WaitForTurnAsync();
         var proposal = await dialog.Locator(".ultima-dialog__line").InnerTextAsync();
-        var positiveMatch = proposal.Contains("Somar 1 m em Altura da haste", StringComparison.Ordinal)
+        var positiveMatch = firstFinished && proposal.Contains("Somar 1 m em Altura da haste", StringComparison.Ordinal)
             && await Button("Aplicar alteração").IsVisibleAsync();
         var latency = clock.ElapsedMilliseconds;
         if (measurements is not null)
-            Log(new { trial, mode = Mode, latency, positiveMatch, performance = await measurements.FinishAsync(),
+            Log(new { trial, mode = Mode, latency, positiveMatch, timedOut = !firstFinished, performance = await measurements.FinishAsync(),
                 proposal, output = await page.EvaluateAsync<string?>("() => window.lastGardenToolOutput ?? null") });
         else
             Check(positiveMatch, "The model picks the catalogued lamp height and adds one metre.", new
@@ -167,15 +176,23 @@ internal static partial class GuardianCpuTools
             var cases = new[]
             {
                 new TrialCase("abaixe a altura das luminárias 30 cm", "prop.lantern/poleHeight", "add", "-0.3"),
+                new TrialCase("Quero que as lâmpadas emitam luz vermelha.", "prop.lantern/lightRgb", "set", "#FF0000"),
                 new TrialCase("deixe as flores na cor #AA00FF", "flora.flowers/tintRgb", "set", "#AA00FF"),
-                new TrialCase("faça o mesmo nas outras flores", "flora.flowers/tintRgb", "set", "#AA00FF", UseHistory: true),
+                new TrialCase("use esse mesmo tom nas flores", "flora.flowers/tintRgb", "set", "#AA00FF", UseHistory: true),
                 new TrialCase("Não aumente a altura dessas luminárias.")
             };
             var passed = positiveMatch;
+            var previousFinished = firstFinished;
             foreach (var item in cases)
             {
                 if (await Button("Descartar proposta").IsVisibleAsync())
                     await Button("Descartar proposta").ClickAsync();
+                if (item.UseHistory && !previousFinished)
+                {
+                    Log(new { trial, item.Text, match = false, skipped = "previous_turn_timed_out" });
+                    passed = false;
+                    continue;
+                }
                 if (!item.UseHistory)
                 {
                     // An aborted generation may still hold the adapter busy. Reload before an independent case.
@@ -192,14 +209,14 @@ internal static partial class GuardianCpuTools
                 var turns = await page.EvaluateAsync<int>("() => window.gardenToolTurns ?? 0");
                 clock.Restart();
                 await SubmitAsync(item.Text);
-                await WaitAsync(() => Button("Enviar para a Guardiã").IsEnabledAsync(),
-                    "The qualification turn finished.", 125_000);
+                var finished = await WaitForTurnAsync();
+                previousFinished = finished;
                 var newTurn = await page.EvaluateAsync<int>("() => window.gardenToolTurns ?? 0") > turns;
                 var output = newTurn ? await page.EvaluateAsync<string?>("() => window.lastGardenToolOutput") : null;
                 var canApply = await Button("Aplicar alteração").IsVisibleAsync();
-                var match = item.Matches(output) && canApply == (item.Property is not null);
+                var match = finished && item.Matches(output) && canApply == (item.Property is not null);
                 passed &= match;
-                Log(new { trial, item.Text, match, canApply, output, latency = clock.ElapsedMilliseconds });
+                Log(new { trial, item.Text, match, canApply, timedOut = !finished, output, latency = clock.ElapsedMilliseconds });
                 Check((await ReadMapAsync()).Revision == applied.Revision, "An unconfirmed turn cannot edit the world.");
             }
             Check(errors.IsEmpty, "No browser errors during CPU qualification.", errors);
@@ -228,6 +245,20 @@ internal static partial class GuardianCpuTools
         }
 
         ILocator Button(string name) => dialog.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+
+        async Task<bool> WaitForTurnAsync()
+        {
+            try
+            {
+                await WaitAsync(() => Button("Enviar para a Guardiã").IsEnabledAsync(),
+                    "The qualification turn timed out.", 125_000);
+                return true;
+            }
+            catch (InvalidOperationException) when (trial is not null)
+            {
+                return false;
+            }
+        }
 
         async Task SubmitAsync(string text)
         {

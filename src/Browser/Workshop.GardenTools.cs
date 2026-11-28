@@ -72,6 +72,7 @@ public sealed partial class Workshop
                 instructions += "\n" + ProfileText(profile, "catalogHeading") + sceneCatalog.ToJsonString();
             }
 
+            var baseInstructions = instructions;
             var nearby = inspect ? await ReadNearbySceneAsync() : null;
             if (nearby is not null)
                 instructions += "\n" + ProfileText(profile, "nearbyScene") + nearby.ToJsonString();
@@ -95,27 +96,50 @@ public sealed partial class Workshop
                 if (!awaitingClarification) return ReadToolReply(output);
                 needsClarification = true;
                 return "Ainda não tenho uma proposta válida. Nenhuma alteração foi aplicada.";
-            }, tools, inspect ? ObserveAsync : null);
+            }, tools, RefineAsync);
             if (turn.Status is ConversationTurnStatus.Completed)
                 return new(turn.Reply!, source, KeepDraft: proposal is not null || needsClarification, Proposal: proposal,
                     QualityOutcome: needsClarification ? "no_change" : null, HistoryStatus: turn.Status)
                     { NeedsClarification = needsClarification };
             return Failed() with { HistoryStatus = turn.Status };
 
-            async Task<(InferenceRequest Request, string Tools)?> ObserveAsync(InferenceRequest request, string output, CancellationToken ct)
+            async Task<(InferenceRequest Request, string Tools)?> RefineAsync(InferenceRequest request, string output, CancellationToken ct)
             {
                 failure = "tool_rejected";
-                if (!TryReadSceneRequest(output, out var arguments))
+                try
                 {
-                    failure = "generation_failed";
+                    if (inspect && TryReadSceneRequest(output, out var arguments))
+                    {
+                        failure = "context_failed";
+                        var scene = await ReadSceneAsync(arguments, ct);
+                        failure = "generation_failed";
+                        var next = request with
+                        {
+                            Instructions = GardenRefinementInstructions(profile, properties.Values, scene, baseInstructions, "sceneObservation")
+                        };
+                        return (next, BuildGardenTools(properties, inspect: false));
+                    }
+
+                    // The observer runs once per turn. Invalid calls can be regenerated,
+                    // while the normal interpreter still validates the final output.
+                    if (ReadClarification(output) is null) ReadModelProposal(output, properties);
                     return null;
                 }
-                failure = "context_failed";
-                var scene = await ReadSceneAsync(arguments, ct);
-                failure = "generation_failed";
-                var next = request with { Instructions = request.Instructions + "\n" +
-                    ProfileText(profile, "sceneObservation") + scene.ToJsonString() + PropertyInstructions(profile, properties.Values) };
-                return (next, BuildGardenTools(properties, inspect: false));
+                catch (Exception ex) when (failure == "tool_rejected" &&
+                    ex is JsonException or KeyNotFoundException or InvalidOperationException)
+                {
+                    var simple = IsIncompletePropertyPlan(output);
+                    var retry = request with
+                    {
+                        Instructions = simple
+                            ? GardenRefinementInstructions(profile, properties.Values, nearby,
+                                ProfileText(profile, "repairPropertyReply") + (pending is null ? "" :
+                                    "\n" + ProfileText(profile, "pendingProposal") + pending.Arguments.GetRawText()), "nearbyScene")
+                            : request.Instructions + "\n" + ProfileText(profile, "repairToolReply")
+                    };
+                    failure = "generation_failed";
+                    return (retry, BuildGardenTools(properties, inspect: false, includePlan: !simple));
+                }
             }
         }
         catch (Exception ex) when (!token.IsCancellationRequested &&
