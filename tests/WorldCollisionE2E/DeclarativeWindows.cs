@@ -73,7 +73,7 @@ internal static partial class DeclarativeWindows
         Check(Guid.TryParseExact(playerUuid, "D", out var playerId) && playerId.Version == 4 &&
             await page.EvaluateAsync<bool>("() => game.net.info().playerUuid === game.live.context().playerUuid"),
             "The browser exposes one UUID for multiplayer and game sessions.");
-        var controlsHint = page.GetByText("WASD anda · Setas ou mouse olham", new() { Exact = false });
+        var controlsHint = page.GetByText("WASD anda · Espaço salta", new() { Exact = false });
         await controlsHint.WaitForAsync();
         await controlsHint.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
 
