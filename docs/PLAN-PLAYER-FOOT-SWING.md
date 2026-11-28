@@ -18,3 +18,8 @@ replaces the separate pitch corrections after leg IK.
 
 RulesSmoke, JavaScript tests, Release publish, and the local Chromium
 `skin-feet`, `balance`, and `step` scenarios passed in both renderers.
+
+The first production pass reproduced the expected lift but showed that the
+toe-up interval could be missed. Advancing the active drive extends the
+visible reversal. The refined build passed the three local scenarios in
+both modes.

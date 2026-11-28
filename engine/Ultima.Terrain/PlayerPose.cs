@@ -74,7 +74,10 @@ internal static class PlayerPose
                 : arc * Lerp(.11, .17, run) * weight;
             // The sole rolls toward the toe at lift-off and toward the heel at landing.
             var pitchLimit = softSwing ? Math.Min(.26, lift * 5) : Math.Min(.38, lift * 3);
-            output[8 + i] = swing ? Math.Sin(Math.Tau * t) * pitchLimit : 0;
+            // Start the active toe-up drive before the desired reversal. The foot
+            // has angular momentum and the clearance tapers on approach to the ground.
+            var pitchDrive = softSwing ? Math.Sin(Math.Tau * t + .45) - .22 * arc : Math.Sin(Math.Tau * t);
+            output[8 + i] = swing ? pitchDrive * pitchLimit : 0;
             var localX = i == 0 ? -spacing : spacing;
             var offset = 4 * i;
             output[offset] = forward;
