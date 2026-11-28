@@ -114,6 +114,12 @@ internal static partial class GuardianCpuTools
                 if (!response.ok) throw Error('Could not place alternate model types.');
             }
             """);
+        if (Environment.GetEnvironmentVariable("ULTIMA_GUARDIAN_LIGHT_COLOR") == "1")
+        {
+            await VerifyNamedLightColorAsync(page, dialog, SubmitAsync, ReadMapAsync);
+            Check(errors.IsEmpty, "The named-color scenario has no browser page errors.", errors.ToArray());
+            return;
+        }
         var baseline = await ReadMapAsync();
         const string request = "aumente a altura dessas luminarias 1m cada";
         await using var measurements = trial is null ? null : await CpuTrialMeasurements.StartAsync(browser, page);

@@ -98,6 +98,11 @@ cross-origin requests if hosted separately from the client. Point
 `ULTIMA_GARDEN_API` at a disposable loopback API instance with a new
 `ULTIMA_DATA_DIR` and `NPC_SERVER_AI=off`.
 
+Set `ULTIMA_GUARDIAN_LIGHT_COLOR=1` to run the named light color scenario.
+It submits the player's Portuguese request, checks the model's light-green
+proposal, and confirms that the two lamps change their emitted color only
+after approval. The saved height and brightness are checked independently.
+
 The fixture substitutes asset URLs in the game adapter. It uses the real
 browser runtime, tool schemas, confirmation UI and garden API. It clears
 stored Genius history before independent cases and retains the color turn

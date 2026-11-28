@@ -19,9 +19,14 @@ public sealed partial class Workshop
 
     private static string BuildGardenTools(Dictionary<string, GardenProperty> properties, bool inspect)
     {
-        var tools = new JsonArray(JsonNode.Parse(ClarificationSchema));
-        if (properties.Count > 0)
-            tools.Add(JsonNode.Parse(ModelTool(properties)));
+        var tools = new JsonArray();
+        var colors = properties.Values.Where(property => property.Unit == SrgbUnit).Select(property => property.Id).ToArray();
+        if (colors.Length > 0)
+            tools.Add(JsonNode.Parse(ModelColorTool(colors)));
+        var numeric = properties.Where(pair => pair.Value.Unit != SrgbUnit).ToDictionary();
+        if (numeric.Count > 0)
+            tools.Add(JsonNode.Parse(ModelTool(numeric)));
+        tools.Add(JsonNode.Parse(ClarificationSchema));
         if (inspect) tools.Add(JsonNode.Parse(InspectSceneSchema));
         tools.Add(JsonNode.Parse(GardenPlanTool));
         return tools.ToJsonString();

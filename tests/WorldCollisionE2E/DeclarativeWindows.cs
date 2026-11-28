@@ -168,6 +168,7 @@ internal static partial class DeclarativeWindows
         await VerifyGuardianRetryAsync(page, conversation, draft);
         await VerifyGuardianQuantityAsync(page, conversation, draft);
         await VerifyGardenReceiptAsync(page, conversation, draft);
+        await VerifyGuardianLightColorAsync(page, conversation, draft);
         await draft.FillAsync("Quero novas árvores");
         await Button(conversation, "Enviar para a Guardiã").ClickAsync();
         await conversation.GetByText("Olá, caminhante. Conecte-se ao servidor do jogo para aplicar alterações no jardim.").WaitForAsync();

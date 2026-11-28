@@ -22,10 +22,6 @@ public sealed partial class Workshop
         """;
     private static string ModelTool(Dictionary<string, GardenProperty> properties)
     {
-        var valueSchema = properties.Values.All(property => property.Unit != "sRGB24")
-            ? (object)new { type = "number", description = "Numeric amount in the property's unit" }
-            : new { description = "Numeric amount or a six-digit hexadecimal sRGB color prefixed with #",
-                anyOf = new[] { new { type = "number" }, new { type = "string" } } };
         return JsonSerializer.Serialize(new
         {
             type = "function",
@@ -41,7 +37,7 @@ public sealed partial class Workshop
                         property = new { type = "string", @enum = properties.Keys },
                         operation = new { type = "string", @enum = new[] { "add", "set" } },
                         uid = new { type = "string", description = "Observed instance UID, if the edit targets one specific object" },
-                        value = valueSchema
+                        value = new { type = "number", description = "Numeric amount in the property's unit" }
                     },
                     required = new[] { "property", "operation", "value" },
                     additionalProperties = false
@@ -174,6 +170,7 @@ public sealed partial class Workshop
         var name = function.GetProperty("name").GetString();
         using var parsed = JsonDocument.Parse(function.GetProperty("arguments").GetString() ?? throw new JsonException("Missing arguments."));
         var args = parsed.RootElement;
+        if (name == SetModelColorTool) return ReadColorProposal(args, properties);
         if (name == SubmitGardenPlan)
         {
             var actions = args.GetProperty("actions");
