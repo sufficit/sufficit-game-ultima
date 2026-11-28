@@ -23,7 +23,6 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 [atividade](activities/) (veja o [AGENTS.md](../AGENTS.md)).
 
 - [Genius local no Ultima](PLAN-GENIUS-LOCAL.md) — integração da Guardiã com sessões e inferência local.
-- [Harness turn lifecycle](PLAN-HARNESS-TURN-LIFECYCLE.md).
 - [Humanoid rig and skinned reference model](PLAN-HUMANOID-SKINNED-RIG.md).
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
 
@@ -45,6 +44,8 @@ Os registros preservam as referências técnicas do estudo do lineage-rust e
 as medições de cada entrega.
 
 ## Atividades (`activities/`)
+
+- [Shared NPC conversation lifecycle](activities/202611281309-harness-turn-lifecycle.md).
 
 - [AI Harness 0.1.1 and MIT-0](activities/202611281251-ai-harness-mit-0.md).
 
