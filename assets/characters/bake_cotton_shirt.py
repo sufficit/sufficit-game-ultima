@@ -132,21 +132,22 @@ def relax_seams(points, quads, shared):
     return points
 
 
-def clear_shoulders(points, body):
-    # Leave room for the skin and shirt to deform independently during
-    # shoulder rotation. Fade the clearance out before the collar and cuffs.
+def clear_body(points, body):
+    # Restore local clearance after sewing. Fitted cotton needs little ease
+    # at the torso; the shoulder needs extra space when the upper arm rotates.
     surface = BVHTree.FromPolygons([v.co for v in body.data.vertices],
                                    [p.vertices for p in body.data.polygons],
                                    all_triangles=True)
     for i, (x, y, z) in enumerate(points):
-        blend = min(1, max(0, (abs(x) - .11) / .05), max(0, (y - 1.23) / .06))
-        if blend == 0:
+        if y < .96 or y > 1.42:
             continue
+        shoulder = min(1, max(0, (abs(x) - .10) / .055), max(0, (y - 1.155) / .095))
+        clearance_target = .010 + .024 * shoulder
         position = Vector((x, -z, y))
         nearest, normal, _, _ = surface.find_nearest(position)
         clearance = (position - nearest).dot(normal)
-        if clearance < .023:
-            offset = normal * (blend * (.023 - clearance))
+        if clearance < clearance_target:
+            offset = normal * (clearance_target - clearance)
             points[i] += (offset.x, offset.z, -offset.y)
 
 
@@ -168,7 +169,7 @@ def main(source, output):
     quads = [tuple(int(order[i]) for i in face) for panel in panels for face in panel]
     shared = {int(order[i]) for i in np.flatnonzero(counts > 1) if original[i][1] >= 1.185}
     sewn = relax_seams(sewn, quads, shared)
-    clear_shoulders(sewn, body)
+    clear_body(sewn, body)
     if not np.isfinite(sewn).all():
         raise ValueError("The cloth solve returned non-finite vertices")
     fit = mesh_object("Sewn cotton shirt", sewn, quads)
