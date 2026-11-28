@@ -23,7 +23,6 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 [atividade](activities/) (veja o [AGENTS.md](../AGENTS.md)).
 
 - [Genius local no Ultima](PLAN-GENIUS-LOCAL.md) — integração da Guardiã com sessões e inferência local.
-- [C# file structure](PLAN-CSHARP-FILE-STRUCTURE.md).
 - [Humanoid rig and skinned reference model](PLAN-HUMANOID-SKINNED-RIG.md).
 - [Layered player clothes](PLAN-LAYERED-PLAYER-CLOTHES.md).
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
@@ -46,6 +45,8 @@ Os registros preservam as referências técnicas do estudo do lineage-rust e
 as medições de cada entrega.
 
 ## Atividades (`activities/`)
+
+- [C# file structure](activities/202611281323-csharp-file-structure.md).
 
 - [Shared NPC conversation lifecycle](activities/202611281309-harness-turn-lifecycle.md).
 
