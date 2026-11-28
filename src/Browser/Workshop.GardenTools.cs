@@ -180,10 +180,8 @@ public sealed partial class Workshop
             if (actions.ValueKind != JsonValueKind.Array)
                 throw new JsonException("A garden plan must contain an action array.");
             if (actions.GetArrayLength() == 0) return null;
-            if (actions.EnumerateArray().Any(action => action.ValueKind != JsonValueKind.Object ||
-                !action.TryGetProperty("action", out var kind) || kind.ValueKind != JsonValueKind.String ||
-                kind.GetString() is not ("place" or "customize" or "remove" or "paint" or "sculpt" or "path")))
-                throw new JsonException("The plan contains an unknown or missing action.");
+            if (actions.EnumerateArray().Any(action => !HasGardenActionArguments(action)))
+                throw new JsonException("The plan contains an invalid or incomplete action.");
             return new(args.Clone(),
                 $"Proponho {actions.GetArrayLength()} alterações no jardim. Quer aplicar?", IsPlan: true);
         }

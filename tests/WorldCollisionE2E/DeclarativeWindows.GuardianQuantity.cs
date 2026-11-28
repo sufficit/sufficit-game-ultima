@@ -59,7 +59,7 @@ internal static partial class DeclarativeWindows
                 () => {
                     window.guardianReplyOverride = JSON.stringify({
                         calls: [{type:'function', function:{name:'submit_garden_plan',
-                            arguments:'{"reply":"Alterei as luzes","actions":[{"operation":"add"}]}'}}]
+                            arguments:'{"reply":"Alterei as luzes","actions":[{"action":"place"}]}'}}]
                     });
                 }
                 """);
