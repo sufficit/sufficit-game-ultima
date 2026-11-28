@@ -8,9 +8,9 @@ application receipt for changes.
    contextual follow-up against a disposable garden.
 2. [complete] Recover from malformed tool output and replace stale scene
    context after explicit inspection. Verify failure and recovery in Chromium.
-3. [in progress] Deliver the recovery on main and verify the published build.
-4. [pending] Complete real-model comparison and verify the named-color
-   regression. Qualify broader support only on verified holdout requests.
+3. [complete] Deliver the recovery on main and verify the published build.
+4. [blocked] Qualify a local model on held-out requests. The real named-color
+   regression passed. The broader matrix rejected the tested models.
 
 ## Evidence
 
@@ -32,4 +32,22 @@ application receipt for changes.
 - Release publish, RulesSmoke, JavaScript, Garden and Guardian telemetry
   server integration and the browser build passed.
 
-Next action. Push the verified recovery and check the loaded Pages build.
+- The first deployment was superseded by a newer main commit. GitHub Pages
+  served `ac45f8f762e64fed5b5eb7bb520445f83a23b2bf`, which includes the
+  recovery and the exact v2 profile. The published Chromium conversation
+  regression passed. [Production run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46179710922).
+- The real LFM green-light regression passed locally. It proposed
+  `#90EE90`, waited for approval and updated both rendered lights.
+- In the broader local run, both height requests exceeded the 125-second
+  qualification window. Another request for red light proposed blue, and
+  the flower color produced an invalid plan. The contextual follow-up
+  returned text. The negation was incorrectly repeated as a clarification.
+  All unconfirmed matrix turns preserved the garden revision. The initial
+  preview and confirmation checks passed with a simulated model in both
+  rendering modes. Qwen repeatedly exceeded the same window in the
+  baseline and in the experimental profile.
+
+Next action. Evaluate a tool-tuned model against the same independent
+requests and the production adapter. Require reliable tool selection,
+correct values, expected behavior on negation, and usable CPU latency
+before changing the default.
