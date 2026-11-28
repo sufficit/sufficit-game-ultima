@@ -23,8 +23,8 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 [atividade](activities/) (veja o [AGENTS.md](../AGENTS.md)).
 
 - [Genius local no Ultima](PLAN-GENIUS-LOCAL.md) — integração da Guardiã com sessões e inferência local.
+- [Harness turn lifecycle](PLAN-HARNESS-TURN-LIFECYCLE.md).
 - [Humanoid rig and skinned reference model](PLAN-HUMANOID-SKINNED-RIG.md).
-- [Player foot swing](PLAN-PLAYER-FOOT-SWING.md).
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
 
 As quatro frentes históricas estão registradas nas atividades de entrega.
@@ -78,6 +78,7 @@ as medições de cada entrega.
 - [Authored humanoid walk and resting pose](activities/202611280917-authored-humanoid-locomotion.md)
 - [Relaxed resting pose and elbow swing](activities/202611280942-relaxed-player-motion.md)
 - [Segment mass and player balance](activities/202611280955-player-balance.md)
+- [Walking clearance and ankle pendulum](activities/202611281303-walking-ankle-pendulum.md)
 - [Humanoid rig diagram](activities/202611270857-humanoid-rig-diagram.md)
 - [Garden edits driven by model contracts](activities/202611270052-garden-model-contracts.md)
 - [Guardian native CPU tool pilot](activities/202611270028-guardian-cpu-tools.md)
