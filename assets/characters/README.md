@@ -62,26 +62,29 @@ thread. Remote peers, NPCs and contact shapes use the procedural avatar.
 It inherits the profile's height through uniform scale. Its proportions and
 bind pose come from the source model.
 
-Fitted shirts, trousers and boots reuse the original vertices and skin weights.
-The C# wardrobe selects their colors and an optional scarf from the local
-player UUID. The scarf tail uses a bounded damped pendulum with gravity and
-air drag from travel and the current weather. Garment shapes are fitted
-surface regions. The scarf is the only freely moving garment element.
+The shirt, trousers and boots are independent skinned layers. The complete
+opaque body remains underneath. The garment builder constructs connected
+cross-sections for the collar, sleeves, waist and cuffs, gives the cloth
+positive ease, and transfers normalized weights from the reference body. The shirt hem and
+trouser cuffs move with airflow. A second morph compresses the back of the
+fabric when the avatar lies on the floor.
+The UUID still selects garment colors and an optional scarf. The scarf
+uses the same damped response to travel and weather.
 
 [Innerscene's Human Base Mesh](https://www.innerscene.com/tools/library/3d-parts/human-base-mesh-with-editable-53-bone-rig-8e7c8ab1)
 is a CC0 derivative of the MakeHuman/MPFB anatomical base. The source file
 `human-base-rigged.glb` has SHA-256
 `f3cd655e44af0a79786b1b4349c4acf1ae342fe6bd0d5fc714e68470dea1b429`.
-The preview reduces 107,024 triangles to 18,000 while retaining the 53-bone
-skeleton. Blender exports the four strongest normalized weights per vertex.
+The preview reduces the 107,024-triangle body to 18,000 triangles and adds
+under 4,100 garment triangles while retaining the 53-bone skeleton. Blender exports the four strongest normalized weights per vertex.
 
-Rebuild with Blender 4.5.3 LTS from the repository root. If the result changes,
+Rebuild with Blender 4.5.3 LTS and Python 3 with NumPy from the repository root. If the result changes,
 update its SHA-256 in `loadPlayerSkinPreview` and rerun the renderer checks.
 
 ```bash
 blender --background --python-exit-code 1 --python assets/characters/build_innerscene.py -- \
-  human-base-rigged.glb assets/characters/innerscene-preview.glb
-python3 assets/characters/partition_garments.py assets/characters/innerscene-preview.glb
+  human-base-rigged.glb /tmp/ultima-reference-body.glb
+python3 assets/characters/layer_garments.py /tmp/ultima-reference-body.glb assets/characters/innerscene-preview.glb
 bash scripts/build-assets.sh
 ```
 

@@ -30,7 +30,7 @@ internal static partial class PlayerOutfitPosture
             const consider = (name, y) => gaps[name] = Math.min(gaps[name], y + .03);
             rig.prepare(true);
             for (const mesh of scene.meshes.filter(mesh => mesh.skeleton === rig)) {
-                const positions = mesh.getPositionData(true);
+                const positions = mesh.getPositionData(true, true);
                 const toActor = mesh.computeWorldMatrix(true).multiply(inverse);
                 for (const i of new Set(mesh.getIndices())) {
                     BABYLON.Vector3.TransformCoordinatesFromFloatsToRef(
@@ -65,16 +65,37 @@ internal static partial class PlayerOutfitPosture
         var build = await CheckBuildAsync(page);
         var outfit = await WaitForOutfitAsync(page);
         Check(outfit.Length == 4 && outfit.Take(3).All(color => color is > 0 and <= 0xffffff), "The default avatar has three outfit pieces.", outfit);
-        var materialNames = await RenderAsync<string[]>(page, """
-            () => BABYLON.EngineStore.LastCreatedScene.meshes.filter(mesh=>mesh.skeleton?.bones.length===53)
-                .map(mesh=>mesh.material?.name)
+        var layers = await RenderAsync<Dictionary<string, OutfitLayer>>(page, """
+            () => {
+                const scene = BABYLON.EngineStore.LastCreatedScene;
+                const skeleton = scene.skeletons.find(rig => rig.bones.length === 53);
+                const layers = scene.meshes.filter(mesh => mesh.skeleton === skeleton);
+                const body = layers.find(mesh => mesh.material?.name === 'avatar-skin');
+                return Object.fromEntries(layers.map(mesh => [mesh.material.name, {
+                    indices: mesh.getTotalIndices(),
+                    sameGeometry: mesh.geometry === body.geometry,
+                    opaque: !mesh.material.needAlphaBlending() && !mesh.material.needAlphaTesting(),
+                    morph: mesh.morphTargetManager?.getTarget(0)?.name ?? ''
+                }]));
+            }
             """);
-        Check(new[] { "outfit-shirt", "outfit-trousers", "outfit-boots" }.All(materialNames.Contains),
-            "The outfit pieces are skinned.", materialNames);
+        var garmentNames = new[] { "outfit-shirt", "outfit-trousers", "outfit-boots" };
+        Check(layers.TryGetValue("avatar-skin", out var body) && body is { Indices: 54_000, Opaque: true } &&
+            garmentNames.All(name => layers.TryGetValue(name, out var layer) && layer is { SameGeometry: false, Opaque: true }),
+            "Opaque garments have independent geometry over the complete player skin.", layers);
+        Check(garmentNames.Take(2).All(name => layers[name].Morph == "fabric-drape"),
+            "The shirt and trousers have independent cloth deformation targets.", layers);
         Check(outfit[3] == 1 && await RenderAsync<bool>(page, """
             () => !!BABYLON.EngineStore.LastCreatedScene.getMeshByName('outfit-scarf-tail')
             """), "The seeded scarf was attached.");
         var idle = await SampleAsync(page);
+
+        var drape = await RenderAsync<double[]>(page, DrapeInfluences);
+        await page.EvaluateAsync("() => game.weather.set('heavy-rain')");
+        await WaitAsync(async () => (await RenderAsync<double[]>(page, DrapeInfluences))
+            .Zip(drape, (current, rest) => current - rest).Count(change => change > .05) == 2,
+            "Both fabric layers should move under airflow.");
+        await page.EvaluateAsync("() => game.weather.set('clear')");
 
         await page.Keyboard.PressAsync("Space");
         double apex = idle.Y;
@@ -141,4 +162,11 @@ internal static partial class PlayerOutfitPosture
         await page.Keyboard.UpAsync("w");
         await page.WaitForTimeoutAsync(300);
     }
+
+    private const string DrapeInfluences = """
+        () => BABYLON.EngineStore.LastCreatedScene.meshes
+            .filter(mesh => ['outfit-shirt', 'outfit-trousers'].includes(mesh.material?.name))
+            .map(mesh => mesh.morphTargetManager.getTarget(0).influence)
+        """;
+
 }

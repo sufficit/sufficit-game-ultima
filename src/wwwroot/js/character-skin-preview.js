@@ -144,21 +144,23 @@
         const scene = visual.getScene();
         const anchor = new BABYLON.TransformNode('outfit-scarf-anchor', scene);
         anchor.parent = visual;
-        anchor.position.set(-.035, 1.368, -.085);
+        anchor.position.set(-.035, 1.416, -.134);
         anchor.setParent(chest);
         const tail = new BABYLON.TransformNode('outfit-scarf-hinge', scene);
         tail.parent = rig.root;
         const ribbon = BABYLON.MeshBuilder.CreateBox('outfit-scarf-tail', { width: .095, height: .28, depth: .009 }, scene);
         ribbon.parent = tail;
-        ribbon.position.y = -.12;
+        ribbon.position.y = -.14;
         ribbon.layerMask = layer;
         ribbon.isPickable = false;
         const material = new BABYLON.StandardMaterial('outfit-scarf-color', scene);
-        material.diffuseColor = color(outfit[0]).scale(1.6);
+        material.diffuseColor = color(outfit[0]);
+        material.specularColor.setAll(.02);
         ribbon.material = material;
         const collar = BABYLON.MeshBuilder.CreateTorus('outfit-scarf-collar', { diameter: .20, thickness: .027, tessellation: 12 }, scene);
         collar.parent = visual;
-        collar.position.set(0, 1.375, .015);
+        collar.position.set(0, 1.433, .015);
+        collar.scaling.z = 1.20;
         collar.layerMask = layer;
         collar.isPickable = false;
         collar.material = material;
@@ -170,7 +172,7 @@
             BABYLON.Vector3.TransformCoordinatesToRef(point, inverse, tail.position);
             // The loose end hangs in gravity space even when the chest lies flat.
             tail.scaling.setAll(Math.min(visual.scaling.y, Math.max(.05, (point.y - support) / .28)));
-            tail.rotation.x = angle;
+            tail.rotation.x = Math.max(.06, angle);
         };
     }
 
@@ -223,6 +225,10 @@
                 mesh.isPickable = false;
                 if (mesh.skeleton && rig.castsShadow) shadows?.addShadowCaster(mesh);
             }
+            const fabric = container.meshes
+                .map(mesh => mesh.morphTargetManager)
+                .filter(manager => manager?.getTarget(0)?.name === 'fabric-drape')
+                .map(manager => [manager.getTarget(0), manager.getTarget(1)]);
             container.addAllToScene();
             const scarf = dress(BABYLON, container, visual, rig,
                 targets.find(binding => binding.name === 'spine_03').target, outfit, layer);
@@ -230,7 +236,7 @@
                 mesh.visibility = 0;
                 shadows?.removeShadowCaster(mesh);
             }
-            return function update(support, delta, posture, scarfAngle, floor) {
+            return function update(support, delta, posture, clothAngle, floor) {
                 const [, elevation, crouch, prone, sit, , tuck, crawl, fallYaw] = posture;
                 visual.position.y = -rig.body.floorOffset;
                 visual.position.x = rig.skinMotion.sway;
@@ -266,7 +272,16 @@
                     visual.rotation.y = lying * fallYaw;
                     restOnFloor.apply(lying, floor, visual.rotation.y);
                 }
-                scarf?.(support, scarfAngle);
+                // The same damped airflow used by the scarf drives the free hems.
+                // Stance unloads the fabric while the existing bone skinning carries it with the body.
+                const stride = .78 + .22 * Math.cos(rig.gaitPhase);
+                const drape = Math.min(1, Math.abs(clothAngle) * 8) * stride * (1 - .7 * Math.max(prone, sit));
+                const contact = Math.max(0, prone - crawl);
+                for (const [airflow, compression] of fabric) {
+                    airflow.influence = drape;
+                    compression.influence = contact;
+                }
+                scarf?.(support, clothAngle);
             };
         };
     }

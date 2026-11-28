@@ -1837,7 +1837,7 @@
         const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit);
         const entry = {
             id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
-            sha256: 'eb58855018cf39ac126b419416d79f88575794dd03fbdf6a53ce841622bfe0d3'
+            sha256: '3f93610332a5eda5c44080057f4f81343e75aa3a9190b0c88975a4f0c8d0faee'
         };
         modelStatus.skinPreview = 'loading';
         Promise.all([ensureGlbLoaders(), fetchVerifiedGlb(entry)])
@@ -3096,7 +3096,7 @@
         syncCharacterHitboxes();
         const skin = characterRigs.get(player)?.skinPreview;
         if (skin) skin(cameraFloor, delta, playerPosture,
-            modelStatus.outfit[3] ? terrain.AdvancePlayerAccessory(delta > 0 ? travelled / delta : 0, windLevel, player.rotation.y, delta) : 0,
+            terrain.AdvancePlayerAccessory(delta > 0 ? travelled / delta : 0, windLevel, player.rotation.y, delta),
             cameraFloor - FOOT_GAP);
         applyCameraView(p);
         if (!authored) {
