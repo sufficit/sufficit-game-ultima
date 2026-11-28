@@ -26,7 +26,7 @@ public partial class Index
         var cpu = _aiCpuState == "ready";
         var cpuRuntime = CpuRuntime();
         selectRuntime(gpu ? new("gpu", "unknown") : cpu ? cpuRuntime : new("server", "unknown"));
-        var result = await WorkshopService.TalkToGuardianAsync(turnId, text, gpu, cpu, pending, token);
+        var result = await WorkshopService.TalkToGuardianAsync(turnId, text, gpu, cpu, pending, _guardianNeedsClarification, token);
         // Offline dialogue can fall back from GPU to CPU.
         if (result.Source == GuardianGenius.SourcePrefix + " · CPU") selectRuntime(cpuRuntime);
         if (result.Source == GuardianGenius.SourcePrefix && !result.KeepDraft) selectRuntime(new("local", "none"));

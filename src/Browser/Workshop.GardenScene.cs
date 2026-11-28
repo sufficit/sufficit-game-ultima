@@ -17,19 +17,21 @@ public sealed partial class Workshop
         },"additionalProperties":false}}}
         """;
 
-    private static string BuildGardenTools(Dictionary<string, GardenProperty> properties, bool allowPlan, bool inspect)
+    private static string BuildGardenTools(Dictionary<string, GardenProperty> properties, bool inspect)
     {
-        var tools = properties.Count == 0 ? new JsonArray() : JsonNode.Parse(ModelTools(properties))!.AsArray();
+        var tools = new JsonArray(JsonNode.Parse(ClarificationSchema));
+        if (properties.Count > 0)
+            tools.Add(JsonNode.Parse(ModelTool(properties)));
         if (inspect) tools.Add(JsonNode.Parse(InspectSceneSchema));
-        if (allowPlan) tools.Add(JsonNode.Parse(GardenPlanTool));
+        tools.Add(JsonNode.Parse(GardenPlanTool));
         return tools.ToJsonString();
     }
 
-    private static string PropertyInstructions(IEnumerable<GardenProperty> properties) =>
-        "\nEditable properties:\n" + string.Join('\n',
+    private static string PropertyInstructions(JsonElement profile, IEnumerable<GardenProperty> properties) =>
+        "\n" + ProfileText(profile, "propertiesHeading") + "\n" + string.Join('\n',
             properties.Select(p => $"{p.Id}: {p.Model}, {p.Label} ({p.Unit})"));
 
-    private static void AddProperties(JsonElement catalog, HashSet<string> units, Dictionary<string, GardenProperty> properties)
+    private static void AddProperties(JsonElement catalog, Dictionary<string, GardenProperty> properties)
     {
         foreach (var asset in catalog.EnumerateObject())
         foreach (var parameter in asset.Value.GetProperty("parameters").EnumerateObject())
@@ -37,7 +39,6 @@ public sealed partial class Workshop
             var model = asset.Value.GetProperty("label").GetString() ?? asset.Name;
             var label = parameter.Value.GetProperty("label").GetString();
             var unit = parameter.Value.GetProperty("unit").GetString();
-            if (units.Count != 0 && (unit is null || !units.Contains(unit))) continue;
             var property = new GardenProperty(asset.Name, parameter.Name, model, label, unit);
             properties[property.Id] = property;
         }

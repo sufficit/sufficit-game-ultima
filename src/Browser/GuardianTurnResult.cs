@@ -10,7 +10,7 @@ namespace Ultima.Browser;
 internal sealed record GuardianTurnResult(string Reply, string Source, bool KeepDraft = false, GardenModelProposal? Proposal = null,
     string? QualityOutcome = null, ConversationTurnStatus? HistoryStatus = null)
 {
-    internal PendingGardenQuantity? PendingQuantity { get; init; }
+    internal bool NeedsClarification { get; init; }
 
     public bool ShouldRecordReply => HistoryStatus is null or ConversationTurnStatus.RecoverableFailure;
 

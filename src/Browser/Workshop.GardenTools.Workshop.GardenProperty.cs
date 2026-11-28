@@ -10,7 +10,7 @@ namespace Ultima.Browser;
 
 public sealed partial class Workshop
 {
-    internal sealed record GardenProperty(string Asset, string Key, string Model, string? Label, string? Unit)
+    private sealed record GardenProperty(string Asset, string Key, string Model, string? Label, string? Unit)
     {
         internal string Id => Asset + "/" + Key;
     }

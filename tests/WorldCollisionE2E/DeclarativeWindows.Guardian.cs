@@ -73,7 +73,8 @@ internal static partial class DeclarativeWindows
             }
             """);
         await send.ClickAsync();
-        await conversation.GetByText("A IA local não conseguiu propor uma edição válida.", new() { Exact = false }).WaitForAsync();
+        await conversation.Locator(".ultima-dialog__line")
+            .GetByText("A IA local não conseguiu propor uma edição válida.", new() { Exact = false }).WaitForAsync();
         await page.EvaluateAsync("() => { window.guardianReplyOverride = window.guardianReplyOverrideBackup; }");
         await send.ClickAsync();
         await confirm.WaitForAsync();

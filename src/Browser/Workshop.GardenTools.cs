@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Microsoft.JSInterop;
 using Sufficit.AI.Harness;
 
@@ -16,120 +15,112 @@ public sealed partial class Workshop
         {"type":"function","function":{"name":"submit_garden_plan",
         "description":"Propose placement, landscape work or a batch of edits from the garden catalog.",
         "parameters":{"type":"object","properties":{"reply":{"type":"string"},
-        "actions":{"type":"array","items":{"type":"object"}}},
+        "actions":{"type":"array","items":{"type":"object","properties":{
+          "action":{"type":"string","enum":["place","customize","remove","paint","sculpt","path"]}},
+          "required":["action"]}}},
         "required":["reply","actions"],"additionalProperties":false}}}
         """;
-    private const string ToolInstructions = """
-        You are the Garden Guardian. Only change the garden for an explicit request.
-        Choose the exact property ID from the list. Use add for a difference, set for
-        an absolute value or color. Convert to the unit shown. Divide centimetres by
-        one hundred when the property unit is metres.
-        Use inspect_scene to locate existing objects and resolve spatial references.
-        Use the observed uid when updating one specific object. Never invent a uid.
-        Ask for the amount if a relative edit is missing its quantity. Never invent an amount.
-        Say that a change is proposed. Claim it was applied only if the conversation includes a game receipt.
-        Negations and unsupported requests must not propose edits.
-        Answer in Portuguese. A read-only scene inspection may precede an answer or a proposal.
-        """;
-
-    private static string ModelTools(Dictionary<string, GardenProperty> properties)
+    private static string ModelTool(Dictionary<string, GardenProperty> properties)
     {
         var valueSchema = properties.Values.All(property => property.Unit != "sRGB24")
             ? (object)new { type = "number", description = "Numeric amount in the property's unit" }
             : new { description = "Numeric amount or a six-digit hexadecimal sRGB color prefixed with #",
                 anyOf = new[] { new { type = "number" }, new { type = "string" } } };
-        return JsonSerializer.Serialize(new[]
+        return JsonSerializer.Serialize(new
         {
-            new
+            type = "function",
+            function = new
             {
-                type = "function",
-                function = new
+                name = CustomizeModelTool,
+                description = "Edit one existing model property listed in the catalog.",
+                parameters = new
                 {
-                    name = CustomizeModelTool,
-                    description = "Edit one existing model property listed in the catalog.",
-                    parameters = new
+                    type = "object",
+                    properties = new
                     {
-                        type = "object",
-                        properties = new
-                        {
-                            property = new { type = "string", @enum = properties.Keys },
-                            operation = new { type = "string", @enum = new[] { "add", "set" } },
-                            uid = new { type = "string", description = "Observed instance UID, if the edit targets one specific object" },
-                            value = valueSchema
-                        },
-                        required = new[] { "property", "operation", "value" },
-                        additionalProperties = false
-                    }
+                        property = new { type = "string", @enum = properties.Keys },
+                        operation = new { type = "string", @enum = new[] { "add", "set" } },
+                        uid = new { type = "string", description = "Observed instance UID, if the edit targets one specific object" },
+                        value = valueSchema
+                    },
+                    required = new[] { "property", "operation", "value" },
+                    additionalProperties = false
                 }
             }
         });
     }
 
-    private async Task<GuardianTurnResult> ProposeGardenToolAsync(Endpoint endpoint, Guid turnId, string text, string engine, GardenModelProposal? pending, CancellationToken token)
+    private async Task<GuardianTurnResult> ProposeGardenToolAsync(Endpoint endpoint, Guid turnId, string text, string engine,
+        GardenModelProposal? pending, bool awaitingClarification, CancellationToken token)
     {
         var source = GeniusSource(engine);
         var failure = "context_failed";
-        var units = RequestedUnits(text);
         var properties = new Dictionary<string, GardenProperty>(StringComparer.Ordinal);
-        var allowPlan = units.Count == 0;
         try
         {
+            var profile = await GuardianProfileAsync(token);
             var result = await GetAsync<JsonElement>(endpoint, GardenRoute + "/tools", 8, token);
-            var catalog = result.GetProperty("models");
-
-            AddProperties(catalog, units, properties);
-            if (MissingGardenQuantity(text, properties.Values) is { } quantity)
-                return new(quantity.Clarification, "Oficina do jardim", KeepDraft: true, QualityOutcome: "no_change")
-                    { PendingQuantity = quantity };
+            AddProperties(result.GetProperty("models"), properties);
             var inspect = result.TryGetProperty("sceneInspectionSupported", out var capability) && capability.ValueKind == JsonValueKind.True;
-            if (properties.Count == 0 && !allowPlan && !inspect)
-            {
-                const string prompt = "Responda como a Guardiã em português. Nenhuma propriedade compatível está disponível para editar.";
-                failure = "generation_failed";
-                var answer = await GenerateLocalAsync(turnId, prompt, text, engine, token);
-                return LocalReply(answer, engine) ?? new("Não encontrei uma propriedade compatível por aqui.", source,
-                    QualityOutcome: failure, HistoryStatus: answer.Status);
-            }
-            var instructions = ToolInstructions +
-                "\nContinue the conversation in Portuguese and resolve references from prior turns." +
-                "\nIf the player supplies a requested amount, use the previously identified property and direction.";
 
+            var catalog = await GetAsync<JsonElement>(endpoint, GardenRoute, 8, token);
+            var instructions = ProfileText(profile, "localTools") + "\n" + ProfileText(profile, "examples");
             if (pending is not null)
+                instructions += "\n" + ProfileText(profile, "pendingProposal") + pending.Preview;
+            if (catalog.ValueKind == JsonValueKind.Object)
             {
-                instructions += "\nA proposed edit is awaiting the player's approval. It has not been applied. " +
-                    "Use the proposal to interpret references and answer questions. Propose a replacement only " +
-                    "if the player explicitly asks to change the edit. Pending proposal: " + pending.Preview;
+                var sceneCatalog = new JsonObject();
+                foreach (var key in new[] { "scope", "limits", "families" })
+                    if (catalog.TryGetProperty(key, out var entry))
+                        sceneCatalog.Add(key, JsonNode.Parse(entry.GetRawText()));
+                instructions += "\n" + ProfileText(profile, "catalogHeading") + sceneCatalog.ToJsonString();
             }
-            if (allowPlan)
-            {
-                var context = await GetAsync<JsonElement>(endpoint, GardenRoute + "/context", 8, token);
-                if (context.TryGetProperty("toolInstructions", out var prompt) || context.TryGetProperty("prompt", out prompt))
-                    instructions += "\n" + prompt.GetString();
-                if (inspect)
-                {
-                    var nearby = await ReadNearbySceneAsync();
-                    if (nearby is not null)
-                        instructions += "\nNearby scene: " + nearby.ToJsonString() +
-                            "\nUse these known positions without asking the player for their coordinates. " +
-                            "Use inspect_scene when you need a more specific search.";
-                }
-            }
-            var tools = BuildGardenTools(properties, allowPlan, inspect);
-            instructions += PropertyInstructions(properties.Values);
+
+            var nearby = inspect ? await ReadNearbySceneAsync() : null;
+            if (nearby is not null)
+                instructions += "\n" + ProfileText(profile, "nearbyScene") + nearby.ToJsonString();
+
+            var tools = BuildGardenTools(properties, inspect);
+            instructions += PropertyInstructions(profile, properties.Values);
             failure = "generation_failed";
             GardenModelProposal? proposal = null;
+            var needsClarification = false;
             var turn = await _genius.ReplyAsync(turnId, instructions, text, engine, token, output =>
             {
-                // Failures after entering the interpreter concern the model output.
                 failure = "tool_rejected";
-                proposal = ReadModelProposal(output, properties, allowPlan);
-                var response = proposal?.Preview ?? ReadToolReply(output);
+                if (ReadClarification(output) is { } question)
+                {
+                    needsClarification = true;
+                    return question;
+                }
+                proposal = ReadModelProposal(output, properties);
                 failure = "turn_failed";
-                return response;
+                if (proposal is not null) return proposal.Preview;
+                if (!awaitingClarification) return ReadToolReply(output);
+                needsClarification = true;
+                return "Ainda não tenho uma proposta válida. Nenhuma alteração foi aplicada.";
             }, tools, inspect ? ObserveAsync : null);
             if (turn.Status is ConversationTurnStatus.Completed)
-                return new(turn.Reply!, source, KeepDraft: proposal is not null, Proposal: proposal, HistoryStatus: turn.Status);
+                return new(turn.Reply!, source, KeepDraft: proposal is not null || needsClarification, Proposal: proposal,
+                    QualityOutcome: needsClarification ? "no_change" : null, HistoryStatus: turn.Status)
+                    { NeedsClarification = needsClarification };
             return Failed() with { HistoryStatus = turn.Status };
+
+            async Task<(InferenceRequest Request, string Tools)?> ObserveAsync(InferenceRequest request, string output, CancellationToken ct)
+            {
+                failure = "tool_rejected";
+                if (!TryReadSceneRequest(output, out var arguments))
+                {
+                    failure = "generation_failed";
+                    return null;
+                }
+                failure = "context_failed";
+                var scene = await ReadSceneAsync(arguments, ct);
+                failure = "generation_failed";
+                var next = request with { Instructions = request.Instructions + "\n" +
+                    ProfileText(profile, "sceneObservation") + scene.ToJsonString() + PropertyInstructions(profile, properties.Values) };
+                return (next, BuildGardenTools(properties, inspect: false));
+            }
         }
         catch (Exception ex) when (!token.IsCancellationRequested &&
             ex is JSException or OperationCanceledException or HttpRequestException or JsonException or InvalidOperationException or KeyNotFoundException)
@@ -139,24 +130,7 @@ public sealed partial class Workshop
 
         GuardianTurnResult Failed() => GuardianTurnResult.Retry(
             "A IA local não conseguiu propor uma edição válida. Nenhuma alteração foi aplicada.", source)
-            with { QualityOutcome = failure };
-
-        async Task<(InferenceRequest Request, string Tools)?> ObserveAsync(InferenceRequest request, string output, CancellationToken ct)
-        {
-            failure = "tool_rejected";
-            if (!TryReadSceneRequest(output, out var arguments))
-            {
-                failure = "generation_failed";
-                return null;
-            }
-            failure = "context_failed";
-            var scene = await ReadSceneAsync(arguments, ct);
-            failure = "generation_failed";
-            var next = request with { Instructions = request.Instructions +
-                "\nScene observation (read-only): " + scene.ToJsonString() + PropertyInstructions(properties.Values) +
-                "\nAnswer the original request using this observation. Call an edit tool only to propose a requested change." };
-            return (next, BuildGardenTools(properties, allowPlan, inspect: false));
-        }
+            with { QualityOutcome = failure, NeedsClarification = awaitingClarification };
 
         async Task<JsonObject> ReadSceneAsync(JsonElement arguments, CancellationToken ct)
         {
@@ -164,7 +138,7 @@ public sealed partial class Workshop
             var scene = await SendAsync<JsonObject>(endpoint, HttpMethod.Post, GardenRoute + "/tools", query, 8, ct)
                 ?? throw new JsonException("Missing scene observation.");
             if (scene.Remove("models", out var descriptions) && descriptions is JsonObject)
-                AddProperties(JsonSerializer.SerializeToElement(descriptions), units, properties);
+                AddProperties(JsonSerializer.SerializeToElement(descriptions), properties);
             return scene;
         }
 
@@ -189,26 +163,7 @@ public sealed partial class Workshop
             : "Nenhuma alteração foi aplicada no jardim.";
     }
 
-    // Measurements narrow tool discovery by unit without guessing a model or an operation.
-    private static HashSet<string> RequestedUnits(string message)
-    {
-        var result = new HashSet<string>(StringComparer.Ordinal);
-        if (LengthInRequest().IsMatch(message)) result.Add("m");
-        if (LumensInRequest().IsMatch(message)) result.Add("lm");
-        if (ColorInRequest().IsMatch(message)) result.Add("sRGB24");
-        return result;
-    }
-
-    [GeneratedRegex(@"\d\s*(?:cm|m|metros?|cent[ií]metros?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex LengthInRequest();
-
-    [GeneratedRegex(@"\d\s*(?:lm|l[uú]mens?|l[uú]menes)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex LumensInRequest();
-
-    [GeneratedRegex(@"#[0-9a-f]{6}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex ColorInRequest();
-
-    private static GardenModelProposal? ReadModelProposal(string output, IReadOnlyDictionary<string, GardenProperty> properties, bool allowPlan)
+    private static GardenModelProposal? ReadModelProposal(string output, IReadOnlyDictionary<string, GardenProperty> properties)
     {
         using var document = JsonDocument.Parse(output);
         var calls = document.RootElement.GetProperty("calls");
@@ -219,12 +174,16 @@ public sealed partial class Workshop
         var name = function.GetProperty("name").GetString();
         using var parsed = JsonDocument.Parse(function.GetProperty("arguments").GetString() ?? throw new JsonException("Missing arguments."));
         var args = parsed.RootElement;
-        if (allowPlan && name == SubmitGardenPlan)
+        if (name == SubmitGardenPlan)
         {
             var actions = args.GetProperty("actions");
             if (actions.ValueKind != JsonValueKind.Array)
                 throw new JsonException("A garden plan must contain an action array.");
             if (actions.GetArrayLength() == 0) return null;
+            if (actions.EnumerateArray().Any(action => action.ValueKind != JsonValueKind.Object ||
+                !action.TryGetProperty("action", out var kind) || kind.ValueKind != JsonValueKind.String ||
+                kind.GetString() is not ("place" or "customize" or "remove" or "paint" or "sculpt" or "path")))
+                throw new JsonException("The plan contains an unknown or missing action.");
             return new(args.Clone(),
                 $"Proponho {actions.GetArrayLength()} alterações no jardim. Quer aplicar?", IsPlan: true);
         }

@@ -7,6 +7,14 @@ internal static partial class DeclarativeWindows
     {
         var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1200, Height = 720 } });
         var errors = TrackErrors(page);
+        await page.RouteAsync("**/v1/game/garden", route => route.FulfillAsync(new() { Json = new { families = new { } } }));
+        await page.RouteAsync("**/ai/guardian.json", async route =>
+        {
+            var response = await route.FetchAsync();
+            var profile = System.Text.Json.Nodes.JsonNode.Parse(await response.TextAsync())!;
+            profile["localTools"]!.AsArray().Add("Guardian profile fixture marker.");
+            await route.FulfillAsync(new() { ContentType = "application/json", Body = profile.ToJsonString() });
+        });
         string? reported = null;
         string? qualityBatch = null;
         var acceptTelemetry = false;

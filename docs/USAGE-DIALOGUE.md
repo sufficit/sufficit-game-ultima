@@ -54,6 +54,18 @@ declarative window renders the available choices with Sufficit.Blazor.UI.
 Run RulesSmoke for both characters' topic paths and `declarative-windows`
 for keyboard and pointer selection in the browser.
 
+## Local Guardian instruction profile
+
+The browser reads its persona, guidance and examples from
+[guardian.json](../src/wwwroot/ai/guardian.json). Edit this data to refine the
+way the model understands requests. It receives the current catalog, its
+previous replies and any read-only scene observations at runtime.
+
+The model can ask a question with `ask_clarification`. The next message is
+sent to the model with the original request and question in its transcript.
+Application code validates the proposed tools and waits for player approval.
+The server receipt determines whether the game reports a completed edit.
+
 ## Qualify a local CPU model
 
 With Python 3.11+, .NET 10 and Playwright Chromium available, run these

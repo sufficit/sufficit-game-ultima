@@ -10,12 +10,8 @@ public sealed partial class Workshop
 {
     private const string GardenRoute = "/v1/game/garden";
     private const string OfflineGarden = "Conecte-se ao servidor do jogo para aplicar alterações no jardim.";
-    private const string OfflinePrompt =
-        "Você é a Guardiã do Jardim de Ultima. Responda em português do Brasil com até duas frases curtas. " +
-        "Converse e sugira ideias. Você está sem conexão com o jardim e não pode fazer alterações.";
-
     internal async Task<GuardianTurnResult> TalkToGuardianAsync(
-        Guid turnId, string text, bool gpu, bool cpu, GardenModelProposal? pending, CancellationToken token)
+        Guid turnId, string text, bool gpu, bool cpu, GardenModelProposal? pending, bool awaitingClarification, CancellationToken token)
     {
         if (await _genius.MemoryCommandAsync(text, token) is { } reply)
             return new(reply, GuardianGenius.SourcePrefix);
@@ -26,7 +22,7 @@ public sealed partial class Workshop
             if (string.IsNullOrEmpty(endpoint.Token))
                 return await TalkOfflineAsync(turnId, text, gpu, cpu, token);
             if (local)
-                return await ProposeGardenToolAsync(endpoint, turnId, text, gpu ? "gpu" : "cpu", pending, token);
+                return await ProposeGardenToolAsync(endpoint, turnId, text, gpu ? "gpu" : "cpu", pending, awaitingClarification, token);
             // Preview support is required before starting a hosted background turn.
             var protocol = await GetAsync<JsonElement>(endpoint, GardenRoute + "/context", 8, token);
             if (protocol.ValueKind != JsonValueKind.Object ||
@@ -74,12 +70,13 @@ public sealed partial class Workshop
     private async Task<GuardianTurnResult> TalkOfflineAsync(
         Guid turnId, string text, bool gpu, bool cpu, CancellationToken token)
     {
-        if (gpu && LocalReply(await GenerateLocalAsync(turnId, OfflinePrompt, text, "gpu", token, OfflineReply), "gpu") is { } gpuReply)
-            return gpuReply;
-        if (cpu && LocalReply(await GenerateLocalAsync(turnId, OfflinePrompt, text, "cpu", token, OfflineReply), "cpu") is { } cpuReply)
-            return cpuReply;
         if (!gpu && !cpu)
             return GuardianTurnResult.Retry("Ative a IA local ou conecte-se ao servidor do jogo para conversar comigo.");
+        var prompt = ProfileText(await GuardianProfileAsync(token), "offline");
+        if (gpu && LocalReply(await GenerateLocalAsync(turnId, prompt, text, "gpu", token, OfflineReply), "gpu") is { } gpuReply)
+            return gpuReply;
+        if (cpu && LocalReply(await GenerateLocalAsync(turnId, prompt, text, "cpu", token, OfflineReply), "cpu") is { } cpuReply)
+            return cpuReply;
         var failure = GuardianTurnResult.Retry($"A IA local não conseguiu responder. {OfflineGarden}", GuardianGenius.SourcePrefix)
             with { QualityOutcome = "generation_failed" };
         return failure;
