@@ -63,11 +63,11 @@ It inherits the profile's height through uniform scale. Its proportions and
 bind pose come from the source model.
 
 The shirt, trousers and boots are independent skinned layers. The complete
-opaque body remains underneath. The loose cotton shirt starts as front, back
-and sleeve panels joined with sewing springs. Blender bakes gravity and
-contact against the body and trousers at the waist. The sewn edges are
-joined for export, and barycentric skin weights are transferred from the
-body, with four normalized influences per vertex. The trousers and boots
+opaque body remains underneath. The shirt uses Margaret Toigo's CC0 Basic
+Tucked T-Shirt from the [MakeHuman Shirts 01 pack](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html).
+Its original armhole, cuff and collar loops are retained. The Blender fit
+extends the hem over the trousers, clears the skin, and transfers the body
+weights with a smooth transition across the armholes. The trousers and boots
 use connected cross-sections with the same rig. Airflow moves the shirt hem
 and trouser cuffs, and a second morph compresses the back of the fabric
 against the floor. The UUID selects garment colors and an optional scarf.
@@ -77,16 +77,20 @@ is a CC0 derivative of the MakeHuman/MPFB anatomical base. The source file
 `human-base-rigged.glb` has SHA-256
 `f3cd655e44af0a79786b1b4349c4acf1ae342fe6bd0d5fc714e68470dea1b429`.
 The preview reduces the 107,024-triangle body to 18,000 triangles and adds
-under 4,000 garment triangles while retaining the 53-bone skeleton. Blender exports the four strongest normalized weights per vertex.
+5,260 garment triangles while retaining the 53-bone skeleton. The shirt has
+2,700 triangles and up to four normalized weights per vertex.
 
 Rebuild with Blender 4.5.3 LTS and Python 3 with NumPy from the repository root. If the result changes,
 update its SHA-256 in `loadPlayerSkinPreview` and rerun the renderer checks.
+Extract `clothes/toigo_basic_tucked_t-shirt/t_shirt_basic_tucked.obj` from the
+CC0 pack. The source shirt OBJ has SHA-256
+`22159cf14d1f6831f931b49625f8f7692910bac22499c43466c0b5a2159b4d03`.
 
 ```bash
 blender --background --python-exit-code 1 --python assets/characters/build_innerscene.py -- \
   human-base-rigged.glb /tmp/ultima-reference-body.glb
-blender -t 4 --background --python-exit-code 1 --python assets/characters/bake_cotton_shirt.py -- \
-  /tmp/ultima-reference-body.glb /tmp/ultima-shirt.json
+blender -t 4 --background --python-exit-code 1 --python assets/characters/fit_toigo_shirt.py -- \
+  /tmp/ultima-reference-body.glb t_shirt_basic_tucked.obj /tmp/ultima-shirt.json
 python3 assets/characters/layer_garments.py /tmp/ultima-reference-body.glb /tmp/ultima-shirt.json \
   assets/characters/innerscene-preview.glb
 bash scripts/build-assets.sh
