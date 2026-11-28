@@ -26,6 +26,7 @@ public sealed partial class Workshop
         one hundred when the property unit is metres.
         Use inspect_scene to locate existing objects and resolve spatial references.
         Use the observed uid when updating one specific object. Never invent a uid.
+        Ask for the amount if a relative edit is missing its quantity. Never invent an amount.
         Negations and unsupported requests must not propose edits.
         Answer in Portuguese. A read-only scene inspection may precede an answer or a proposal.
         """;
@@ -76,6 +77,8 @@ public sealed partial class Workshop
             var catalog = result.GetProperty("models");
 
             AddProperties(catalog, units, properties);
+            if (MissingGardenQuantity(text, properties.Values) is { } clarification)
+                return new(clarification, "Oficina do jardim", KeepDraft: true, QualityOutcome: "no_change");
             var inspect = result.TryGetProperty("sceneInspectionSupported", out var capability) && capability.ValueKind == JsonValueKind.True;
             if (properties.Count == 0 && !allowPlan && !inspect)
             {
@@ -85,9 +88,9 @@ public sealed partial class Workshop
                 return LocalReply(answer, engine) ?? new("Não encontrei uma propriedade compatível por aqui.", source,
                     QualityOutcome: failure, HistoryStatus: answer.Status);
             }
-            var instructions = ToolInstructions;
-            if (allowPlan)
-                instructions += "\nContinue the ongoing conversation in Portuguese. Resolve references from prior turns.";
+            var instructions = ToolInstructions +
+                "\nContinue the conversation in Portuguese and resolve references from prior turns." +
+                "\nIf the player supplies a requested amount, use the previously identified property and direction.";
 
             if (pending is not null)
             {

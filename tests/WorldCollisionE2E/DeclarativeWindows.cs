@@ -158,6 +158,7 @@ internal static partial class DeclarativeWindows
         }
         var line = conversation.Locator(".ultima-dialog__line");
         await VerifyGuardianRetryAsync(page, conversation, draft);
+        await VerifyGuardianQuantityAsync(page, conversation, draft);
         await VerifyGardenReceiptAsync(page, conversation, draft);
         await draft.FillAsync("Quero novas árvores");
         await Button(conversation, "Enviar para a Guardiã").ClickAsync();
