@@ -104,7 +104,10 @@ internal static partial class PlayerOutfitPosture
             await page.WaitForTimeoutAsync(52);
             apex = Math.Max(apex, (await SampleAsync(page)).Y);
         }
-        await WaitAsync(async () => Math.Abs((await SampleAsync(page)).Y - idle.Y) < .04, "The jump did not land.");
+        // The crouch command is ignored during the jump. Wait for the actual
+        // ground height, rather than accepting the last few centimetres of descent.
+        await WaitAsync(async () => Math.Abs((await SampleAsync(page)).Y - idle.Y) < .002, "The jump did not land.");
+        await page.WaitForTimeoutAsync(80);
         Check(apex - idle.Y > .34 && apex - idle.Y < .8, "Space starts a bounded jump.", new { idle, apex });
 
         await page.Keyboard.PressAsync("c");
