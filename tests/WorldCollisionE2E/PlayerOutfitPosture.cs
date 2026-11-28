@@ -85,6 +85,7 @@ internal static partial class PlayerOutfitPosture
             "Opaque garments have independent geometry over the complete player skin.", layers);
         Check(garmentNames.Take(2).All(name => layers[name].Morph == "fabric-drape"),
             "The shirt and trousers have independent cloth deformation targets.", layers);
+        await CheckShirtSeamsAsync(page);
         Check(outfit[3] == 1 && await RenderAsync<bool>(page, """
             () => !!BABYLON.EngineStore.LastCreatedScene.getMeshByName('outfit-scarf-tail')
             """), "The seeded scarf was attached.");

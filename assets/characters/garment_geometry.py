@@ -25,7 +25,9 @@ class Surface:
             back = max(0, min(1, (-z - .015) / .09))
             hips = 1 if self.name == "outfit-shirt" else max(0, min(1, (y - .60) / .23))
             # Give the back its own compression when it bears the body against the floor.
-            self.settle.append((0, 0, .026 * back * hips))
+            # The loose shirt hem needs extra room to settle around the waistband.
+            compression = .026 + (.009 * free if self.name == "outfit-shirt" else 0)
+            self.settle.append((0, 0, compression * back * hips))
         return start
 
     def bridge(self, a, b, reverse=False):
@@ -81,28 +83,12 @@ class Surface:
         return result / np.maximum(1e-9, np.linalg.norm(result, axis=1, keepdims=True))
 
 
-def make_shirt():
+def make_shirt(pattern):
     s = Surface("outfit-shirt")
-    s.regular([
-        (0, .907, .019, .190, .155), (0, .939, .019, .186, .151),
-        (0, .995, .028, .176, .144), (0, 1.060, .041, .166, .127),
-        (0, 1.130, .034, .163, .132), (0, 1.197, .029, .184, .145),
-        (0, 1.258, .026, .203, .147), (0, 1.317, .020, .213, .133),
-        (0, 1.365, .014, .209, .111), (0, 1.397, .011, .171, .092),
-        (0, 1.423, .010, .119, .073), (0, 1.448, .011, .079, .066),
-    ])
-    for sign in (-1, 1):
-        # The shoulder bell nests under the body panel and the cuff is cut
-        # perpendicular to the upper arm instead of across world-height faces.
-        s.regular([
-            (sign * .085, 1.381, .015, .074, .078),
-            (sign * .143, 1.365, .016, .089, .091),
-            (sign * .189, 1.332, .017, .089, .098),
-            (sign * .242, 1.284, .019, .088, .091),
-            (sign * .286, 1.232, .018, .078, .081),
-            (sign * .325, 1.187, .022, .071, .077),
-            (sign * .360, 1.146, .039, .069, .080),
-        ], axis=(-sign * .66, .75, 0), flip=True, cap_bottom=True)
+    # The Blender bake already joins the sewn panels and transfers the weights.
+    s.ring(pattern["positions"])
+    for a, b, c, d in pattern["faces"]:
+        s.faces.extend(((a, b, c), (a, c, d)))
     return s
 
 
@@ -151,31 +137,16 @@ def make_boots():
     return s
 
 
-def transfer_weights(surface, body, joint_names):
+def transfer_weights(surface, body):
     points, joints, weights = (np.asarray(a) for a in body)
     result_ids, result_weights = [], []
-    arm = arm_candidates(joints, weights, joint_names)
     for point in surface.positions:
-        x, y, _ = point
         distance = np.sum((points - point) ** 2, axis=1)
-        if surface.name == "outfit-shirt":
-            is_arm = y > 1.02 and abs(x) > .22
-            # Near the shoulder use neighboring surfaces. Farther out,
-            # avoid binding a sleeve to the ribcage or the hip.
-            if is_arm:
-                distance = np.where(arm, distance, distance + .035)
-            else:
-                distance = np.where(arm, distance + .025, distance)
         closest = np.argpartition(distance, 7)[:8]
         falloff = 1 / np.maximum(distance[closest], .000025)**2
-        merged = np.bincount(joints[closest].ravel(), (weights[closest] * falloff[:, None]).ravel(), minlength=len(joint_names))
+        merged = np.bincount(joints[closest].ravel(), (weights[closest] * falloff[:, None]).ravel(), minlength=4)
         ids = np.argsort(-merged)[:4]
         amount = merged[ids]
         result_ids.append(tuple(np.where(amount > 0, ids, 0)))
         result_weights.append(tuple(amount / np.sum(amount)))
     return result_ids, result_weights
-
-
-def arm_candidates(joints, weights, joint_names):
-    is_arm = np.array([name.startswith(('upperarm', 'lowerarm', 'hand')) for name in joint_names])
-    return np.sum(weights * is_arm[joints], axis=1) > .5

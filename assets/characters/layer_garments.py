@@ -47,8 +47,8 @@ class Glb:
                            + struct.pack("<II", len(self.binary), 0x004e4942) + self.binary)
 
 
-def layer(glb, surface, body, joint_names, animated):
-    joint_ids, influences = transfer_weights(surface, body, joint_names)
+def layer(glb, surface, weights, animated):
+    joint_ids, influences = weights
     indices = [(i,) for face in surface.faces for i in face]
     materials = glb.doc["materials"]
     primitive = dict(attributes=dict(
@@ -67,20 +67,21 @@ def layer(glb, surface, body, joint_names, animated):
     return primitive
 
 
-def build(source, output):
+def build(source, shirt_bake, output):
     glb = Glb(source)
     mesh, = glb.doc["meshes"]
     skin, = mesh["primitives"]
     attributes = skin["attributes"]
     body = tuple(glb.read(attributes[key], layout) for key, layout in (
         ("POSITION", "<fff"), ("JOINTS_0", "<BBBB"), ("WEIGHTS_0", "<ffff")))
-    joint_names = [glb.doc["nodes"][i]["name"] for i in glb.doc["skins"][0]["joints"]]
     material = glb.doc["materials"][skin["material"]]
     material.update(name="avatar-skin", alphaMode="OPAQUE")
     material["pbrMetallicRoughness"]["roughnessFactor"] = .72
-    for surface in (make_shirt(), make_trousers(), make_boots()):
+    shirt = json.loads(shirt_bake.read_text())
+    for surface in (make_shirt(shirt), make_trousers(), make_boots()):
         name = surface.name
-        garment = layer(glb, surface, body, joint_names, animated=name != "outfit-boots")
+        weights = tuple(zip(*shirt["weights"])) if name == "outfit-shirt" else transfer_weights(surface, body)
+        garment = layer(glb, surface, weights, animated=name != "outfit-boots")
         # glTF requires equal morph target counts within a mesh. Separate skinned nodes
         # keep animation local to the cloth and keep the body geometry intact.
         meshes = glb.doc["meshes"]
