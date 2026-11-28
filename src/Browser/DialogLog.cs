@@ -4,11 +4,7 @@ using Microsoft.JSInterop;
 
 namespace Ultima.Browser;
 
-public sealed record DialogTurn(string Id, long T, string Npc, string Player, string Reply, string Source, string Model, int Ms, string? PlayerUuid = null);
-public sealed record DialogLogState(bool Enabled, string Api, int Queued, bool Sending, int IntervalMs, long RetryInMs,
-    int SentTotal, long LastSentAt, string LastError);
-
-public sealed class DialogLog(IJSRuntime js)
+public sealed partial class DialogLog(IJSRuntime js)
 {
     private const string QueueKey = "ultima-dialog-queue";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -147,9 +143,4 @@ public sealed class DialogLog(IJSRuntime js)
         => Limit(Regex.Replace(Regex.Replace(value ?? "", "[\\x00-\\x1f\\x7f<>]", ""), @"\s+", " ").Trim(), limit);
     private static string Limit(string value, int limit) => value[..Math.Min(value.Length, limit)];
     private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-
-    private sealed record Context(string Api, string? Endpoint, bool Enabled, int? IntervalMs, int? BatchSize, int? MaxQueue);
-    private sealed record DialogBatch(string Build, DialogTurn[] Turns);
-    private sealed record Receipt(bool Ok, string[]? Ids);
-    private sealed record ModelInfo(string? Model);
 }

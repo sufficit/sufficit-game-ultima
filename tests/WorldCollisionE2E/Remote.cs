@@ -58,8 +58,4 @@ internal sealed partial class WorldCollision
         Check(!await HasShadowAsync(), "desconexão remove a sombra");
         Log(new { conversation = true, remoteMotion = true });
     }
-
-    private sealed record ConversationPose(double Mouth, double Listening, double NpcYaw, double PlayerYaw);
-    private sealed record RemotePose(Position? Actor, Position? Label, bool? ActorEnabled, bool? LabelEnabled, double Arm);
-    private sealed record CameraPose(Position Position, Position Forward);
 }

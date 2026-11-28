@@ -113,9 +113,4 @@ internal sealed partial class WorldCollision
 
     private static bool Stable(RestMetrics rest) => rest is
         { Frames: >= 15, RootDrift: < .001, VerticalDrift: < .001, Sway: < .002, MaxPitch: < .001 };
-
-    private sealed record RestFoot(Position Ankle, Position Hip, double Up, double Knee);
-    private sealed record RestFrame(double X, double Y, double Z, double G, double Bend, double Roll, RestFoot[] Feet);
-    private sealed record RestMetrics(int Frames, double RootDrift, double VerticalDrift, double Sway,
-        double MaxPitch, double MaxAnkleOffset, double MaxKneeBend);
 }

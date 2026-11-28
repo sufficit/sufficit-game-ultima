@@ -273,13 +273,4 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
     }
 
     private static string Limit(string value, int max) => value[..Math.Min(value.Length, max)];
-    private sealed record Endpoint(string Api, string? Token);
-    private sealed record Catalog(Asset[]? Assets);
-    private sealed record Asset(string Id, string File, string Sha256, double? ScaleM);
-    private sealed record Reply(string? Status, string? Engine, string? Job, string? Error, Asset? Asset, string? Edit, bool Ok);
-    private sealed record GlbState(Dictionary<string, JsonElement>? Instances);
-    private sealed class WorkshopException(HttpStatusCode status, string? code) : HttpRequestException($"HTTP {(int)status}", null, status)
-    {
-        public string? Code => code;
-    }
 }

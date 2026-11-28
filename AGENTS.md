@@ -55,6 +55,9 @@ overview and [README.md](README.md) for the repository map.
   [file-size-exceptions.json](scripts/file-size-exceptions.json) requires an
   exact path, a reason and a maximum line count. Remove an exception after
   its file reaches 400 lines or fewer.
+- Put each C# class or record class in its own file. C# files have a hard
+  400-line limit enforced by RulesSmoke. Keep nested classes in a separate
+  partial declaration of their host.
 - Split C# by responsibility with partial classes and `Type.Concern.cs`
   files when the code belongs to one type. Split large Razor files into
   focused components and code-behind files. For JavaScript, use focused modules

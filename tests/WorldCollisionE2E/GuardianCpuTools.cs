@@ -2,7 +2,7 @@ using System.Text.Json;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class GuardianCpuTools
+internal static partial class GuardianCpuTools
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -251,38 +251,4 @@ internal static class GuardianCpuTools
             });
         }
         """);
-
-    private sealed record TrialCase(string Text, string? Property = null, string? Operation = null,
-        string? Value = null, bool UseHistory = false)
-    {
-        internal bool Matches(string? output)
-        {
-            if (output is null) return false;
-            try
-            {
-                using var envelope = JsonDocument.Parse(output);
-                var calls = envelope.RootElement.GetProperty("calls");
-                if (Property is null) return calls.GetArrayLength() == 0;
-                if (calls.GetArrayLength() != 1) return false;
-                var function = calls[0].GetProperty("function");
-                if (function.GetProperty("name").GetString() != "customize_model") return false;
-                using var arguments = JsonDocument.Parse(function.GetProperty("arguments").GetString() ?? "");
-                var args = arguments.RootElement;
-                var value = args.GetProperty("value");
-                return args.GetProperty("property").GetString() == Property
-                    && args.GetProperty("operation").GetString() == Operation
-                    && (Value!.StartsWith('#')
-                        ? value.ValueKind == JsonValueKind.String && string.Equals(value.GetString(), Value, StringComparison.OrdinalIgnoreCase)
-                        : value.ValueKind == JsonValueKind.Number && value.GetDouble() == double.Parse(Value, System.Globalization.CultureInfo.InvariantCulture));
-            }
-            catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException)
-            {
-                return false;
-            }
-        }
-    }
-
-    private sealed record Map(int Revision, Placement[] Placements);
-    private sealed record Placement(string Asset, Parameters? Parameters);
-    private sealed record Parameters(double PoleHeight, double? LightIntensity);
 }

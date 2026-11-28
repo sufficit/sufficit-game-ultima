@@ -3,7 +3,7 @@ using Ultima.Missions;
 
 namespace Ultima.Server;
 
-internal sealed class MissionStore(string path)
+internal sealed partial class MissionStore(string path)
 {
     internal static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web);
 
@@ -94,6 +94,4 @@ internal sealed class MissionStore(string path)
         value.All(character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character is '-' or '_');
     private static bool IsText(string? value, int max) => value is not null && value.Length <= max &&
         !string.IsNullOrWhiteSpace(value) && !value.Any(char.IsControl);
-
-    private sealed record MissionRun(string Environment, MissionDefinition Definition, MissionEvent[] Events);
 }

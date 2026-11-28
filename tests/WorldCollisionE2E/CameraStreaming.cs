@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class CameraStreaming
+internal static partial class CameraStreaming
 {
     private static readonly Regex GroundName = new(@"^ground-[-\d]+,[-\d]+$", RegexOptions.CultureInvariant);
 
@@ -115,9 +115,4 @@ internal static class CameraStreaming
         Check(camera < body * .8, "a câmera deve oscilar menos que o corpo durante a caminhada", new { body, camera });
         return new { frames = moving.Length, body, camera };
     }
-
-    private sealed record WalkFrame(double Z, double Body, double Camera);
-    private sealed record SceneAssets(AssetsState? Glb, ModelsState? Models);
-    private sealed record Orbit(double Radius, double Alpha);
-    private sealed record ChunkWindow(string[] Names, double Fog);
 }

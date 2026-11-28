@@ -159,9 +159,4 @@ internal static partial class RemotePerformance
 
     [GeneratedRegex(@"terrain\.(AnimateCompanion|UpdateRemoteAvatars)\(")]
     private static partial Regex WasmExportCalls();
-
-    private sealed record RemoteWorld(ModelsState? Models, AssetQueue? Assets, MapState? Map);
-    private sealed record AssetQueue(int Queued, string[] Loaded);
-    private sealed record RemoteSample(double[][] Rows, int RemoteShadowCasters, int EnabledAvatars);
-    private sealed record Timing(double Mean, double P95);
 }

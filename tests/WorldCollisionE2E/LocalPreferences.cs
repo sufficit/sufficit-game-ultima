@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class LocalPreferences
+internal static partial class LocalPreferences
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -96,6 +96,4 @@ internal static class LocalPreferences
 
     private static bool Near(Pose a, Pose b) => Math.Abs(a.X - b.X) < 0.08 && Math.Abs(a.Z - b.Z) < 0.08
         && Math.Abs(Math.IEEERemainder(a.Ry - b.Ry, 2 * Math.PI)) < 0.08;
-
-    private sealed record Pose(double X, double Z, double Ry);
 }

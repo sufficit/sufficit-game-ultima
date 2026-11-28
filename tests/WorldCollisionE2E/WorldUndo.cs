@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class WorldUndo
+internal static partial class WorldUndo
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -121,7 +121,4 @@ internal static class WorldUndo
                 return { x: point.x, y: point.y, height: hit.pickedPoint.y };
             }
             """, new { x, z, height }, page.Workers[0]);
-
-    private sealed record Projection(float X, float Y, double Height);
-    private sealed record BuildMode(string Mode);
 }

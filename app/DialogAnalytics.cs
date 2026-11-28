@@ -11,25 +11,12 @@ namespace Ultima.Server;
 /// Privacidade: mesma sanitização do nome do jogador — sem controles, sem &lt; &gt;,
 /// textos truncados; nada de token, coordenadas ou dados de máquina.
 /// </summary>
-sealed class DialogAnalytics(ILogger log)
+sealed partial class DialogAnalytics(ILogger log)
 {
     const int MaxTurnsPerBatch = 200;
     const int MaxStore = 20_000;          // teto do buffer (rotação: mais antigo sai)
     const int MaxText = 500;
     const int BatchesPerMinPerIp = 60;    // anti-abuso: acima disso, 429
-
-    public sealed class Turn
-    {
-        public string Id = "";
-        public double T;
-        public string Npc = "";
-        public string Player = "";
-        public string Reply = "";
-        public string Source = "";
-        public string Model = "";
-        public string? PlayerUuid;
-        public double Ms;
-    }
 
     readonly object _lock = new();
     readonly LinkedList<Turn> _turns = new();                    // rotação O(1)

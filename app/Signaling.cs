@@ -4,19 +4,11 @@ namespace Ultima.Server;
 
 /// <summary>Sinalização WebRTC P2P: salas, filas por par e long-poll. Os navegadores trocam
 /// offer/answer/ice por aqui e depois falam diretamente entre si.</summary>
-sealed class Signaling
+sealed partial class Signaling
 {
     const double PruneSecs = 30;
     const int QueueCap = 100;
     const double MaxPollWait = 20;
-
-    sealed class Peer { public string Name = ""; public double Last; }
-
-    sealed class Room
-    {
-        public readonly Dictionary<string, Peer> Peers = new(StringComparer.Ordinal);
-        public readonly Dictionary<string, List<JsonObject>> Queues = new(StringComparer.Ordinal);
-    }
 
     readonly object _lock = new();
     readonly Dictionary<string, Room> _rooms = new(StringComparer.Ordinal);

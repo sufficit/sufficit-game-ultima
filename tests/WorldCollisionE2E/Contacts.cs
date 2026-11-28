@@ -110,8 +110,4 @@ internal sealed partial class WorldCollision
 
     private static double Distance(Position a, Position b) => Magnitude(a.X - b.X, a.Z - b.Z);
     private static double Magnitude(double x, double z) => double.Hypot(x, z);
-
-    private sealed record ArmPose(bool Overlap, Position Player, Position Remote, double LeftBend, double RightBend);
-    private sealed record Impact(double Z, double Bend, double Gap);
-    private sealed record SideContact(double X, double Gap);
 }

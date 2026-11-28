@@ -220,11 +220,4 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js)
     }
 
     private static long Now() => Environment.TickCount64;
-    private sealed record Context(string Api, bool Enabled, string? Token, string? ProfileKey, string? PlayerUuid);
-    private sealed record Session(string? Token, string? ProfileKey, string? PlayerUuid, Character? Me, Character? Character, long EventsFrom, Character[]? Characters, WorldMap? Map);
-    private sealed record Character(string? Id, string? Name, double X, double Z, double Yaw);
-    private sealed record WorldMap(JsonElement? Tiles, JsonElement[]? Jobs, JsonElement[]? Edits, long? Revision, JsonElement[]? Placements, bool VolumeTunnels);
-    private sealed record EventBatch(WorldEvent[]? Events);
-    private sealed record WorldEvent(string Type, long Seq, Character[]? Characters, Character? Character, string? From, string? To,
-        string? Name, string? Text);
 }

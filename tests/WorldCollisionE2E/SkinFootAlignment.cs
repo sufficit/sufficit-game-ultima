@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class SkinFootAlignment
+internal static partial class SkinFootAlignment
 {
     private const string SamplePose = """
         () => {
@@ -178,9 +178,4 @@ internal static class SkinFootAlignment
 
     private static double AngleBetween(double[] a, double[] b)
         => 2 * Math.Acos(Math.Clamp(Math.Abs(a.Zip(b, (x, y) => x * y).Sum()), 0, 1));
-
-    private sealed record Pose(double X, double Z, double Yaw, Foot[] Feet, double Scale, double[] Hands, double[][] Joints,
-        double HeadY, Arm[] Arms);
-    private sealed record Foot(double Error, double HeightDelta, double Femur, double Tibia, double AnkleY, double Pitch);
-    private sealed record Arm(double Bend, double[] Wrist, double[] Finger, double Spread, double Lateral);
 }

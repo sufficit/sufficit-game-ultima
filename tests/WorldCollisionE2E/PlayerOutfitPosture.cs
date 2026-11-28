@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class PlayerOutfitPosture
+internal static partial class PlayerOutfitPosture
 {
     private const string Sample = """
         () => {
@@ -141,6 +141,4 @@ internal static class PlayerOutfitPosture
         await page.Keyboard.UpAsync("w");
         await page.WaitForTimeoutAsync(300);
     }
-
-    private sealed record Pose(double X, double Y, double Z, double Pitch, double HeadY, double PelvisY, double PelvisOffset);
 }

@@ -2,7 +2,7 @@ using System.Text.Json;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class TerrainCache
+internal static partial class TerrainCache
 {
     private const string CacheDirectory = """
         const root = await navigator.storage.getDirectory();
@@ -88,8 +88,4 @@ internal static class TerrainCache
             return { positionCount: positions.length, centerHeight: positions[3 * (65 * 32 + 32) + 1] };
         }
         """);
-
-    private sealed record MeshSignature(int PositionCount, double CenterHeight);
 }
-
-internal sealed record ChunkSnapshot(string MeshSource, string TerrainEngine);

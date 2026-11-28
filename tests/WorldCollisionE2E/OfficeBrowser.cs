@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class OfficeBrowser
+internal static partial class OfficeBrowser
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -195,6 +195,4 @@ internal static class OfficeBrowser
 
         ILocator Button(string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
     }
-
-    private sealed record CameraPose(double X, double Y, double Z);
 }

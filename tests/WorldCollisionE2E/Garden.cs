@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class Garden
+internal static partial class Garden
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -221,8 +221,4 @@ internal static class Garden
 
     private static Task<Map> MapAsync(IPage page) =>
         ReadAsync<Map>(page, "async () => (await fetch(game.live.api() + '/v1/game/map')).json()");
-
-    private sealed record Map(long Revision, Placement[] Placements);
-    private sealed record Placement(string Uid, string Asset, Parameters? Parameters);
-    private sealed record Parameters(double PoleHeight, double LightIntensity, double ScaleY, double RotationY);
 }

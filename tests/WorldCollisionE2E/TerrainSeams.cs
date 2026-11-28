@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class TerrainSeams
+internal static partial class TerrainSeams
 {
     private const double DigX = 15.82;
     private const double DigZ = 16.05;
@@ -119,14 +119,4 @@ internal static class TerrainSeams
         }
         return gap;
     }
-
-    private sealed record TerrainState(MaterialState? Weather, ModelsState? Models, MapState? Map);
-    private sealed record MaterialState(int Materials);
-    private sealed record Scan(Boundary East, Boundary North, int Vertices, HeightPair[] Wall);
-    private sealed record Boundary(PixelStrip Center, PixelStrip Neighbor, EdgePoint[] CenterEdge, EdgePoint[] NeighborEdge);
-    private sealed record PixelStrip(int Width, int Height, double UScale, double VScale, double UOffset, double VOffset,
-        int X, int Y, int Stride, byte[] Pixels);
-    private sealed record EdgePoint(double Location, double[] Values);
-    private sealed record HeightPair(double Visible, double Simulated);
-    private sealed record Measurement(double East, double North, int Vertices, double GeometryGap, double WallError);
 }

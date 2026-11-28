@@ -2,11 +2,6 @@ using Microsoft.JSInterop;
 
 namespace Ultima.Browser;
 
-public sealed record GroundPoint(double X, double Z);
-public sealed record TerrainBrush(double X, double Z, double R);
-
-public sealed record CollectedResource(string? Id, string Item, string Kind, double? X, double? Z, TerrainBrush? Brush);
-
 public sealed class Backpack(IJSRuntime js)
 {
     private readonly SemaphoreSlim _refresh = new(1);

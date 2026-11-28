@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class ArticulatedStep
+internal static partial class ArticulatedStep
 {
     private const string Entry = "    function syncCharacterHitboxes() {";
     private const string Accept = "                terrain.OnFootContact(Math.abs(forward - shortened));";
@@ -76,8 +76,4 @@ internal static class ArticulatedStep
             "encurta a passada sem deslocar o corpo", evidence);
         Log(evidence);
     }
-
-    private sealed record StepFrame(Point Start, StepChange? Result, Point End);
-    private sealed record Point(double X, double Z);
-    private sealed record StepChange(double Forward, double Shortened);
 }

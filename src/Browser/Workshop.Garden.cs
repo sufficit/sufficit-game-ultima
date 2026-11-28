@@ -140,12 +140,3 @@ public sealed partial class Workshop
         value.TryGetProperty("reply", out var property) && property.ValueKind == JsonValueKind.String &&
         property.GetString()?.Trim() is { Length: > 0 } text ? Limit(text, 340) : null;
 }
-
-/// <summary>The visible reply and whether the submitted text should stay available to retry.</summary>
-internal sealed record GuardianTurnResult(string Reply, string Source, bool KeepDraft = false, GardenModelProposal? Proposal = null,
-    string? QualityOutcome = null, ConversationTurnStatus? HistoryStatus = null)
-{
-    public bool ShouldRecordReply => HistoryStatus is null or ConversationTurnStatus.RecoverableFailure;
-
-    public static GuardianTurnResult Retry(string reply, string source = "") => new(reply, source, KeepDraft: true);
-}

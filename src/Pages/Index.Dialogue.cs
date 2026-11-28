@@ -126,7 +126,6 @@ public partial class Index
     private bool GuardianOpen => _view?.NpcId == NpcScheduler.GuardianId;
     private bool GuardianBusy => _view?.Thinking == true || (GuardianOpen && (_testingGuardianAi || _guardianTurnText is not null));
     private static bool AiLoading(string state) => state is "checking" or "downloading" or "compiling" or "loading" or "thinking";
-    private sealed record LocalAiStatus(string State, double Progress, string Detail, string? Model, double? LastReplyMs, string? ModelKey);
 
     private async Task LoadLocalAiAsync(string engine, string action)
     {

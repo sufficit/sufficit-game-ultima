@@ -246,11 +246,6 @@ public sealed partial class Workshop
         return new(JsonSerializer.SerializeToElement(arguments), $"{verb} {display} em {property.Label} de {scope}. Quer aplicar?");
     }
 
-    private sealed record GardenProperty(string Asset, string Key, string Model, string? Label, string? Unit)
-    {
-        internal string Id => Asset + "/" + Key;
-    }
-
     private static string DisplayValue(JsonElement value, string? unit, string operation)
     {
         if (unit == "sRGB24" && operation == "set")
@@ -298,5 +293,3 @@ public sealed partial class Workshop
         }
     }
 }
-
-internal sealed record GardenModelProposal(JsonElement Arguments, string Preview, bool IsPlan = false);

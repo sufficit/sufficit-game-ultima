@@ -37,9 +37,3 @@ public sealed partial class LiveGame
         }
     }
 }
-
-internal sealed record CharacterBodyResponse(HumanoidProfile? Profile);
-
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-[JsonSerializable(typeof(CharacterBodyResponse))]
-internal sealed partial class CharacterBodyJson : JsonSerializerContext;

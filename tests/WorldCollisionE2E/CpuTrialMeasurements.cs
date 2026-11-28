@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 
 /// <summary>Samples the active game tab and Chromium process tree during a tool turn.</summary>
-internal sealed class CpuTrialMeasurements : IAsyncDisposable
+internal sealed partial class CpuTrialMeasurements : IAsyncDisposable
 {
     private readonly IPage _page;
     private readonly ICDPSession _cdp;
@@ -102,6 +102,4 @@ internal sealed class CpuTrialMeasurements : IAsyncDisposable
         _stop.Dispose();
         await _cdp.DetachAsync();
     }
-
-    private sealed record Frames(int Count, int Slow, double MaxMs);
 }

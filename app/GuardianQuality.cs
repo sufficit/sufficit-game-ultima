@@ -20,15 +20,3 @@ internal static class GuardianQuality
             "context_failed" or "turn_failed" or "applied" or "no_change" or "apply_failed" or "dismissed") &&
         entry.ElapsedMs >= 0 && (entry.PlayerUuid is null || PlayerIdentity.IsValid(entry.PlayerUuid));
 }
-
-/// <summary>Elapsed milliseconds measure the turn or apply operation independently.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-internal sealed record GuardianEvent(string Id, string Build, string Engine, string Model, string Outcome, long ElapsedMs, string? PlayerUuid = null);
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-internal sealed record GuardianBatch(GuardianEvent[] Events);
-internal sealed record GuardianReceipt(bool Ok);
-
-[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
-[JsonSerializable(typeof(GuardianBatch))]
-[JsonSerializable(typeof(GuardianReceipt))]
-internal partial class GuardianTelemetryJson : JsonSerializerContext;

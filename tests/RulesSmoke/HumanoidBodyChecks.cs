@@ -9,7 +9,7 @@ internal static class HumanoidBodyChecks
     {
         var root = RepositoryFileSize.Git(AppContext.BaseDirectory, "rev-parse", "--show-toplevel").TrimEnd('\r', '\n');
         // Sufficit Run builds app/ alone, so it carries copies of the client body contracts.
-        foreach (var file in new[] { "Humanoid.cs", "HumanoidBody.cs" })
+        foreach (var file in new[] { "Humanoid.cs", "HomoSapiens.cs", "HumanoidProfile.cs", "BodyColor.cs", "HumanoidBody.cs" })
             check($"The standalone API mirrors {file}", File.ReadLines(Path.Combine(root, "app", "Core." + file))
                 .SequenceEqual(File.ReadLines(Path.Combine(root, "models", "Ultima.Models.Core", file))));
 

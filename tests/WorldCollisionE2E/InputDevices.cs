@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class InputDevices
+internal static partial class InputDevices
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -187,11 +187,4 @@ internal static class InputDevices
             requestAnimationFrame(wait);
         })
         """);
-
-    private sealed record Sample(int Polls, int AxisMessages);
-
-    private sealed record Position(double X, double Z)
-    {
-        internal double Distance(Position other) => double.Hypot(X - other.X, Z - other.Z);
-    }
 }

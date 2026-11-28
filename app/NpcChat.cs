@@ -5,12 +5,10 @@ using System.Text.Json.Nodes;
 namespace Ultima.Server;
 
 /// <summary>NPC conversation with a rules fallback and an optional hosted tool-capable provider.</summary>
-sealed class NpcChat(ILogger log)
+sealed partial class NpcChat(ILogger log)
 {
     public const int MaxMsg = 300;
     const int PerMin = 10, GlobalPerHour = 600, History = 8;
-
-    sealed class Entry { public double T; public List<(char Who, string Line)> History = []; }
 
     readonly object _lock = new();
     readonly Dictionary<string, Entry> _sessions = new(StringComparer.Ordinal);

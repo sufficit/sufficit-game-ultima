@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class SharedEnvironmentPresence
+internal static partial class SharedEnvironmentPresence
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -87,7 +87,4 @@ internal static class SharedEnvironmentPresence
 
     private static Task SeenAsync(IPage page, string id) =>
         WaitAsync(async () => await PositionAsync(page, id) is not null, "Both players see the avatar in the same environment.");
-
-    private sealed record Peer(string Id, string Room);
-    private sealed record Position(double X, double Z);
 }

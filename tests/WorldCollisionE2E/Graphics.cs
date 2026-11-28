@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class Graphics
+internal static partial class Graphics
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -74,6 +74,4 @@ internal static class Graphics
             await page.ScreenshotAsync(new() { Path = path });
         Log(new { build, mode = Mode, status, detail });
     }
-
-    private sealed record GraphicsDetail(int? Cascades, double Fps, string Gpu, double WebGlVersion, bool Shadow, bool SupportsCsm, bool SupportsSsao);
 }

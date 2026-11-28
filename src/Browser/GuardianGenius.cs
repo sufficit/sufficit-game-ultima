@@ -5,7 +5,7 @@ using Sufficit.AI.Harness;
 
 namespace Ultima.Browser;
 
-public sealed class GuardianGenius(IJSRuntime js) : IAsyncDisposable
+public sealed partial class GuardianGenius(IJSRuntime js) : IAsyncDisposable
 {
     internal const string SourcePrefix = "Genius local";
     // llama.cpp uses -1 to generate until the runtime stops naturally.
@@ -102,22 +102,4 @@ public sealed class GuardianGenius(IJSRuntime js) : IAsyncDisposable
         if (_module is { IsCompletedSuccessfully: true })
             await (await _module).DisposeAsync();
     }
-
-    private sealed class IndexedConversationStorage(IJSObjectReference module) : IConversationStorage
-    {
-        public async ValueTask<ConversationSnapshot?> LoadAsync(string id, CancellationToken cancellationToken)
-        {
-            var json = await module.InvokeAsync<string?>("load", cancellationToken, id);
-            return json is null ? null : JsonSerializer.Deserialize(json, GuardianGeniusJson.Default.ConversationSnapshot);
-        }
-
-        public ValueTask<bool> TrySaveAsync(string id, ConversationSnapshot next, CancellationToken cancellationToken) =>
-            module.InvokeAsync<bool>("save", cancellationToken, id, next.Revision,
-                JsonSerializer.Serialize(next, GuardianGeniusJson.Default.ConversationSnapshot));
-    }
 }
-
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-[JsonSerializable(typeof(InferenceRequest))]
-[JsonSerializable(typeof(ConversationSnapshot))]
-internal sealed partial class GuardianGeniusJson : JsonSerializerContext;

@@ -2,7 +2,7 @@ using System.Text.Json;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class Tunnel
+internal static partial class Tunnel
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -74,7 +74,4 @@ internal static class Tunnel
 
     internal static Task<ChunkVolume?> ChunkAsync(IPage page) =>
         ReadAsync<ChunkVolume?>(page, "() => game.debugChunk(0, 0)");
-
-    internal sealed record ChunkVolume(bool Volume, int TotalVertices);
-    private sealed record TunnelPose(double X, double Y, double Z, double Radius);
 }

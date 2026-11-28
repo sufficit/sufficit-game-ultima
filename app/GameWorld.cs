@@ -2,35 +2,6 @@ using System.Text.Json.Nodes;
 
 namespace Ultima.Server;
 
-sealed class Move { public string Kind = ""; public double Dx, Dz, Until, X, Z; }
-
-sealed class Order
-{
-    public string Id = "", Type = "dig", Cell = "";
-    public long Cx, Cz;
-    public double QueuedAt;
-    public bool Walking;
-}
-
-sealed class Job
-{
-    public string Id = "", Type = "dig", Cell = "", Owner = "", OwnerName = "";
-    public long Cx, Cz;
-    public double StartedAt, DoneAt;
-}
-
-sealed class Character
-{
-    public string Id = "", Name = "", Token = "";
-    public string ProfileKey = "", PlayerUuid = "";
-    public readonly string EditOwner = J.Hex(16);
-    public double X, Z = 8, Yaw, Last, Since;
-    public double? LastPose;
-    public Move? Move;
-    public List<double> Cmds = [];
-    public List<Order> Orders = [];
-}
-
 /// <summary>Núcleo autoritativo do jogo (API-first): sessões, movimento a 10 Hz, eventos
 /// long-poll, mapa persistido editável, jobs de terreno por tempo de parede e fila de ordens.
 /// Constantes espelham o cliente (game.js): WORLD_HALF 48, WALK_SPEED 3.5, Guardiã (0,-14).</summary>

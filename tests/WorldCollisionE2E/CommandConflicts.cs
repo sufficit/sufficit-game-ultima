@@ -9,16 +9,13 @@ using static BrowserTest;
 /// dessa mensagem; qualquer outro 409 em /v1/game/command é falha. Substitui
 /// tests/game-command-conflicts.cjs e o teste dele em node.
 /// </summary>
-internal sealed class CommandConflicts
+internal sealed partial class CommandConflicts
 {
     internal static readonly Regex Notice = new(
         @"^Failed to load resource: the server responded with a status of 409 \(Conflict\) <<([^>]+)>>$", RegexOptions.CultureInvariant);
     private static readonly Regex Noise = new(
         "favicon|wllama|React DevTools|WebGPU|webkitExitFullscreen", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private readonly ConcurrentQueue<Task<Observation>> _seen = new();
-
-    internal sealed record Observation(string Url, bool Expected);
-    internal sealed record Verdict(string[] Failures, int Tolerated);
 
     private const string CommandRoute = "/v1/game/command";
 

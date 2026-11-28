@@ -1,9 +1,5 @@
 namespace Ultima.Npc;
 
-public sealed record DialogChoice(string Id, string Text);
-
-public sealed record DialogTopic(string Id, string Prompt, string Reply);
-
 internal static class DialogTopics
 {
     // Topic IDs identify branches independently of the Portuguese strings.

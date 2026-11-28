@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace Ultima.Terrain;
 
-internal sealed class PlayerCharacterSpace
+internal sealed partial class PlayerCharacterSpace
 {
     internal const int Player = -1, Guardian = -2, Wanderer = -3;
     internal const float TorsoDepth = 0.17f;
@@ -196,11 +196,4 @@ internal sealed class PlayerCharacterSpace
 
     private static Vector3 ReadVector(ReadOnlySpan<double> values, int index)
         => new((float)values[index], (float)values[index + 1], (float)values[index + 2]);
-
-    private sealed class Body
-    {
-        internal Vector3 Position;
-        internal int Revision;
-        internal readonly List<PlayerCharacterBox> Boxes = [];
-    }
 }

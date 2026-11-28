@@ -41,9 +41,3 @@ public partial class Index
             JsonSerializer.Serialize(saved, LocalPreferencesJson.Default.LocalPreferences)).AsTask();
     }
 }
-
-internal sealed record LocalPreferences(bool DevHud, bool WindowContrast, bool WorkshopOpen,
-    double BrushRadius, double UploadScale, string? PaintMaterial, string? BuildAsset);
-
-[JsonSerializable(typeof(LocalPreferences))]
-internal sealed partial class LocalPreferencesJson : JsonSerializerContext;

@@ -18,17 +18,6 @@ public enum D20Kind
     Attack
 }
 
-public sealed record D20Result(
-    int[] Dice,
-    int Natural,
-    RollMode Mode,
-    int Modifier,
-    int Total,
-    int TargetNumber,
-    bool Success,
-    bool CriticalHit,
-    bool AutomaticMiss);
-
 /// <summary>Regras de D20 Test do SRD 5.2.1.</summary>
 public static class D20
 {

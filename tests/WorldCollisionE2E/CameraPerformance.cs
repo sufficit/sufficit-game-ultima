@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class CameraPerformance
+internal static partial class CameraPerformance
 {
     internal static async Task RunAsync(IBrowser browser, string[] builds)
     {
@@ -83,6 +83,4 @@ internal static class CameraPerformance
                 meshMs: G.cameraMeshMs, terrainMs: G.cameraTerrainMs };
         };
         """;
-
-    private sealed record Sample(double[] Distances, double[] BatchMs, int Obstacles, int Candidates, double MeshMs, double TerrainMs);
 }

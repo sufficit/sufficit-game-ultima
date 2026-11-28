@@ -4,7 +4,7 @@ using Microsoft.JSInterop;
 
 namespace Ultima.Browser;
 
-public sealed class GameUpdate(HttpClient http, IJSRuntime js)
+public sealed partial class GameUpdate(HttpClient http, IJSRuntime js)
 {
     public string Build { get; private set; } = "dev";
     private DateTimeOffset _checkAfter;
@@ -39,6 +39,4 @@ public sealed class GameUpdate(HttpClient http, IJSRuntime js)
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
-
-    private sealed record BuildInfo(string? Build);
 }

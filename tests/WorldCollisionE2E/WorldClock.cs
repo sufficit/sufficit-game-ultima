@@ -5,7 +5,7 @@ using Microsoft.Playwright;
 using static BrowserTest;
 using static Microsoft.Playwright.Assertions;
 
-internal sealed class WorldClock(IBrowser browser)
+internal sealed partial class WorldClock(IBrowser browser)
 {
     private static readonly DateTime Day = new(2026, 6, 21, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime Night = new(2026, 11, 24, 0, 30, 0, DateTimeKind.Utc);
@@ -194,7 +194,4 @@ internal sealed class WorldClock(IBrowser browser)
                 fog: scene.fogDensity };
         }
         """);
-
-    private sealed record Weather(string Mode, double Rain, int Drops);
-    private sealed record Lighting(double Direct, double Ambient, double DirectionY, double Moon, double Fog);
 }

@@ -4,13 +4,6 @@ using Ultima.Models.Core;
 
 namespace Ultima.Terrain;
 
-// Neutral joint pivots in model-space meters. A parent precedes its children.
-internal sealed record AnatomyJoint(string Name, string Parent, double X, double Y, double Z, string Motion,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AnatomyFlexion? Flexion = null);
-
-/// <summary>Unit axis in neutral model space and signed primary-flexion bounds in radians.</summary>
-internal sealed record AnatomyFlexion(int AxisX, int AxisY, int AxisZ, double MinRadians, double MaxRadians);
-
 internal static partial class PlayerAnatomy
 {
     internal static AnatomyJoint[] Create(string kind, double height, HumanoidBody? body = null)
@@ -78,7 +71,3 @@ internal static partial class PlayerAnatomy
         return joints.ToArray();
     }
 }
-
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-[JsonSerializable(typeof(AnatomyJoint[]))]
-internal partial class AnatomyJsonContext : JsonSerializerContext;

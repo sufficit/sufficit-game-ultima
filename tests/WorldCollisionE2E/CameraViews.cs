@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class CameraViews
+internal static partial class CameraViews
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -300,8 +300,4 @@ internal static class CameraViews
     }
 
     private static double AngleDelta(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, Math.Tau));
-
-    private sealed record Stance(double X, double Z, double Left, double Right);
-
-    private sealed record LookPose(double X, double Z, double Yaw, double Vertical, double Heading);
 }

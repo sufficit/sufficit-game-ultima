@@ -107,28 +107,3 @@ public sealed class ModelBuilder
         return _d;
     }
 }
-
-/// <summary>Serialização do descritor (gerada em compilação: segura com trimming no WebAssembly).</summary>
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-[JsonSerializable(typeof(ModelDescriptor))]
-[JsonSerializable(typeof(ModelCatalog))]
-public sealed partial class ModelJsonContext : JsonSerializerContext
-{
-    public static string Serialize(ModelDescriptor d) => JsonSerializer.Serialize(d, Default.ModelDescriptor);
-}
-
-/// <summary>Catálogo models.json: lista dos pacotes de modelos que o jogo pode carregar.</summary>
-public sealed class ModelCatalog
-{
-    public int CoreApi { get; set; }
-    public List<ModelPackageEntry> Packages { get; set; } = [];
-}
-
-public sealed class ModelPackageEntry
-{
-    /// <summary>Caminho relativo ao site, ex.: "models/Ultima.Models.Trees.dll".</summary>
-    public string File { get; set; } = "";
-    /// <summary>SHA-256 do arquivo em hexadecimal minúsculo (obrigatório).</summary>
-    public string Sha256 { get; set; } = "";
-    public int CoreApi { get; set; }
-}

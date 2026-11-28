@@ -71,13 +71,3 @@ public partial class Index
     private static EngineDiagnostic DiagnosticEngine(LocalAiStatus status) =>
         new(status.State, status.Model, status.Progress, status.LastReplyMs);
 }
-
-internal sealed record EngineDiagnostic(string State, string? Model, double Progress, double? LastReplyMs);
-internal sealed record GameDiagnosticReport(string Build, string Renderer, string Description,
-    EngineDiagnostic Gpu, EngineDiagnostic Cpu, string PlayerUuid);
-internal sealed record DiagnosticReceipt(string Id);
-
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-[JsonSerializable(typeof(GameDiagnosticReport))]
-[JsonSerializable(typeof(DiagnosticReceipt))]
-internal sealed partial class DiagnosticJson : JsonSerializerContext;

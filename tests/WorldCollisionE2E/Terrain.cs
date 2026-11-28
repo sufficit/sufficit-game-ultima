@@ -98,8 +98,4 @@ internal sealed partial class WorldCollision
         Check(Stable(restOnLog), "postura estável com as duas solas apoiadas sobre o tronco", restOnLog);
         await RemoveAsync(id);
     }
-
-    private sealed record StepFrame(double Z, double[] Heights, double[] Knees);
-    private sealed record LogSample(double Z, FootContact[] Feet);
-    private sealed record FootContact(double Sole, double Floor, double? Log);
 }

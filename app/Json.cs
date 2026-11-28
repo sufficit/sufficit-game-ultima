@@ -125,16 +125,3 @@ static partial class J
     public static bool IsBool(JsonNode? n) =>
         n is JsonValue v && v.GetValueKind() is JsonValueKind.True or JsonValueKind.False;
 }
-
-/// <summary>Lê app/content.json a cada uso (permite editar o conteúdo sem recompilar).</summary>
-sealed class ContentStore(string path)
-{
-    public JsonObject? Load()
-    {
-        try { return JsonNode.Parse(File.ReadAllBytes(path)) as JsonObject; }
-        catch (Exception) { return null; }
-    }
-
-    public JsonObject Guardia() =>
-        (Load()?["npcs"] as JsonObject)?["guardia"] is JsonObject g ? (JsonObject)g.DeepClone() : new JsonObject();
-}

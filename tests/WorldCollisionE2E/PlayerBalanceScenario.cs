@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class PlayerBalanceScenario
+internal static partial class PlayerBalanceScenario
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -50,8 +50,4 @@ internal static class PlayerBalanceScenario
 
     private static Task<BalanceState> Snapshot(IPage page) =>
         ReadAsync<BalanceState>(page, "() => game.balance.state()");
-
-    private sealed record BalanceState(string Profile, string State, double Mass, double Weight, double Gravity, double Margin, Center Center);
-    private sealed record Center(double X, double Y, double Z);
-    private sealed record Position(double X, double Z);
 }

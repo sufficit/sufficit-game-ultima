@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal sealed class BrowserServicesFixture(Uri root, byte[] glb)
+internal sealed partial class BrowserServicesFixture(Uri root, byte[] glb)
 {
     internal const string Token = "migration-session";
     internal const string QueueKey = "ultima-dialog-queue";
@@ -117,12 +117,4 @@ internal sealed class BrowserServicesFixture(Uri root, byte[] glb)
 
     private static Task JsonAsync(IRoute route, object payload) =>
         route.FulfillAsync(new() { Body = JsonSerializer.Serialize(payload, Json), ContentType = "application/json" });
-
-    internal sealed record DialogEntry(string Id, long T, string Npc, string Player, string Reply, string Model, string Source, int Ms);
-    internal sealed record DialogBatch(DialogEntry[] Turns);
-    internal sealed record Command(string Action, double? Yaw, double? R, string? Token);
-    internal sealed record Upload(string? Name, string? Token, string? Mime, int? Bytes);
-    internal sealed record Generation(string? Token, JsonElement? Body);
-    private sealed record GameCommand(string Action, double? Yaw, double? R);
-    private sealed record Asset(string Id, string File, string Sha256, double? ScaleM);
 }

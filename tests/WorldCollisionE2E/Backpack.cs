@@ -197,9 +197,4 @@ internal sealed partial class Backpack(IBrowser browser)
 
     private static Task UntilAsync(Func<Task<bool>> condition, string description, int timeoutMs = 180_000) =>
         WaitAsync(condition, description, timeoutMs);
-
-    private sealed record Target(string? Name = null, double X = 0, double Z = 0);
-    private sealed record ScreenPoint(double X, double Y, double Alt);
-    private sealed record Preview(string[] Objects, Position? Ground);
-    private sealed record CollectRecord(string Item, string Kind, double? X, double? Z);
 }

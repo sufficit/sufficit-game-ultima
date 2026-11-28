@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class Crowd
+internal static partial class Crowd
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -90,9 +90,4 @@ internal static class Crowd
         var fps = new { min = sustained[0], median = (sustained[2] + sustained[3]) / 2, max = sustained[5] };
         Log(new { build, count, mode = Mode, fps, baseline, small, far = far.DistanceCulled, shared });
     }
-
-    private sealed record CrowdState(int Requested, int DistanceCulled, int FrustumCulled, double Fps, double Cutoff,
-        CrowdType[] Types, string? Error);
-    private sealed record CrowdType(bool Ready, double Time, int[] Visible, int[] Vertices);
-    private sealed record SharedMeshes(bool Skeleton, bool Palette, bool Compiled, string? Renderer);
 }

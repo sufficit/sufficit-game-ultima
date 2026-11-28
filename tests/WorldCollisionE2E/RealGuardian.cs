@@ -1,7 +1,7 @@
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class RealGuardian
+internal static partial class RealGuardian
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -73,6 +73,4 @@ internal static class RealGuardian
             Log(new { device, reply });
         }
     }
-
-    private sealed record ModelStatus(string State, string? Detail);
 }
