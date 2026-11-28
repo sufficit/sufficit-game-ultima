@@ -101,6 +101,8 @@ internal static class PlayerSupportChecks
         Span<double> feet = stackalloc double[10];
         Span<double> alignment = stackalloc double[4];
         var highestPitch = 0d;
+        var highestLift = 0d;
+        var shoeClear = true;
         var lowestPitch = 0d;
         var lagged = false;
         var supportStill = true;
@@ -116,6 +118,8 @@ internal static class PlayerSupportChecks
             var target = feet[8];
             contacts.Apply(feet, alignment, phase, spacing, shoe, step, softSwing: true);
             highestPitch = Math.Max(highestPitch, feet[8]);
+            highestLift = Math.Max(highestLift, feet[1]);
+            shoeClear &= .163 * Math.Abs(Math.Sin(feet[8])) <= feet[1] + 1e-9;
             lowestPitch = Math.Min(lowestPitch, feet[8]);
             lagged |= target > .12 && feet[8] < target - .02;
             var planted = feet[1] == 0;
@@ -126,6 +130,21 @@ internal static class PlayerSupportChecks
         }
         check("Swing pitch lags the step and reverses before touchdown", lagged && highestPitch > .08 && lowestPitch < -.08);
         check("A planted foot keeps its position and pitch during the ankle swing", supportStill);
+        check("The natural walk lifts the ankle about nine centimetres", highestLift is > .088 and < .095);
+        check("Both directions of foot pitch preserve the available sole clearance", shoeClear);
+
+        var ankle = new PlayerAnkleSwing();
+        var coarse = new PlayerAnkleSwing();
+        var angle = 0d;
+        var coarseAngle = 0d;
+        for (var tick = 0; tick < 120; tick++)
+            angle = ankle.Advance(0, 0, .09, .163, 1d / 120);
+        for (var frame = 0; frame < 30; frame++)
+            coarseAngle = coarse.Advance(0, 0, .09, .163, 1d / 30);
+        check("Gravity lowers an unloaded toe equally at 30 and 120 frames per second",
+            angle is > .08 and < .15 && Math.Abs(angle - coarseAngle) < 1e-9);
+        check("Touchdown flattens the sole even when no physics step has elapsed",
+            ankle.Advance(0, 0, 0, .163, 0) == 0);
     }
 
     private static void CheckHandSwing(Action<string, bool> check)

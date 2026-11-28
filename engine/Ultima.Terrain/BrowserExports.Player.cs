@@ -296,7 +296,7 @@ internal static partial class BrowserExports
         var shoeOffset = isPlayer ? _shoeOffset : DefaultBody.ShoeOffset;
         var speed = delta > 0 ? distance / delta : 0;
         PlayerPose.FootTargets(feet, yaw, result[0], result[1], speed, spacing, shoeOffset, strideLength,
-            walkSpeed, runSpeed, softSwing: naturalGait);
+            walkSpeed, runSpeed, softSwing: naturalGait, liftScale: Math.Clamp(_body.LegLength / DefaultBody.LegLength, .75, 1.35));
         Span<double> contact = stackalloc double[4];
         if (isPlayer)
         {

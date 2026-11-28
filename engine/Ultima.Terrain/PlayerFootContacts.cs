@@ -97,23 +97,28 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
             {
                 (x, z, yaw) = (contact.X, contact.Z, contact.Yaw);
             }
+            var wasSwinging = contact.Swing;
             contact.Swing = swing;
 
             contact.RecoveryLift = Math.Max(0, contact.RecoveryLift - delta * 0.6);
             var lift = feet[offset + 1] * gaitBlend + contact.ResumeLift * (1 - gaitBlend);
-            var swingPitch = feet[8 + i];
+            var drive = feet[8 + i] * (_aimed ? _travelForward : 1);
+            var pitch = drive * gaitBlend + contact.ResumePitch * (1 - gaitBlend);
             if (softSwing)
             {
-                // The airborne foot follows with lag. Ground support and the
-                // clearance envelope take priority over residual ankle motion.
-                var limit = Math.Min(.26, feet[offset + 1] * 5);
-                var previousPitch = swing && !resuming && _ready ? contact.SwingPitch : 0;
-                contact.SwingPitch = swing ? Math.Clamp(previousPitch + (swingPitch - previousPitch) *
-                    (1 - Math.Exp(-24 * delta)), -limit, limit) : 0;
-                swingPitch = contact.SwingPitch;
+                if (!swing || !wasSwinging || resuming || !_ready) contact.Ankle = default;
+                if (swing)
+                {
+                    var (footSin, footCos) = Math.SinCos(yaw);
+                    var velocity = delta > 0 && wasSwinging && !resuming && _ready
+                        ? ((x - contact.Last.X) * footSin + (z - contact.Last.Z) * footCos) / delta : 0;
+                    // Use the actual foot velocity and clearance, rather than filtering
+                    // a swing angle independently of the ankle's moving pivot.
+                    var reach = .163 * Math.Clamp(strideScale, .75, 1.35);
+                    pitch = contact.Ankle.Advance(pitch, velocity, lift, reach, delta);
+                }
+                else if (lift == 0) pitch = 0;
             }
-            var pitch = swingPitch * gaitBlend * (_aimed ? _travelForward : 1)
-                + contact.ResumePitch * (1 - gaitBlend);
             if (contact.RecoveryLift > lift)
             {
                 lift = contact.RecoveryLift;
@@ -214,8 +219,9 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
 
     private struct Contact
     {
-        internal double X, Z, Yaw, SwingStart, SwingPitch, RecoveryLift, ResumeLift, ResumePitch;
+        internal double X, Z, Yaw, SwingStart, RecoveryLift, ResumeLift, ResumePitch;
         internal Foot Last, RestStart;
+        internal PlayerAnkleSwing Ankle;
         internal bool Swing;
     }
 }

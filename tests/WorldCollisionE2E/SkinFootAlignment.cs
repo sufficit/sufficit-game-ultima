@@ -17,9 +17,12 @@ internal static class SkinFootAlignment
                 const knee = position(joint('calf' + suffix));
                 const ankle = position(joint('foot' + suffix));
                 const target = position(scene.getTransformNodeByName('player-ankle-' + side));
+                const toe = position(joint('ball' + suffix)).subtract(ankle);
                 return {
                     error: Math.hypot(ankle.x - target.x, ankle.z - target.z),
                     heightDelta: ankle.y - target.y,
+                    ankleY: ankle.y,
+                    pitch: Math.atan2(-toe.y, Math.hypot(toe.x, toe.z)),
                     femur: BABYLON.Vector3.Distance(hip, knee),
                     tibia: BABYLON.Vector3.Distance(knee, ankle)
                 };
@@ -124,8 +127,17 @@ internal static class SkinFootAlignment
         var fingerMotion = rest.Arms.Select((arm, i) => walk.Max(pose => AngleBetween(arm.Finger, pose.Arms[i].Finger))).ToArray();
         var fingerSpread = poses.Max(pose => pose.Arms.Max(arm => arm.Spread));
         var wristOffset = rest.Arms.Max(arm => arm.Lateral) / rest.Scale;
+        var ankleLift = Enumerable.Range(0, 2)
+            .Select(i => walk.Max(pose => pose.Feet[i].AnkleY) - rest.Feet[i].AnkleY).ToArray();
+        var footPitch = Enumerable.Range(0, 2)
+            .Select(i => walk.Select(pose => pose.Feet[i].Pitch - rest.Feet[i].Pitch).ToArray()).ToArray();
+        var pitchExtrema = footPitch.Select(angles => new[] { angles.Min(), angles.Max() }).ToArray();
         var evidence = new { build, mode = Mode, custom, rest.Scale, peak, heightError, lengthError, handTravel,
-            jointMotion, headRange, elbowRest, elbowWalk, elbowTravel, wristMotion, fingerMotion, fingerSpread, wristOffset };
+            jointMotion, headRange, elbowRest, elbowWalk, elbowTravel, wristMotion, fingerMotion, fingerSpread, wristOffset,
+            ankleLift, pitchExtrema };
+        Check(ankleLift.All(lift => lift is > .075 and < .14) &&
+            pitchExtrema.All(pitch => pitch[0] < -.055 && pitch[1] > .10),
+            "The rendered ankles gain clearance and both feet rock through opposite pitch angles.", evidence);
         Check(levelTrail.Length >= 3 && headRange < .025, "The head stays steady across the level trail.", evidence);
         Check(handTravel.All(distance => distance > .10) && handSeparation.Min() < -.06 && handSeparation.Max() > .06,
             "Both hands swing in opposite phases of the stride.", evidence);
@@ -169,6 +181,6 @@ internal static class SkinFootAlignment
 
     private sealed record Pose(double X, double Z, double Yaw, Foot[] Feet, double Scale, double[] Hands, double[][] Joints,
         double HeadY, Arm[] Arms);
-    private sealed record Foot(double Error, double HeightDelta, double Femur, double Tibia);
+    private sealed record Foot(double Error, double HeightDelta, double Femur, double Tibia, double AnkleY, double Pitch);
     private sealed record Arm(double Bend, double[] Wrist, double[] Finger, double Spread, double Lateral);
 }

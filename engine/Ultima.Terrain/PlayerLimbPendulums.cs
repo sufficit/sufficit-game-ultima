@@ -6,14 +6,12 @@ internal sealed class PlayerLimbPendulums
 {
     private Joint _thorax, _head;
     private readonly Joint[] _arms = new Joint[6];
-    private readonly Joint[] _legs = new Joint[6];
     private double _remaining;
 
     internal void Reset()
     {
         _thorax = _head = default;
         Array.Clear(_arms);
-        Array.Clear(_legs);
         _remaining = 0;
     }
 
@@ -36,11 +34,6 @@ internal sealed class PlayerLimbPendulums
                 _arms[i + 1].Step(body.Mass * (PlayerSegmentMass.Forearm + PlayerSegmentMass.Hand),
                     lower, -_arms[i].Angle, 34, 7);
                 _arms[i + 2].Step(body.Mass * PlayerSegmentMass.Hand, body.Height * .095, -_arms[i + 1].Angle, 28, 7);
-                _legs[i].Step(body.Mass * (PlayerSegmentMass.Thigh + PlayerSegmentMass.Shin + PlayerSegmentMass.Foot),
-                    body.FemurLength, -tilt, 44, 8);
-                _legs[i + 1].Step(body.Mass * (PlayerSegmentMass.Shin + PlayerSegmentMass.Foot),
-                    body.TibiaLength, -_legs[i].Angle, 34, 8);
-                _legs[i + 2].Step(body.Mass * PlayerSegmentMass.Foot, body.Height * .12, -_legs[i + 1].Angle, 28, 7);
             }
         }
         pose[2] += _thorax.Angle;
@@ -51,12 +44,6 @@ internal sealed class PlayerLimbPendulums
             pose[10 + side] += _arms[i].Angle;
             gait[8 + side] += _arms[i + 1].Angle;
             gait[10 + side] += _arms[i + 2].Angle;
-            // Leg IK remains authoritative. Allow the unloaded foot to settle in pitch
-            // along the thigh, shin and foot chain without rotating a planted sole.
-            var clearance = Math.Min(1, pose[29 + 5 * side] / .09);
-            var footPitch = clearance * (_legs[i].Angle + _legs[i + 1].Angle + _legs[i + 2].Angle);
-            pose[20 + 3 * side] += footPitch;
-            pose[35 + side] += footPitch;
         }
     }
 

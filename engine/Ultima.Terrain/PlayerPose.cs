@@ -56,7 +56,7 @@ internal static class PlayerPose
 
     internal static void FootTargets(Span<double> output, double yaw, double phase, double weight,
         double speed, double spacing, double shoeOffset, double strideLength = StrideLength,
-        double walkSpeed = PlayerMovement.WalkSpeed, double runSpeed = PlayerMovement.RunSpeed, bool softSwing = false)
+        double walkSpeed = PlayerMovement.WalkSpeed, double runSpeed = PlayerMovement.RunSpeed, bool softSwing = false, double liftScale = 1)
     {
         var run = SmoothStep(walkSpeed, runSpeed, speed);
         var (sine, cosine) = Math.SinCos(yaw);
@@ -68,7 +68,9 @@ internal static class PlayerPose
             // During stance, the foot moves back by the distance the body advances.
             var forward = strideLength / 4 * (swing ? -1 - 2 * t + t * t * (12 - 8 * t) : 1 - 2 * t);
             var arc = Math.Sin(Math.PI * t);
-            var lift = !swing ? 0 : softSwing ? arc * arc * Lerp(.065, .135, run) * weight
+            // Active hip and knee lift builds earlier in swing, and tapers smoothly
+            // before touchdown. The natural walk lifts a standard ankle about 9 cm.
+            var lift = !swing ? 0 : softSwing ? arc * arc * (.99 + .34 * t - .64 * t * t) * Lerp(.090, .148, run) * liftScale * weight
                 : arc * Lerp(.11, .17, run) * weight;
             // The sole rolls toward the toe at lift-off and toward the heel at landing.
             var pitchLimit = softSwing ? Math.Min(.26, lift * 5) : Math.Min(.38, lift * 3);
