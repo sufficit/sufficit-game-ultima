@@ -6,6 +6,8 @@ namespace Ultima.Pages;
 
 public partial class Index
 {
+    private PendingGardenQuantity? _guardianQuantity;
+
     // Only standalone confirmations authorize the pending write. Questions and modifiers go to inference.
     private static bool IsGuardianConfirmation(string text, bool replyingToPreview) =>
         text.TrimEnd('.', '!', '…').Trim().ToLowerInvariant() switch
@@ -54,7 +56,8 @@ public partial class Index
             result = confirmedProposal is not null
                 ? await WorkshopService.ApplyGardenToolAsync(confirmedProposal, runtime.Engine, token)
                 : typedConfirmation ? new("Não há uma proposta pendente. Diga o que você quer alterar no jardim.", "Oficina do jardim")
-                : await RunGuardianTurnAsync(turnId, text, pending, selected => runtime = selected, token);
+                : (_guardianQuantity is { } quantity ? Workshop.ResolveGardenQuantity(quantity, text) : null)
+                    ?? await RunGuardianTurnAsync(turnId, text, pending, selected => runtime = selected, token);
             if (result.ShouldRecordReply)
                 await GeniusConversations.RememberTurnAsync(npc, turnId, text, result.Reply, token);
         }
@@ -68,6 +71,8 @@ public partial class Index
         if (token.IsCancellationRequested) return;
 
         if (!result.KeepDraft) _dialogDraft = string.Empty;
+        _guardianQuantity = result.PendingQuantity;
+        if (_guardianQuantity is not null) DiscardGuardianProposal();
         if (result.Proposal is { } proposal)
         {
             DiscardGuardianProposal();

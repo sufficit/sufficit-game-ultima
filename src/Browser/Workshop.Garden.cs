@@ -113,8 +113,8 @@ public sealed partial class Workshop
         }
     }
 
-    private async Task<GuardianTurnResult> GardenReplyAsync(JsonElement result, string reply, string source,
-        CancellationToken token, bool requiresChanges = false)
+    private async Task<GuardianTurnResult> GardenReplyAsync(JsonElement result, string? reply, string source,
+        CancellationToken token)
     {
         if (result.ValueKind != JsonValueKind.Object)
             return GuardianTurnResult.Retry("O jardim retornou uma resposta inválida. Confira o cenário antes de tentar novamente.", source);
@@ -130,10 +130,8 @@ public sealed partial class Workshop
                 if (confirmed) return new("O servidor aplicou as mudanças. Recarregue a página para atualizar o cenário.", source);
             }
         }
-        if (confirmed) return new($"Apliquei as mudanças no jardim. {reply}", source);
-        return requiresChanges
-            ? GuardianTurnResult.Retry("O jardim não confirmou nenhuma alteração. Confira o cenário antes de tentar novamente.", source)
-            : new(reply, source, QualityOutcome: "no_change");
+        if (confirmed) return new(reply is null ? "Apliquei as mudanças no jardim." : $"Apliquei as mudanças no jardim. {reply}", source);
+        return GuardianTurnResult.Retry("O jardim não confirmou nenhuma alteração. Confira o cenário antes de tentar novamente.", source);
     }
 
     private static string? ReadReply(JsonElement value) => value.ValueKind == JsonValueKind.Object &&

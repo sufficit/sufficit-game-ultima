@@ -47,13 +47,21 @@ internal static partial class DeclarativeWindows
             await page.EvaluateAsync("""
                 () => {
                     window.guardianReplyOverride = JSON.stringify({
-                        calls: [{type:'function', function:{name:'customize_model',
-                            arguments:'{"property":"prop.lantern/poleHeight","operation":"add","value":0.3}'}}]
+                        calls: [], content: 'A altura das haste aumentou 1 metro.'
                     });
                 }
                 """);
-            await draft.FillAsync(request + " em 30 cm");
-            await Button(conversation, "Enviar para a Guardiã").ClickAsync();
+            var send = Button(conversation, "Enviar para a Guardiã");
+            await draft.FillAsync("1 lm");
+            await send.ClickAsync();
+            await WaitAsync(async () => await send.IsEnabledAsync() &&
+                await conversation.GetByText("1 lm", new() { Exact = true }).IsVisibleAsync(),
+                "An incompatible unit leaves the measurement request open.");
+            Check(!await Button(conversation, "Aplicar alteração").IsVisibleAsync() && mutation is null,
+                "An incompatible unit cannot produce a proposal.");
+
+            await draft.FillAsync("1 metro");
+            await send.ClickAsync();
             var line = conversation.Locator(".ultima-dialog__line");
             await WaitAsync(async () =>
             {
@@ -64,6 +72,10 @@ internal static partial class DeclarativeWindows
             Check((await line.InnerTextAsync()).Contains("Altura da haste", StringComparison.Ordinal),
                 "The quantified request produces a preview of the catalogued property.", await line.InnerTextAsync());
             Check(mutation is null, "The quantified proposal still waits for confirmation.");
+            Check(await page.EvaluateAsync<bool>("() => window.guardianProbe === window.beforeQuantity"),
+                "The quantity-only reply is resolved without trusting the model's text.");
+            Check(!await conversation.GetByText("A altura das haste aumentou 1 metro.").IsVisibleAsync(),
+                "The unconfirmed claim is never shown.");
             await Button(conversation, "Aplicar alteração").ClickAsync();
             await conversation.GetByText("Apliquei as mudanças no jardim.", new() { Exact = false }).WaitForAsync();
             Check(mutation is not null, "Confirmation reaches the existing editor.");
@@ -71,7 +83,7 @@ internal static partial class DeclarativeWindows
             var args = call.RootElement.GetProperty("arguments");
             Check(args.GetProperty("asset").GetString() == "prop.lantern" &&
                 args.GetProperty("parameter").GetString() == "poleHeight" &&
-                args.GetProperty("value").GetDouble() == 0.3, "Only the requested property and amount are submitted.");
+                args.GetProperty("value").GetDouble() == 1, "Only the requested property and amount are submitted.");
         }
         finally
         {

@@ -27,6 +27,7 @@ public sealed partial class Workshop
         Use inspect_scene to locate existing objects and resolve spatial references.
         Use the observed uid when updating one specific object. Never invent a uid.
         Ask for the amount if a relative edit is missing its quantity. Never invent an amount.
+        Say that a change is proposed. Claim it was applied only if the conversation includes a game receipt.
         Negations and unsupported requests must not propose edits.
         Answer in Portuguese. A read-only scene inspection may precede an answer or a proposal.
         """;
@@ -77,8 +78,9 @@ public sealed partial class Workshop
             var catalog = result.GetProperty("models");
 
             AddProperties(catalog, units, properties);
-            if (MissingGardenQuantity(text, properties.Values) is { } clarification)
-                return new(clarification, "Oficina do jardim", KeepDraft: true, QualityOutcome: "no_change");
+            if (MissingGardenQuantity(text, properties.Values) is { } quantity)
+                return new(quantity.Clarification, "Oficina do jardim", KeepDraft: true, QualityOutcome: "no_change")
+                    { PendingQuantity = quantity };
             var inspect = result.TryGetProperty("sceneInspectionSupported", out var capability) && capability.ValueKind == JsonValueKind.True;
             if (properties.Count == 0 && !allowPlan && !inspect)
             {
@@ -234,11 +236,16 @@ public sealed partial class Workshop
         if (operation is not ("set" or "add") || !properties.TryGetValue(id, out var property))
             throw new JsonException("The model does not declare that operation or parameter.");
         var value = args.GetProperty("value");
-        var display = DisplayValue(value, property.Unit, operation);
-        var verb = operation == "set" ? "Definir" : "Somar";
         var uid = args.TryGetProperty("uid", out var target) ? target.GetString() : null;
         if (args.TryGetProperty("uid", out _) && string.IsNullOrWhiteSpace(uid))
             throw new JsonException("An instance UID must not be empty.");
+        return CreateModelProposal(property, operation, value, uid);
+    }
+
+    private static GardenModelProposal CreateModelProposal(GardenProperty property, string operation, JsonElement value, string? uid)
+    {
+        var display = DisplayValue(value, property.Unit, operation);
+        var verb = operation == "set" ? "Definir" : "Somar";
         var arguments = new JsonObject
         {
             ["asset"] = property.Asset, ["parameter"] = property.Key, ["operation"] = operation,
@@ -283,8 +290,7 @@ public sealed partial class Workshop
                 : JsonContent.Create(new { name = CustomizeModelTool, arguments = proposal.Arguments });
             var result = await SendAsync<JsonElement>(endpoint, HttpMethod.Post,
                 GardenRoute + (proposal.IsPlan ? "/edits" : "/tools"), request, 12, token);
-            var reply = ReadReply(result) ?? (proposal.IsPlan ? ReadReply(proposal.Arguments) : null);
-            return await GardenReplyAsync(result, reply ?? "O jardim não confirmou o ajuste.", source, token, requiresChanges: proposal.IsPlan);
+            return await GardenReplyAsync(result, ReadReply(result), source, token);
         }
         catch (WorkshopException ex) when (!token.IsCancellationRequested && ex.Code == "model_parameter_out_of_range")
         {

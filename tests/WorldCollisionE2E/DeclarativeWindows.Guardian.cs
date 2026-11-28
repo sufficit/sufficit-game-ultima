@@ -106,7 +106,7 @@ internal static partial class DeclarativeWindows
         await page.EvaluateAsync("() => { window.beforeConfirmation = window.guardianProbe; }");
         await draft.FillAsync("faça");
         await send.ClickAsync();
-        await conversation.GetByText("Apliquei as mudanças no jardim. Plantei uma flor.").WaitForAsync();
+        await conversation.GetByText("Apliquei as mudanças no jardim.", new() { Exact = true }).WaitForAsync();
         Check(writes == 2 && await draft.InputValueAsync() == "", "Typed confirmation applies exactly once and clears its draft.");
         Check(await page.EvaluateAsync<bool>("() => window.guardianProbe === window.beforeConfirmation"),
             "Typed confirmation does not ask the model to regenerate the proposal.");
@@ -122,7 +122,7 @@ internal static partial class DeclarativeWindows
         await send.ClickAsync();
         await WaitAsync(() => page.EvaluateAsync<bool>("""
             () => guardianProbe.text === 'O que você fez?' && guardianProbe.history.some(turn =>
-                turn.user === 'faça' && turn.assistant.includes('Apliquei as mudanças no jardim. Plantei uma flor.'))
+                turn.user === 'faça' && turn.assistant === 'Apliquei as mudanças no jardim.')
             """), "The response context contains the actual application receipt.");
         await WaitAsync(() => send.IsEnabledAsync(), "The follow-up completes.");
         await page.EvaluateAsync("() => { window.testGardenEdits = false; delete window.guardianReplyOverride; }");
