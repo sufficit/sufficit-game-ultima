@@ -1837,7 +1837,7 @@
         const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit);
         const entry = {
             id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
-            sha256: '133cc550409aa8a11a6888139a8bf11936b75ff17db6baab385fb84e09121d19'
+            sha256: '54a22036245cd00e9236beb26cb04498db11f17f3f9feb1851cf59c448287478'
         };
         modelStatus.skinPreview = 'loading';
         Promise.all([ensureGlbLoaders(), fetchVerifiedGlb(entry)])

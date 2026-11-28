@@ -67,7 +67,9 @@ opaque body remains underneath. The shirt uses Margaret Toigo's CC0 Basic
 Tucked T-Shirt from the [MakeHuman Shirts 01 pack](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html).
 Its original armhole, cuff and collar loops are retained. The Blender fit
 extends the hem over the trousers, clears the skin, and transfers the body
-weights with a smooth transition across the armholes. The trousers and boots
+weights with a smooth transition across the armholes. An offline corrective
+relaxes the sleeve corners in the lowered-arm pose and maps those edits
+back to the bind mesh, anchoring the collar and cuff openings. The trousers and boots
 use connected cross-sections with the same rig. Airflow moves the shirt hem
 and trouser cuffs, and a second morph compresses the back of the fabric
 against the floor. The UUID selects garment colors and an optional scarf.

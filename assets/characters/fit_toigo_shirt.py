@@ -11,6 +11,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bake_cotton_shirt import body_collider, mesh_object, transfer
+from shirt_pose_corrective import correct_lowered_arms
 
 
 def read_source(path):
@@ -115,7 +116,8 @@ def main(source, obj, output):
     garment = dress(fit_pattern(points), faces, body)
     weights = smooth_armhole_weights(garment, transfer(garment, body), len(body.vertex_groups))
     game_points = [(v.co.x, v.co.z, -v.co.y) for v in garment.data.vertices]
-    output.write_text(json.dumps(dict(positions=game_points, faces=faces, weights=weights)))
+    corrected = correct_lowered_arms(source, game_points, faces, weights)
+    output.write_text(json.dumps(dict(positions=corrected, faces=faces, weights=weights)))
     print(f"Fitted {len(game_points)} vertices and {2 * len(faces)} triangles")
 
 
