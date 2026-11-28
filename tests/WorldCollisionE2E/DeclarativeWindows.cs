@@ -188,8 +188,15 @@ internal static partial class DeclarativeWindows
             async () => {
                 const genius = await import('./js/guardian-genius.mjs');
                 const wanderer = genius.npcConversationId('andarilho');
-                return wanderer !== genius.guardianConversationId() &&
-                    await genius.load(wanderer) === null && localStorage.getItem('ultima-dialog-history') === null;
+                const guardian = genius.guardianConversationId();
+                const snapshot = JSON.parse(await genius.load(guardian) || '{}');
+                const turns = snapshot.turns ?? [];
+                const legacy = turns.find(turn => turn.user === 'Antes da atualização');
+                const local = turns.filter(turn => turn.user === 'Quero novas árvores');
+                return wanderer !== guardian && await genius.load(wanderer) === null &&
+                    legacy?.assistant === 'Histórico do Genius preservado.' && !legacy.id &&
+                    local.length === 1 && /^[0-9a-f-]{36}$/i.test(local[0].id) &&
+                    localStorage.getItem('ultima-dialog-history') === null;
             }
             """), "The journal reads the one Genius conversation for each NPC.");
 

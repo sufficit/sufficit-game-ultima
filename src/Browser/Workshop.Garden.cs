@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.JSInterop;
+using Sufficit.AI.Harness;
 
 namespace Ultima.Browser;
 
@@ -14,7 +15,7 @@ public sealed partial class Workshop
         "Converse e sugira ideias. Você está sem conexão com o jardim e não pode fazer alterações.";
 
     internal async Task<GuardianTurnResult> TalkToGuardianAsync(
-        string text, bool gpu, bool cpu, GardenModelProposal? pending, CancellationToken token)
+        Guid turnId, string text, bool gpu, bool cpu, GardenModelProposal? pending, CancellationToken token)
     {
         if (await _genius.MemoryCommandAsync(text, token) is { } reply)
             return new(reply, GuardianGenius.SourcePrefix);
@@ -23,9 +24,9 @@ public sealed partial class Workshop
         {
             var endpoint = await EndpointAsync(token);
             if (string.IsNullOrEmpty(endpoint.Token))
-                return await TalkOfflineAsync(text, gpu, cpu, token);
+                return await TalkOfflineAsync(turnId, text, gpu, cpu, token);
             if (local)
-                return await ProposeGardenToolAsync(endpoint, text, gpu ? "gpu" : "cpu", pending, token);
+                return await ProposeGardenToolAsync(endpoint, turnId, text, gpu ? "gpu" : "cpu", pending, token);
             // Preview support is required before starting a hosted background turn.
             var protocol = await GetAsync<JsonElement>(endpoint, GardenRoute + "/context", 8, token);
             if (protocol.ValueKind != JsonValueKind.Object ||
@@ -71,14 +72,12 @@ public sealed partial class Workshop
     }
 
     private async Task<GuardianTurnResult> TalkOfflineAsync(
-        string text, bool gpu, bool cpu, CancellationToken token)
+        Guid turnId, string text, bool gpu, bool cpu, CancellationToken token)
     {
-        var reply = gpu ? await GenerateLocalAsync(OfflinePrompt, text, "gpu", token, OfflineReply) : null;
-        if (reply is not null)
-            return new(reply, GeniusSource("gpu"), HistorySaved: true);
-        reply = cpu ? await GenerateLocalAsync(OfflinePrompt, text, "cpu", token, OfflineReply) : null;
-        if (reply is not null)
-            return new(reply, GeniusSource("cpu"), HistorySaved: true);
+        if (gpu && LocalReply(await GenerateLocalAsync(turnId, OfflinePrompt, text, "gpu", token, OfflineReply), "gpu") is { } gpuReply)
+            return gpuReply;
+        if (cpu && LocalReply(await GenerateLocalAsync(turnId, OfflinePrompt, text, "cpu", token, OfflineReply), "cpu") is { } cpuReply)
+            return cpuReply;
         if (!gpu && !cpu)
             return GuardianTurnResult.Retry("Ative a IA local ou conecte-se ao servidor do jogo para conversar comigo.");
         var failure = GuardianTurnResult.Retry($"A IA local não conseguiu responder. {OfflineGarden}", GuardianGenius.SourcePrefix)
@@ -90,13 +89,27 @@ public sealed partial class Workshop
 
     private static string GeniusSource(string engine) => $"{GuardianGenius.SourcePrefix} · {engine.ToUpperInvariant()}";
 
-    private async Task<string?> GenerateLocalAsync(string prompt, string text, string engine, CancellationToken token, Func<string, string>? interpret = null)
+    private static GuardianTurnResult? LocalReply(ConversationTurnResult result, string engine)
     {
-        try { return await _genius.ReplyAsync(prompt, text, engine, token, interpret ?? (reply => Limit(reply, 300))); }
+        var source = GeniusSource(engine);
+        return result.Status switch
+        {
+            ConversationTurnStatus.Completed => new(result.Reply!, source, HistoryStatus: result.Status),
+            ConversationTurnStatus.Conflict or ConversationTurnStatus.Cancelled =>
+                GuardianTurnResult.Retry("Não consegui concluir o pedido. Tente novamente.", source)
+                    with { HistoryStatus = result.Status },
+            _ => null
+        };
+    }
+
+    private async Task<ConversationTurnResult> GenerateLocalAsync(Guid turnId, string prompt, string text,
+        string engine, CancellationToken token, Func<string, string>? interpret = null)
+    {
+        try { return await _genius.ReplyAsync(turnId, prompt, text, engine, token, interpret ?? (reply => Limit(reply, 300))); }
         catch (Exception ex) when (!token.IsCancellationRequested &&
             ex is JSException or OperationCanceledException or JsonException or InvalidOperationException)
         {
-            return null;
+            return new(turnId, ConversationTurnStatus.RecoverableFailure);
         }
     }
 
@@ -130,7 +143,9 @@ public sealed partial class Workshop
 
 /// <summary>The visible reply and whether the submitted text should stay available to retry.</summary>
 internal sealed record GuardianTurnResult(string Reply, string Source, bool KeepDraft = false, GardenModelProposal? Proposal = null,
-    string? QualityOutcome = null, bool HistorySaved = false)
+    string? QualityOutcome = null, ConversationTurnStatus? HistoryStatus = null)
 {
+    public bool ShouldRecordReply => HistoryStatus is null or ConversationTurnStatus.RecoverableFailure;
+
     public static GuardianTurnResult Retry(string reply, string source = "") => new(reply, source, KeepDraft: true);
 }

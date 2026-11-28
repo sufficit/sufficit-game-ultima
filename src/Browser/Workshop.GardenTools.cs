@@ -63,7 +63,7 @@ public sealed partial class Workshop
         });
     }
 
-    private async Task<GuardianTurnResult> ProposeGardenToolAsync(Endpoint endpoint, string text, string engine, GardenModelProposal? pending, CancellationToken token)
+    private async Task<GuardianTurnResult> ProposeGardenToolAsync(Endpoint endpoint, Guid turnId, string text, string engine, GardenModelProposal? pending, CancellationToken token)
     {
         var source = GeniusSource(engine);
         var failure = "context_failed";
@@ -81,9 +81,9 @@ public sealed partial class Workshop
             {
                 const string prompt = "Responda como a Guardiã em português. Nenhuma propriedade compatível está disponível para editar.";
                 failure = "generation_failed";
-                var answer = await GenerateLocalAsync(prompt, text, engine, token);
-                return new(answer ?? "Não encontrei uma propriedade compatível por aqui.", source,
-                    QualityOutcome: answer is null ? failure : null, HistorySaved: answer is not null);
+                var answer = await GenerateLocalAsync(turnId, prompt, text, engine, token);
+                return LocalReply(answer, engine) ?? new("Não encontrei uma propriedade compatível por aqui.", source,
+                    QualityOutcome: failure, HistoryStatus: answer.Status);
             }
             var instructions = ToolInstructions;
             if (allowPlan)
@@ -113,7 +113,7 @@ public sealed partial class Workshop
             instructions += PropertyInstructions(properties.Values);
             failure = "generation_failed";
             GardenModelProposal? proposal = null;
-            var reply = await _genius.ReplyAsync(instructions, text, engine, token, output =>
+            var turn = await _genius.ReplyAsync(turnId, instructions, text, engine, token, output =>
             {
                 // Failures after entering the interpreter concern the model output.
                 failure = "tool_rejected";
@@ -122,16 +122,19 @@ public sealed partial class Workshop
                 failure = "turn_failed";
                 return response;
             }, tools, inspect ? ObserveAsync : null);
-            return new(reply, source, KeepDraft: proposal is not null, Proposal: proposal, HistorySaved: true);
+            if (turn.Status is ConversationTurnStatus.Completed)
+                return new(turn.Reply!, source, KeepDraft: proposal is not null, Proposal: proposal, HistoryStatus: turn.Status);
+            return Failed() with { HistoryStatus = turn.Status };
         }
         catch (Exception ex) when (!token.IsCancellationRequested &&
             ex is JSException or OperationCanceledException or HttpRequestException or JsonException or InvalidOperationException or KeyNotFoundException)
         {
-            var result = GuardianTurnResult.Retry(
-                "A IA local não conseguiu propor uma edição válida. Nenhuma alteração foi aplicada.", source)
-                with { QualityOutcome = failure };
-            return ex is ConversationChangedException ? result with { HistorySaved = true } : result;
+            return Failed();
         }
+
+        GuardianTurnResult Failed() => GuardianTurnResult.Retry(
+            "A IA local não conseguiu propor uma edição válida. Nenhuma alteração foi aplicada.", source)
+            with { QualityOutcome = failure };
 
         async Task<(InferenceRequest Request, string Tools)?> ObserveAsync(InferenceRequest request, string output, CancellationToken ct)
         {

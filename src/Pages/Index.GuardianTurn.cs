@@ -21,6 +21,7 @@ public partial class Index
         var text = confirmedProposal is not null ? "Confirmo a alteração." : ConversationDraft.Trim();
         if (_view is null || GuardianBusy || text.Length == 0) return;
         var npc = _view.NpcId;
+        var turnId = Guid.NewGuid();
         var pending = GuardianOpen ? _guardianProposal : null;
         var replyingToPreview = pending is not null && _view.Lines.ElementAtOrDefault(_view.CurrentLine)?.Text == pending.Preview;
         var typedConfirmation = GuardianOpen && confirmedProposal is null &&
@@ -39,7 +40,7 @@ public partial class Index
         {
             _wandererDraft = string.Empty;
             const string reply = "Sobre o jardim, fale com a Guardiã.";
-            await GeniusConversations.RememberTurnAsync(npc, text, reply, _browserLifetime.Token);
+            await GeniusConversations.RememberTurnAsync(npc, turnId, text, reply, _browserLifetime.Token);
             if (_view?.NpcId == npc) Dispatch(new ReplyArrived(NowMs(), reply, "falas locais do andarilho"));
             return;
         }
@@ -53,14 +54,14 @@ public partial class Index
             result = confirmedProposal is not null
                 ? await WorkshopService.ApplyGardenToolAsync(confirmedProposal, runtime.Engine, token)
                 : typedConfirmation ? new("Não há uma proposta pendente. Diga o que você quer alterar no jardim.", "Oficina do jardim")
-                : await RunGuardianTurnAsync(text, pending, selected => runtime = selected, token);
-            if (!result.HistorySaved)
-                await GeniusConversations.RememberTurnAsync(npc, text, result.Reply, token);
+                : await RunGuardianTurnAsync(turnId, text, pending, selected => runtime = selected, token);
+            if (result.ShouldRecordReply)
+                await GeniusConversations.RememberTurnAsync(npc, turnId, text, result.Reply, token);
         }
         catch (Exception ex) when (!token.IsCancellationRequested && ex is JSException or OperationCanceledException)
         {
             result = GuardianTurnResult.Retry("Não consegui concluir o pedido. Tente novamente.");
-            await GeniusConversations.RememberTurnAsync(npc, text, result.Reply, token);
+            await GeniusConversations.RememberTurnAsync(npc, turnId, text, result.Reply, token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
         finally { _guardianTurnText = null; }

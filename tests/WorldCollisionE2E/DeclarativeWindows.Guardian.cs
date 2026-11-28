@@ -53,7 +53,8 @@ internal static partial class DeclarativeWindows
             async request => {
                 const genius = await import('./js/guardian-genius.mjs');
                 const history = JSON.parse(await genius.load(genius.guardianConversationId()) || '{}');
-                return history.turns?.some(turn => turn.user === request && turn.assistant.includes('Quer aplicar?')) ?? false;
+                const proposal = history.turns?.filter(turn => turn.user === request && turn.assistant.includes('Quer aplicar?'));
+                return proposal?.length === 1 && /^[0-9a-f-]{36}$/i.test(proposal[0].id);
             }
             """, request), "The completed background turn is saved before reopening the dialogue.");
         Check(writes == 0, "A background proposal must wait for confirmation.");

@@ -12,16 +12,16 @@ public sealed class GuardianGenius(IJSRuntime js) : IAsyncDisposable
     private const int UnlimitedPrediction = -1;
     private Task<IJSObjectReference>? _module;
 
-    public async Task<string> ReplyAsync(string prompt, string text, string engine, CancellationToken token, Func<string, string>? interpret = null, string? toolsJson = null,
+    internal async Task<ConversationTurnResult> ReplyAsync(Guid turnId, string prompt, string text, string engine, CancellationToken token, Func<string, string>? interpret = null, string? toolsJson = null,
         Func<InferenceRequest, string, CancellationToken, Task<(InferenceRequest Request, string Tools)?>>? observe = null)
     {
         var module = await ModuleAsync();
         var id = await module.InvokeAsync<string>("npcConversationId", token, Ultima.Npc.NpcScheduler.GuardianId);
         var runtime = new ConversationRuntime(new IndexedConversationStorage(module));
-        var requestId = Guid.NewGuid().ToString("N");
+        var requestId = turnId.ToString("N");
         try
         {
-            return await runtime.SubmitAsync(id, prompt, text, async (request, ct) =>
+            return await runtime.RunTurnAsync(id, turnId, prompt, text, async (request, ct) =>
             {
                 var output = await GenerateAsync(request, toolsJson, ct);
                 if (observe is not null && output is not null && await observe(request, output, ct) is { } followUp)
@@ -43,18 +43,16 @@ public sealed class GuardianGenius(IJSRuntime js) : IAsyncDisposable
                 JsonSerializer.Serialize(request, GuardianGeniusJson.Default.InferenceRequest), UnlimitedPrediction, tools);
     }
 
-    internal async Task<string> CompleteTurnAsync(string npc, string text,
-        Func<InferenceRequest, CancellationToken, ValueTask<string?>> reply, CancellationToken token)
+    internal async Task RememberTurnAsync(string npc, Guid turnId, string text, string reply, CancellationToken token)
     {
-        var module = await ModuleAsync();
-        var id = await module.InvokeAsync<string>("npcConversationId", token, npc);
-        return await new ConversationRuntime(new IndexedConversationStorage(module))
-            .SubmitAsync(id, "", text, reply, cancellationToken: token);
-    }
-
-    internal async Task RememberTurnAsync(string npc, string text, string reply, CancellationToken token)
-    {
-        try { await CompleteTurnAsync(npc, text, (_, _) => ValueTask.FromResult<string?>(reply), token); }
+        if (token.IsCancellationRequested || string.IsNullOrWhiteSpace(reply)) return;
+        try
+        {
+            var module = await ModuleAsync();
+            var id = await module.InvokeAsync<string>("npcConversationId", token, npc);
+            await new ConversationRuntime(new IndexedConversationStorage(module))
+                .RecordTurnAsync(id, turnId, text, reply, token);
+        }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or JsonException or OperationCanceledException)
         {
             // The visible game reply remains available when browser storage cannot be written.
@@ -67,8 +65,7 @@ public sealed class GuardianGenius(IJSRuntime js) : IAsyncDisposable
         {
             var module = await ModuleAsync();
             var id = await module.InvokeAsync<string>("npcConversationId", token, npc);
-            var snapshot = await new IndexedConversationStorage(module).LoadAsync(id, token);
-            return snapshot?.Turns ?? [];
+            return await new ConversationRuntime(new IndexedConversationStorage(module)).HistoryAsync(id, token);
         }
         catch (Exception ex) when (ex is JSException or JsonException or OperationCanceledException) { return []; }
     }
