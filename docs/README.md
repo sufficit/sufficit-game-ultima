@@ -91,6 +91,7 @@ as medições de cada entrega.
 - [Relaxed resting pose and elbow swing](activities/202611280942-relaxed-player-motion.md)
 - [Segment mass and player balance](activities/202611280955-player-balance.md)
 - [Walking clearance and ankle pendulum](activities/202611281303-walking-ankle-pendulum.md)
+- [Sleeve silhouette trial](activities/202611281623-sleeve-silhouette-trial.md)
 - [Correct the shirt in the lowered-arm pose](activities/202611281613-shirt-pose-corrective.md)
 - [Toigo T-shirt on the player avatar](activities/202611281603-toigo-shirt.md)
 - [Reduced cotton shirt volume](activities/202611281524-reduced-cotton-shirt-volume.md)
