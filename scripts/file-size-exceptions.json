@@ -8,7 +8,7 @@
     "reason": "Existing game page includes several panels. Extract one Razor component per panel when editing it."
   },
   "src/wwwroot/environments.json": {
-    "maxLines": 560,
+    "maxLines": 566,
     "reason": "The current environment catalog is loaded as one manifest with embedded layouts."
   },
   "src/wwwroot/js/game-core.js": {

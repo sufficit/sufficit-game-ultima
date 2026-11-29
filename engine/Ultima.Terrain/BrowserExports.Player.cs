@@ -147,12 +147,16 @@ internal static partial class BrowserExports
     internal static void StopPlayer() => _movement.Stop();
 
     [JSExport]
-    internal static void ConfigureAuthoredScene(double[] bounds, double[] boxes, double orbitRadius)
+    internal static void ConfigureAuthoredScene(double[] bounds, double[] boxes, double orbitRadius, int stepSurfaceCount)
     {
         _movement.SetSceneBounds(bounds);
-        _movement.SetSolidBoxes(boxes);
+        _movement.SetSolidBoxes(boxes, stepSurfaceCount);
         Camera.SetDefaultRadius(orbitRadius);
     }
+
+    [JSExport]
+    internal static bool CanOccupyAuthoredSpawn(double x, double z)
+        => _movement.CanOccupyScenePosition(x, z, _surface.Height(x, z));
 
     [JSExport]
     internal static void SetPlayerPosition(double x, double y, double z)

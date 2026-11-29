@@ -2296,7 +2296,7 @@
             shadows.darkness = 0.5;
         }
 
-        const spawn = host.spawn ?? defaultSpawn;
+        let spawn = host.spawn ?? defaultSpawn;
         if (authored) {
             const boxes = [];
             authoredGeometry = globalThis.UltimaEnvironmentGeometry.build(BABYLON, scene, authored, host.baseUrl);
@@ -2306,9 +2306,15 @@
                 boxes.push(min.x, max.x, min.y, max.y, min.z, max.z);
                 obstacles.set(mesh, { circles: [], minY: min.y, maxY: max.y, minimumWorld: min, maximumWorld: max });
             }
+            const stepSurfaceCount = boxes.length / 6;
+            // Collision-only boxes reserve space independently of the decorative meshes.
+            for (const { x, y, z, width, height, depth } of authored.colliders ?? []) {
+                boxes.push(x - width / 2, x + width / 2, y - height / 2, y + height / 2, z - depth / 2, z + depth / 2);
+            }
             const walk = authored.walk;
             const bounds = walk ? [walk.minX, walk.maxX, walk.minZ, walk.maxZ] : [];
-            terrain.ConfigureAuthoredScene(new Float64Array(bounds), new Float64Array(boxes), initialCamera.radius);
+            terrain.ConfigureAuthoredScene(new Float64Array(bounds), new Float64Array(boxes), initialCamera.radius, stepSurfaceCount);
+            if (walk && !terrain.CanOccupyAuthoredSpawn(spawn.x, spawn.z)) spawn = defaultSpawn;
         } else {
             const sky = skyDome();
             if (usePbr) { setupProceduralEnv(); }

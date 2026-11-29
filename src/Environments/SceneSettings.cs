@@ -7,7 +7,7 @@ using Ultima.Models.Core;
 namespace Ultima.Environments;
 
 public sealed record SceneSettings(SceneCamera Camera, string Background, SceneStation[] Stations, SceneBox[] Boxes,
-    SceneWalkSettings? Walk = null, SceneSign[]? Signs = null, SceneLight[]? Lights = null)
+    SceneWalkSettings? Walk = null, SceneSign[]? Signs = null, SceneLight[]? Lights = null, SceneCollider[]? Colliders = null)
 {
     private static readonly Regex Hex = new("^#[0-9a-fA-F]{6}$", RegexOptions.CultureInvariant);
 
@@ -18,6 +18,9 @@ public sealed record SceneSettings(SceneCamera Camera, string Background, SceneS
             At(sign.X, sign.Y, sign.Z) && sign.Width is > 0 and <= 16 && sign.Height is > 0 and <= 8)) &&
         (Lights is null || Lights.Length <= 12 && Lights.All(light => light is not null &&
             At(light.X, light.Y, light.Z) && light.Intensity is > 0 and <= 4)) &&
+        (Colliders is null || Colliders.Length <= 128 && Colliders.All(collider => collider is not null &&
+            At(collider.X, collider.Y, collider.Z) && collider.Width is > 0 and <= 500 &&
+            collider.Height is > 0 and <= 500 && collider.Depth is > 0 and <= 500)) &&
         Stations is { Length: <= 32 } && Boxes is { Length: >= 1 and <= 512 } &&
         Stations.All(station => station is not null && EnvironmentDefinition.ValidId(station.Id) &&
             !string.IsNullOrWhiteSpace(station.Name) && station.Name.Length <= 80) &&

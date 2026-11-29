@@ -15,16 +15,32 @@ internal sealed partial class PlayerMovement
     internal (double X, double Z) ClampPosition(double x, double z) =>
         (Math.Clamp(x, _minX, _maxX), Math.Clamp(z, _minZ, _maxZ));
 
-    internal void SetSolidBoxes(ReadOnlySpan<double> values)
+    internal void SetSolidBoxes(ReadOnlySpan<double> values, int stepSurfaceCount = int.MaxValue)
     {
         _solidBoxes = new Box[values.Length / 6];
         for (var i = 0; i < _solidBoxes.Length; i++)
         {
             var offset = i * 6;
             _solidBoxes[i] = new Box(values[offset], values[offset + 1], values[offset + 2],
-                values[offset + 3], values[offset + 4], values[offset + 5]);
+                values[offset + 3], values[offset + 4], values[offset + 5], i < stepSurfaceCount);
         }
     }
+
+    internal bool CanOccupyScenePosition(double x, double z, double ground)
+    {
+        if (x < _minX || x > _maxX || z < _minZ || z > _maxZ) return false;
+        foreach (var box in _solidBoxes)
+        {
+            if (BlocksWalking(box, ground + footGap, ground) &&
+                x > box.MinX - _radius && x < box.MaxX + _radius &&
+                z > box.MinZ - _radius && z < box.MaxZ + _radius)
+                return false;
+        }
+        return true;
+    }
+
+    private bool BlocksWalking(Box box, double y, double ground) =>
+        TouchesHeight(y, box.MinY, box.MaxY) && (!box.StepSurface || !CanStep(box.MinY, box.MaxY, ground));
 
     private (double Time, double X, double Z)? FirstBoxContact(
         double x, double y, double z, double dx, double dz, double ground, double best)
@@ -32,7 +48,7 @@ internal sealed partial class PlayerMovement
         (double Time, double X, double Z)? hit = null;
         foreach (var box in _solidBoxes)
         {
-            if (!TouchesHeight(y, box.MinY, box.MaxY) || CanStep(box.MinY, box.MaxY, ground)) continue;
+            if (!BlocksWalking(box, y, ground)) continue;
             var (minX, maxX, minZ, maxZ) =
                 (box.MinX - _radius, box.MaxX + _radius, box.MinZ - _radius, box.MaxZ + _radius);
             if (!ClipAxis(x, dx, minX, maxX, out var enterX, out var exitX) ||
@@ -64,7 +80,7 @@ internal sealed partial class PlayerMovement
         return true;
     }
 
-    private readonly record struct Box(double MinX, double MaxX, double MinY, double MaxY, double MinZ, double MaxZ);
+    private readonly record struct Box(double MinX, double MaxX, double MinY, double MaxY, double MinZ, double MaxZ, bool StepSurface);
 
     internal double JumpCeiling(double x, double z, double support)
     {

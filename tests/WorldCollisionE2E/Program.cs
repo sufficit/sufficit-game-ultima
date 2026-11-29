@@ -115,6 +115,9 @@ try
         case "shared-environment":
             await SharedEnvironmentPresence.RunAsync(browser);
             break;
+        case "office-plant":
+            await OfficePlantCollision.RunAsync(browser);
+            break;
         case "office":
             await OfficeBrowser.RunAsync(browser);
             break;

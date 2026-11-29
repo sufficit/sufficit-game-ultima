@@ -82,7 +82,7 @@ internal static partial class SkinTerrain
             {
                 var response = await route.FetchAsync();
                 var source = await response.TextAsync();
-                source = InsertAfter(source, "            terrain.ConfigureAuthoredScene(new Float64Array(bounds), new Float64Array(boxes), initialCamera.radius);",
+                source = InsertAfter(source, "            terrain.ConfigureAuthoredScene(new Float64Array(bounds), new Float64Array(boxes), initialCamera.radius, stepSurfaceCount);",
                     probe);
                 source = InsertAfter(source, "        rig.gaitWeight = weight;",
                     "if (root === player) globalThis.terrainProbe?.pose(frame[29], frame[34], frame[1]);");

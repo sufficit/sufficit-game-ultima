@@ -32,6 +32,10 @@ the office. Each record declares its ID, name, description, and either terrain
 settings or an object scene. The latter specifies camera, background, geometry,
 and optional stations. A scene may also declare walking bounds, a spawn point,
 solid furniture, material finishes, signs, and lights. Add another record to make it selectable in **Ambientes**.
+Use `solid: true` on visible boxes for ordinary collision and low step
+support. The optional `scene.colliders` array adds invisible
+movement barriers with center `x, y, z` and `width, height, depth` in metres.
+Use these to reserve space around multi-piece objects such as planters.
 Authored scenes and terrain presets open through the same engine. A scene
 with walking bounds is playable. A scene without walking bounds opens as a
 station preview. The garden API's shared terrain and NPCs belong to the
