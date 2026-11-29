@@ -46,8 +46,29 @@ Checkpoints:
    check waits four seconds of wall time for a zoom that settles in simulated
    time, so a loaded host is the likely cause. The check now reports the
    reached distance and the camera pose when it fails.
-4. Pending. Jump and limb motion: inspect the current jump sequence and limb
-   animation, agree the target with the maintainer, implement and validate.
-5. Pending. Publish, verify the live build and record the delivery.
+4. Done, pending the maintainer's review of the feel. The request was read
+   as the jump sequence and the limbs during it. Before, Space launched at
+   once, the pose in flight was a 0.2 rad tuck, the legs kept part of the
+   walk cycle in the air and the landing had no reaction. Now:
+   - The legs load for 0.10 s (`PlayerPosture.TakeoffDelay`) while the arms
+     swing back, then the feet leave the ground at the same 3.5 m/s.
+   - In flight the arms rise forward with the ascent, the knees tuck most
+     while rising and open before the ground returns, and the walk cycle
+     fades out.
+   - The knees absorb the landing in proportion to the impact speed and
+     recover in about 0.4 s. A step off a low ledge barely flexes them.
+   - Posture channel 10 carries the arm swing. The crouch channel carries
+     the takeoff and landing flexion, so the leg solve and the dressed skin
+     follow without new paths.
+   Evidence: RulesSmoke `PlayerJumpChecks` (takeoff delay, apex 0.62 m and
+   flight time unchanged, tuck, arm rise, landing flexion, short drop).
+   Local Chromium `office-table-jump`, `outfit-posture`, `balance` and `step`
+   passed. Side-view captures of takeoff, flight and landing were inspected.
+   Not covered: gamepad and touch have no jump control, and remote avatars
+   do not show the jump.
+5. In progress. Checkpoints 1 and 3 and the scenario fixes of checkpoint 2
+   were published in commit `7808175`. Publish checkpoint 4 and verify the
+   live build.
 
-Next action: publish checkpoints 1 to 3, then inspect the jump sequence.
+Next action: verify the live build, then rework the `collision` probes to
+use the simulation step (checkpoint 2).

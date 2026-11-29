@@ -55,7 +55,9 @@ internal static class SceneCollisionChecks
 
         posture.Jump();
         var landingTop = movement.LandingSurface(1, 1, posture.FeetAt(floor));
-        posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0, landingTop);
+        // The legs load for the takeoff delay before the feet leave the surface.
+        for (var i = 0; i <= (int)Math.Ceiling(PlayerPosture.TakeoffDelay / step); i++)
+            posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0, landingTop);
         check("A second jump launches from the elevated surface", posture.Airborne && posture.FeetAt(floor) > top);
 
         for (var i = 0; i < 140; i++)

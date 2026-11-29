@@ -265,19 +265,22 @@
         }
 
         function applyPosture(rig, pose) {
-            const [, , crouch, prone, sit, stride, tuck, crawl] = pose;
+            // Channel 10 swings both arms for the jump: positive back, negative forward and up.
+            const [, , crouch, prone, sit, stride, tuck, crawl, , , arms = 0] = pose;
             rig.upper.rotation.x += crouch * .65 + sit * .16;
             for (let side = 0; side < 2; side++) {
                 const sign = side === 0 ? 1 : -1;
                 const shoulder = rig.shoulders[side], elbow = rig.elbows[side];
                 shoulder.rotation.x += (-.12 - 2.16 * crawl + stride * sign * .92 - shoulder.rotation.x) * prone;
                 elbow.rotation.x += (-.1 - crawl * .38 - elbow.rotation.x) * prone;
-                shoulder.rotation.x += (-.32 - shoulder.rotation.x) * sit - tuck * .20;
+                shoulder.rotation.x += (-.32 - shoulder.rotation.x) * sit + arms;
+                elbow.rotation.x -= Math.abs(arms) * .45;
                 if (prone || sit || tuck) {
                     const leg = rig.legs[side];
-                    const hip = -1.42 * sit + stride * sign * .42 - .19 * tuck;
-                    const knee = 2.42 * sit + prone * (.08 + Math.max(0, stride * -sign) * .42) + .38 * tuck;
-                    const blend = Math.min(1, prone + sit + tuck);
+                    const hip = -1.42 * sit + stride * sign * .42 - .62 * tuck;
+                    const knee = 2.42 * sit + prone * (.08 + Math.max(0, stride * -sign) * .42) + 1.15 * tuck;
+                    // The stride cycle fades out early in the air so the legs do not walk in flight.
+                    const blend = Math.min(1, prone + sit + 2 * tuck);
                     const current = leg.hip.rotationQuaternion.toEulerAngles().x;
                     leg.hip.rotationQuaternion.copyFrom(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.X,
                         current * (1 - blend) + hip));

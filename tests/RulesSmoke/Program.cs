@@ -313,7 +313,7 @@ Check("inversão em ambos os sentidos alterna apoio com base compacta",
 PlayerSupportChecks.Run(Check);
 PlayerBalanceChecks.Run(Check);
 HumanoidBodyChecks.Run(Check);
-SceneCollisionChecks.Run(Check); PlayerMovementChecks.Run(Check);
+SceneCollisionChecks.Run(Check); PlayerMovementChecks.Run(Check); PlayerJumpChecks.Run(Check);
 
 const double minimumGap = PlayerCharacterSpace.TorsoDepth * 2;
 var occupied = new PlayerCharacterSpace();
