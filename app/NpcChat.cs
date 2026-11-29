@@ -120,10 +120,7 @@ sealed partial class NpcChat(ILogger log)
         var required = new JsonArray("reply");
         if (tool == "submit_garden_plan")
         {
-            properties["actions"] = new JsonObject
-            {
-                ["type"] = "array", ["items"] = new JsonObject { ["type"] = "object" }
-            };
+            properties["actions"] = GardenActionListSchema();
             required.Add("actions");
         }
         var body = new JsonObject

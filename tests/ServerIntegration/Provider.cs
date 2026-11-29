@@ -50,6 +50,10 @@ sealed class Provider : IDisposable
             var request = JsonNode.Parse(text);
             Require(request?["max_tokens"] is null, "hosted garden inference must not specify a generation cap");
             var messages = Arr(request?["messages"]);
+            var action = request?["tools"]?[0]?["function"]?["parameters"]?["properties"]?["actions"]?["items"];
+            Require(Str(action?["required"]?[0]) == "action" && Str(action?["properties"]?["uid"]?["type"]) == "string" &&
+                Str(action?["properties"]?["points"]?["items"]?["properties"]?["z"]?["type"]) == "number",
+                "The hosted model must receive typed garden actions and path coordinates.");
             const string tool = "submit_garden_plan";
             Require(Str(request?["tools"]?[0]?["function"]?["name"]) == tool &&
                 Str(request?["tool_choice"]?["function"]?["name"]) == tool, "hosted model must receive a named tool");

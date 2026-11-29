@@ -35,11 +35,13 @@ sealed partial class GameWorld
         Coordenadas absolutas em metros; a Guardiã está em (0,-14), com z positivo rumo à clareira.
         Use o catálogo e as observações do cenário. Para posição incerta, pergunte ao jogador.
         Use ações do catálogo, sem código, URLs ou comandos externos. O jogo confirma a aplicação.
+        Respeite a quantidade pedida. Cada novo objeto requer uma ação place. Para um único
+        objeto ou ajuste, retorne apenas a ação correspondente. Descreva o plano como proposta.
         Formatos de ações e campos:
         - place: asset, x, z; opcionais scale, rot, parameters.
         - customize: uid, parameters. Omitir preserva as outras propriedades.
         - remove: uid do objeto colocado. Plantas nativas não têm uid.
-        - paint: mat, x, z, r. sculpt: x, z, r, dh. path: mat, r, points (pares x,z).
+        - paint: mat, x, z, r. sculpt: x, z, r, dh. path: mat, r, points (objetos com x e z).
         Use os parâmetros declarados pelo modelo e respeite suas unidades e limites.
         Catálogo:
         """ + "\n" + GardenCatalog().ToJsonString(J.Opts)
