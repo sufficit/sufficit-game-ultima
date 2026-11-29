@@ -828,12 +828,13 @@
         const lookX = frozen ? 0 : pad[4];
         const lookY = frozen ? 0 : pad[5];
         const { dx, dy, wheel } = camPending;
-        if (cameraFrame?.[7] && cameraFrame[8] === cameraFloor && !lookX && !lookY && !dx && !dy && !wheel &&
+        const support = cameraFloor + (playerPosture?.[9] ?? 0);
+        if (cameraFrame?.[7] && cameraFrame[8] === support && !lookX && !lookY && !dx && !dy && !wheel &&
             camera.alpha === cameraFrame[0] && camera.beta === cameraFrame[1] && camera.radius === cameraFrame[6]) {
             return;
         }
         cameraFrame = terrain.AdvanceCamera(camera.alpha, camera.beta, camera.radius, camera.upperRadiusLimit,
-            delta, frozen, lookX, lookY, dx, dy, wheel, cameraFloor);
+            delta, frozen, lookX, lookY, dx, dy, wheel, support);
         camera.alpha = cameraFrame[0];
         camera.beta = cameraFrame[1];
         zoomTarget = cameraFrame[2];

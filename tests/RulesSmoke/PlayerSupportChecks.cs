@@ -88,7 +88,7 @@ internal static class PlayerSupportChecks
         check("Reversing and strafing drive independent cloth directions", fabric[1] > .30 && fabric[2] > .30);
 
         var posture = new PlayerPosture();
-        Span<double> pose = stackalloc double[9];
+        Span<double> pose = stackalloc double[PlayerPosture.ChannelCount];
         posture.Jump();
         var apex = 0d;
         for (var i = 0; i < 70; i++)

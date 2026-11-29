@@ -272,10 +272,10 @@
                     const lying = Math.max(0, prone - crawl);
                     visual.rotation.x = (crawl - lying) * Math.PI / 2;
                     const standingY = -rig.body.floorOffset;
-                    const lowY = support - rig.root.position.y + .16 * visual.scaling.y;
+                    const lowY = support + elevation - rig.root.position.y + .16 * visual.scaling.y;
                     visual.position.y = standingY + (lowY - standingY) * crawl - .60 * visual.scaling.y * sit;
                     visual.rotation.y = lying * fallYaw;
-                    restOnFloor.apply(lying, floor, visual.rotation.y);
+                    restOnFloor.apply(lying, floor + elevation, visual.rotation.y);
                 }
                 // Only free edges receive these offsets. Reduce the spring
                 // response where a pose presses the fabric against a surface.

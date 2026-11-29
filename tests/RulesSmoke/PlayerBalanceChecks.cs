@@ -46,7 +46,7 @@ internal static class PlayerBalanceChecks
             falling.Fell && !airborne.Fell);
 
         var posture = new PlayerPosture();
-        Span<double> packet = stackalloc double[9];
+        Span<double> packet = stackalloc double[PlayerPosture.ChannelCount];
         posture.Fall(.6);
         posture.Jump();
         var locked = posture.Target == PlayerPosture.Kind.Fallen && posture.SpeedScale == 0;

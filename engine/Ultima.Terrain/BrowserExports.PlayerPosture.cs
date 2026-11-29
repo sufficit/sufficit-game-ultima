@@ -5,7 +5,7 @@ namespace Ultima.Terrain;
 internal static partial class BrowserExports
 {
     private static PlayerPosture _posture = new();
-    private static readonly double[] PostureFrame = new double[9];
+    private static readonly double[] PostureFrame = new double[PlayerPosture.ChannelCount];
 
     [JSExport]
     internal static void ResetPlayerPosture()
@@ -21,8 +21,11 @@ internal static partial class BrowserExports
     internal static double[] AdvancePlayerPosture(double x, double z, double support, double delta, double phase, double weight,
         bool hasTunnels)
     {
-        var ceiling = hasTunnels && _volumes.Near(x, z) ? support : _movement.JumpCeiling(x, z, support);
-        _posture.Advance(PostureFrame, support, ceiling, delta, phase, weight);
+        var feet = _posture.FeetAt(support);
+        var ceiling = !_posture.NeedsJumpCeiling ? double.PositiveInfinity
+            : hasTunnels && _volumes.Near(x, z) ? support : _movement.JumpCeiling(x, z, feet);
+        var landing = _posture.HasElevatedFeet ? _movement.LandingSurface(x, z, feet, _posture.OnPlatform) : double.NegativeInfinity;
+        _posture.Advance(PostureFrame, support, ceiling, delta, phase, weight, landing);
         _movement.SpeedScale = _posture.SpeedScale;
         return PostureFrame;
     }

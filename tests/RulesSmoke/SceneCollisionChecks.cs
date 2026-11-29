@@ -25,7 +25,46 @@ internal static class SceneCollisionChecks
         var blocker = movement.Sweep(-1, .03, 0, 4, 0, 0);
         check("Movement-only bounds block without creating an invisible step",
             blocker.X is > -.252 and < -.25 && !movement.CanOccupyScenePosition(0, 0, 0));
+        CheckPlatforms(check, movement);
         var surface = new TerrainSurface(flatHeight: 0);
         check("The authored floor supplies the shared foot and movement height", surface.Height(0, 5) == 0);
+    }
+
+    private static void CheckPlatforms(Action<string, bool> check, PlayerMovement movement)
+    {
+        movement.SetSolidBoxes([0, 2, .324, .416, 0, 2, 0, 2, 2.62, 2.8, 0, 2,
+            0, 2, .5, .55, 0, 2], stepSurfaceCount: 2);
+        const double floor = .03, top = .446, step = 1d / 120;
+        check("The tabletop can catch a descent below the collision-only box while the ceiling limits the head",
+            Math.Abs(movement.LandingSurface(1, 1, .60) - top) < 1e-9 &&
+            double.IsNegativeInfinity(movement.LandingSurface(1, 1, .20)) &&
+            double.IsNegativeInfinity(movement.LandingSurface(-.12, 1, .60)) &&
+            Math.Abs(movement.LandingSurface(-.12, 1, top, retainingSupport: true) - top) < 1e-9 &&
+            Math.Abs(movement.JumpCeiling(1, 1, floor) - .87) < 1e-9);
+
+        var posture = new PlayerPosture();
+        Span<double> packet = stackalloc double[PlayerPosture.ChannelCount];
+        posture.Jump();
+        for (var i = 0; i < 120; i++)
+        {
+            var landing = movement.LandingSurface(i < 28 ? -.4 : 1, 1, posture.FeetAt(floor), posture.OnPlatform);
+            posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0, landing);
+        }
+        check("A jump retains the tabletop as support after landing",
+            posture.OnPlatform && Math.Abs(packet[1] - (top - floor)) < 1e-9);
+
+        posture.Jump();
+        var landingTop = movement.LandingSurface(1, 1, posture.FeetAt(floor), posture.OnPlatform);
+        posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0, landingTop);
+        check("A second jump launches from the elevated surface", posture.Airborne && posture.FeetAt(floor) > top);
+
+        for (var i = 0; i < 140; i++)
+            posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0,
+                movement.LandingSurface(1, 1, posture.FeetAt(floor), posture.OnPlatform));
+        posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0);
+        var fallsFromLedge = posture.Airborne && posture.FeetAt(floor) > floor;
+        for (var i = 0; i < 65; i++) posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0);
+        check("Walking off a platform falls from the old height and settles at floor level",
+            fallsFromLedge && !posture.Airborne && packet[1] == 0);
     }
 }

@@ -8,8 +8,13 @@ internal sealed class PlayerPosture
     {
         Kind.Crouching => .58, Kind.Crawling => .36, Kind.Lying or Kind.Sitting or Kind.Fallen => 0, _ => 1
     };
-    private bool _jumpRequested, _airborne, _recovering;
-    private double _feet, _verticalSpeed;
+    internal const int ChannelCount = 10;
+    private bool _jumpRequested, _airborne, _elevated, _recovering;
+    private double _feet, _verticalSpeed, _cameraSupport;
+    internal bool HasElevatedFeet => _airborne || _elevated;
+    internal bool OnPlatform => _elevated;
+    internal bool NeedsJumpCeiling => _jumpRequested || _airborne;
+    internal double FeetAt(double support) => HasElevatedFeet ? _feet : support;
     private double _crouch, _prone, _sit, _crawl, _fallTime, _fallYaw;
     internal bool Airborne => _airborne;
     internal bool CanBalance => (Target is Kind.Standing or Kind.Crouching) && _prone + _sit < .15;
@@ -38,28 +43,11 @@ internal sealed class PlayerPosture
         }
     }
 
-    internal void Advance(Span<double> pose, double support, double ceiling, double dt, double phase, double gaitWeight)
+    internal void Advance(Span<double> pose, double support, double ceiling, double dt, double phase, double gaitWeight,
+        double landingSurface = double.NegativeInfinity)
     {
         var step = Math.Clamp(dt, 0, .05);
-        if (_jumpRequested && Target == Kind.Standing && !_airborne && _prone + _sit + _crouch < .1 && ceiling - support > .035)
-        {
-            _airborne = true;
-            _feet = support;
-            _verticalSpeed = 3.5;
-        }
-        _jumpRequested = false;
-        if (_airborne)
-        {
-            const double gravity = PlayerSegmentMass.Gravity;
-            _feet += _verticalSpeed * step - .5 * gravity * step * step;
-            _verticalSpeed -= gravity * step;
-            if (_feet > ceiling && _verticalSpeed > 0)
-            {
-                _feet = ceiling;
-                _verticalSpeed = 0;
-            }
-            if (_verticalSpeed <= 0 && _feet <= support) _airborne = false;
-        }
+        AdvanceHeight(support, ceiling, landingSurface, step);
 
         var response = 1 - Math.Exp(-11 * step);
         _crouch = Blend(_crouch, Target == Kind.Crouching, response);
@@ -79,7 +67,7 @@ internal sealed class PlayerPosture
         _crawl = Blend(_crawl, Target == Kind.Crawling, response);
         var swing = Math.Sin(phase) * _crawl * gaitWeight;
         pose[0] = (double)Target;
-        pose[1] = _airborne ? Math.Max(0, _feet - support) : 0;
+        pose[1] = HasElevatedFeet ? Math.Max(0, _feet - support) : 0;
         pose[2] = _crouch * .28;
         pose[3] = _prone;
         pose[4] = _sit;
@@ -87,6 +75,46 @@ internal sealed class PlayerPosture
         pose[6] = _airborne ? Math.Min(1, pose[1] * 4) : 0;
         pose[7] = _crawl;
         pose[8] = _fallYaw;
+        pose[9] = Math.Max(0, _cameraSupport - support);
+    }
+
+    private void AdvanceHeight(double support, double ceiling, double landingSurface, double step)
+    {
+        var contactedHeight = Math.Max(support, landingSurface);
+        if (_elevated && contactedHeight < _feet - .001)
+        {
+            // Retain the last absolute height when support ends at a ledge.
+            _elevated = false;
+            _airborne = true;
+            _verticalSpeed = 0;
+            _cameraSupport = support;
+        }
+
+        if (!_airborne) _cameraSupport = _elevated ? _feet : support;
+        if (_jumpRequested && Target == Kind.Standing && !_airborne && _prone + _sit + _crouch < .1 &&
+            ceiling - _cameraSupport > .035)
+        {
+            _airborne = true;
+            _elevated = false;
+            _feet = _cameraSupport;
+            _verticalSpeed = 3.5;
+        }
+        _jumpRequested = false;
+        if (!_airborne) return;
+
+        const double gravity = PlayerSegmentMass.Gravity;
+        _feet += _verticalSpeed * step - .5 * gravity * step * step;
+        _verticalSpeed -= gravity * step;
+        if (_feet > ceiling && _verticalSpeed > 0)
+        {
+            _feet = ceiling;
+            _verticalSpeed = 0;
+        }
+        if (_verticalSpeed > 0 || _feet > contactedHeight) return;
+        _feet = contactedHeight;
+        _cameraSupport = contactedHeight;
+        _elevated = contactedHeight > support;
+        _airborne = false;
     }
 
     private static double Blend(double value, bool active, double response)

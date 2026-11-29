@@ -82,12 +82,29 @@ internal sealed partial class PlayerMovement
 
     private readonly record struct Box(double MinX, double MaxX, double MinY, double MaxY, double MinZ, double MaxZ, bool StepSurface);
 
-    internal double JumpCeiling(double x, double z, double support)
+    // A visible top can catch a descent only when it was below the feet at
+    // the start of the vertical step. Collision-only boxes have no platform.
+    internal double LandingSurface(double x, double z, double feet, bool retainingSupport = false)
+    {
+        var support = double.NegativeInfinity;
+        foreach (var box in _solidBoxes)
+        {
+            var top = box.MaxY + footGap;
+            // Keep a grounded body above an edge until its collision footprint clears it.
+            var margin = retainingSupport && Math.Abs(top - feet) <= .001 ? _radius : 0;
+            if (box.StepSurface && top <= feet + .001 &&
+                x >= box.MinX - margin && x <= box.MaxX + margin && z >= box.MinZ - margin && z <= box.MaxZ + margin)
+                support = Math.Max(support, top);
+        }
+        return support;
+    }
+
+    internal double JumpCeiling(double x, double z, double feet)
     {
         var ceiling = double.PositiveInfinity;
         foreach (var box in _solidBoxes)
         {
-            if (box.MinY > support + .15 && x + _radius > box.MinX && x - _radius < box.MaxX &&
+            if (box.MinY >= feet + _standingHeight - .001 && x + _radius > box.MinX && x - _radius < box.MaxX &&
                 z + _radius > box.MinZ && z - _radius < box.MaxZ)
                 ceiling = Math.Min(ceiling, box.MinY - _standingHeight);
         }

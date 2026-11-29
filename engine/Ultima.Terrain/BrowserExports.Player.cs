@@ -190,7 +190,7 @@ internal static partial class BrowserExports
         double keyX, double keyZ, double analogX, double analogZ, bool sprint, double delta, bool hasTunnels)
     {
         (MovementResult[0], MovementResult[1], MovementResult[2], MovementResult[3]) = _movement.Advance(
-            x, y, z, facing, forwardX, forwardZ, keyX, keyZ, analogX, analogZ, sprint, delta, _surface, _volumes, hasTunnels, aimYaw: Camera.AimYaw);
+            x, _posture.FeetAt(y), z, facing, forwardX, forwardZ, keyX, keyZ, analogX, analogZ, sprint, delta, _surface, _volumes, hasTunnels, aimYaw: Camera.AimYaw);
         MovementResult[4] = _movement.PivotProgress >= 0 ? 1 : 0;
         return MovementResult;
     }

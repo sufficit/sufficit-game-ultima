@@ -36,6 +36,8 @@ Use `solid: true` on visible boxes for ordinary collision and low step
 support. The optional `scene.colliders` array adds invisible
 movement barriers with center `x, y, z` and `width, height, depth` in metres.
 Use these to reserve space around multi-piece objects such as planters.
+On descent, visible solid tops below the avatar can support a landing.
+Clearing the ledge footprint lets the avatar fall to the next support.
 Authored scenes and terrain presets open through the same engine. A scene
 with walking bounds is playable. A scene without walking bounds opens as a
 station preview. The garden API's shared terrain and NPCs belong to the
