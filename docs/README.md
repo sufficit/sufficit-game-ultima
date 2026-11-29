@@ -23,7 +23,6 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 [atividade](activities/) (veja o [AGENTS.md](../AGENTS.md)).
 
 - [Genius local no Ultima](PLAN-GENIUS-LOCAL.md) — integração da Guardiã com sessões e inferência local.
-- [Landing on authored furniture](PLAN-AUTHORED-PROP-LANDING.md).
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
 - [Guardian local tool generalization](PLAN-GUARDIAN-LOCAL-GENERALIZATION.md).
 
@@ -46,6 +45,7 @@ as medições de cada entrega.
 
 ## Atividades (`activities/`)
 
+- [Landing on authored furniture](activities/202611291536-authored-platform-landing.md).
 - [Office planter collision](activities/202611291520-office-planter-collision.md).
 - [Humanoid rig and terrain contact](activities/202611291511-humanoid-rig-terrain-contact.md).
 - [Guardian named light colors](activities/202611281549-guardian-light-colors.md).
