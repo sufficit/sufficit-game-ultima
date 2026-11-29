@@ -99,7 +99,8 @@ internal sealed partial class WorldCollision
             (await Probe<Position?>("nodePosition", "remote-contact-gap-left"))?.Z == 2.65 &&
             (await Probe<Position?>("nodePosition", "remote-contact-gap-right"))?.Z == 2.65,
             "passagem entre personagens pronta");
-        var throughGap = await TraverseAsync("w", 1.37, "z", 3.45);
+        // The budget covers 3.45 m at the dressed walking pace with a margin for the start.
+        var throughGap = await TraverseAsync("w", 2.8, "z", 3.45);
         Check(throughGap.Z > 3.45 && Math.Abs(throughGap.X) < .15, "passa entre dois corpos com espaço livre", throughGap);
         Log(new { sideContact, beside, around, throughGap });
         await RemoveRemoteAsync("contact-gap-left");

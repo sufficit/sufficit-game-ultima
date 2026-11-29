@@ -9,6 +9,14 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
     internal double AimedStride => (StrideLength - .54 * Math.Abs(_travelLateral) + .26 * Math.Min(0, _travelForward)) * strideScale * StrideMultiplier;
     internal double StrideMultiplier { get; set; } = 1;
 
+    // Natural gait stride relative to StrideLength. A slow shuffle keeps short
+    // steps, the walking pace takes a full stride of about 0.8 body heights,
+    // and the run extends it further. Pace and thresholds are metres per second.
+    internal const double ShuffleStride = .94, WalkStride = 1.10, RunStride = 1.45;
+    internal static double StrideMultiplierAt(double pace, double walkSpeed, double runSpeed) =>
+        ShuffleStride + (WalkStride - ShuffleStride) * PlayerPose.SmoothStep(.5 * walkSpeed, walkSpeed, pace) +
+        (RunStride - WalkStride) * PlayerPose.SmoothStep(walkSpeed, runSpeed, pace);
+
     private readonly Contact[] _feet = new Contact[2];
     private bool _ready, _moving, _aimed;
     private double _travelForward, _travelLateral;

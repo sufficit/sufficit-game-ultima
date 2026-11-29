@@ -281,7 +281,7 @@ internal static partial class BrowserExports
             if (naturalGait)
             {
                 var pace = delta > 0 ? distance / delta : 0;
-                var strideMultiplier = .94 + .51 * PlayerPose.SmoothStep(walkSpeed, runSpeed, pace);
+                var strideMultiplier = PlayerFootContacts.StrideMultiplierAt(pace, walkSpeed, runSpeed);
                 PlayerFeet.StrideMultiplier += (strideMultiplier - PlayerFeet.StrideMultiplier) * (1 - Math.Exp(-12 * delta));
             }
             strideLength = aimed ? PlayerFeet.AimedStride : PlayerFeet.Stride;

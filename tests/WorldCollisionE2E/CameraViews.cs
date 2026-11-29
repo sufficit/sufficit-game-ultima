@@ -174,8 +174,16 @@ internal static partial class CameraViews
                 }
                 finally { await page.Keyboard.UpAsync("w"); }
             }
-            await WaitAsync(async () => Math.Abs(await DistanceAsync() - 3.80) < .01,
-                $"Scroll out reaches the expanded limit in clear space (office={office}).", 4_000, 25);
+            try
+            {
+                await WaitAsync(async () => Math.Abs(await DistanceAsync() - 3.80) < .01,
+                    $"Scroll out reaches the expanded limit in clear space (office={office}).", 4_000, 25);
+            }
+            catch (InvalidOperationException)
+            {
+                Check(false, "Scroll out reaches the expanded limit in clear space.",
+                    new { office, distance = await DistanceAsync(), look = await ReadLookAsync() });
+            }
             if (office)
                 await Task.Delay(250);
         }

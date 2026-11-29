@@ -29,10 +29,12 @@ internal sealed partial class WorldCollision(IPage page)
                     return { map: await game.build.state(), glb: await game.glb.status(), models: await game.models.status() };
                 }
                 """);
-            return world is { Map.Chunks: >= 25, Glb: not null, Models.Queue: 0 } &&
+            // The dressed avatar loads after the world and switches the player to
+            // the natural gait. Wait for it so every run measures the same pace.
+            return world is { Map.Chunks: >= 25, Glb: not null, Models: { Queue: 0, SkinPreview: "ready" } } &&
                 new[] { "flora.pine", "prop.stump", "prop.log", "rock.boulder2" }.All(prefix =>
                     world.Glb.Loaded.Any(id => id.StartsWith(prefix, StringComparison.Ordinal))) &&
-                world.Models.Loaded.Contains("character.villager v4");
+                world.Models.Loaded.Any(name => name.StartsWith("character.villager v", StringComparison.Ordinal));
         }, "mundo carregado");
         Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "modo do renderizador", Mode);
         if (!MainThread) _worker = page.Workers[0];

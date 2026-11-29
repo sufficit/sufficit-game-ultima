@@ -5,4 +5,4 @@ using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal sealed record ModelsState(int Queue, string[] Loaded);
+internal sealed record ModelsState(int Queue, string[] Loaded, string? SkinPreview = null);

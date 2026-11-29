@@ -53,6 +53,16 @@ internal static class PlayerMovementChecks
         check("A reversal completes within the pivot duration",
             Math.Abs(turned * Step - PlayerMovement.PivotDuration) <= 2 * Step);
 
+        // Cycles per second on the dressed avatar. The earlier calibration walked
+        // 1.50 m/s on a 0.94 stride multiplier.
+        double Cadence(double pace, double multiplier) => pace / (PlayerFootContacts.StrideLength * multiplier);
+        var walkStride = PlayerFootContacts.StrideMultiplierAt(PlayerMovement.NaturalWalkSpeed, PlayerMovement.NaturalWalkSpeed, 4.15);
+        check("A faster walk takes longer strides at a lower cadence",
+            PlayerMovement.NaturalWalkSpeed > 1.5 && walkStride == PlayerFootContacts.WalkStride &&
+            Cadence(PlayerMovement.NaturalWalkSpeed, walkStride) < Cadence(1.5, .94) &&
+            PlayerFootContacts.StrideMultiplierAt(.4, PlayerMovement.NaturalWalkSpeed, 4.15) == PlayerFootContacts.ShuffleStride &&
+            Math.Abs(PlayerFootContacts.StrideMultiplierAt(4.15, PlayerMovement.NaturalWalkSpeed, 4.15) - PlayerFootContacts.RunStride) < 1e-12);
+
         // Stick deflection selects the pace continuously.
         double Pace(double deflection, bool sprint = false)
         {
