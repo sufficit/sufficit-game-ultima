@@ -27,3 +27,10 @@
 .graphics-preview__viewport p {
     padding: 1rem;
 }
+
+.graphics-preview__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+}

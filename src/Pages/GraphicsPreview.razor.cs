@@ -1,13 +1,14 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Formats.Gltf;
 using Sufficit.Graphics.WebGpu;
 
 namespace Ultima.Pages;
 
-public partial class GraphicsPreview : IDisposable
+public partial class GraphicsPreview : IAsyncDisposable
 {
     private static readonly (string Id, string Label)[] Models =
         [("flora.pine", "Pinheiro"), ("flora.fern", "Samambaia"), ("prop.stump", "Toco")];
@@ -19,8 +20,15 @@ public partial class GraphicsPreview : IDisposable
     private string? _selected;
     private bool _loading;
     private bool _error;
+    private bool _webGl;
+    private bool _webGlError;
+    private ElementReference _canvas;
+    private Task<IJSObjectReference>? _webGlModule;
+    private byte[]? _verifiedBytes;
+    private byte[]? _submittedBytes;
 
     [Inject] private HttpClient Http { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
     protected override Task OnInitializedAsync() => SelectAsync(Models[0].Id);
 
@@ -41,7 +49,8 @@ public partial class GraphicsPreview : IDisposable
                 throw new InvalidDataException("The asset checksum differs from the game catalog.");
 
             cancellation.ThrowIfCancellationRequested();
-            _scene = GltfReader.Read(bytes);
+            if (!_webGl) _scene = GltfReader.Read(bytes);
+            _verifiedBytes = bytes;
             _selected = id;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
@@ -53,9 +62,48 @@ public partial class GraphicsPreview : IDisposable
         finally { _loading = false; }
     }
 
-    public void Dispose()
+    private void UseWebGl(WebGpuAvailability _)
+    {
+        _webGl = true;
+        _scene = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_webGl || _verifiedBytes is not { } bytes || ReferenceEquals(bytes, _submittedBytes)) return;
+        _submittedBytes = bytes;
+        var cancellation = _lifetime.Token;
+        try
+        {
+            _webGlModule ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-preview-webgl.mjs").AsTask();
+            var module = await _webGlModule;
+            cancellation.ThrowIfCancellationRequested();
+            await module.InvokeVoidAsync("show", cancellation, _canvas, bytes);
+            if (ReferenceEquals(bytes, _submittedBytes) && _webGlError)
+            {
+                _webGlError = false;
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (JSException) when (!cancellation.IsCancellationRequested && ReferenceEquals(bytes, _submittedBytes))
+        {
+            _webGlError = true;
+            StateHasChanged();
+        }
+        catch (JSException) when (cancellation.IsCancellationRequested || !ReferenceEquals(bytes, _submittedBytes)) { }
+    }
+
+    public async ValueTask DisposeAsync()
     {
         _lifetime.Cancel();
         _lifetime.Dispose();
+        if (_webGlModule is null) return;
+        try
+        {
+            await using var module = await _webGlModule;
+            await module.InvokeVoidAsync("dispose", _canvas);
+        }
+        catch (JSException) { }
     }
 }

@@ -8,7 +8,7 @@
     <header>
         <a href="./">Voltar ao jogo</a>
         <h1>Modelos do Ultima</h1>
-        <p>Visualização em WebGPU com Sufficit Graphics. Arraste para girar e use a roda para aproximar.</p>
+        <p>Arraste para girar e use a roda para aproximar.</p>
     </header>
 
     <SUIStack Row="true" Spacing="2">
@@ -22,18 +22,26 @@
     </SUIStack>
 
     <div class="graphics-preview__viewport" aria-label="Visualização do modelo em 3D">
-        @if (_scene is not null)
+        @if (_webGl)
         {
-            <WebGpuView Scene="_scene" Options="Options">
-                <Unavailable>
-                    <p role="status">O WebGPU está indisponível neste navegador. <a href="./">Voltar ao jogo</a></p>
-                </Unavailable>
-            </WebGpuView>
+            <canvas @ref="_canvas" class="graphics-preview__canvas" tabindex="0" aria-label="Modelo em WebGL"></canvas>
+        }
+        else if (_scene is not null)
+        {
+            <WebGpuView Scene="_scene" Options="Options" OnUnavailable="UseWebGl" />
         }
     </div>
     @if (_loading)
     {
         <p role="status">Carregando modelo…</p>
+    }
+    @if (_webGl && !_webGlError)
+    {
+        <p role="status">Prévia em WebGL. O WebGPU está indisponível neste navegador.</p>
+    }
+    @if (_webGlError)
+    {
+        <p role="alert">A prévia não conseguiu iniciar em WebGPU nem em WebGL.</p>
     }
     @if (_error)
     {
