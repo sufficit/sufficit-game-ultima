@@ -45,6 +45,7 @@ as medições de cada entrega.
 
 ## Atividades (`activities/`)
 
+- [Player movement response](activities/202611291910-player-movement-response.md).
 - [Landing on authored furniture](activities/202611291536-authored-platform-landing.md).
 - [Office planter collision](activities/202611291520-office-planter-collision.md).
 - [Humanoid rig and terrain contact](activities/202611291511-humanoid-rig-terrain-contact.md).

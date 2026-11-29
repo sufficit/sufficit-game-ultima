@@ -18,7 +18,8 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
     private double _speed, _directionX, _directionZ;
     private double _stumble, _strength, _balanceImpact;
     private const double RecoveryTime = 0.48;
-    private const double PivotDuration = 0.42;
+    // Seconds for a planted reversal. The foot sequence is driven by progress, not by time.
+    internal const double PivotDuration = 0.32;
     private const double PivotThreshold = 2.2;
     internal double PivotProgress { get; private set; } = -1;
     internal double PivotStart { get; private set; }
@@ -88,20 +89,20 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
         var inputX = keyX + analogX;
         var inputZ = keyZ + analogZ;
         var magnitude = Math.Min(1, double.Hypot(inputX, inputZ));
+        double headingX = 0, headingZ = 0;
         if (magnitude > 0)
         {
-            var dx = forwardX * inputZ + forwardZ * inputX;
-            var dz = forwardZ * inputZ - forwardX * inputX;
-            var length = double.Hypot(dx, dz);
+            headingX = forwardX * inputZ + forwardZ * inputX;
+            headingZ = forwardZ * inputZ - forwardX * inputX;
+            var length = double.Hypot(headingX, headingZ);
             if (length == 0) length = 1;
-            _directionX = dx / length;
-            _directionZ = dz / length;
+            (headingX, headingZ) = (headingX / length, headingZ / length);
         }
         var aiming = double.IsFinite(aimYaw);
         if (aiming || PivotProgress >= 1) PivotProgress = -1;
         if (!aiming && PivotProgress < 0 && magnitude > 0)
         {
-            var turn = Math.IEEERemainder(Math.Atan2(_directionX, _directionZ) - facing, Math.Tau);
+            var turn = Math.IEEERemainder(Math.Atan2(headingX, headingZ) - facing, Math.Tau);
             if (Math.Abs(turn) >= PivotThreshold)
             {
                 (PivotProgress, PivotStart, PivotTurn) = (0, facing, turn);
@@ -109,9 +110,9 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
             }
         }
 
-        var running = sprint || double.Hypot(analogX, analogZ) > 0.92;
-        var targetSpeed = (running && SpeedScale == 1 ? RunningSpeed : WalkingSpeed) * magnitude * SpeedScale;
         var pivoting = PivotProgress >= 0;
+        if (magnitude > 0) Steer(headingX, headingZ, delta, snap: aiming || pivoting);
+        var targetSpeed = TargetSpeed(magnitude, double.Hypot(analogX, analogZ), sprint);
         var yaw = aimYaw;
         if (pivoting)
         {
@@ -173,9 +174,10 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
 
     internal static double TurnTravelScale(double difference)
     {
+        // Steering keeps the heading close to the body, so this only moderates
+        // the first strides after a standing turn or a blocked slide.
         var alignment = Math.Max(0, Math.Cos(difference));
-        var squared = alignment * alignment;
-        return squared * squared;
+        return alignment * alignment;
     }
 
     private (double X, double Z) ResolveMove(double x, double y, double z, double dx, double dz,

@@ -9,7 +9,7 @@ aproxima de um personagem ou objeto.
 | Ação | Teclado e mouse | Controle | Toque |
 | --- | --- | --- | --- |
 | Andar | WASD | Analógico esquerdo ou direcional | Analógico esquerdo na tela |
-| Correr | Shift enquanto anda | | |
+| Correr | Shift enquanto anda | Analógico esquerdo até o fim | Analógico esquerdo até o fim |
 | Ajustar a câmera | Setas direcionais ou arrastar com o mouse | Analógico direito | Analógico direito na tela |
 | Aproximar ou afastar | Roda do mouse | | |
 | Conversar ou examinar | E | A / ✕ | Botão A |

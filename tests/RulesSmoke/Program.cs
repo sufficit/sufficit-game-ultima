@@ -93,7 +93,7 @@ Check("agendador entrega impacto mesmo fora de diálogo",
 // Regressões da simulação compartilhada com o navegador.
 Check("translação é integral quando rumo e corpo estão alinhados", PlayerMovement.TurnTravelScale(0) == 1);
 Check("mudança de rumo modera avanço lateral e inversão",
-    Math.Abs(PlayerMovement.TurnTravelScale(Math.PI / 4) - 0.25) < 1e-12
+    Math.Abs(PlayerMovement.TurnTravelScale(Math.PI / 4) - 0.5) < 1e-12
     && PlayerMovement.TurnTravelScale(Math.PI / 2) < 1e-12
     && PlayerMovement.TurnTravelScale(Math.PI) == 0);
 var pivotSurface = new TerrainSurface();
@@ -313,7 +313,7 @@ Check("inversão em ambos os sentidos alterna apoio com base compacta",
 PlayerSupportChecks.Run(Check);
 PlayerBalanceChecks.Run(Check);
 HumanoidBodyChecks.Run(Check);
-SceneCollisionChecks.Run(Check);
+SceneCollisionChecks.Run(Check); PlayerMovementChecks.Run(Check);
 
 const double minimumGap = PlayerCharacterSpace.TorsoDepth * 2;
 var occupied = new PlayerCharacterSpace();
