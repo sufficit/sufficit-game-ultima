@@ -24,7 +24,6 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 
 - [Genius local no Ultima](PLAN-GENIUS-LOCAL.md) — integração da Guardiã com sessões e inferência local.
 - [Humanoid rig and skinned reference model](PLAN-HUMANOID-SKINNED-RIG.md).
-- [Give player garments independent motion](PLAN-INDEPENDENT-GARMENT-MOTION.md).
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
 - [Guardian local tool generalization](PLAN-GUARDIAN-LOCAL-GENERALIZATION.md).
 
@@ -92,6 +91,7 @@ as medições de cada entrega.
 - [Relaxed resting pose and elbow swing](activities/202611280942-relaxed-player-motion.md)
 - [Segment mass and player balance](activities/202611280955-player-balance.md)
 - [Walking clearance and ankle pendulum](activities/202611281303-walking-ankle-pendulum.md)
+- [Independent garment motion](activities/202611291110-independent-garment-motion.md)
 - [Long-sleeve outfit previews](activities/202611290109-outfit-previews.md)
 - [Body-fitted lightweight shirt](activities/202611290054-body-fitted-shirt.md)
 - [Sleeve silhouette trial](activities/202611281623-sleeve-silhouette-trial.md)
