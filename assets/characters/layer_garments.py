@@ -5,7 +5,7 @@ from pathlib import Path
 import struct
 import sys
 
-from garment_geometry import make_boots, make_shirt, make_trousers, transfer_weights
+from garment_geometry import Surface, make_boots, make_shirt, make_trousers, transfer_weights
 
 
 class Glb:
@@ -78,10 +78,25 @@ def build(source, shirt_bake, output):
     material.update(name="avatar-skin", alphaMode="OPAQUE")
     material["pbrMetallicRoughness"]["roughnessFactor"] = .72
     shirt = json.loads(shirt_bake.read_text())
-    for surface in (make_shirt(shirt), make_trousers(), make_boots()):
+    surfaces = [make_shirt(shirt), make_trousers(), make_boots()]
+    if "hood" in shirt:
+        hood = Surface("outfit-hood")
+        hood.ring(shirt["hood"]["positions"])
+        hood.faces = shirt["hood"]["faces"]
+        surfaces.append(hood)
+    for surface in surfaces:
         name = surface.name
-        weights = tuple(zip(*shirt["weights"])) if name == "outfit-shirt" else transfer_weights(surface, body)
-        garment = layer(glb, surface, weights, animated=name != "outfit-boots")
+        if name == "outfit-shirt":
+            weights = tuple(zip(*shirt["weights"]))
+        elif name == "outfit-hood":
+            # The lowered hood rests on the upper back and follows the chest.
+            joint = next(i for i, node in enumerate(glb.doc["skins"][0]["joints"])
+                         if glb.doc["nodes"][node]["name"] == "spine_03")
+            weights = ([(joint, 0, 0, 0)] * len(surface.positions),
+                       [(1, 0, 0, 0)] * len(surface.positions))
+        else:
+            weights = transfer_weights(surface, body)
+        garment = layer(glb, surface, weights, animated=name in ("outfit-shirt", "outfit-trousers"))
         # glTF requires equal morph target counts within a mesh. Separate skinned nodes
         # keep animation local to the cloth and keep the body geometry intact.
         meshes = glb.doc["meshes"]

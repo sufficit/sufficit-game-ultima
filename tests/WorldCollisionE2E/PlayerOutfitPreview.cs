@@ -1,0 +1,43 @@
+using Microsoft.Playwright;
+using static BrowserTest;
+
+internal static class PlayerOutfitPreview
+{
+    internal static async Task RunAsync(IBrowser browser)
+    {
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        var errors = TrackErrors(page);
+        foreach (var outfit in new[] { "long-sleeve", "hoodie", "unknown" })
+        {
+            await page.GotoAsync(GameUrl(forceWebGl: true) + "&outfit=" + outfit);
+            await CheckBuildAsync(page);
+            var expected = outfit == "unknown" ? "shirt" : outfit;
+            await WaitAsync(async () => await ReadAsync<string>(page, """
+                async () => {
+                    const status = await window.game?.models?.status();
+                    return status?.skinPreview === 'ready' ? status.outfitVariant : '';
+                }
+                """) == expected, $"The {expected} outfit did not load.");
+
+            var meshes = await RenderAsync<bool[]>(page, """
+                () => {
+                    const scene = BABYLON.EngineStore.LastCreatedScene;
+                    const byMaterial = name => scene.meshes.find(mesh => mesh.material?.name === name);
+                    const body = byMaterial('avatar-skin');
+                    const shirt = byMaterial('outfit-shirt');
+                    const hood = byMaterial('outfit-hood');
+                    return [body?.getTotalIndices() === 54000, shirt?.skeleton === body?.skeleton,
+                        !!hood, !!hood?.isEnabled(), !!hood && hood.skeleton === body?.skeleton,
+                        !!scene.getMeshByName('outfit-scarf-collar')];
+                }
+                """);
+            Check(meshes[0] && meshes[1] &&
+                meshes[2] == (expected != "shirt") && meshes[3] == (expected == "hoodie") &&
+                meshes[4] == (expected != "shirt") && (expected != "hoodie" || !meshes[5]),
+                "Outfit layers and hood visibility do not match the preview selection.", new { expected, meshes });
+            Log(new { mode = Mode, expected, meshes });
+        }
+        Check(errors.IsEmpty, "Browser errors during outfit previews.", errors);
+    }
+}

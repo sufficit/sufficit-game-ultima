@@ -137,6 +137,8 @@
             const material = container.materials.find(item => item.name === names[slot]);
             if (material) material.albedoColor = color(outfit[slot]);
         }
+        const hoodMaterial = container.materials.find(item => item.name === 'outfit-hood');
+        if (hoodMaterial) hoodMaterial.albedoColor = color(outfit[0]);
         const skin = container.materials.find(item => item.name === 'avatar-skin');
         const tone = rig.body.skin;
         if (skin && tone) skin.albedoColor = new BABYLON.Color3(tone.red, tone.green, tone.blue).toLinearSpace();
@@ -176,7 +178,7 @@
         };
     }
 
-    function prepare(BABYLON, rig, solveLegs, outfit) {
+    function prepare(BABYLON, rig, solveLegs, outfit, variant) {
         const actorInverse = new BABYLON.Matrix();
         const actorLocal = new BABYLON.Matrix();
         const transform = new BABYLON.Matrix();
@@ -202,6 +204,8 @@
                 return { ...binding, target };
             });
             const importedRoot = container.rootNodes[0];
+            const hood = container.meshes.find(mesh => mesh.material?.name === 'outfit-hood');
+            hood?.setEnabled(variant === 'hoodie');
             const visual = new BABYLON.TransformNode('innerscene-player-preview', rig.root.getScene());
             visual.parent = rig.root;
             visual.scaling.setAll(rig.body.height / 1.6803);
@@ -223,7 +227,7 @@
             for (const mesh of container.meshes) {
                 mesh.layerMask = layer;
                 mesh.isPickable = false;
-                if (mesh.skeleton && rig.castsShadow) shadows?.addShadowCaster(mesh);
+                if (mesh.skeleton && mesh.isEnabled() && rig.castsShadow) shadows?.addShadowCaster(mesh);
             }
             const fabric = container.meshes
                 .map(mesh => mesh.morphTargetManager)

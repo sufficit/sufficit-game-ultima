@@ -157,6 +157,21 @@ shoulder profile, cuff clearance, and rear hem over the trousers.
 The [delivery record](../../docs/activities/202611290054-body-fitted-shirt.md)
 documents the approved fit and its remaining rear-hem overlap.
 
+### Try the long-sleeve outfits
+
+On the local player's game URL, use `?outfit=long-sleeve` for the long-sleeve
+shirt or `?outfit=hoodie` for the same garment with a lowered hood. The two
+previews share a GLB and use the normal outfit colors. The hood rests on
+the upper back and follows the chest. The hoodie excludes the scarf to
+avoid overlapping pieces at the neckline.
+
+To regenerate the preview, repeat the fitted-shirt build with
+`--long-sleeve` appended to the `fit_body_shirt.py` command. Pack the result
+into `innerscene-long-sleeve.glb` and update that entry's checksum in
+[game-core.js](../../src/wwwroot/js/game-core.js). The
+[`outfit-preview` scenario](../../tests/WorldCollisionE2E/PlayerOutfitPreview.cs)
+checks both URL options and the default shirt fallback.
+
 ### GIM3D garment references
 
 [GIM3D](https://github.com/PietroMsn/GIM3D#data) provides posed,

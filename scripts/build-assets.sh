@@ -28,3 +28,4 @@ echo "catálogo: $OUT/assets.json"
 # Skinned previews use a separate renderer and must stay out of the scenery catalog.
 mkdir -p "$OUT/characters"
 cp "$ROOT/assets/characters/innerscene-preview.glb" "$OUT/characters/"
+cp "$ROOT/assets/characters/innerscene-long-sleeve.glb" "$OUT/characters/"

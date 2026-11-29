@@ -1832,12 +1832,19 @@
 
     function loadPlayerSkinPreview(rig) {
         const skin = G.UltimaCharacterSkinPreview;
-        const outfit = terrain.ChoosePlayerOutfit(host.playerUuid ?? '');
-        modelStatus.outfit = Array.from(outfit);
-        const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit);
-        const entry = {
+        const requested = new URL(host.pageBase).searchParams.get('outfit');
+        const variant = requested === 'hoodie' || requested === 'long-sleeve' ? requested : 'shirt';
+        const outfit = Array.from(terrain.ChoosePlayerOutfit(host.playerUuid ?? ''));
+        if (variant === 'hoodie') outfit[3] = 0;
+        modelStatus.outfit = outfit;
+        modelStatus.outfitVariant = variant;
+        const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit, variant);
+        const entry = variant === 'shirt' ? {
             id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
             sha256: 'f9f3f7ba271c3b2726fd9e090c78b1c3135e6d5337d669c1afad01b369c7851e'
+        } : {
+            id: 'character.innerscene-long-sleeve', file: 'assets/characters/innerscene-long-sleeve.glb',
+            sha256: '781d9c8745758d63ae490816b76e0c997832eb79f6ef60505f1dfa059050aa7a'
         };
         modelStatus.skinPreview = 'loading';
         Promise.all([ensureGlbLoaders(), fetchVerifiedGlb(entry)])

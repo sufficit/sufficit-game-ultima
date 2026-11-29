@@ -1,5 +1,6 @@
 """Cut a separate, lightly offset shirt from the skinned Innerscene body."""
 
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -40,15 +41,21 @@ def source_mesh(glb):
     return np.column_stack((positions, dense)), triangles
 
 
-def cut_shirt(vertices, triangles):
+def cut_shirt(vertices, triangles, long_sleeves=False):
     # Metre-scale cuts in the source A-pose. Shape the front neckline and
     # angle the short cuffs across the arms instead of along a world axis.
     cuts = (
         lambda x, y, z: y - .930,
         lambda x, y, z: 1.452 - y - .50 * max(0, z - .022),
-        lambda x, y, z: .313 - x + .52 * (y - 1.28),
-        lambda x, y, z: .313 + x + .52 * (y - 1.28),
     )
+    if long_sleeves:
+        # Use the source forearm axis and cut just above the wrist pivot.
+        cuts += (lambda x, y, z: .128 * (.456 - abs(x)) + .122 * (y - 1.051) + .181 * (.173 - z),)
+    else:
+        cuts += (
+            lambda x, y, z: .313 - x + .52 * (y - 1.28),
+            lambda x, y, z: .313 + x + .52 * (y - 1.28),
+        )
     mesh, faces, indices = [], [], {}
     for triangle in triangles:
         polygon = list(vertices[triangle])
@@ -112,10 +119,10 @@ def simplify(points, faces, skin_weights):
     return shirt
 
 
-def main(source, output):
+def main(source, output, long_sleeves=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     vertices, triangles = source_mesh(Glb(source))
-    mesh, faces = cut_shirt(vertices, triangles)
+    mesh, faces = cut_shirt(vertices, triangles, long_sleeves)
     shirt = simplify(mesh[:, :3], faces, mesh[:, 3:])
     points = np.asarray([(v.co.x, v.co.z, -v.co.y) for v in shirt.data.vertices])
     normals = np.asarray([(v.normal.x, v.normal.z, -v.normal.y) for v in shirt.data.vertices])
@@ -130,10 +137,18 @@ def main(source, output):
             raise ValueError(f"Unweighted shirt vertex {vertex.index}")
         groups.extend([(0, 0)] * (4 - len(groups)))
         weights.append(([joint for _, joint in groups], [weight / total for weight, _ in groups]))
-    output.write_text(json.dumps(dict(positions=points, faces=faces, weights=weights,
-                                      fit="close"), separators=(",", ":")))
+    garment = dict(positions=points, faces=faces, weights=weights, fit="close")
+    if long_sleeves:
+        from outfit_hood import make_hood
+        garment["hood"] = make_hood()
+    output.write_text(json.dumps(garment, separators=(",", ":")))
     print(f"Body-fitted shirt: {len(points)} vertices, {len(faces)} triangles")
 
 
 if __name__ == "__main__":
-    main(*map(Path, sys.argv[sys.argv.index("--") + 1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--long-sleeve", action="store_true")
+    options = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+    main(options.source, options.output, options.long_sleeve)
