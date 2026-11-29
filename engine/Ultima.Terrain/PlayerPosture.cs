@@ -16,6 +16,7 @@ internal sealed class PlayerPosture
     internal double FeetAt(double support) => HasElevatedFeet ? _feet : support;
     private double _crouch, _prone, _sit, _crawl, _fallTime, _fallYaw;
     internal bool Airborne => _airborne;
+    internal double VerticalSpeed => _airborne ? _verticalSpeed : 0;
     internal bool CanBalance => (Target is Kind.Standing or Kind.Crouching) && _prone + _sit < .15;
 
     internal void Fall(double yaw)

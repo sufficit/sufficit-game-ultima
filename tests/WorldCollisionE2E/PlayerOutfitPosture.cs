@@ -98,6 +98,7 @@ internal static partial class PlayerOutfitPosture
             "Both fabric layers should move under airflow.");
         await page.EvaluateAsync("() => game.weather.set('clear')");
 
+        await RenderAsync<bool>(page, CaptureJumpFabric);
         await page.Keyboard.PressAsync("Space");
         double apex = idle.Y;
         for (var i = 0; i < 14; i++)
@@ -110,15 +111,29 @@ internal static partial class PlayerOutfitPosture
         await WaitAsync(async () => Math.Abs((await SampleAsync(page)).Y - idle.Y) < .002, "The jump did not land.");
         await page.WaitForTimeoutAsync(80);
         Check(apex - idle.Y > .34 && apex - idle.Y < .8, "Space starts a bounded jump.", new { idle, apex });
+        var fabricJump = await RenderAsync<double[][]>(page, """
+            () => {
+                const scene = BABYLON.EngineStore.LastCreatedScene;
+                scene.onAfterRenderObservable.remove(scene.clothJumpObserver);
+                return scene.clothJumpPeaks;
+            }
+            """);
+        Check(fabricJump.Length == 2 && fabricJump.All(peak => peak[0] > .23 && peak[1] > .27),
+            "Both garment layers drop during takeoff and lift during descent.", fabricJump);
 
         await page.Keyboard.PressAsync("c");
         await WaitAsync(async () => (await SampleAsync(page)).HeadY < idle.HeadY - .16, "The player did not crouch.");
         await page.Keyboard.PressAsync("x");
         await WaitAsync(async () => (await SampleAsync(page)).Pitch > 1.45, "The player did not lower into a crawl.");
         var crawl = await SampleAsync(page);
-        await MoveAsync(page);
+        await page.Keyboard.DownAsync("w");
+        try
+        {
+            await WaitAsync(async () => Distance(crawl, await SampleAsync(page)) > .12,
+                "The player did not move while crawling.", timeoutMs: 6000);
+        }
+        finally { await page.Keyboard.UpAsync("w"); }
         var crawled = await SampleAsync(page);
-        Check(Distance(crawl, crawled) > .12, "The player can move while crawling.", new { crawl, crawled });
 
         await page.Keyboard.PressAsync("z");
         await WaitAsync(async () => (await SampleAsync(page)).Pitch < -1.55, "The player did not roll onto their back.");
@@ -148,6 +163,23 @@ internal static partial class PlayerOutfitPosture
         Check(errors.IsEmpty, "Browser errors during outfit and posture checks.", errors);
         Log(new { build, mode = Mode, outfit, jumpHeight = apex - idle.Y, crawlDistance = Distance(crawl, crawled), lying, gaps });
     }
+
+    private const string CaptureJumpFabric = """
+        () => {
+            const scene = BABYLON.EngineStore.LastCreatedScene;
+            const layers = scene.meshes.filter(mesh => ['outfit-shirt', 'outfit-trousers'].includes(mesh.material?.name))
+                .map(mesh => mesh.morphTargetManager);
+            scene.clothJumpPeaks = layers.map(() => [0, 0]);
+            scene.clothJumpObserver = scene.onAfterRenderObservable.add(() => {
+                layers.forEach((layer, index) => {
+                    const peaks = scene.clothJumpPeaks[index];
+                    peaks[0] = Math.max(peaks[0], layer.getTarget(6).influence);
+                    peaks[1] = Math.max(peaks[1], layer.getTarget(5).influence);
+                });
+            });
+            return true;
+        }
+        """;
 
     private static async Task<int[]> WaitForOutfitAsync(IPage page)
     {

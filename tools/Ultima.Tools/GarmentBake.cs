@@ -5,7 +5,8 @@ namespace Ultima.Tools;
 
 internal static partial class GarmentBake
 {
-    private static readonly string[] Targets = ["fabric-drape", "fabric-settle", "fabric-forward", "fabric-left", "fabric-right"];
+    private static readonly string[] Targets =
+        ["fabric-drape", "fabric-settle", "fabric-forward", "fabric-left", "fabric-right", "fabric-lift", "fabric-drop"];
 
     internal static int Run(Options options)
     {
@@ -67,32 +68,51 @@ internal static partial class GarmentBake
         mesh["extras"]!["targetNames"] = new JsonArray(Targets.Select(target => (JsonNode?)JsonValue.Create(target)).ToArray());
     }
 
-    // Directions match the browser morph slots: back, settle, front, left, right.
+    // Directions match the browser morph slots: back, settle, front, left, right, lift, drop.
     // Calculations use double and round once to the GLB's single-precision vertex format.
     private static Vector3 Offset(string name, Vector3 point, Vector3 normal, int direction)
     {
         var x = Math.Abs((double)point.X);
         double y = point.Y, z = point.Z;
         if (direction == 1) return new(0, 0, (float)(.022 * Ease((-.055 - z) / .10)));
+        if (direction >= 5) return VerticalOffset(name, x, y, z, normal, direction == 5);
         var lateral = direction >= 3;
         var sign = direction is 0 or 3 ? -1 : 1;
         if (name == "outfit-hood")
         {
-            var loose = .027 * Ease((1.446 - y) / .16) * Ease((-.045 - z) / .12);
+            var loose = .044 * HoodMask(y, z);
             return new((float)(lateral ? sign * loose : 0), (float)(loose * (direction == 2 ? .40 : .12)),
                 (float)(-loose * (direction == 0 ? 1 : .22)));
         }
-        var free = name == "outfit-trousers" ? .014 * Ease((.43 - y) / .27) : ShirtMask(x, y);
+        var free = name == "outfit-trousers" ? .027 * TrouserMask(y) : ShirtMask(x, y);
         var exposed = free * Ease(sign * (double)(lateral ? normal.X : normal.Z));
         return new((float)(normal.X * exposed), (float)((normal.Y + .15) * exposed), (float)(normal.Z * exposed));
     }
+
+    private static Vector3 VerticalOffset(string name, double x, double y, double z, Vector3 normal, bool lift)
+    {
+        var travel = name switch
+        {
+            "outfit-hood" => .054 * HoodMask(y, z),
+            "outfit-trousers" => .037 * TrouserMask(y),
+            _ => 1.24 * ShirtMask(x, y)
+        };
+        // A small normal bias makes space for the edge to slide along the body.
+        var clearance = (float)(.19 * travel);
+        return new(normal.X * clearance, (float)(travel * (lift ? 1 : -.62)), normal.Z * clearance);
+    }
+
+    private static double HoodMask(double y, double z) =>
+        Ease((1.426 - y) / .135) * Ease((-.045 - z) / .12);
+
+    private static double TrouserMask(double y) => Ease((.46 - y) / .30);
 
     private static double ShirtMask(double x, double y)
     {
         var hem = Ease((1.115 - y) / .186) * (1 - Ease((x - .21) / .07));
         var longCuff = Ease((x - .32) / .145);
         var shortCuff = Ease((x - .236) / .068) * Ease((1.315 - y) / .105);
-        return Math.Max(.022 * hem, .017 * Math.Max(longCuff, .65 * shortCuff));
+        return Math.Max(.041 * hem, .031 * Math.Max(longCuff, .60 * shortCuff));
     }
 
     private static double Ease(double value)

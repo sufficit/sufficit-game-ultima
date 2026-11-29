@@ -77,7 +77,7 @@ internal static class PlayerSupportChecks
         for (var i = 0; i < 120; i++) settled = cloth.Advance(0, 0, 0, 1d / 60);
         check("Wind drag deflects the cloth and gravity brings it back", deflected > .05 && Math.Abs(settled) < .01);
 
-        Span<double> fabric = stackalloc double[3];
+        Span<double> fabric = stackalloc double[PlayerOutfit.MotionChannels];
         for (var i = 0; i < 30; i++) cloth.AdvanceFabric(0, 2, 0, 0, 0, 1d / 60, fabric);
         var rearward = fabric[1];
         cloth.AdvanceFabric(0, 0, 0, 0, 0, 1d / 60, fabric);
@@ -86,6 +86,7 @@ internal static class PlayerSupportChecks
         check("The cloth settles around the resting shape", Math.Abs(fabric[1]) < .002 && Math.Abs(fabric[2]) < .002);
         for (var i = 0; i < 30; i++) cloth.AdvanceFabric(-2, -2, 0, 0, 0, 1d / 60, fabric);
         check("Reversing and strafing drive independent cloth directions", fabric[1] > .30 && fabric[2] > .30);
+        CheckGarmentReactions(check);
 
         var posture = new PlayerPosture();
         Span<double> pose = stackalloc double[PlayerPosture.ChannelCount];
@@ -103,6 +104,33 @@ internal static class PlayerSupportChecks
         posture.Toggle(PlayerPosture.Kind.Sitting);
         posture.Advance(pose, 0, 1, .05, 0, 0);
         check("Sitting changes the pose and holds position", pose[4] > 0 && posture.SpeedScale == 0);
+    }
+
+    private static void CheckGarmentReactions(Action<string, bool> check)
+    {
+        var cloth = new PlayerOutfit();
+        Span<double> motion = stackalloc double[PlayerOutfit.MotionChannels];
+        var posture = new PlayerPosture();
+        Span<double> pose = stackalloc double[PlayerPosture.ChannelCount];
+        posture.Jump();
+        double shirtTakeoff = 0, shirtDescent = 0, landing = 0, largestLayerDifference = 0;
+        for (var i = 0; i < 135; i++)
+        {
+            posture.Advance(pose, 0, double.PositiveInfinity, 1d / 120, 0, 0);
+            cloth.AdvanceFabric(0, 0, 0, 0, 0, 1d / 120, motion, posture.VerticalSpeed, posture.Airborne);
+            if (posture.VerticalSpeed > 0) shirtTakeoff = Math.Min(shirtTakeoff, motion[3]);
+            if (posture.VerticalSpeed < 0) shirtDescent = Math.Max(shirtDescent, motion[3]);
+            if (!posture.Airborne) landing = Math.Min(landing, motion[3]);
+            largestLayerDifference = Math.Max(largestLayerDifference, Math.Abs(motion[3] - motion[9]));
+        }
+        check("Loose cloth trails takeoff, lifts on descent and rebounds after touchdown",
+            shirtTakeoff < -.25 && shirtDescent > .35 && landing < -.09);
+        check("The hem and the hood lag the same jump differently", largestLayerDifference > .07);
+        for (var i = 0; i < 180; i++) cloth.AdvanceFabric(0, 0, 0, 0, 0, 1d / 120, motion);
+        check("Every garment returns to its resting shape after the jump", motion[1..].ToArray().All(value => Math.Abs(value) < .002));
+        for (var i = 0; i < 50; i++) cloth.AdvanceFabric(0, 0, .24, Math.PI / 2, 0, 1d / 120, motion);
+        check("Crosswind lifts and deflects the loose pieces at rest",
+            motion[2] > .4 && motion[5] > .4 && motion[8] > .4 && motion[9] > motion[6] + .025);
     }
 
     private static void CheckAnkleSwing(Action<string, bool> check)

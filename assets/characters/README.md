@@ -159,15 +159,20 @@ checks both URL options and the default shirt fallback.
 
 The shirt, trousers and lowered hood move independently of the bone
 poses. [PlayerOutfit](../../engine/Ultima.Terrain/PlayerOutfit.cs) integrates
-fore-aft and lateral springs from movement, turning, gait and wind. The
-renderer blends the [baked offsets](../../tools/Ultima.Tools/GarmentBake.cs) along the free
-edges. The upper torso and hood attachment retain their original fit.
-Ground contact reduces the response and uses a separate compression
-shape. The hood remains down during the preview.
+fore-aft, lateral and vertical responses with distinct stiffness and drag
+per piece. Stride, turns and wind drive the free edges. Jump speed drives
+the fabric down at takeoff and up on descent. Touchdown transfers the
+fabric's downward momentum into a short rebound. The renderer blends the
+[baked offsets](../../tools/Ultima.Tools/GarmentBake.cs) while the shoulders,
+waist and hood attachment retain their fit. Ground contact in resting
+poses reduces sway and blends a compression shape.
 
 The authoring step adds movement targets to both character GLBs. Use
 `outfit-posture` and `outfit-preview` to check airflow in the game. The
-RulesSmoke suite checks movement direction, inertia and return to rest.
+RulesSmoke suite checks direction, crosswind, takeoff, descent, touchdown
+and return to rest. The offsets approximate cloth with localized morphs
+and bounded C# springs. They use the avatar's existing collision and posture
+signals.
 
 ### GIM3D garment references
 

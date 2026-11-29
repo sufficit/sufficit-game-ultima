@@ -1854,10 +1854,10 @@
         const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit, variant);
         const entry = variant === 'shirt' ? {
             id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
-            sha256: 'f88afb9e3b04b620486dbdf8c0a9f9560a4fe9dbc3834aec0a6bdafecd28ccfc'
+            sha256: '94b06717745f8d774515db673808fba5a612c62ce3cf7d550a220a77ea3e4329'
         } : {
             id: 'character.innerscene-long-sleeve', file: 'assets/characters/innerscene-long-sleeve.glb',
-            sha256: 'c5b99ed699f0ca1af12e9306b73f52d3ebca84396bb9895cedf57a6d005e3d1a'
+            sha256: 'ebee682492dc8790209abf6161b4967872a13d9872be2eb44c2b1f252710de01'
         };
         modelStatus.skinPreview = 'loading';
         Promise.all([ensureGlbLoaders(), fetchVerifiedGlb(entry)])
@@ -3126,6 +3126,7 @@
             const vx = delta > 0 ? (p.x - previousX) / delta : 0;
             const vz = delta > 0 ? (p.z - previousZ) / delta : 0;
             const cloth = terrain.AdvancePlayerOutfit(vx, vz, windLevel, player.rotation.y, playerRig.gaitPhase ?? 0, delta);
+            if (playerPosture?.[6] > 0) activeDrawUntil = frameStart + 260;
             playerRig.skinPreview(cameraFloor, delta, playerPosture, cloth, cameraFloor - FOOT_GAP);
         }
         applyCameraView(p);

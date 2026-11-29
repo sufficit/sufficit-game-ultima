@@ -11,6 +11,7 @@ internal static partial class BrowserExports
     internal static void ResetPlayerPosture()
     {
         _posture = new();
+        _outfit = new();
         Balance.ResetDynamics();
         LimbPendulums.Reset();
         Array.Clear(PostureFrame);

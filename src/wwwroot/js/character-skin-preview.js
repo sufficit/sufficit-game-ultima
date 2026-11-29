@@ -230,10 +230,12 @@
                 mesh.isPickable = false;
                 if (mesh.skeleton && mesh.isEnabled() && rig.castsShadow) shadows?.addShadowCaster(mesh);
             }
-            const fabric = container.meshes.filter(mesh => mesh.isEnabled())
-                .map(mesh => mesh.morphTargetManager)
-                .filter(manager => manager?.getTarget(0)?.name === 'fabric-drape')
-                .map(manager => Array.from({ length: 5 }, (_, index) => manager.getTarget(index)));
+            const fabricSlots = { 'outfit-shirt': 1, 'outfit-trousers': 4, 'outfit-hood': 7 };
+            const fabric = container.meshes.filter(mesh => mesh.isEnabled() && fabricSlots[mesh.material?.name])
+                .map(mesh => ({
+                    slot: fabricSlots[mesh.material.name],
+                    targets: Array.from({ length: 7 }, (_, index) => mesh.morphTargetManager.getTarget(index))
+                }));
             container.addAllToScene();
             const scarf = dress(BABYLON, container, visual, rig,
                 targets.find(binding => binding.name === 'spine_03').target, outfit, layer);
@@ -279,17 +281,19 @@
                 }
                 // Only free edges receive these offsets. Reduce the spring
                 // response where a pose presses the fabric against a surface.
-                const [scarfAngle, fore, side] = cloth;
                 const contact = Math.max(0, prone - crawl);
                 const freedom = 1 - .80 * Math.max(contact, sit);
-                for (const [back, compression, front, left, right] of fabric) {
+                for (const { slot, targets: [back, compression, front, left, right, lift, drop] } of fabric) {
+                    const fore = cloth[slot], side = cloth[slot + 1], rise = cloth[slot + 2];
                     back.influence = Math.max(0, -fore) * freedom;
                     compression.influence = contact;
                     front.influence = Math.max(0, fore) * freedom;
                     left.influence = Math.max(0, -side) * freedom;
                     right.influence = Math.max(0, side) * freedom;
+                    lift.influence = Math.max(0, rise) * freedom;
+                    drop.influence = Math.max(0, -rise) * freedom;
                 }
-                scarf?.(support, scarfAngle);
+                scarf?.(support, cloth[0]);
             };
         };
     }

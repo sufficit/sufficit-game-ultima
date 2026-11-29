@@ -6,8 +6,12 @@ internal sealed class PlayerOutfit
     private static readonly int[] Trousers = [0x333B42, 0x52534D, 0x5B4A38, 0x39495F, 0x4D454A];
     private static readonly int[] Boots = [0x332A25, 0x252729, 0x523C2D];
     private double _angle, _velocity;
-    private double _fore, _side, _foreVelocity, _sideVelocity, _previousYaw;
-    private bool _hasYaw;
+    internal const int MotionChannels = 10;
+    private readonly PlayerGarmentResponse _shirt = new(126, 13, 1);
+    private readonly PlayerGarmentResponse _trousers = new(163, 16, .82);
+    private readonly PlayerGarmentResponse _hood = new(85, 10, 1.10);
+    private double _previousYaw, _previousVerticalSpeed, _weatherTime;
+    private bool _hasYaw, _wasAirborne;
 
     internal static int[] Select(string identity)
     {
@@ -36,37 +40,38 @@ internal sealed class PlayerOutfit
         return _angle;
     }
 
-    // World velocity is measured in metres per second. The two cloth
-    // coefficients are signed, normalized offsets in the avatar's frame.
-    internal void AdvanceFabric(double vx, double vz, double wind, double yaw, double phase, double delta, Span<double> output)
+    // Speeds are metres per second. The packet carries scarf angle in radians,
+    // followed by signed fore, side and lift offsets for shirt, trousers and hood.
+    internal void AdvanceFabric(double vx, double vz, double wind, double yaw, double phase, double delta,
+        Span<double> output, double verticalSpeed = 0, bool airborne = false)
     {
         var dt = Math.Clamp(delta, 0, .05);
+        _weatherTime = (_weatherTime + dt) % Math.Tau;
+        var sin = Math.Sin(yaw);
+        var cos = Math.Cos(yaw);
         var speed = Math.Sqrt(vx * vx + vz * vz);
-        var forward = vx * Math.Sin(yaw) + vz * Math.Cos(yaw);
-        var side = vx * Math.Cos(yaw) - vz * Math.Sin(yaw);
+        var forward = vx * sin + vz * cos;
+        var side = vx * cos - vz * sin;
         var turn = _hasYaw && dt > 0 ? Math.IEEERemainder(yaw - _previousYaw, Math.Tau) / dt : 0;
+        var impact = _wasAirborne && !airborne ? Math.Clamp(-_previousVerticalSpeed / 3.5, 0, 1) : 0;
+        var fall = airborne ? Math.Clamp(-verticalSpeed / 3.5, -1, 1) : 0;
+        var flutter = wind * (.18 + .10 * Math.Sin(_weatherTime * 4) + .06 * Math.Sin(_weatherTime * 7));
+        var stride = Math.Min(speed, 4);
+        var foreTarget = -.40 * forward - 2.20 * wind * cos;
+        var sideTarget = -.38 * side - .17 * turn + 2.20 * wind * sin;
+        var step = Math.Cos(phase * 2) * stride;
+        var shift = Math.Sin(phase) * stride;
+        _shirt.Advance(output[1..4], foreTarget + .12 * step, sideTarget + .14 * shift,
+            .84 * fall + .06 * step + flutter, impact, dt);
+        _trousers.Advance(output[4..7], foreTarget + .20 * step, sideTarget - .18 * shift,
+            .67 * fall + .09 * step + .38 * flutter, impact, dt);
+        _hood.Advance(output[7..10], foreTarget - .09 * step, sideTarget + .07 * shift,
+            .93 * fall + .04 * step + 1.65 * flutter, impact, dt);
+
         _hasYaw = true;
         _previousYaw = yaw;
-        var stride = Math.Min(speed, 4);
-        var foreTarget = -.36 * forward - wind * Math.Cos(yaw) + .07 * stride * Math.Cos(phase * 2);
-        var sideTarget = -.34 * side - .14 * turn + wind * Math.Sin(yaw) + .10 * stride * Math.Sin(phase);
-
-        StepFabric(ref _fore, ref _foreVelocity, foreTarget, dt);
-        StepFabric(ref _side, ref _sideVelocity, sideTarget, dt);
+        _wasAirborne = airborne;
+        _previousVerticalSpeed = verticalSpeed;
         output[0] = Advance(speed, wind, yaw, dt);
-        output[1] = _fore;
-        output[2] = _side;
-    }
-
-    private static void StepFabric(ref double offset, ref double velocity, double target, double dt)
-    {
-        target = Math.Clamp(target, -.85, .85);
-        for (var remaining = dt; remaining > 0;)
-        {
-            var step = Math.Min(remaining, 1d / 120);
-            velocity += (95 * (target - offset) - 11 * velocity) * step;
-            offset = Math.Clamp(offset + velocity * step, -1, 1);
-            remaining -= step;
-        }
     }
 }
