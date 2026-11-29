@@ -68,3 +68,11 @@ and Release, including a new test that freezes the rendered lean.
 
 RulesSmoke passed with package 1.0.32, as did 16 JavaScript tests. The Release
 client publish and the terrain WebAssembly build also succeeded.
+
+Delivered in [`237a1be`](https://github.com/sufficit/sufficit-game-ultima/commit/237a1be3ac8f778518b33b33e3020a298f0aea83).
+The [Pages run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46318831599)
+succeeded and the [production game](https://sufficit.github.io/sufficit-game-ultima/)
+served that build. The browser `balance` scenario passed there in worker and
+main-thread modes. The player started `stable` under the `normal` profile with
+70 kg, 686 N and the center of mass at 0.866 m. A push under `drunk` ended
+`fallen`, with orientation -1.60 rad in the worker and -1.55 rad on the main thread.
