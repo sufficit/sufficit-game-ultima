@@ -43,6 +43,9 @@ try
         case "balance":
             await PlayerBalanceScenario.RunAsync(browser);
             break;
+        case "skin-terrain":
+            await SkinTerrain.RunAsync(browser);
+            break;
         case "skin-feet":
             await SkinFootAlignment.RunAsync(browser);
             break;

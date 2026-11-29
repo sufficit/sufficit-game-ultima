@@ -84,8 +84,9 @@
             const side = index === 0 ? 'l' : 'r';
             const find = prefix => targets.find(binding => binding.name === prefix + side);
             const foot = find('foot_');
-            // Both neutral transforms are measured with the actor upright. Keep the imported sole height.
-            const rise = foot.rest.getTranslationToRef(point).y - foot.driverRestY;
+            // The baked boot sole rests 20 mm below the upright reference floor.
+            // Calibrate the imported target in metres without moving the gameplay contact.
+            const rise = foot.rest.getTranslationToRef(point).y - foot.driverRestY + .020 * visual.scaling.y;
             return { hip: find('thigh_').target, knee: find('calf_').target, ankle: foot.target,
                 driver: leg.ankle, rise, sole: new BABYLON.Matrix() };
         });

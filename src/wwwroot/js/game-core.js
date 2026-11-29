@@ -84,7 +84,7 @@
     const dotnet = { invokeMethodAsync: function (name) { host.postEvent(name, Array.prototype.slice.call(arguments, 1)); } };
     // No worker, caminhos relativos resolveriam contra /js/ (URL do script do worker):
     // os fetch do jogo são sempre relativos à página.
-    const pageUrl = function (path) { return new URL(path, host.pageBase).href; };
+    const assetUrl = function (path) { return new URL(path, host.baseUrl).href; };
     let near = false;
     let nearWanderer = false;
     let guardianRoot = null;
@@ -285,7 +285,7 @@
     async function loadGroundMaterials() {
         try {
             const tiles = await Promise.all(['grass', 'dirt'].map(async name => {
-                const url = pageUrl('terrain/' + name + '.webp?v=' + encodeURIComponent(host.build));
+                const url = assetUrl('terrain/' + name + '.webp?v=' + encodeURIComponent(host.build));
                 const response = await fetch(url);
                 if (!response.ok) { throw new Error(name + ': HTTP ' + response.status); }
                 return createImageBitmap(await response.blob(), {
@@ -868,15 +868,27 @@
         perspectiveCamera.layerMask = distance * fraction < .38 ? camera.layerMask & ~PLAYER_LAYER : camera.layerMask;
     }
 
-    function stepSurfaceAt(x, z, ground) {
+    function stepSurfaceAt(x, z, ground, yaw) {
         let top = ground;
-        supportRay.origin.set(x, ground + supportRay.length, z);
+        // Broaden the downward support query to the shoe footprint. A toe
+        // or heel reaches a ledge before the sole center crosses its edge.
+        const scale = playerBody.height / 1.75;
+        const length = yaw === undefined ? 0 : .19 * scale;
         for (const [mesh, obstacle] of obstacles) {
             const { minimumWorld: min, maximumWorld: max } = obstacle;
-            if (x < min.x || x > max.x || z < min.z || z > max.z) { continue; }
-            if (!terrain.CanStepOn(obstacle.minY, obstacle.maxY, ground) || !mesh.isEnabled()) { continue; }
-            const hit = supportRay.intersectsMesh(mesh);
-            if (hit.pickedPoint) { top = Math.max(top, hit.pickedPoint.y); }
+            if (x < min.x - length || x > max.x + length || z < min.z - length || z > max.z + length) continue;
+            if (!terrain.CanStepOn(obstacle.minY, obstacle.maxY, ground) || !mesh.isEnabled()) continue;
+            const sin = Math.sin(yaw ?? 0), cos = Math.cos(yaw ?? 0);
+            for (let i = 0; i < (length > 0 ? 9 : 1); i++) {
+                const along = (i % 3 === 1 ? length : i % 3 === 2 ? -length * .84 : 0);
+                const across = (Math.floor(i / 3) === 1 ? .060 * scale : i > 5 ? -.060 * scale : 0);
+                const px = x + along * sin + across * cos, pz = z + along * cos - across * sin;
+                if (px < min.x || px > max.x || pz < min.z || pz > max.z) continue;
+                supportRay.origin.set(px, ground + supportRay.length, pz);
+                const hit = supportRay.intersectsMesh(mesh);
+                if (hit.pickedPoint) top = Math.max(top, hit.pickedPoint.y);
+                if (top >= max.y - 1e-5) break;
+            }
         }
         return top;
     }
@@ -1781,7 +1793,7 @@
     // crypto.subtle e importa por blob URL — a garantia de integridade se mantém.
     async function ensureGlbLoadersVerified() {
         try {
-            const res = await fetch(pageUrl(GLB_LOADERS.src));
+            const res = await fetch(assetUrl(GLB_LOADERS.src));
             if (!res.ok) { throw new Error('HTTP ' + res.status); }
             const bytes = await res.arrayBuffer();
             const digest = new Uint8Array(await crypto.subtle.digest('SHA-384', bytes));
@@ -1818,7 +1830,7 @@
             const hit = await G.game.assets.load(key);
             if (hit && hit.parts[0] && hit.parts[0].byteLength > 0) { return hit.parts[0]; }
         }
-        const res = await fetch(pageUrl(entry.file) + '?h=' + entry.sha256);
+        const res = await fetch(assetUrl(entry.file) + '?h=' + entry.sha256);
         if (!res.ok) { throw new Error('HTTP ' + res.status + ' em ' + entry.file); }
         const buf = await res.arrayBuffer();
         const sha = await sha256Hex(buf);
@@ -1965,7 +1977,7 @@
 
     async function glbLoadAll() {
         try {
-            const res = await fetch(pageUrl('assets/assets.json?v=' + Date.now()));
+            const res = await fetch(assetUrl('assets/assets.json?v=' + Date.now()));
             if (!res.ok) { throw new Error('catálogo assets.json: HTTP ' + res.status); }
             const cat = await res.json();
             glbStatus.queued = (cat.assets || []).length;
@@ -2548,8 +2560,8 @@
         if (root === player) {
             const ground = frame[24];
             const leftFloor = frame[27], rightFloor = frame[32];
-            const leftSupport = stepSurfaceAt(frame[25], frame[26], leftFloor);
-            const rightSupport = stepSurfaceAt(frame[30], frame[31], rightFloor);
+            const leftSupport = stepSurfaceAt(frame[25], frame[26], leftFloor, root.rotation.y + frame[39]);
+            const rightSupport = stepSurfaceAt(frame[30], frame[31], rightFloor, root.rotation.y + frame[40]);
             // A câmera segue o piso e apoios estáveis, sem herdar o movimento do quadril.
             const platform = leftSupport > leftFloor && rightSupport > rightFloor
                 ? Math.min(leftSupport, rightSupport) : ground;

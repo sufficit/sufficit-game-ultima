@@ -325,9 +325,16 @@ internal static partial class BrowserExports
                 feet[0], feet[1], leftFloor, false, feet[4], feet[5], rightFloor, false, feet[8], feet[9]);
             return;
         }
+        var leftGroundSupport = leftFloor;
+        var rightGroundSupport = rightFloor;
+        if (naturalGait && !useVolume && _posture.CanBalance)
+        {
+            leftGroundSupport = MatchFootToSlope(leftX, leftZ, yaw + contact[2], leftFloor, ref feet[8]);
+            rightGroundSupport = MatchFootToSlope(rightX, rightZ, yaw + contact[3], rightFloor, ref feet[9]);
+        }
         Span<double> legs = stackalloc double[9];
         PlayerPose.SolveLegs(legs, ground, y, delta, _footGap, _hipHeight, _femurLength, _ankleOffset,
-            feet[0], feet[1], leftFloor, false, feet[4], feet[5], rightFloor, false,
+            feet[0], feet[1], leftGroundSupport, false, feet[4], feet[5], rightGroundSupport, false,
             feet[8], feet[9], contact[0], contact[1], _tibiaLength);
         legs[..7].CopyTo(result[17..24]);
         result[24] = ground;
@@ -377,16 +384,4 @@ internal static partial class BrowserExports
 
     private static double Floor(double x, double z, double y, bool useVolume)
         => useVolume ? _volumes.Floor(x, z, y, _kneeHeight) : _surface.Height(x, z);
-
-    [JSExport]
-    internal static double[] SolveSupportedLegs(double ground, double previousY, double delta,
-        double leftForward, double leftLift, double leftFloor, double leftSupport,
-        double rightForward, double rightLift, double rightFloor, double rightSupport, double leftPitch, double rightPitch,
-        double leftLateral, double rightLateral, double bodyDrop = 0)
-    {
-        PlayerPose.SolveLegs(LegResult, ground, previousY, delta, _footGap, _hipHeight, _femurLength, _ankleOffset,
-            leftForward, leftLift, leftSupport, leftSupport > leftFloor,
-            rightForward, rightLift, rightSupport, rightSupport > rightFloor, leftPitch, rightPitch, leftLateral, rightLateral, _tibiaLength, bodyDrop);
-        return LegResult;
-    }
 }

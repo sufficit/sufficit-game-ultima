@@ -11,7 +11,7 @@ and contact solving in C#, and validate the result on the existing game paths.
    the game IDs, document rest-space transforms, weight the mesh, and export a
    GLB. Check the imported skin, bind pose and deformation at hips, knees and
    ankles before extending to arms and hands.
-3. [in progress] Drive the skin from the C# pose. Map model rest space to the
+3. [complete] Drive the skin from the C# pose. Map model rest space to the
    imported bone space, keep the current foot contacts and IK, and verify
    equivalent poses in the worker and main-thread renderer. Define when to use
    authored clips and when to apply procedural contact corrections.
@@ -32,7 +32,7 @@ and contact solving in C#, and validate the result on the existing game paths.
    Reduce the imported finger splay and drive each phalanx with its own
    damped response to the preceding segment. Compare the hand in profile
    and verify the browser regressions before publishing.
-4. [pending] Validate walking, stopping, a 180° turn, stepping over a low log,
+4. Validate walking, stopping, a 180° turn, stepping over a low log,
    and walking on a slope with two different body profiles. Measure planted
    foot drift and frame cost against the current rig under the same conditions.
    Check joint motion, mesh deformation, and the live build before delivery.
@@ -65,7 +65,7 @@ heights and width from one central ANSUR II profile. The Blender model uses
 the same exterior heights at the sleeve opening.
 [Measured references](activities/202611270952-humanoid-shoulder-references.md)
 
-## Checkpoint 3 progress
+## Checkpoint 3 evidence
 
 The [Innerscene preview](../assets/characters/README.md#innerscene-local-player)
 uses 18,000 triangles and 53 bones. The local player can select it with
@@ -172,9 +172,22 @@ Both profiles and renderer paths passed the browser checks for resting wrist
 spacing, arm and finger motion, and ankle alignment.
 The same four browser runs passed on [published build `2e9b868`](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46101124099).
 
-Next action. Exercise the same retargeting on a controlled slope and low
-obstacle. Measure stance drift against the world and frame cost in both
-renderers before considering the preview for the default avatar.
+## Terrain validation checkpoints
+
+1. [complete] Add a repeatable browser route with a sculpted slope and
+   a low step. Capture world-space stance drift, sole clearance and loop
+   CPU time for the default skin and procedural rig, with two body profiles.
+2. [complete] Run the renderer matrix and address any reproducible contact
+   regression in the player path. Repeat the existing gait and step checks.
+3. [in progress] Verify the Release build and repeat the route on GitHub Pages.
+   Record the measurements and any remaining contact limits.
+
+The local Release build covers both profiles and renderer modes. The
+sole-contact assertion fails on the previous step query. The route
+checks the existing procedural rig and the dressed default model.
+
+Next action. Repeat the terrain route against the exact GitHub Pages
+build and record the comparative measurements.
 
 [Kovar, Schreiner and Gleicher's footskate study](https://graphics.cs.wisc.edu/Papers/2002/KSG02/)
 motivates treating support positions as constraints during retargeting.
