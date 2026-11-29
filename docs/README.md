@@ -302,3 +302,5 @@ escopo inteiro de um plano é concluído.
 [Model preview WebGL fallback](activities/202611292026-graphics-webgl-fallback.md).
 
 [Blazor startup recovery](activities/202611292034-blazor-startup-recovery.md).
+
+[Preview foliage visibility](PLAN-FOLIAGE-PREVIEW.md).
