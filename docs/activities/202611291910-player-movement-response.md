@@ -50,6 +50,15 @@ No skill from it was installed.
 - A local Release publish with the rebuilt terrain WebAssembly passed the
   Chromium scenarios `input-devices`, `camera-views`, `step`, `balance`,
   `office-table-jump`, `office-plant` and `skin-feet` in worker mode.
+- Delivered in commit `db62ec3`. The
+  [Pages deployment](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46316368998)
+  succeeded and the live `build.json` reported that commit. `input-devices`
+  and `step` passed against the live build.
+- `camera-views` fails on the deployed artifact at "Scroll out reaches the
+  expanded limit in clear space" in the garden, in both render modes. The
+  artifact of the preceding commit `8c5cb1f` fails at the same check when
+  served locally, so the failure predates this change. The scenario passed on
+  the local publish, which uses locally prepared assets.
 - Limitations: the `collision` scenario, which contains the gait metrics,
   timed out at "mundo carregado" on both the local build and the production
   build that predates this change, so it gave no evidence either way.
