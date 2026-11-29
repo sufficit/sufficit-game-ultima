@@ -100,6 +100,13 @@ change the file checksum. To ship an intentional change, replace the
 checked-in asset and update the expected SHA-256 in
 [game-core.js](../../src/wwwroot/js/game-core.js).
 
+The bake adds a compact, opaque linear vertex tint to the shirt, trousers,
+and hood. The tint follows the open edges of the rest mesh and multiplies the
+player's selected dye. The matte finish and graded edge shading add detail
+without changing garment thickness or adding a texture fetch. Meshes with
+authored UVs or colors keep their existing surface treatment. The boots use
+their original material.
+
 For a new body variant, fit the garment to the full-resolution source
 before reducing the gameplay mesh. The original cut, decimation and
 cloth experiments are recorded in the [pre-migration asset directory](https://github.com/sufficit/sufficit-game-ultima/tree/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters).

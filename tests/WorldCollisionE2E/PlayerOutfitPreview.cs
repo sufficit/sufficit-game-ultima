@@ -36,6 +36,9 @@ internal static class PlayerOutfitPreview
                 meshes[2] == (expected != "shirt") && meshes[3] == (expected == "hoodie") &&
                 meshes[4] == (expected != "shirt") && (expected != "hoodie" || !meshes[5]),
                 "Outfit layers and hood visibility do not match the preview selection.", new { expected, meshes });
+            var fabric = await RenderAsync<bool[]>(page, FabricMaterial);
+            Check(fabric.Length == (expected == "shirt" ? 2 : 3) && fabric.All(valid => valid),
+                "The cloth layers must render opaque, varying tints over the selected outfit color.", new { expected, fabric });
             Log(new { mode = Mode, expected, meshes });
             if (expected == "hoodie")
             {
@@ -48,6 +51,23 @@ internal static class PlayerOutfitPreview
         }
         Check(errors.IsEmpty, "Browser errors during outfit previews.", errors);
     }
+
+    private const string FabricMaterial = """
+        () => BABYLON.EngineStore.LastCreatedScene.meshes
+            .filter(mesh => ['outfit-shirt', 'outfit-trousers', 'outfit-hood'].includes(mesh.material?.name))
+            .map(mesh => {
+                const tint = mesh.getVerticesData(BABYLON.VertexBuffer.ColorKind);
+                if (!mesh.useVertexColors || !tint || tint.length !== mesh.getTotalVertices() * 4
+                    || mesh.material.needAlphaBlending() || mesh.material.needAlphaTesting()) return false;
+                let darkest = 1, lightest = 0;
+                for (let i = 0; i < tint.length; i += 4) {
+                    if (tint[i] !== tint[i + 1] || tint[i] !== tint[i + 2] || tint[i + 3] !== 1) return false;
+                    darkest = Math.min(darkest, tint[i]);
+                    lightest = Math.max(lightest, tint[i]);
+                }
+                return lightest - darkest > .025 && mesh.material.roughness >= .9;
+            })
+        """;
 
     private const string HoodMotion = """
         () => BABYLON.EngineStore.LastCreatedScene.meshes

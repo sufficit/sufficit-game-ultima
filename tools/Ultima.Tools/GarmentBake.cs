@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace Ultima.Tools;
 
-internal static class GarmentBake
+internal static partial class GarmentBake
 {
     private static readonly string[] Targets = ["fabric-drape", "fabric-settle", "fabric-forward", "fabric-left", "fabric-right"];
 
@@ -45,6 +45,7 @@ internal static class GarmentBake
         }
 
         mesh["extras"] ??= new JsonObject();
+        BakeFabric(glb, primitive, name, points);
         var names = mesh["extras"]!["targetNames"] as JsonArray ?? [];
         var oldTargets = primitive["targets"] as JsonArray ?? [];
         if (names.Count != oldTargets.Count) throw new InvalidDataException($"{name}: morph names and targets differ.");

@@ -1854,10 +1854,10 @@
         const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit, variant);
         const entry = variant === 'shirt' ? {
             id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
-            sha256: '93610f6c28965d19141c6aafe03adb9133bea8d5784cc2d801836ae63737b44c'
+            sha256: 'f88afb9e3b04b620486dbdf8c0a9f9560a4fe9dbc3834aec0a6bdafecd28ccfc'
         } : {
             id: 'character.innerscene-long-sleeve', file: 'assets/characters/innerscene-long-sleeve.glb',
-            sha256: 'ad88bbddcb24da5ad88ff6de189a96c29b48fe7a2999721b8867eca792e3edfc'
+            sha256: 'c5b99ed699f0ca1af12e9306b73f52d3ebca84396bb9895cedf57a6d005e3d1a'
         };
         modelStatus.skinPreview = 'loading';
         Promise.all([ensureGlbLoaders(), fetchVerifiedGlb(entry)])
