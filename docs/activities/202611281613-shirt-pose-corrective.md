@@ -11,7 +11,7 @@ describes mapping edits from the posed shape back through the armature.
 
 ## Changes
 
-- The [offline corrective](../../assets/characters/shirt_pose_corrective.py)
+- The [offline corrective](https://github.com/sufficit/sufficit-game-ultima/blob/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters/shirt_pose_corrective.py)
   uses the upper-arm pivot and nominal 0.575 rad arm drop from the preview
   rig. It relaxes the interior underarm mesh, enforces a local clearance
   target against the posed skin, and brings the displacement back to the

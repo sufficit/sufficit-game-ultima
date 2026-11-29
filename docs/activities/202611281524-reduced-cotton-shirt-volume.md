@@ -11,10 +11,10 @@ local ease where the skin pushes through.
 
 ## Changes
 
-- Tightened the [sewing pattern](../../assets/characters/cotton_pattern.py)
+- Tightened the [sewing pattern](https://github.com/sufficit/sufficit-game-ultima/blob/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters/cotton_pattern.py)
   across the chest and waist, and used narrower, slightly shorter sleeves.
 - Kept the full skin underneath and used a
-  [local clearance pass](../../assets/characters/bake_cotton_shirt.py)
+  [local clearance pass](https://github.com/sufficit/sufficit-game-ultima/blob/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters/bake_cotton_shirt.py)
   after baking. The target is 10 mm at the torso and increases toward the
   shoulder where the sleeve bends. The collar and waistband retain the
   pattern fit.

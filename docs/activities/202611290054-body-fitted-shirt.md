@@ -15,13 +15,13 @@ seams that could be welded into a connected mesh before simplification.
 
 ## Changes
 
-- [Shirt authoring](../../assets/characters/fit_body_shirt.py) cuts four
+- [Shirt authoring](https://github.com/sufficit/sufficit-game-ultima/blob/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters/fit_body_shirt.py) cuts four
   openings from the full-resolution body, interpolates the original
   skin weights, welds coincident points, and decimates after the weld.
 - The base clearance is 5 mm over the upper body. It increases near the
   hem and is fitted over the existing trousers. The separate shirt
   preserves the complete opaque body and its original 53-bone binding.
-- The [garment packer](../../assets/characters/garment_geometry.py)
+- The [garment packer](https://github.com/sufficit/sufficit-game-ultima/blob/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters/garment_geometry.py)
   limits the close-fit garment's existing morph displacements. The
   remaining waistband clearance allows a small amount of fabric motion.
 

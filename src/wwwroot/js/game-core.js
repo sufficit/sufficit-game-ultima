@@ -2898,7 +2898,7 @@
     }
 
     // --- Mapa editável persistido (servidor autoritativo): tiles + jobs ---
-    const MAP_CELL = 4.0; // deve espelhar CELL do backend (app/main.py)
+    const MAP_CELL = 4.0; // Must match the server cell size in app/GameWorld.cs.
     const mapTileMeshes = new Map(); // "cx,cz" -> mesh
     const mapJobMeshes = new Map();  // job.id -> { ring, label, texture, mat }
 

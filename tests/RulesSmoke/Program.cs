@@ -11,6 +11,7 @@ void Check(string name, bool ok)
 }
 
 RepositoryFileSizeChecks.Run(Check);
+RepositoryLanguageChecks.Run(Check);
 CSharpFileLayoutChecks.Run(Check);
 
 RulesAndNpcChecks.Run(Check);

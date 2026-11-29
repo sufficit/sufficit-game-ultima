@@ -51,7 +51,11 @@ The camera reads the selection from the shared C# simulation.
 | [Simulação em C#](engine/Ultima.Terrain/PlayerMovement.cs) | [PlayerInput](engine/Ultima.Terrain/PlayerInput.cs) combina teclado, toque e gamepad, com a mesma zona morta radial para os dois tipos de analógico. PlayerMovement resolve aceleração, colisão, deslizamento e passagem por volumes. [PlayerPose](engine/Ultima.Terrain/PlayerPose.cs) calcula marcha, expressão, apoio dos pés, tempo de ação e alcance de coleta. [PlayerCamera](engine/Ultima.Terrain/PlayerCamera.cs) resolve entrada, zoom e órbita. |
 | [Céu e clima](engine/Ultima.Terrain/WorldSky.cs) | Calcula as direções horizontal e vertical do Sol e da Lua e a fração iluminada em Greenwich. [WorldWeather](engine/Ultima.Terrain/WorldWeather.cs) define os perfis. O renderizador atualiza a efeméride a cada dez segundos e aplica as transições de clima. |
 | [Modelos em C#](models) | Pacotes de personagens, árvores, rochas e cenário. O [carregador](src/Models/ModelLoader.cs) confere SHA-256 antes de carregar cada pacote e usa marcadores quando o pacote é recusado. |
-| [Servidor](app/UltimaServer.csproj) | Sessões, eventos, validação de comandos e edições, mapa compartilhado e catálogo de assets. A API atual está em `app/`. O diretório [app-python](app-python) guarda a implementação anterior. |
+| [Servidor](app/UltimaServer.csproj) | Sessões, eventos, validação de comandos e edições, mapa compartilhado e catálogo de assets. |
+
+The [repository tools](tools/Ultima.Tools/) use .NET for asset processing,
+local static serving, API agents and CPU-model qualification. The voice
+agent uses Chromium for browser WebRTC and shares the game protocol.
 
 ## Modos de execução e persistência
 

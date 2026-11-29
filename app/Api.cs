@@ -7,7 +7,7 @@ using Ultima.Telemetry;
 
 namespace Ultima.Server;
 
-/// <summary>Roteador HTTP: mesmas rotas, códigos e cabeçalhos do backend anterior (main.py).</summary>
+/// <summary>HTTP router for the game, content and signaling endpoints.</summary>
 sealed class Api(ContentStore content, GameWorld game, Signaling net, NpcChat chat, WorldAssets assets,
     DialogAnalytics dialogs, DiagnosticReports reports, GuardianAnalytics guardian, ILogger log)
 {

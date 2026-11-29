@@ -64,8 +64,8 @@ overview and [README.md](README.md) for the repository map.
   with explicit interfaces and preserve both browser entry points.
   [Browser module boundaries](ARCHITECTURE.md#browser-module-boundaries)
 - The ASP.NET Core API in `app/` is optional. The game must start
-  independently of it. The previous Python implementation lives in
-  `app-python/`.
+  independently of it. Use C#/.NET for maintained offline tooling as well as
+  the game and API. Repository checks reject Python sources.
 - Use Sufficit.Blazor.UI for panels, buttons, fields, selectors, and switches.
   Use the version pinned in the project. Keep control state in Blazor and
   pass it to the engine through interop. Use the World Workshop and Game

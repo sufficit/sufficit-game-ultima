@@ -1,8 +1,4 @@
 {
-  "app-python/main.py": {
-    "maxLines": 1011,
-    "reason": "Legacy Python API retained for compatibility. Keep new API features in ASP.NET Core."
-  },
   "decisions/ui-mobile-after.json": {
     "maxLines": 578,
     "reason": "Recorded mobile layout measurements kept as one evidence file for comparison."

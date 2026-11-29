@@ -13,7 +13,7 @@ garment geometry and includes neither downloaded mesh data nor graphics.
 - The offline authoring step cuts the sleeves perpendicular to the source
   forearm axes above the wrists. The variant GLB holds the same body and
   rig, a 2,700-triangle long-sleeve shirt and an original 512-triangle
-  [lowered hood](../../assets/characters/outfit_hood.py).
+  [lowered hood](https://github.com/sufficit/sufficit-game-ultima/blob/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters/outfit_hood.py).
 - `?outfit=long-sleeve` hides the hood and `?outfit=hoodie` shows it. The
   preview shares the player's outfit palette. The hood follows the chest
   and remains lowered. The hoodie omits the scarf at the neckline.

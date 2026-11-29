@@ -12,7 +12,7 @@ has no embedded chat template.
 
 ## Changes
 
-The [matrix runner](../../tests/WorldCollisionE2E/run-cpu-matrix.py)
+The [matrix runner](https://github.com/sufficit/sufficit-game-ultima/blob/397ae58a250b90aec1dddd079832d4aef591d544/tests/WorldCollisionE2E/run-cpu-matrix.py)
 downloads and validates weights, launches an isolated API and browser
 for each candidate, and writes per-model logs and an aggregate JSON
 report. Add another artifact through the manifest or a local manifest.

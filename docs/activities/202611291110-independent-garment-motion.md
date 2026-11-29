@@ -13,7 +13,7 @@ were retained as the starting point for the motion changes.
   uses damped springs for fore-aft and lateral fabric motion. Actual avatar
   velocity, turn rate, gait phase, and weather drive those springs. The
   motion decays after the player stops.
-- [Garment authoring](../../assets/characters/garment_motion.py) adds
+- [Garment authoring](https://github.com/sufficit/sufficit-game-ultima/blob/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters/garment_motion.py) adds
   bounded blend shapes around the shirt hem and cuffs, the trouser cuffs,
   and the lowered hood. The upper torso and hood neckline preserve their
   rest fit. The renderer reduces the sway during ground-contact poses and

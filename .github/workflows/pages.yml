@@ -27,6 +27,14 @@ jobs:
           node-version: 22
       - name: Run the C# unit checks
         run: dotnet run --project tests/RulesSmoke -c Release
+      - name: Build and validate the C# repository tools
+        run: |
+          dotnet build tools/Ultima.Tools -c Release -p:RestoreLockedMode=true
+          dotnet run --project tools/Ultima.Tools -c Release --no-build -- inspect-rig assets/characters/humanoid-reference.glb
+          for asset in innerscene-preview.glb innerscene-long-sleeve.glb; do
+            dotnet run --project tools/Ultima.Tools -c Release --no-build -- garments "assets/characters/$asset" "$RUNNER_TEMP/$asset"
+            dotnet run --project tools/Ultima.Tools -c Release --no-build -- inspect-rig "$RUNNER_TEMP/$asset"
+          done
       - name: Run the JavaScript unit tests
         run: node --test tests/*.test.mjs
 

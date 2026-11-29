@@ -13,9 +13,9 @@ and [simulation](https://github.com/EL4CTEO/blender-skills/blob/main/skills/blen
 
 ## Changes
 
-- The [pattern](../../assets/characters/cotton_pattern.py) has separate front,
+- The [pattern](https://github.com/sufficit/sufficit-game-ultima/blob/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters/cotton_pattern.py) has separate front,
   back and sleeve panels in the reference body's A-pose.
-- The [Blender bake](../../assets/characters/bake_cotton_shirt.py) uses 82
+- The [Blender bake](https://github.com/sufficit/sufficit-game-ultima/blob/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters/bake_cotton_shirt.py) uses 82
   sewing springs, collar and shoulder pins, gravity, air damping, and
   collision against the body and waistband. It welds the seams and transfers
   the closest body surface weights by barycentric interpolation. Each

@@ -68,14 +68,14 @@ The server receipt determines whether the game reports a completed edit.
 
 ## Qualify a local CPU model
 
-With Python 3.11+, .NET 10 and Playwright Chromium available, run these
+With .NET 10 and Playwright Chromium available, run these
 commands from the repository root.
 
 ```sh
 dotnet publish src/Ultima.csproj -c Release
 dotnet build app/UltimaServer.csproj -c Release
 dotnet build tests/WorldCollisionE2E -c Release
-python3 tests/WorldCollisionE2E/run-cpu-matrix.py \
+dotnet run --project tools/Ultima.Tools -c Release -- cpu-matrix \
   --cache /tmp/ultima-gguf-cache --output /tmp/ultima-cpu-results
 ```
 

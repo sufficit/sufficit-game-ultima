@@ -54,13 +54,27 @@ do repositório:
 
 ```bash
 dotnet publish src/Ultima.csproj -c Release -o publish
-python3 -m http.server -d publish/wwwroot 8080
+dotnet run --project tools/Ultima.Tools -c Release -- serve publish/wwwroot --port 8080
 # abra http://localhost:8080
 ```
 
 O Babylon.js é carregado de CDN com versão fixada. O fallback na thread
 principal verifica a integridade do script com SRI.
 [Inicialização do cliente](src/wwwroot/js/game.js)
+
+Set `ULTIMA_CHROMIUM` to an installed Chromium executable for the voice
+agent, or install the browser with the Playwright script built by Ultima.Tools.
+Run `dotnet run --project tools/Ultima.Tools -c Release -- help` for the agent,
+asset and qualification commands.
+
+The agent CLI can exercise a disposable API and the voice agent can join a
+WebRTC room using the published game's signaling client.
+
+```bash
+dotnet run --project tools/Ultima.Tools -c Release -- agent --api http://127.0.0.1:8123
+dotnet run --project tools/Ultima.Tools -c Release -- voice-agent \
+  --site http://127.0.0.1:8080 --api http://127.0.0.1:8123 --room jardim
+```
 
 ## Controles
 
@@ -77,5 +91,6 @@ multidões esqueléticas para medir animação, LOD e culling.
 | [engine/Ultima.Terrain/](engine/Ultima.Terrain) | Geração de terreno em C# para WebAssembly |
 | [models/](models) | Pacotes de modelos 3D em C# |
 | [app/](app) | API em ASP.NET Core e conteúdo remoto |
+| [tools/](tools) | .NET tools for agents, benchmarks and character assets |
 | [tests/](tests) | Testes de regras, integração e navegador |
 | [docs/](docs/README.md) | Guias, planos e histórico de atividades |

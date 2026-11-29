@@ -4,7 +4,6 @@
 | --- | --- |
 | [humanoid-reference.blend](humanoid-reference.blend) | Editable Blender 4.5 LTS master with a skinned mesh and named armature. |
 | [humanoid-reference.glb](humanoid-reference.glb) | Neutral glTF 2.0 reference for the future player skin binding. |
-| [build_reference.py](build_reference.py) | Procedural authoring and deformation checks for this reference. |
 
 This original Ultima reference uses the [repository MIT license](../../LICENSE).
 It has four flat-color materials and no textures. The mesh forms one connected surface across the shoulders, pelvis and crotch.
@@ -34,22 +33,19 @@ treating the bone axes as identity.
 
 ## Rebuild and validate
 
-From the repository root, use .NET 10 and Blender 4.5 LTS. To rebuild the
-procedural reference, run the following commands. Artistic edits to the
-master can also be exported from Blender with skinning enabled and animation
-export disabled.
+The checked-in Blender master is the editable source. Export its skinned
+mesh as a GLB with animation export disabled. The .NET tools expose the
+current anatomy contract and check triangle counts, joint names and skin weights.
 
 ```bash
-dotnet build tools/Ultima.RigExport -c Release
-dotnet run --project tools/Ultima.RigExport -c Release --no-build > /tmp/ultima-anatomy.json
-blender --background --python assets/characters/build_reference.py -- \
-  /tmp/ultima-anatomy.json assets/characters/humanoid-reference
+dotnet run --project tools/Ultima.RigExport -c Release > /tmp/ultima-anatomy.json
+dotnet run --project tools/Ultima.Tools -c Release -- inspect-rig assets/characters/humanoid-reference.glb
 ```
 
 The checked export uses Blender 4.5.3 LTS. It contains 74 bones, one skin,
 and four material primitives. The Blender source mesh has 679 vertices.
-The build checks closed mesh edges, normalized weights, and independent
-shoulder, hip, knee and ankle deformation. The production Babylon.js version imported
+The original export was checked for closed mesh edges, normalized weights, and
+independent shoulder, hip, knee and ankle deformation. The production Babylon.js version imported
 the GLB in Chromium and verified its skin, exact hierarchy, joint pivots
 within 0.05 mm, and deformation at both shoulders, the hip, knee and ankle. The Khronos glTF
 validator reported zero errors and warnings.
@@ -80,51 +76,33 @@ The preview reduces the 107,024-triangle body to 18,000 triangles and adds
 5,260 garment triangles while retaining the 53-bone skeleton. The shirt has
 2,700 triangles and up to four normalized weights per vertex.
 
-### Rebuild the fitted shirt
+### Process the fitted assets
 
-Use the full-resolution `human-base-rigged.glb` linked above, Blender
-4.5.3 LTS, and Python 3 with NumPy. Run the commands from the repository
-root. Set `source_glb` to the downloaded file.
-
-The body and shirt use separate builds from the same source. Use the
-full-resolution surface for the shirt cut, weld the cut mesh, and then
-simplify it. The already decimated gameplay body has open edges that
-propagate into the garment if used as the fitting surface. The authoring
-script interpolates skin weights at the cuts and limits each vertex to
-four normalized joint influences.
+The checked-in layered GLBs are the approved source meshes. Edit the shirt
+neckline, cuffs, hem or other layers in a glTF editor while keeping the
+skin, armature and mesh names. Export as an uncompressed GLB with indexed
+triangles. The .NET bake retains the approved base geometry at default
+clearance and recalculates the airflow shapes. Optional `--clearance`
+adds a small normal offset to the garment surfaces in metres.
 
 ```bash
-source_glb=/absolute/path/to/human-base-rigged.glb
 build_dir=$(mktemp -d)
-printf '%s  %s\n' \
-  f3cd655e44af0a79786b1b4349c4acf1ae342fe6bd0d5fc714e68470dea1b429 \
-  "$source_glb" | sha256sum --check
+for asset in innerscene-preview.glb innerscene-long-sleeve.glb; do
+  dotnet run --project tools/Ultima.Tools -c Release -- garments \
+    "assets/characters/$asset" "$build_dir/$asset"
+  dotnet run --project tools/Ultima.Tools -c Release -- inspect-rig "$build_dir/$asset"
+done
+sha256sum "$build_dir"/*.glb
 ```
 
-Continue after the source checksum passes.
+Default reprocessing preserves topology and weights. JSON encoding may
+change the file checksum. To ship an intentional change, replace the
+checked-in asset and update the expected SHA-256 in
+[game-core.js](../../src/wwwroot/js/game-core.js).
 
-```bash
-blender --background --python-exit-code 1 --python assets/characters/build_innerscene.py -- \
-  "$source_glb" "$build_dir/body.glb"
-blender -t 4 --background --python-exit-code 1 --python assets/characters/fit_body_shirt.py -- \
-  "$source_glb" "$build_dir/shirt.json"
-python3 assets/characters/layer_garments.py "$build_dir/body.glb" "$build_dir/shirt.json" \
-  "$build_dir/innerscene-preview.glb"
-sha256sum "$build_dir/innerscene-preview.glb"
-cmp "$build_dir/innerscene-preview.glb" assets/characters/innerscene-preview.glb
-```
-
-For an unchanged rebuild, `cmp` should pass. For an intentional fit
-change, replace the checked-in GLB with the
-candidate. Update the expected SHA-256 in `loadPlayerSkinPreview` in
-[game-core.js](../../src/wwwroot/js/game-core.js) before building the game.
-
-Adjust the collar, cuffs, and hem in `cut_shirt` in
-[fit_body_shirt.py](fit_body_shirt.py). Coordinates are in metres in the
-source A-pose. Keep the 5 mm upper-body clearance as the starting point
-and tune additional ease around the waistband. The
-[close-fit morphs](garment_geometry.py) limit air and floor deformation
-so that the thin garment can move over the opaque body.
+For a new body variant, fit the garment to the full-resolution source
+before reducing the gameplay mesh. The original cut, decimation and
+cloth experiments are recorded in the [pre-migration asset directory](https://github.com/sufficit/sufficit-game-ultima/tree/397ae58a250b90aec1dddd079832d4aef591d544/assets/characters).
 
 ### Validate the fitted shirt
 
@@ -136,7 +114,7 @@ bash scripts/build-models.sh
 bash scripts/build-assets.sh
 bash scripts/build-terrain.sh
 dotnet publish src/Ultima.csproj -c Release -o "$build_dir/release"
-python3 -m http.server 18568 --bind 127.0.0.1 --directory "$build_dir/release/wwwroot"
+dotnet run --project tools/Ultima.Tools -c Release -- serve "$build_dir/release/wwwroot" --port 18568
 ```
 
 In another shell at the repository root, run the outfit scenario with a
@@ -165,10 +143,8 @@ previews share a GLB and use the normal outfit colors. The hood rests on
 the upper back and follows the chest. The hoodie excludes the scarf to
 avoid overlapping pieces at the neckline.
 
-To regenerate the preview, repeat the fitted-shirt build with
-`--long-sleeve` appended to the `fit_body_shirt.py` command. Pack the result
-into `innerscene-long-sleeve.glb` and update that entry's checksum in
-[game-core.js](../../src/wwwroot/js/game-core.js). The
+Run the .NET bake with `innerscene-long-sleeve.glb` for this paired
+preview. The
 [`outfit-preview` scenario](../../tests/WorldCollisionE2E/PlayerOutfitPreview.cs)
 checks both URL options and the default shirt fallback.
 
@@ -177,7 +153,7 @@ checks both URL options and the default shirt fallback.
 The shirt, trousers and lowered hood move independently of the bone
 poses. [PlayerOutfit](../../engine/Ultima.Terrain/PlayerOutfit.cs) integrates
 fore-aft and lateral springs from movement, turning, gait and wind. The
-renderer blends the [baked offsets](garment_motion.py) along the free
+renderer blends the [baked offsets](../../tools/Ultima.Tools/GarmentBake.cs) along the free
 edges. The upper torso and hood attachment retain their original fit.
 Ground contact reduces the response and uses a separate compression
 shape. The hood remains down during the preview.
