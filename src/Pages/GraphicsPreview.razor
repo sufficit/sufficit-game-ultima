@@ -1,0 +1,42 @@
+@page "/graphics"
+@using Sufficit.Blazor.UI.Components
+@using Sufficit.Graphics.WebGpu
+
+<PageTitle>Modelos do Ultima · Sufficit Graphics</PageTitle>
+
+<main class="graphics-preview">
+    <header>
+        <a href="./">Voltar ao jogo</a>
+        <h1>Modelos do Ultima</h1>
+        <p>Visualização em WebGPU com Sufficit Graphics. Arraste para girar e use a roda para aproximar.</p>
+    </header>
+
+    <SUIStack Row="true" Spacing="2">
+        @foreach (var model in Models)
+        {
+            <SUIButton SizeValue="SUISize.Small"
+                       VariantValue="@(model.Id == _selected ? SUIVariant.Soft : SUIVariant.Outlined)"
+                       Disabled="@(_loading || model.Id == _selected)"
+                       OnClick="@(() => SelectAsync(model.Id))">@model.Label</SUIButton>
+        }
+    </SUIStack>
+
+    <div class="graphics-preview__viewport" aria-label="Visualização do modelo em 3D">
+        @if (_scene is not null)
+        {
+            <WebGpuView Scene="_scene" Options="Options">
+                <Unavailable>
+                    <p role="status">O WebGPU está indisponível neste navegador. <a href="./">Voltar ao jogo</a></p>
+                </Unavailable>
+            </WebGpuView>
+        }
+    </div>
+    @if (_loading)
+    {
+        <p role="status">Carregando modelo…</p>
+    }
+    @if (_error)
+    {
+        <p role="alert">Falha ao carregar ou verificar o modelo. Selecione uma peça para tentar novamente.</p>
+    }
+</main>

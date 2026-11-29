@@ -1,0 +1,29 @@
+.graphics-preview {
+    height: 100dvh;
+    overflow: auto;
+    box-sizing: border-box;
+    max-width: 74rem;
+    margin-inline: auto;
+    padding: clamp(.8rem, 3vw, 2rem);
+}
+
+.graphics-preview header h1 {
+    margin-block: .75rem .25rem;
+}
+
+.graphics-preview header p {
+    margin-block: 0 1rem;
+}
+
+.graphics-preview__viewport {
+    height: clamp(16rem, 65dvh, 46rem);
+    margin-block-start: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--sui-color-border, #47534a);
+    border-radius: .5rem;
+    background-color: #14191b;
+}
+
+.graphics-preview__viewport p {
+    padding: 1rem;
+}
