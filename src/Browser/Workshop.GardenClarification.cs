@@ -16,9 +16,8 @@ public sealed partial class Workshop
     private static string? ReadClarification(IReadOnlyList<ModelToolCall> calls)
     {
         if (calls is not [{ Name: ClarificationTool } call]) return null;
-        using var arguments = JsonDocument.Parse(call.Arguments);
-        if (arguments.RootElement.ValueKind != JsonValueKind.Object ||
-            !arguments.RootElement.TryGetProperty("question", out var question) ||
+        var arguments = GardenModelOutput.ReadObjectArguments(call);
+        if (!arguments.TryGetProperty("question", out var question) ||
             question.ValueKind != JsonValueKind.String ||
             question.GetString()?.Trim() is not { Length: > 0 } text)
             throw new JsonException("Expected a question.");

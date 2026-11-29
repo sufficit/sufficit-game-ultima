@@ -23,6 +23,25 @@ internal static partial class DeclarativeWindows
         });
         try
         {
+            var line = conversation.Locator(".ultima-dialog__line");
+            foreach (var malformedArguments in new[] { "[]", "{\"property\":" })
+            {
+                await page.EvaluateAsync("""
+                    argumentsText => {
+                        window.testGardenEdits = true;
+                        const invalid = JSON.stringify({calls: [{type: 'function', function: {
+                            name: 'set_model_color', arguments: argumentsText
+                        }}]});
+                        window.guardianReplyQueue = [invalid, invalid];
+                    }
+                    """, malformedArguments);
+                await draft.FillAsync("Deixe as luzes azuis.");
+                await Button(conversation, "Enviar para a Guardiã").ClickAsync();
+                await line.GetByText("A IA local não conseguiu propor uma edição válida.", new() { Exact = false }).WaitForAsync();
+                Check(await page.EvaluateAsync<bool>("() => guardianReplyQueue.length === 0") && mutation is null,
+                    "Malformed or non-object arguments get one regeneration and never write.");
+            }
+
             await page.EvaluateAsync("""
                 () => {
                     window.testGardenEdits = true;
@@ -36,7 +55,6 @@ internal static partial class DeclarativeWindows
                 """);
             await draft.FillAsync("troque a cor das luzes para verde claro");
             await Button(conversation, "Enviar para a Guardiã").ClickAsync();
-            var line = conversation.Locator(".ultima-dialog__line");
             await line.GetByText("Definir #90EE90 em Cor da luz", new() { Exact = false }).WaitForAsync();
             Check(mutation is null, "A regenerated color proposal is previewed before writing.");
             Check(await page.EvaluateAsync<bool>("""

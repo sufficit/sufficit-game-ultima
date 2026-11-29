@@ -26,8 +26,7 @@ public sealed partial class Workshop
         try
         {
             if (calls is not [{ Name: SubmitGardenPlan } call]) return false;
-            using var arguments = JsonDocument.Parse(call.Arguments);
-            var actions = arguments.RootElement.GetProperty("actions");
+            var actions = GardenModelOutput.ReadObjectArguments(call).GetProperty("actions");
             return actions.GetArrayLength() == 1 && actions[0].GetProperty("action").GetString() == "customize";
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)

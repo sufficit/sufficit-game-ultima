@@ -54,9 +54,7 @@ public sealed partial class Workshop
     {
         arguments = default;
         if (calls is not [{ Name: InspectSceneTool } call]) return false;
-        using var request = JsonDocument.Parse(call.Arguments);
-        if (request.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException("Invalid scene arguments.");
-        arguments = request.RootElement.Clone();
+        arguments = GardenModelOutput.ReadObjectArguments(call);
         return true;
     }
 }

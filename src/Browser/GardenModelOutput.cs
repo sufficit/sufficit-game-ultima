@@ -29,4 +29,11 @@ internal sealed record GardenModelOutput(ModelTextDelta? Text, IReadOnlyList<Mod
             ? new ModelTextDelta(content.GetString()!) : null;
         return new(text, calls);
     }
+
+    internal static JsonElement ReadObjectArguments(ModelToolCall call) => call.ReadArguments(out var value) switch
+    {
+        ModelToolArgumentsStatus.Object => value,
+        ModelToolArgumentsStatus.NotObject => throw new JsonException("Expected a JSON object for garden tool arguments."),
+        _ => throw new JsonException("Malformed JSON in garden tool arguments."),
+    };
 }

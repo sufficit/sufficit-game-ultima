@@ -195,8 +195,7 @@ public sealed partial class Workshop
         if (calls.Count == 0) return null;
         if (calls is not [var call]) throw new JsonException("Expected one garden tool call.");
         var name = call.Name;
-        using var parsed = JsonDocument.Parse(call.Arguments);
-        var args = parsed.RootElement;
+        var args = GardenModelOutput.ReadObjectArguments(call);
         if (name == SetModelColorTool) return ReadColorProposal(args, properties);
         if (name == SubmitGardenPlan)
         {
