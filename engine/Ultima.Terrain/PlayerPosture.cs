@@ -12,7 +12,6 @@ internal sealed class PlayerPosture
     private bool _jumpRequested, _airborne, _elevated, _recovering;
     private double _feet, _verticalSpeed, _cameraSupport;
     internal bool HasElevatedFeet => _airborne || _elevated;
-    internal bool OnPlatform => _elevated;
     internal bool NeedsJumpCeiling => _jumpRequested || _airborne;
     internal double FeetAt(double support) => HasElevatedFeet ? _feet : support;
     private double _crouch, _prone, _sit, _crawl, _fallTime, _fallYaw;

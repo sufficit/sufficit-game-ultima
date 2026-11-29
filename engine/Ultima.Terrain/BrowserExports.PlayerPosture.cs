@@ -24,7 +24,7 @@ internal static partial class BrowserExports
         var feet = _posture.FeetAt(support);
         var ceiling = !_posture.NeedsJumpCeiling ? double.PositiveInfinity
             : hasTunnels && _volumes.Near(x, z) ? support : _movement.JumpCeiling(x, z, feet);
-        var landing = _posture.HasElevatedFeet ? _movement.LandingSurface(x, z, feet, _posture.OnPlatform) : double.NegativeInfinity;
+        var landing = _posture.HasElevatedFeet ? _movement.LandingSurface(x, z, feet) : double.NegativeInfinity;
         _posture.Advance(PostureFrame, support, ceiling, delta, phase, weight, landing);
         _movement.SpeedScale = _posture.SpeedScale;
         return PostureFrame;

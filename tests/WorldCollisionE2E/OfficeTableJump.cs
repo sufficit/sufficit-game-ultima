@@ -22,14 +22,24 @@ internal static class OfficeTableJump
         await page.GotoAsync(url.Uri.AbsoluteUri);
         var build = await CheckBuildAsync(page);
         await WaitAsync(async () =>
-            await ReadAsync<string?>(page, "async () => (await game.models.status())?.skinPreview") == "ready",
-            "The default avatar is ready for the table test.");
+            await ReadAsync<bool>(page, """
+                async () => {
+                    const models = await game.models.status();
+                    return models?.skinPreview === 'ready' && models.queue === 0 &&
+                        models.loaded.some(name => name.startsWith('character.villager v'));
+                }
+                """), "The avatar skin and its rig are ready for the table test.");
         await page.Locator("#game-canvas").FocusAsync();
         var start = await RenderAsync<double[]>(page, Position);
         Check(Math.Abs(start[0] - 6.65) < .01 && Math.Abs(start[2] - 4.50) < .01, "The approach starts in front of the coffee table.", start);
 
         await page.Keyboard.DownAsync("s");
-        try { await page.WaitForTimeoutAsync(400); }
+        try
+        {
+            await WaitAsync(async () => (await RenderAsync<double[]>(page, Position))[2] > 4.53,
+                "Movement reaches the edge of the tabletop.", timeoutMs: 5000, intervalMs: 40);
+            await page.WaitForTimeoutAsync(250);
+        }
         finally { await page.Keyboard.UpAsync("s"); }
         var beforeJump = await RenderAsync<double[]>(page, Position);
         Check(beforeJump[2] is > 4.53 and < 4.62, "Walking into the tabletop still stops at the side.", beforeJump);
@@ -39,15 +49,19 @@ internal static class OfficeTableJump
         try
         {
             await page.Keyboard.PressAsync("Space");
-            for (var i = 0; i < 30; i++)
+            await WaitAsync(async () =>
             {
-                await page.WaitForTimeoutAsync(20);
                 frames.Add(await RenderAsync<double[]>(page, Position));
-                if (frames[^1][2] >= 5.10) break;
-            }
+                return frames[^1][2] >= 5.10;
+            }, "The jumping avatar moves onto the table.", timeoutMs: 5000, intervalMs: 20);
         }
         finally { await page.Keyboard.UpAsync("s"); }
-        await page.WaitForTimeoutAsync(550);
+        await WaitAsync(async () =>
+        {
+            var y = (await RenderAsync<double[]>(page, Position))[1];
+            return y is > .395 and < .445;
+        }, "The avatar descends to tabletop height.", timeoutMs: 4000, intervalMs: 40);
+        await page.WaitForTimeoutAsync(400);
         var landed = await RenderAsync<double[]>(page, Position);
         var apex = frames.Max(frame => frame[1]);
         Log(new { build, mode = Mode, start, apex, landed });
@@ -75,12 +89,17 @@ internal static class OfficeTableJump
 
         await page.Keyboard.PressAsync("Space");
         var secondApex = landed[1];
-        for (var i = 0; i < 24; i++)
+        await WaitAsync(async () =>
         {
-            await page.WaitForTimeoutAsync(26);
             secondApex = Math.Max(secondApex, (await RenderAsync<double[]>(page, Position))[1]);
-        }
-        await page.WaitForTimeoutAsync(350);
+            return secondApex > landed[1] + .45;
+        }, "The second jump rises from the tabletop.", timeoutMs: 4000, intervalMs: 25);
+        await WaitAsync(async () =>
+        {
+            var y = (await RenderAsync<double[]>(page, Position))[1];
+            secondApex = Math.Max(secondApex, y);
+            return Math.Abs(y - landed[1]) < .015;
+        }, "The second jump descends to the tabletop.", timeoutMs: 4000, intervalMs: 25);
         var secondLanding = await RenderAsync<double[]>(page, Position);
         Check(secondApex > landed[1] + .45 && Math.Abs(secondLanding[1] - landed[1]) < .02,
             "The avatar can jump again from the tabletop and land at the same height.", new { secondApex, secondLanding });
@@ -92,7 +111,8 @@ internal static class OfficeTableJump
                 "The player can walk off the table.", timeoutMs: 3500, intervalMs: 30);
         }
         finally { await page.Keyboard.UpAsync("w"); }
-        await page.WaitForTimeoutAsync(650);
+        await WaitAsync(async () => Math.Abs((await RenderAsync<double[]>(page, Position))[1] - start[1]) < .025,
+            "The avatar settles at ground height after leaving the table.", timeoutMs: 4000, intervalMs: 30);
         var floor = await RenderAsync<double[]>(page, Position);
         Check(Math.Abs(floor[1] - start[1]) < .025 && errors.IsEmpty, "The player returns to floor height.", new { floor, errors });
         Log(new { build, mode = Mode, secondApex, secondLanding, sole, floor });
