@@ -80,18 +80,106 @@ The preview reduces the 107,024-triangle body to 18,000 triangles and adds
 5,260 garment triangles while retaining the 53-bone skeleton. The shirt has
 2,700 triangles and up to four normalized weights per vertex.
 
-Rebuild with Blender 4.5.3 LTS and Python 3 with NumPy from the repository root. If the result changes,
-update its SHA-256 in `loadPlayerSkinPreview` and rerun the renderer checks.
+### Rebuild the fitted shirt
+
+Use the full-resolution `human-base-rigged.glb` linked above, Blender
+4.5.3 LTS, and Python 3 with NumPy. Run the commands from the repository
+root. Set `source_glb` to the downloaded file.
+
+The body and shirt use separate builds from the same source. Use the
+full-resolution surface for the shirt cut, weld the cut mesh, and then
+simplify it. The already decimated gameplay body has open edges that
+propagate into the garment if used as the fitting surface. The authoring
+script interpolates skin weights at the cuts and limits each vertex to
+four normalized joint influences.
+
+```bash
+source_glb=/absolute/path/to/human-base-rigged.glb
+build_dir=$(mktemp -d)
+printf '%s  %s\n' \
+  f3cd655e44af0a79786b1b4349c4acf1ae342fe6bd0d5fc714e68470dea1b429 \
+  "$source_glb" | sha256sum --check
+```
+
+Continue after the source checksum passes.
 
 ```bash
 blender --background --python-exit-code 1 --python assets/characters/build_innerscene.py -- \
-  human-base-rigged.glb /tmp/ultima-reference-body.glb
+  "$source_glb" "$build_dir/body.glb"
 blender -t 4 --background --python-exit-code 1 --python assets/characters/fit_body_shirt.py -- \
-  human-base-rigged.glb /tmp/ultima-shirt.json
-python3 assets/characters/layer_garments.py /tmp/ultima-reference-body.glb /tmp/ultima-shirt.json \
-  assets/characters/innerscene-preview.glb
-bash scripts/build-assets.sh
+  "$source_glb" "$build_dir/shirt.json"
+python3 assets/characters/layer_garments.py "$build_dir/body.glb" "$build_dir/shirt.json" \
+  "$build_dir/innerscene-preview.glb"
+sha256sum "$build_dir/innerscene-preview.glb"
+cmp "$build_dir/innerscene-preview.glb" assets/characters/innerscene-preview.glb
 ```
+
+For an unchanged rebuild, `cmp` should pass. For an intentional fit
+change, replace the checked-in GLB with the
+candidate. Update the expected SHA-256 in `loadPlayerSkinPreview` in
+[game-core.js](../../src/wwwroot/js/game-core.js) before building the game.
+
+Adjust the collar, cuffs, and hem in `cut_shirt` in
+[fit_body_shirt.py](fit_body_shirt.py). Coordinates are in metres in the
+source A-pose. Keep the 5 mm upper-body clearance as the starting point
+and tune additional ease around the waistband. The
+[close-fit morphs](garment_geometry.py) limit air and floor deformation
+so that the thin garment can move over the opaque body.
+
+### Validate the fitted shirt
+
+Build the local game with the .NET 10 SDK and `wasm-tools` workload, then
+serve the published site from the final command.
+
+```bash
+bash scripts/build-models.sh
+bash scripts/build-assets.sh
+bash scripts/build-terrain.sh
+dotnet publish src/Ultima.csproj -c Release -o "$build_dir/release"
+python3 -m http.server 18568 --bind 127.0.0.1 --directory "$build_dir/release/wwwroot"
+```
+
+In another shell at the repository root, run the outfit scenario with a
+Playwright Chromium installation or set `ULTIMA_CHROMIUM` to a local
+Chromium executable.
+
+```bash
+export ULTIMA_SITE=http://127.0.0.1:18568/
+ULTIMA_MODE=main dotnet run --project tests/WorldCollisionE2E -c Release -- outfit-posture
+ULTIMA_MODE=worker dotnet run --project tests/WorldCollisionE2E -c Release -- outfit-posture
+```
+
+The [outfit scenario](../../tests/WorldCollisionE2E/PlayerOutfitPosture.cs)
+checks the connected shirt, four continuous openings, opaque body,
+airflow response, and posture transitions. Also compare the same avatar
+from the front, side, and rear in idle, walking, and crouching. Check the
+shoulder profile, cuff clearance, and rear hem over the trousers.
+The [delivery record](../../docs/activities/202611290054-body-fitted-shirt.md)
+documents the approved fit and its remaining rear-hem overlap.
+
+### GIM3D garment references
+
+[GIM3D](https://github.com/PietroMsn/GIM3D#data) provides posed,
+scan-like PLY meshes with per-vertex labels for skin and garments.
+The [paper](https://diglib.eg.org/items/3af2b9a5-28f3-46ab-bfbb-27107fc8e4b9)
+describes how the authors fused the source garments and body, and where
+that step can create bridges around the arms. The PLY and label files
+describe a posed surface. Ultima needs a separate garment in bind pose
+with weights on its own rig.
+
+Use the paper's examples to compare sleeve and chest volume visually in
+similar poses. For a controlled test, author any clothing adjustments on
+the Innerscene avatar, and repeat the Chromium pose checks above with
+the same avatar, animation, camera, and lighting. This keeps body shape
+and pose from affecting the comparison.
+
+The [dataset terms](https://github.com/PietroMsn/GIM3D#license) restrict use
+to non-commercial scientific research and identify additional third-party
+terms. A sample-based segmentation trial belongs in a separate research
+environment under those terms. Distribution of a GIM3D-derived game
+asset would require permission covering that use.
+
+### Player rig and motion
 
 The render bridge carries the C# pose through the existing Babylon transform
 nodes to 18 mapped joints using actor-space rotation deltas. It lowers the
