@@ -10,7 +10,7 @@ It has four flat-color materials and no textures. The mesh forms one connected s
 Sleeves share a border with the torso and blend chest and shoulder weights. The wrists drive placeholder hands, while the
 finger bones are present for later weighting. The reference has no gameplay
 collider or animation clips. See the
-[implementation plan](../../docs/PLAN-HUMANOID-SKINNED-RIG.md) for integration.
+[rig validation record](../../docs/activities/202611291511-humanoid-rig-terrain-contact.md) for integration.
 
 ## Rest transforms
 

@@ -58,4 +58,4 @@ measurement against the MPFB2 revision linked above and
 The next mesh fit needs a marked acromion, a separately placed arm pivot and
 front and side comparisons against rigged references. A central profile and
 profiles near the edges of the observed bands should be checked before binding
-the skin to the gameplay pose. [Rig implementation plan](../PLAN-HUMANOID-SKINNED-RIG.md)
+the skin to the gameplay pose. [Humanoid rig and terrain validation](202611291511-humanoid-rig-terrain-contact.md)

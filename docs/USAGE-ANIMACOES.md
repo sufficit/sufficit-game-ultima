@@ -69,7 +69,7 @@ locomotion solver will use them when the skinned model is integrated.
 Other rotation axes and species can define their own constraints later.
 
 [Humanoid definitions](../engine/Ultima.Terrain/PlayerAnatomy.Humanoid.cs)
-· [Skinned rig plan](PLAN-HUMANOID-SKINNED-RIG.md)
+· [Humanoid rig and terrain validation](activities/202611291511-humanoid-rig-terrain-contact.md)
 
 | Espécie | Referência da altura | Estrutura |
 | --- | --- | --- |

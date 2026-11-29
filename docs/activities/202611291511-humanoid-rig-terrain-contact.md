@@ -1,17 +1,21 @@
-# Humanoid rig and skinned reference model
+# Humanoid rig and terrain contact
+
+## Investigation
 
 The existing humanoid anatomy is the runtime source for joint names, neutral
 coordinates and proportions. Use it to rig one reference humanoid, keep motion
 and contact solving in C#, and validate the result on the existing game paths.
 
-1. [complete] Specify the neutral pose, axes and angular limits. Keep stable
+## Changes
+
+1. Specify the neutral pose, axes and angular limits. Keep stable
    joint IDs and hierarchy. Export primary flexion metadata and verify the
    contract and custom body proportions in RulesSmoke.
-2. [complete] Author a reference humanoid mesh and armature in Blender. Map it to
+2. Author a reference humanoid mesh and armature in Blender. Map it to
    the game IDs, document rest-space transforms, weight the mesh, and export a
    GLB. Check the imported skin, bind pose and deformation at hips, knees and
    ankles before extending to arms and hands.
-3. [complete] Drive the skin from the C# pose. Map model rest space to the
+3. Drive the skin from the C# pose. Map model rest space to the
    imported bone space, keep the current foot contacts and IK, and verify
    equivalent poses in the worker and main-thread renderer. Define when to use
    authored clips and when to apply procedural contact corrections.
@@ -51,7 +55,7 @@ The same Chromium scenario passed on the public Pages build
 
 ## Checkpoint 2 evidence
 
-The [Blender master and GLB reference](../assets/characters/README.md) derive
+The [Blender master and GLB reference](../../assets/characters/README.md) derive
 their 74 bones from the C# neutral pose, including the actor root. The closed
 lower-body surface blends weights across the hip, knee and ankle. Khronos
 validation reported zero errors and warnings. Babylon.js in Chromium verified
@@ -63,11 +67,11 @@ The playable avatar and Blender reference now share the MPFB2-based default
 shoulder pivots. The playable sleeve geometry follows separate external
 heights and width from one central ANSUR II profile. The Blender model uses
 the same exterior heights at the sleeve opening.
-[Measured references](activities/202611270952-humanoid-shoulder-references.md)
+[Measured references](202611270952-humanoid-shoulder-references.md)
 
 ## Checkpoint 3 evidence
 
-The [Innerscene preview](../assets/characters/README.md#innerscene-local-player)
+The [Innerscene preview](../../assets/characters/README.md#innerscene-local-player)
 uses 18,000 triangles and 53 bones. The local player can select it with
 `?avatar=innerscene`. Main-thread and worker Chromium runs verified that the
 body renders and the left knee rotates when the player walks. The preview
@@ -172,22 +176,61 @@ Both profiles and renderer paths passed the browser checks for resting wrist
 spacing, arm and finger motion, and ankle alignment.
 The same four browser runs passed on [published build `2e9b868`](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46101124099).
 
-## Terrain validation checkpoints
+## Uneven terrain
 
-1. [complete] Add a repeatable browser route with a sculpted slope and
-   a low step. Capture world-space stance drift, sole clearance and loop
-   CPU time for the default skin and procedural rig, with two body profiles.
-2. [complete] Run the renderer matrix and address any reproducible contact
-   regression in the player path. Repeat the existing gait and step checks.
-3. [in progress] Verify the Release build and repeat the route on GitHub Pages.
-   Record the measurements and any remaining contact limits.
+The terrain fixture uses the normal C# heightfield with a 28 cm sculpted
+hill and a 12 cm solid box step. It covers the approach, traversal,
+standing stop and 180° return in a 700 × 480 Chromium viewport. The
+fixture reads deformed boot vertices and world-space ankles and includes
+the procedural avatar for comparison. Each test runs a 1.75 m default
+profile and a 1.90 m profile with different leg proportions.
 
-The local Release build covers both profiles and renderer modes. The
-sole-contact assertion fails on the previous step query. The route
-checks the existing procedural rig and the dressed default model.
+The old center-only obstacle ray allowed the front or rear of the sole
+to pass the step edge before obtaining support. The renderer now checks
+a rotated footprint for step geometry. C# holds the sole flat on raised
+solid support, matches fore-aft pitch to the heightfield and raises the
+target to clear the sampled heel and toe. The imported ankle target
+includes a 20 mm reference-model correction scaled with stature to
+align the baked boots with the gameplay floor. GLB URLs resolve against
+the application base, so the default avatar also loads under the
+nested environment route.
 
-Next action. Repeat the terrain route against the exact GitHub Pages
-build and record the comparative measurements.
+C# supplies the contact targets during locomotion. An imported clip
+can drive upper-body animation between contacts. Any authored foot
+motion still needs world-space stance anchors and the leg solve against
+the terrain. The heightfield correction covers regular terrain while
+volumetric tunnels retain their existing contact solver.
+
+## Validation and delivery
+
+RulesSmoke and all 16 JavaScript tests passed. The Release build passed
+the Chromium gait, articulated-step, postures, office and new terrain
+scenarios in both WebGL renderers. The solid-step clearance assertion
+failed on the center-only probe, which reproduced the regression.
+
+The serial local comparison used SwiftShader. It measures CPU work in the
+loop before recording the pose, rather than GPU latency. The procedural
+and dressed rigs used their usual travel speeds and the same route.
+
+| Renderer | Profile | Procedural CPU p95 | Dressed CPU p95 |
+| --- | --- | --- | --- |
+| Main thread | 1.75 m | 1.0 ms | 1.5 ms |
+| Main thread | 1.90 m | 0.8 ms | 1.5 ms |
+| Worker | 1.75 m | 0.9 ms | 1.2 ms |
+| Worker | 1.90 m | 1.1 ms | 1.4 ms |
+
+The [published Pages build](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46293280878)
+`2e6280ea92884bca73b7eb4a9404d9e6c139c2d2` passed all eight terrain combinations.
+The skinned avatar's minimum measured swing clearance at the step was
+26.8 mm, with up to 0.4 mm of sole overlap at the
+step top and 22.3 mm on the hill. Maximum measured planted-foot
+drift was 20.5 mm. These values describe the fixture and its
+sampling cadence.
+
+Run the [terrain scenario](../../tests/WorldCollisionE2E/SkinTerrain.cs)
+with `dotnet run --project tests/WorldCollisionE2E -c Release -- skin-terrain`.
+Set `ULTIMA_MODE=main` to use the main-thread renderer. The default
+scenario targets GitHub Pages and configures the audited route in isolation.
 
 [Kovar, Schreiner and Gleicher's footskate study](https://graphics.cs.wisc.edu/Papers/2002/KSG02/)
 motivates treating support positions as constraints during retargeting.
