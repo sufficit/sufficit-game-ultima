@@ -63,14 +63,12 @@ It inherits the profile's height through uniform scale. Its proportions and
 bind pose come from the source model.
 
 The shirt, trousers and boots are independent skinned layers. The complete
-opaque body remains underneath. The shirt uses Margaret Toigo's CC0 Basic
-Tucked T-Shirt from the [MakeHuman Shirts 01 pack](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html).
-Its original armhole, cuff and collar loops are retained. The Blender fit
-extends the hem over the trousers, clears the skin, and transfers the body
-weights with a smooth transition across the armholes. An offline corrective
-relaxes the sleeve corners in the lowered-arm pose and maps those edits
-back to the bind mesh, anchoring the collar and cuff openings. The trousers and boots
-use connected cross-sections with the same rig. Airflow moves the shirt hem
+opaque body remains underneath. The fitted shirt uses the full-resolution
+Innerscene surface. An offline cut forms the collar, sleeves and hem. It
+interpolates the source joint weights at the cut, welds UV seams, and
+simplifies the connected garment in Blender. A small clearance follows
+the body's shape with additional room around the waistband. The trousers
+and boots use connected cross-sections with the same rig. Airflow moves the shirt hem
 and trouser cuffs, and a second morph compresses the back of the fabric
 against the floor. The UUID selects garment colors and an optional scarf.
 
@@ -84,15 +82,12 @@ The preview reduces the 107,024-triangle body to 18,000 triangles and adds
 
 Rebuild with Blender 4.5.3 LTS and Python 3 with NumPy from the repository root. If the result changes,
 update its SHA-256 in `loadPlayerSkinPreview` and rerun the renderer checks.
-Extract `clothes/toigo_basic_tucked_t-shirt/t_shirt_basic_tucked.obj` from the
-CC0 pack. The source shirt OBJ has SHA-256
-`22159cf14d1f6831f931b49625f8f7692910bac22499c43466c0b5a2159b4d03`.
 
 ```bash
 blender --background --python-exit-code 1 --python assets/characters/build_innerscene.py -- \
   human-base-rigged.glb /tmp/ultima-reference-body.glb
-blender -t 4 --background --python-exit-code 1 --python assets/characters/fit_toigo_shirt.py -- \
-  /tmp/ultima-reference-body.glb t_shirt_basic_tucked.obj /tmp/ultima-shirt.json
+blender -t 4 --background --python-exit-code 1 --python assets/characters/fit_body_shirt.py -- \
+  human-base-rigged.glb /tmp/ultima-shirt.json
 python3 assets/characters/layer_garments.py /tmp/ultima-reference-body.glb /tmp/ultima-shirt.json \
   assets/characters/innerscene-preview.glb
 bash scripts/build-assets.sh

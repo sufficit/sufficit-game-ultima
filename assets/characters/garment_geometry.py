@@ -85,10 +85,14 @@ class Surface:
 
 def make_shirt(pattern):
     s = Surface("outfit-shirt")
-    # The Blender bake already joins the sewn panels and transfers the weights.
     s.ring(pattern["positions"])
-    for a, b, c, d in pattern["faces"]:
-        s.faces.extend(((a, b, c), (a, c, d)))
+    for face in pattern["faces"]:
+        s.faces.extend((face[0], face[i], face[i + 1]) for i in range(1, len(face) - 1))
+    if pattern.get("fit") == "close":
+        # Limit the motion of a lightly offset shell. A loose shirt's
+        # inward compression would intersect the intact skin underneath.
+        s.morph = [(x * .16, y * .16, z * .16) for x, y, z in s.morph]
+        s.settle = [(x * .08, y * .08, z * .08) for x, y, z in s.settle]
     return s
 
 
