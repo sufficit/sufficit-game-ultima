@@ -104,7 +104,24 @@ internal static partial class InputDevices
         await StableAsync("cancelar o toque deixou o analógico ativo");
         Check(await InputModeAsync() == "touch", "dicas de toque");
 
+        // Jump from the touch button and from the controller's X button.
+        // The jump belongs to the dressed avatar's natural gait.
+        await WaitAsync(async () => await page.EvaluateAsync<string?>(
+            "async () => (await game.models.status())?.skinPreview") == "ready", "o avatar vestido não carregou", timeout);
+        await JumpedAsync(async () =>
+        {
+            await page.Locator("#touch-jump").DispatchEventAsync("pointerdown", new { pointerId = 3, pointerType = "touch", bubbles = true });
+            await page.Locator("#touch-jump").DispatchEventAsync("pointerup", new { pointerId = 3, pointerType = "touch", bubbles = true });
+        }, "o botão Pular do toque não fez o personagem pular");
+
         await page.EvaluateAsync("() => { testInput.pad.axes.fill(0); testInput.pad.connected = true; }");
+        await JumpedAsync(async () =>
+        {
+            await ButtonAsync(2, true);
+            await SampleAsync(page);
+            await ButtonAsync(2, false);
+        }, "o botão X do controle não fez o personagem pular");
+        Check(await InputModeAsync() == "gamepad", "dicas do controle após pular");
         Check(await page.EvaluateAsync<bool>("() => game.teleportToGuardian()"), "o jogador chegou à Guardiã");
         await page.Locator(".ultima-hint").WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = timeout });
         await ButtonAsync(0, true);
@@ -139,6 +156,21 @@ internal static partial class InputDevices
                     bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height * .1 }));
             }
             """, new { type, pointerId });
+
+        // Waits until the player rests, presses the control and expects the feet to rise 20 cm.
+        async Task JumpedAsync(Func<Task> press, string message)
+        {
+            Position? ground = null;
+            await WaitAsync(async () =>
+            {
+                var before = await PositionAsync();
+                await page.WaitForTimeoutAsync(150);
+                ground = await PositionAsync();
+                return Math.Abs(ground!.Y - before!.Y) < .001;
+            }, "o personagem não assentou antes do pulo", timeout);
+            await press();
+            await WaitAsync(async () => (await PositionAsync())!.Y > ground!.Y + .2, message, timeout, 20);
+        }
 
         Task MovedAsync(Position origin, string message) =>
             WaitAsync(async () => (await PositionAsync())!.Distance(origin) > 0.25, message, timeout);

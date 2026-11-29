@@ -318,8 +318,9 @@
         else if (worker) { worker.postMessage({ type: 'input', method: method, args: args }); }
     }
 
-    function setupInput(canvas, attachMouseLook) {
-        mouseLook = attachMouseLook(canvas, (x, y) => deliver('camera', [x, y, 0]), clear);
+    // inputModules: { attachMouseLook, attachGamepad } from mouse-look.js and gamepad-input.js.
+    function setupInput(canvas, inputModules) {
+        mouseLook = inputModules.attachMouseLook(canvas, (x, y) => deliver('camera', [x, y, 0]), clear);
         window.addEventListener('keydown', function (e) {
             if (e.code === 'Escape') {
                 e.preventDefault();
@@ -344,9 +345,9 @@
         });
 
         let blurred = false;
-        const padValues = [0, 0, 0, 0, 0, 0];
+        let gamepad = null;
         function clear() {
-            padValues.fill(0);
+            gamepad?.reset();
             deliver('clear', []);
         }
         window.addEventListener('blur', function () { blurred = true; clear(); });
@@ -358,66 +359,10 @@
             if (editable(e.target)) { clear(); }
         });
 
-        let actionWasDown = false, cancelWasDown = false, viewWasDown = false;
-        let padIndex = null;
-        function samplePad(x, y, lookX, lookY, dpadX, dpadY) {
-            if (x === padValues[0] && y === padValues[1] && lookX === padValues[2] &&
-                lookY === padValues[3] && dpadX === padValues[4] && dpadY === padValues[5]) { return; }
-            padValues[0] = x;
-            padValues[1] = y;
-            padValues[2] = lookX;
-            padValues[3] = lookY;
-            padValues[4] = dpadX;
-            padValues[5] = dpadY;
-            deliver('pad', padValues);
-        }
-        function pollPad() {
-            window.requestAnimationFrame(pollPad);
-            let pad;
-            try {
-                const pads = navigator.getGamepads?.();
-                if (pads) {
-                    for (const candidate of pads) {
-                        if (candidate?.connected) { pad = candidate; break; }
-                    }
-                }
-            } catch { /* Gamepad API indisponível */ }
-            const nextIndex = pad?.index ?? null;
-            if (nextIndex !== padIndex) {
-                if (padIndex !== null) {
-                    samplePad(0, 0, 0, 0, 0, 0);
-                    deliver('padDisconnected', []);
-                }
-                padIndex = nextIndex;
-                actionWasDown = cancelWasDown = viewWasDown = false;
-            }
-            if (!pad) { return; }
-            const buttons = pad.buttons;
-            const action = !!buttons[0]?.pressed;
-            const cancel = !!(buttons[1]?.pressed || buttons[9]?.pressed);
-            const view = !!buttons[11]?.pressed;
-            if (!blurred && !document.hidden) {
-                if (!editable(document.activeElement)) {
-                    const axes = pad.axes;
-                    samplePad(axes[0] || 0, axes[1] || 0, axes[2] || 0, axes[3] || 0,
-                        Number(!!buttons[15]?.pressed) - Number(!!buttons[14]?.pressed),
-                        Number(!!buttons[12]?.pressed) - Number(!!buttons[13]?.pressed));
-                    if (view && !viewWasDown) { deliver('cycleCameraView', [false]); }
-                    if (action && !actionWasDown) {
-                        deliver('inputMode', ['gamepad']);
-                        deliver('action', []);
-                    }
-                }
-                if (cancel && !cancelWasDown) {
-                    deliver('inputMode', ['gamepad']);
-                    postEventToDotnet('OnClose', []);
-                }
-            }
-            viewWasDown = view;
-            actionWasDown = action;
-            cancelWasDown = cancel;
-        }
-        window.requestAnimationFrame(pollPad);
+        gamepad = inputModules.attachGamepad({
+            deliver, close: () => postEventToDotnet('OnClose', []), editable,
+            inactive: () => blurred || document.hidden
+        });
 
         setupWorldPointer(canvas);
 
@@ -427,6 +372,17 @@
         const action = document.getElementById('touch-action');
         if (action) {
             action.addEventListener('pointerdown', function (e) { e.preventDefault(); deliver('inputMode', ['touch']); deliver('action', []); });
+        }
+        const jumpBtn = document.getElementById('touch-jump');
+        if (jumpBtn) {
+            jumpBtn.addEventListener('pointerdown', function (e) {
+                e.preventDefault();
+                deliver('inputMode', ['touch']);
+                deliver('key', ['Space', true]);
+            });
+            for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+                jumpBtn.addEventListener(type, function () { deliver('key', ['Space', false]); });
+            }
         }
         const cancelBtn = document.getElementById('touch-cancel');
         if (cancelBtn) {
@@ -646,7 +602,8 @@
                 showEngineFailure(err);
                 return Promise.resolve(false);
             }
-            const { attachMouseLook } = await import('./mouse-look.js?v=' + encodeURIComponent(buildStamp()));
+            const version = '?v=' + encodeURIComponent(buildStamp());
+            const inputModules = { ...await import('./mouse-look.js' + version), ...await import('./gamepad-input.js' + version) };
             const walk = authoredScene?.walk;
             const defaultPose = walk ? { x: walk.x, z: walk.z, ry: walk.yaw }
                 : authoredScene ? { x: authoredScene.camera.targetX, z: authoredScene.camera.targetZ, ry: 0 }
@@ -656,7 +613,7 @@
             const start = (canWorker && FORCE !== 'main')
                 ? startWorker(canvas, spawn, terrainSettings, authoredScene, bodyProfile).then(function (ok) {
                         // No worker o core não tem DOM: o input é capturado aqui.
-                        setupInput(canvas, attachMouseLook);
+                        setupInput(canvas, inputModules);
                         watchSize(canvas);   // resolução de render casada com a tela (CSS × dpr)
                         return ok;
                     }).catch(function (err) {
@@ -675,7 +632,7 @@
                         throw err;
                     })
                 : startMain(canvas, spawn, terrainSettings, authoredScene, bodyProfile).then(function (ok) {
-                        setupInput(canvas, attachMouseLook);
+                        setupInput(canvas, inputModules);
                         watchSizeMain(canvas);
                         return ok;
                     });

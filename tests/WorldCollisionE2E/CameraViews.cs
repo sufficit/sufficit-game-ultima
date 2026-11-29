@@ -142,6 +142,9 @@ internal static partial class CameraViews
 
         async Task VerifyCloseZoomAsync(bool office)
         {
+            // Zoom and walking settle in simulated time. Under software rendering on a loaded
+            // host one simulated second can take several real ones, so allow a longer wall time.
+            const int ZoomWaitMs = 15_000;
             var worker = MainThread ? null : page.Workers[0];
             Task<double> DistanceAsync() => ReadAsync<double>(page, """
                 () => {
@@ -158,26 +161,26 @@ internal static partial class CameraViews
             Check(Math.Abs(initial - 2.15) < .02, "The close view starts at its default distance.", new { office, initial });
             await page.Mouse.WheelAsync(0, -1200);
             await WaitAsync(async () => Math.Abs(await DistanceAsync() - 1.85) < .01,
-                $"Scroll in reaches the close camera's nearer limit (office={office}).", 4_000, 25);
+                $"Scroll in reaches the close camera's nearer limit (office={office}).", ZoomWaitMs, 25);
             await page.Mouse.WheelAsync(0, 4800);
             if (office)
             {
                 await WaitAsync(async () => await DistanceAsync() > 2.55,
-                    "Close zoom extends from the reception up to the back wall.", 4_000, 25);
+                    "Close zoom extends from the reception up to the back wall.", ZoomWaitMs, 25);
                 Check(await DistanceAsync() < 3.75, "The office wall retracts the close camera.");
 
                 await page.Keyboard.DownAsync("w");
                 try
                 {
                     await WaitAsync(async () => (await ReadLookAsync()).Z < 3.4,
-                        "The player walks away from the wall into the aisle.", 4_000, 25);
+                        "The player walks away from the wall into the aisle.", ZoomWaitMs, 25);
                 }
                 finally { await page.Keyboard.UpAsync("w"); }
             }
             try
             {
                 await WaitAsync(async () => Math.Abs(await DistanceAsync() - 3.80) < .01,
-                    $"Scroll out reaches the expanded limit in clear space (office={office}).", 4_000, 25);
+                    $"Scroll out reaches the expanded limit in clear space (office={office}).", ZoomWaitMs, 25);
             }
             catch (InvalidOperationException)
             {

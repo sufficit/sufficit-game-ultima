@@ -71,8 +71,13 @@ Checkpoints:
    flight time unchanged, tuck, arm rise, landing flexion, short drop).
    Local Chromium `office-table-jump`, `outfit-posture`, `balance` and `step`
    passed. Side-view captures of takeoff, flight and landing were inspected.
-   Not covered: gamepad and touch have no jump control, and remote avatars
-   do not show the jump.
+   Controller and touch jump were added on 2026-11-29 at the maintainer's
+   request: X / square on a standard-mapped controller and a Pular button
+   beside the camera stick. Both send the Space key through the input
+   bridge. Gamepad polling moved to `src/wwwroot/js/gamepad-input.js`, which
+   brought `game.js` from 779 to 736 lines. `input-devices` jumps with both
+   controls in worker and main modes. Remote avatars still do not show the
+   jump.
 5. In progress. Published: checkpoints 1 and 3 in `7808175`, checkpoint 4 in
    `941a7da`. The [Pages run](https://github.com/sufficit/sufficit-game-ultima/actions/workflows/pages.yml)
    for `941a7da` succeeded, the live `build.json` reported it, and
@@ -87,5 +92,11 @@ Limitations: the test host ran at a load average near 60 during this work.
 and fails at the same thresholds afterwards, so it gave no gait evidence.
 No person has judged the feel of the walk, the turn or the jump yet.
 
+`camera-views` waited four wall seconds for the close zoom and for a walk in
+the office. At a load average of 65 it failed there on the local build and on
+production `dac8932`, while a direct trace walked the same route in about
+1.6 s. The zoom checks now allow 15 s and passed twice locally.
+
 Next action: decide the two pending `collision` checks with their owners,
-then convert this plan into an activity.
+then convert this plan into an activity. Poses continue in
+[Player poses](PLAN-PLAYER-POSES.md).

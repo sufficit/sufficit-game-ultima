@@ -3483,7 +3483,7 @@
         renderSize() { return engine ? { width: engine.getRenderWidth(), height: engine.getRenderHeight(), canvasW: host.canvas.width, canvasH: host.canvas.height, scaling: engine.getHardwareScalingLevel() } : null; },
         cameraState() { return camera ? { alpha: camera.alpha, beta: camera.beta, radius: camera.radius, zoom: zoomTarget, view: cameraView } : null; },
         playerBody() { return playerBody; },
-        playerState() { return player ? { x: player.position.x, z: player.position.z, ry: player.rotation.y } : null; },
+        playerState() { return player ? { x: player.position.x, y: player.position.y, z: player.position.z, ry: player.rotation.y } : null; },
         coreId() { return CORE_ID; }
     };
     G.game = G.game || {};

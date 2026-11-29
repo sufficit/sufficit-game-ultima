@@ -16,7 +16,7 @@
     "reason": "Existing shared Babylon renderer. Extract rendering modules by responsibility as the C# migration progresses."
   },
   "src/wwwroot/js/game.js": {
-    "maxLines": 779,
+    "maxLines": 736,
     "reason": "Existing browser host combines input, worker communication and lifecycle. Extract adapters by responsibility."
   }
 }

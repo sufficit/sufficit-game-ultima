@@ -10,7 +10,7 @@ aproxima de um personagem ou objeto.
 | --- | --- | --- | --- |
 | Andar | WASD | Analógico esquerdo ou direcional | Analógico esquerdo na tela |
 | Correr | Shift enquanto anda | Analógico esquerdo até o fim | Analógico esquerdo até o fim |
-| Pular | Espaço | | |
+| Pular | Espaço | X / □ | Botão Pular |
 | Agachar, rastejar, deitar ou sentar | C, X, Z ou F | | |
 | Ajustar a câmera | Setas direcionais ou arrastar com o mouse | Analógico direito | Analógico direito na tela |
 | Aproximar ou afastar | Roda do mouse | | |
