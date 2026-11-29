@@ -49,14 +49,17 @@ internal sealed partial class WorldCollision
         {
             await WithKeysAsync(["w"], true, async () =>
             {
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+                // Four simulated seconds cover the 3 m sprint. The wall limit only guards a stalled page.
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(180));
                 var maxZ = 0d;
                 var minBend = 0d;
-                while (!timeout.IsCancellationRequested)
+                var simulated = 0d;
+                while (!timeout.IsCancellationRequested && simulated < 4)
                 {
                     var batch = await Probe<Impact[]>("drainTrace");
                     foreach (var frame in batch)
                     {
+                        simulated += frame.G;
                         maxZ = Math.Max(maxZ, frame.Z);
                         minBend = Math.Min(minBend, frame.Bend);
                         if (frame is { Z: >= 2.32 and <= 2.85, Bend: < -.16, Gap: < .1 })
@@ -75,8 +78,9 @@ internal sealed partial class WorldCollision
             await Probe<Impact[]>("stopTrace");
         }
 
-        var beside = await TraverseAsync("d", 1.3, "x", .85);
-        var around = await TraverseAsync("w", 1.1, "z", 3.7);
+        // The budgets cover the recovery from the impact at the dressed walking pace.
+        var beside = await TraverseAsync("d", 2.4, "x", .85);
+        var around = await TraverseAsync("w", 2.0, "z", 3.7);
         Check(beside.X > .8 && around.Z > 3.7, "é possível contornar os personagens", new { beside, around });
         await RemoveRemoteAsync("contact-a");
         await ResetAsync();

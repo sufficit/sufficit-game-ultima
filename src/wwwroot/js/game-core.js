@@ -3092,7 +3092,9 @@
     function renderFrame() {
         const frameStart = performance.now();
         drainModelQueue(frameStart);
-        const delta = lastFrameAt === null ? 0 : Math.min(.05, (frameStart - lastFrameAt) / 1000);
+        // Browser tests set ultimaFixedStep (seconds) to measure motion independently of the frame rate.
+        const delta = lastFrameAt === null ? 0 : G.ultimaFixedStep || Math.min(.05, (frameStart - lastFrameAt) / 1000);
+        G.ultimaFrameStep = delta;
         lastFrameAt = frameStart;
         if (inputDirty) {
             inputFrame = terrain.ReadPlayerInput();

@@ -43,9 +43,13 @@ internal sealed partial class WorldCollision(IPage page)
         await RenderAsync<bool>($"() => {probes}");
         await page.GetByRole(AriaRole.Button, new() { Name = "detalhes", Exact = true }).ClickAsync();
         await page.Locator("#game-canvas").FocusAsync();
-        await ContactsAsync();
+        // A fixed simulation step keeps contact and gait measurements independent of the frame rate.
         await Probe<bool?>("gaitClock", true);
-        try { await GaitAsync(); }
+        try
+        {
+            await ContactsAsync();
+            await GaitAsync();
+        }
         finally { await Probe<bool?>("gaitClock", false); }
         await TerrainAsync(build);
         await RemoteAsync();

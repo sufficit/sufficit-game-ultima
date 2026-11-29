@@ -5,12 +5,12 @@
     const mesh = name => scene.getMeshByName(name);
     const player = node('player');
     const engine = scene.getEngine();
-    const getDeltaTime = engine.getDeltaTime;
     const torso = node('player-upper-body');
     const sides = ['left', 'right'];
     const ankles = sides.map(side => node('player-ankle-' + side));
     const knees = sides.map(side => node('player-knee-' + side));
-    const clock = () => Math.min(0.05, scene.getEngine().getDeltaTime() / 1000);
+    // The step the simulation used for the frame just rendered, in seconds.
+    const clock = () => globalThis.ultimaFrameStep ?? 0;
     const xyz = ({x, y, z}) => ({x, y, z});
     const position = () => xyz(player.position);
     const nextFrame = () => new Promise(resolve => scene.onAfterRenderObservable.addOnce(resolve));
@@ -19,7 +19,9 @@
     let observer;
     let samples;
 
+    // Wall-clock limits allow for software rendering, where a simulated second can take many real ones.
     function sampleUntil(timeout, label, capture) {
+        timeout *= 8;
         return new Promise((resolve, reject) => {
             const frame = scene.onAfterRenderObservable.add(() => {
                 const sample = capture();
@@ -98,7 +100,7 @@
                 knees: knees.map(k => k.rotation.x) };
         },
         impact() {
-            return { z: player.position.z, bend: torso.rotation.x, gap: boundsGap('remote-contact-a', 'z', false) };
+            return { z: player.position.z, bend: torso.rotation.x, gap: boundsGap('remote-contact-a', 'z', false), g: clock() };
         }
     };
 
@@ -106,7 +108,7 @@
         position,
         gaitClock(fixed) {
             // Use a stable simulation step for gait measurements across renderers.
-            engine.getDeltaTime = fixed ? () => 1000 / 60 : getDeltaTime;
+            globalThis.ultimaFixedStep = fixed ? 1 / 60 : 0;
         },
         nodePosition: name => node(name) ? xyz(node(name).position) : null,
         meshExists: name => !!mesh(name),

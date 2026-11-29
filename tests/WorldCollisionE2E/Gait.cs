@@ -2,6 +2,9 @@ using static BrowserTest;
 
 internal sealed partial class WorldCollision
 {
+    // Metres per second of the dressed avatar, which every run waits for.
+    private const double WalkPace = 1.75, RunPace = 4.15;
+
     private async Task GaitAsync()
     {
         var walking = await SpeedAsync(["w"], 1800, false);
@@ -18,7 +21,7 @@ internal sealed partial class WorldCollision
         await SettleAsync();
         var turning = await SpeedAsync(["w"], 1500, false, "d");
         Log(new { turning });
-        Check(turning.MaxSideSpeed < 1.1 && turning.V > 2, "orientação antes de acelerar lateralmente", turning);
+        Check(turning.MaxSideSpeed < 1.1 && turning.V > WalkPace * .7, "orientação antes de acelerar lateralmente", turning);
         Check(turning.TurningFrames >= 2 && turning.TurnSlide < .012, "pé plantado durante a curva", turning);
 
         await ResetAsync();
@@ -52,13 +55,14 @@ internal sealed partial class WorldCollision
 
         var diagonal = await SpeedAsync(["w", "d"], 1600, false);
         Log(new { diagonal });
-        Check(diagonal.V is > 3.3 and < 3.7 && diagonal.X > 1 && Math.Abs(diagonal.X - diagonal.Z) < .08,
+        Check(Math.Abs(diagonal.V - WalkPace) < .1 && diagonal.X > 1 && Math.Abs(diagonal.X - diagonal.Z) < .08,
             "diagonal mantém rumo e velocidade de caminhada", diagonal);
         await ResetAsync();
         await SettleAsync();
         var running = await SpeedAsync(["w"], 1400);
         Log(new { walking, running });
-        Check(walking.V > 2.2 && running.V > walking.V * 1.45, "Shift distingue caminhada e corrida", new { walking, running });
+        Check(Math.Abs(walking.V - WalkPace) < .1 && Math.Abs(running.V - RunPace) < .2,
+            "Shift distingue caminhada e corrida", new { walking, running });
     }
 
     private async Task<GaitMetrics> SpeedAsync(string[] keys, int ms, bool sprint = true, string? turn = null)
@@ -111,6 +115,8 @@ internal sealed partial class WorldCollision
             stable.Max(frame => frame.Feet.Max(foot => foot.Knee)));
     }
 
+    // The dressed avatar keeps balancing at rest, so the torso sways by about one degree
+    // while the root and both soles stay still.
     private static bool Stable(RestMetrics rest) => rest is
-        { Frames: >= 15, RootDrift: < .001, VerticalDrift: < .001, Sway: < .002, MaxPitch: < .001 };
+        { Frames: >= 15, RootDrift: < .001, VerticalDrift: < .001, Sway: < .03, MaxPitch: < .001 };
 }

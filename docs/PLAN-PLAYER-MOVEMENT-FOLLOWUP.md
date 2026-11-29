@@ -23,22 +23,29 @@ Checkpoints:
    1.376 before, so the arm and wrist springs see the same rhythm. A 1.20
    multiplier raised the measured head range to 2.8 cm and was rejected.
    Below half the walking pace the stride stays at 0.94.
-2. In progress. `collision` findings:
+2. In progress. `collision` findings and fixes:
    - The load gate pinned `character.villager v4` while the game ships v5.
      Fixed with a prefix match.
    - The scenario raced the dressed avatar, which loads after the world and
      switches the player to the natural gait. Runs measured either avatar.
      Fixed by waiting for `skinPreview` to be ready.
-   - Pending. The gait probe fixes `engine.getDeltaTime` at 1/60 s, but the
-     simulation step follows the real frame time. Under software rendering
-     (about 20 frames per second here) the reported speeds are three times
-     the real pace (5.25 for the 1.75 m/s walk) and frame-count checks such
-     as `PivotFrames >= 3` under-count. The probes need the simulation's own
-     step, and the pace thresholds need the dressed avatar's values.
-   - Pending. With the dressed avatar these checks failed in one full run:
-     walking around a character after an impact within 1.3 s, standing sway
-     below 0.002 (measured 0.014 to 0.018), sole within 4 cm of a log, and
-     `remoteShadow` reading a missing shadow generator.
+   - The gait probe fixed `engine.getDeltaTime`, but since `049ee96` the
+     simulation step comes from the frame time. Under software rendering the
+     reported speeds were three times the real pace and frame-count checks
+     under-counted. Fixed: the renderer honours `ultimaFixedStep` and reports
+     `ultimaFrameStep`, the scenario runs contacts and gait on a 1/60 s step,
+     and its limits count simulated time.
+   - Pace thresholds written for the 3.5 m/s marker now use the dressed
+     avatar's 1.75 and 4.15 m/s. Standing sway allows the dressed avatar's
+     balance motion (measured 0.011 to 0.018 rad against a 0.03 limit).
+   - With these fixes a full run measured: walk 1.750 m/s, run 4.125 m/s,
+     diagonal 1.750 m/s with 3 mm heading error, planted-foot slide below
+     1e-6 m in straight, turning and reversing gait, pivot drift 0, pivot
+     reach 0.19 m and width 0.29 m over 6 frames at the 0.32 s pivot.
+   - Pending, outside movement. Two checks still fail and stop the scenario:
+     the log contact check measures the hidden proxy shoes (sole 18 cm above
+     the floor beside the log), and `remoteShadow` finds no shadow generator
+     on the sun. Each needs a decision from the owner of that behaviour.
 3. Done, cause not reproduced. `camera-views` failed seven times at the
    garden zoom limit on builds `8c5cb1f` and `db62ec3`, then passed on the same
    `8c5cb1f` artifact, on `9a88789` and on production `e55ba5a` without a
@@ -66,9 +73,16 @@ Checkpoints:
    passed. Side-view captures of takeoff, flight and landing were inspected.
    Not covered: gamepad and touch have no jump control, and remote avatars
    do not show the jump.
-5. In progress. Checkpoints 1 and 3 and the scenario fixes of checkpoint 2
-   were published in commit `7808175`. Publish checkpoint 4 and verify the
-   live build.
+5. In progress. Published: checkpoints 1 and 3 in `7808175`, checkpoint 4 in
+   `941a7da`. The [Pages run](https://github.com/sufficit/sufficit-game-ultima/actions/workflows/pages.yml)
+   for `941a7da` succeeded, the live `build.json` reported it, and
+   `office-table-jump` and `outfit-posture` passed against the live build.
+   The scenario fixes of checkpoint 2 follow in the next commit.
 
-Next action: verify the live build, then rework the `collision` probes to
-use the simulation step (checkpoint 2).
+Limitations: the test host ran at a load average near 60 during this work.
+`skin-feet` passed one of six runs on the build that predates these changes
+and fails at the same thresholds afterwards, so it gave no gait evidence.
+No person has judged the feel of the walk, the turn or the jump yet.
+
+Next action: decide the two pending `collision` checks with their owners,
+then convert this plan into an activity.
