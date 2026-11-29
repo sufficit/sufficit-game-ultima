@@ -29,5 +29,5 @@ current packaged assets and keeps the main game available on WebGL.
   GLB failed verification, and disabling WebGPU showed the accessible
   message and a working route back to the game.
 - [GitHub Pages](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46321749361)
-  served build . The rendering, checksum, and
+  served build `fa11b59b1a09b7e9393403cd625b8cb49e8acec6`. The rendering, checksum, and
   unavailable checks also passed against that deployment.
