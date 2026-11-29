@@ -82,18 +82,29 @@ public sealed partial class Workshop
             failure = "generation_failed";
             GardenModelProposal? proposal = null;
             var needsClarification = false;
+            string? decodedInput = null;
+            GardenModelOutput? decodedOutput = null;
+            GardenModelOutput Decode(string output)
+            {
+                if (decodedOutput is not null && output == decodedInput) return decodedOutput;
+                decodedOutput = GardenModelOutput.Read(output);
+                decodedInput = output;
+                return decodedOutput;
+            }
+
             var turn = await _genius.ReplyAsync(turnId, instructions, text, engine, token, output =>
             {
                 failure = "tool_rejected";
-                if (ReadClarification(output) is { } question)
+                var response = Decode(output);
+                if (ReadClarification(response.Calls) is { } question)
                 {
                     needsClarification = true;
                     return question;
                 }
-                proposal = ReadModelProposal(output, properties);
+                proposal = ReadModelProposal(response.Calls, properties);
                 failure = "turn_failed";
                 if (proposal is not null) return proposal.Preview;
-                if (!awaitingClarification) return ReadToolReply(output);
+                if (!awaitingClarification) return ReadToolReply(response.Text);
                 needsClarification = true;
                 return "Ainda não tenho uma proposta válida. Nenhuma alteração foi aplicada.";
             }, tools, RefineAsync);
@@ -106,9 +117,11 @@ public sealed partial class Workshop
             async Task<(InferenceRequest Request, string Tools)?> RefineAsync(InferenceRequest request, string output, CancellationToken ct)
             {
                 failure = "tool_rejected";
+                GardenModelOutput? response = null;
                 try
                 {
-                    if (inspect && TryReadSceneRequest(output, out var arguments))
+                    response = Decode(output);
+                    if (inspect && TryReadSceneRequest(response.Calls, out var arguments))
                     {
                         failure = "context_failed";
                         var scene = await ReadSceneAsync(arguments, ct);
@@ -122,13 +135,13 @@ public sealed partial class Workshop
 
                     // The observer runs once per turn. Invalid calls can be regenerated,
                     // while the normal interpreter still validates the final output.
-                    if (ReadClarification(output) is null) ReadModelProposal(output, properties);
+                    if (ReadClarification(response.Calls) is null) ReadModelProposal(response.Calls, properties);
                     return null;
                 }
                 catch (Exception ex) when (failure == "tool_rejected" &&
                     ex is JsonException or KeyNotFoundException or InvalidOperationException)
                 {
-                    var simple = IsIncompletePropertyPlan(output);
+                    var simple = response is not null && IsIncompletePropertyPlan(response.Calls);
                     var retry = request with
                     {
                         Instructions = simple
@@ -174,25 +187,15 @@ public sealed partial class Workshop
         }
     }
 
-    private static string ReadToolReply(string output)
-    {
-        using var document = JsonDocument.Parse(output);
-        return document.RootElement.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.String
-            && content.GetString() is { Length: > 0 } answer
-            ? Limit(answer, 300)
-            : "Nenhuma alteração foi aplicada no jardim.";
-    }
+    private static string ReadToolReply(ModelTextDelta? output) =>
+        output?.Text is { Length: > 0 } answer ? Limit(answer, 300) : "Nenhuma alteração foi aplicada no jardim.";
 
-    private static GardenModelProposal? ReadModelProposal(string output, IReadOnlyDictionary<string, GardenProperty> properties)
+    private static GardenModelProposal? ReadModelProposal(IReadOnlyList<ModelToolCall> calls, IReadOnlyDictionary<string, GardenProperty> properties)
     {
-        using var document = JsonDocument.Parse(output);
-        var calls = document.RootElement.GetProperty("calls");
-        if (calls.GetArrayLength() == 0) return null;
-        if (calls.GetArrayLength() != 1 || calls[0].GetProperty("type").GetString() != "function")
-            throw new JsonException("Expected one garden tool call.");
-        var function = calls[0].GetProperty("function");
-        var name = function.GetProperty("name").GetString();
-        using var parsed = JsonDocument.Parse(function.GetProperty("arguments").GetString() ?? throw new JsonException("Missing arguments."));
+        if (calls.Count == 0) return null;
+        if (calls is not [var call]) throw new JsonException("Expected one garden tool call.");
+        var name = call.Name;
+        using var parsed = JsonDocument.Parse(call.Arguments);
         var args = parsed.RootElement;
         if (name == SetModelColorTool) return ReadColorProposal(args, properties);
         if (name == SubmitGardenPlan)

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Sufficit.AI.Harness;
 
 namespace Ultima.Browser;
 
@@ -12,15 +13,10 @@ public sealed partial class Workshop
         "required":["question"],"additionalProperties":false}}}
         """;
 
-    private static string? ReadClarification(string output)
+    private static string? ReadClarification(IReadOnlyList<ModelToolCall> calls)
     {
-        using var document = JsonDocument.Parse(output);
-        var calls = document.RootElement.GetProperty("calls");
-        if (calls.GetArrayLength() != 1 || calls[0].GetProperty("type").GetString() != "function") return null;
-        var function = calls[0].GetProperty("function");
-        if (function.GetProperty("name").GetString() != ClarificationTool) return null;
-
-        using var arguments = JsonDocument.Parse(function.GetProperty("arguments").GetString() ?? "");
+        if (calls is not [{ Name: ClarificationTool } call]) return null;
+        using var arguments = JsonDocument.Parse(call.Arguments);
         if (arguments.RootElement.ValueKind != JsonValueKind.Object ||
             !arguments.RootElement.TryGetProperty("question", out var question) ||
             question.ValueKind != JsonValueKind.String ||

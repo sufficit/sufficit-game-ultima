@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Sufficit.AI.Harness;
 using System.Text.Json.Nodes;
 
 namespace Ultima.Browser;
@@ -49,16 +50,11 @@ public sealed partial class Workshop
         }
     }
 
-    private static bool TryReadSceneRequest(string output, out JsonElement arguments)
+    private static bool TryReadSceneRequest(IReadOnlyList<ModelToolCall> calls, out JsonElement arguments)
     {
-        using var json = JsonDocument.Parse(output);
-        var calls = json.RootElement.GetProperty("calls");
         arguments = default;
-        if (calls.GetArrayLength() != 1 || calls[0].GetProperty("type").GetString() != "function")
-            return false;
-        var function = calls[0].GetProperty("function");
-        if (function.GetProperty("name").GetString() != InspectSceneTool) return false;
-        using var request = JsonDocument.Parse(function.GetProperty("arguments").GetString() ?? "");
+        if (calls is not [{ Name: InspectSceneTool } call]) return false;
+        using var request = JsonDocument.Parse(call.Arguments);
         if (request.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException("Invalid scene arguments.");
         arguments = request.RootElement.Clone();
         return true;

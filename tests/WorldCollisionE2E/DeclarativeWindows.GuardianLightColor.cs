@@ -29,7 +29,7 @@ internal static partial class DeclarativeWindows
                     window.guardianReplyQueue = [
                         JSON.stringify({ calls: [{type:'function', function:{name:'submit_garden_plan',
                             arguments:'{"actions":[{"action":"customize"}]}'}}] }),
-                        JSON.stringify({ calls: [{type:'function', function:{name:'set_model_color',
+                        JSON.stringify({ content: 'Posso propor a cor.', calls: [{id:'color-1', type:'function', function:{name:'set_model_color',
                             arguments:'{"property":"prop.lantern/lightRgb","value":"#90EE90"}'}}] })
                     ];
                 }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Sufficit.AI.Harness;
 using System.Text.Json.Nodes;
 
 namespace Ultima.Browser;
@@ -20,16 +21,12 @@ public sealed partial class Workshop
         return instructions + PropertyInstructions(profile, properties);
     }
 
-    private static bool IsIncompletePropertyPlan(string output)
+    private static bool IsIncompletePropertyPlan(IReadOnlyList<ModelToolCall> calls)
     {
         try
         {
-            using var envelope = JsonDocument.Parse(output);
-            var calls = envelope.RootElement.GetProperty("calls");
-            if (calls.GetArrayLength() != 1) return false;
-            var function = calls[0].GetProperty("function");
-            if (function.GetProperty("name").GetString() != SubmitGardenPlan) return false;
-            using var arguments = JsonDocument.Parse(function.GetProperty("arguments").GetString() ?? "");
+            if (calls is not [{ Name: SubmitGardenPlan } call]) return false;
+            using var arguments = JsonDocument.Parse(call.Arguments);
             var actions = arguments.RootElement.GetProperty("actions");
             return actions.GetArrayLength() == 1 && actions[0].GetProperty("action").GetString() == "customize";
         }
