@@ -291,4 +291,4 @@ escopo inteiro de um plano é concluído.
 
 [Garment fit and fabric appearance](activities/202611291904-fabric-appearance.md).
 
-[Garment reactions plan](PLAN-CLOTH-REACTIONS.md).
+[Garment reactions to movement and weather](activities/202611291922-garment-reactions.md).
