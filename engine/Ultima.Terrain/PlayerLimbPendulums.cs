@@ -1,39 +1,49 @@
+using Sufficit.Graphics.Physics;
 using Ultima.Models.Core;
 
 namespace Ultima.Terrain;
 
+// Secondary motion of the trunk, head and arms as chained Sufficit.Graphics.Physics pendulums.
+// Angles are radians added to the pose channels; the balance lean drives the targets.
 internal sealed class PlayerLimbPendulums
 {
-    private Joint _thorax, _head;
-    private readonly Joint[] _arms = new Joint[6];
-    private double _remaining;
+    // Joint offsets stay within ±0.2 rad. The clamp keeps the angular velocity, unlike the
+    // package joint limits, which stop the rod; the game tuning depends on that rebound.
+    private const double Limit = .20;
+    private DampedPendulum _thorax, _head;
+    private readonly DampedPendulum[] _arms = new DampedPendulum[6];
+    private FixedStepper _stepper = new(PlayerBalance.Step);
 
     internal void Reset()
     {
         _thorax = _head = default;
         Array.Clear(_arms);
-        _remaining = 0;
+        _stepper.Reset();
     }
 
     internal void Apply(HumanoidBody body, Span<double> pose, Span<double> gait, double tilt, double delta)
     {
+        var table = PlayerSegmentMass.Table;
+        double Fraction(BodySegment segment) => table[segment].Fraction;
         var upper = body.Height * body.ArmLengthRatio * body.UpperArmRatio;
         var lower = body.Height * body.ArmLengthRatio - upper;
-        _remaining += Math.Clamp(delta, 0, 6 * PlayerBalance.Step);
-        while (_remaining + 1e-10 >= PlayerBalance.Step)
+        var thorax = Segment(body.Mass * (Fraction(BodySegment.Thorax) + Fraction(BodySegment.Abdomen)),
+            body.ShoulderHeight - body.HipHeight, 48, 10);
+        var head = Segment(body.Mass * Fraction(BodySegment.Head), body.Height * .14, 48, 12);
+        var upperArm = Segment(body.Mass * (Fraction(BodySegment.UpperArm) + Fraction(BodySegment.Forearm) + Fraction(BodySegment.Hand)),
+            upper, 44, 8);
+        var forearm = Segment(body.Mass * (Fraction(BodySegment.Forearm) + Fraction(BodySegment.Hand)), lower, 34, 7);
+        var hand = Segment(body.Mass * Fraction(BodySegment.Hand), body.Height * .095, 28, 7);
+        for (var steps = _stepper.Advance(delta); steps > 0; steps--)
         {
-            _remaining = Math.Max(0, _remaining - PlayerBalance.Step);
-            _thorax.Step(body.Mass * (PlayerSegmentMass.Thorax + PlayerSegmentMass.Abdomen),
-                body.ShoulderHeight - body.HipHeight, tilt * .55, 48, 10);
-            _head.Step(body.Mass * PlayerSegmentMass.Head, body.Height * .14, -_thorax.Angle, 48, 12);
+            StepJoint(ref _thorax, thorax, tilt * .55);
+            StepJoint(ref _head, head, -_thorax.Angle);
             for (var side = 0; side < 2; side++)
             {
                 var i = side * 3;
-                _arms[i].Step(body.Mass * (PlayerSegmentMass.UpperArm + PlayerSegmentMass.Forearm + PlayerSegmentMass.Hand),
-                    upper, -tilt * 1.3, 44, 8);
-                _arms[i + 1].Step(body.Mass * (PlayerSegmentMass.Forearm + PlayerSegmentMass.Hand),
-                    lower, -_arms[i].Angle, 34, 7);
-                _arms[i + 2].Step(body.Mass * PlayerSegmentMass.Hand, body.Height * .095, -_arms[i + 1].Angle, 28, 7);
+                StepJoint(ref _arms[i], upperArm, -tilt * 1.3);
+                StepJoint(ref _arms[i + 1], forearm, -_arms[i].Angle);
+                StepJoint(ref _arms[i + 2], hand, -_arms[i + 1].Angle);
             }
         }
         pose[2] += _thorax.Angle;
@@ -47,19 +57,13 @@ internal sealed class PlayerLimbPendulums
         }
     }
 
-    private struct Joint
-    {
-        internal double Angle;
-        private double _velocity;
+    // A rod with its center of mass at mid-span, without package joint limits.
+    private static PendulumSegment Segment(double mass, double span, double stiffness, double damping) =>
+        new(mass, span, .5, stiffness, damping);
 
-        internal void Step(double mass, double span, double target, double stiffness, double damping)
-        {
-            var radius = Math.Max(.025, span * .5);
-            var inertia = mass * span * span / 3;
-            var gravityTorque = -mass * PlayerSegmentMass.Gravity * radius * Math.Sin(Angle);
-            var angularAcceleration = gravityTorque / inertia + stiffness * (target - Angle) - damping * _velocity;
-            _velocity += angularAcceleration * PlayerBalance.Step;
-            Angle = Math.Clamp(Angle + _velocity * PlayerBalance.Step, -.20, .20);
-        }
+    private static void StepJoint(ref DampedPendulum joint, in PendulumSegment segment, double target)
+    {
+        joint.Step(segment, target, PlayerBalance.Step, PlayerSegmentMass.Gravity);
+        joint.Angle = Math.Clamp(joint.Angle, -Limit, Limit);
     }
 }

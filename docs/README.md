@@ -94,6 +94,7 @@ as medições de cada entrega.
 - [Relaxed resting pose and elbow swing](activities/202611280942-relaxed-player-motion.md)
 - [Segment mass and player balance](activities/202611280955-player-balance.md)
 - [Walking clearance and ankle pendulum](activities/202611281303-walking-ankle-pendulum.md)
+- [Player physics from Sufficit.Graphics.Physics](activities/202611291922-graphics-physics-package.md)
 - [Migration from Python to .NET](activities/202611291127-python-to-dotnet.md)
 - [Independent garment motion](activities/202611291110-independent-garment-motion.md)
 - [Long-sleeve outfit previews](activities/202611290109-outfit-previews.md)

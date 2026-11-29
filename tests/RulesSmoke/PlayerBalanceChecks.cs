@@ -1,4 +1,5 @@
 using System.Numerics;
+using Sufficit.Graphics.Physics;
 using Ultima.Models.Core;
 using Ultima.Terrain;
 
@@ -9,10 +10,8 @@ internal static class PlayerBalanceChecks
 
     internal static void Run(Action<string, bool> check)
     {
-        var paired = PlayerSegmentMass.UpperArm + PlayerSegmentMass.Forearm + PlayerSegmentMass.Hand +
-            PlayerSegmentMass.Thigh + PlayerSegmentMass.Shin + PlayerSegmentMass.Foot;
-        var total = 2 * paired + PlayerSegmentMass.Head + PlayerSegmentMass.Thorax +
-            PlayerSegmentMass.Abdomen + PlayerSegmentMass.Pelvis;
+        var table = PlayerSegmentMass.Table;
+        var total = Enum.GetValues<BodySegment>().Sum(s => table[s].Fraction * (SegmentMassTable.IsLimb(s) ? 2 : 1));
         check("Segment masses sum to the body mass and gravity is 9.8 m/s²",
             Math.Abs(total - 1) < 1e-9 && PlayerSegmentMass.Gravity == 9.8);
         var body = Humanoid.ResolveBody(null);
@@ -55,6 +54,7 @@ internal static class PlayerBalanceChecks
         posture.Jump();
         check("Falling locks movement and recovery waits for ground contact",
             locked && posture.Target == PlayerPosture.Kind.Standing && posture.SpeedScale == 0);
+        PhysicsPackageChecks.Run(check);
     }
 
     private static (Vector2 Lean, double Peak, bool Fell) Simulate(PlayerBalance.Profile mode, double impulse,

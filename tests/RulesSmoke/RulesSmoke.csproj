@@ -16,6 +16,9 @@
     <Compile Include="../../engine/Ultima.Terrain/World*.cs" Link="Terrain/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Sufficit.Graphics.Physics" Version="1.*" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../models/Ultima.Models.Characters/Ultima.Models.Characters.csproj" />
   </ItemGroup>
 </Project>

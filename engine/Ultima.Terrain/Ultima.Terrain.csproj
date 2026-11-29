@@ -9,6 +9,9 @@
     <WasmMainJSPath>host.js</WasmMainJSPath>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Sufficit.Graphics.Physics" Version="1.*" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
   </ItemGroup>
 </Project>
