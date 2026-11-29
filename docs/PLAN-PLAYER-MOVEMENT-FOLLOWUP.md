@@ -76,8 +76,8 @@ Checkpoints:
    beside the camera stick. Both send the Space key through the input
    bridge. Gamepad polling moved to `src/wwwroot/js/gamepad-input.js`, which
    brought `game.js` from 779 to 736 lines. `input-devices` jumps with both
-   controls in worker and main modes. Remote avatars still do not show the
-   jump.
+   controls in worker and main modes, locally and against the live build
+   `465ba24`. Remote avatars still do not show the jump.
 5. In progress. Published: checkpoints 1 and 3 in `7808175`, checkpoint 4 in
    `941a7da`. The [Pages run](https://github.com/sufficit/sufficit-game-ultima/actions/workflows/pages.yml)
    for `941a7da` succeeded, the live `build.json` reported it, and
