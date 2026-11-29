@@ -288,4 +288,4 @@ Documentos de atividade (`AAAAMMDDHHMM-slug.md`) registram frentes concluídas:
 investigação, alterações e validação com evidências. São gravadas quando o
 escopo inteiro de um plano é concluído.
 
-[Garment fit and fabric appearance plan](PLAN-FABRIC-APPEARANCE.md).
+[Garment fit and fabric appearance](activities/202611291904-fabric-appearance.md).
