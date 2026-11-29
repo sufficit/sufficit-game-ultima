@@ -24,7 +24,7 @@ use that color. The fixture accepts a color through a structured proposal.
 
 Both experimental profiles instructed the model to generate a new tool
 call for revised requests. Neither qualified for the change-of-mind case.
-The map and rendered lamps stayed green after the unapproved follow-up.
+The map still had both lights set to green after the unapproved follow-up.
 The published profile remains in use. These measurements cover one model
 and browser configuration.
 
