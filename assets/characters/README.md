@@ -172,6 +172,20 @@ into `innerscene-long-sleeve.glb` and update that entry's checksum in
 [`outfit-preview` scenario](../../tests/WorldCollisionE2E/PlayerOutfitPreview.cs)
 checks both URL options and the default shirt fallback.
 
+### Garment motion
+
+The shirt, trousers and lowered hood move independently of the bone
+poses. [PlayerOutfit](../../engine/Ultima.Terrain/PlayerOutfit.cs) integrates
+fore-aft and lateral springs from movement, turning, gait and wind. The
+renderer blends the [baked offsets](garment_motion.py) along the free
+edges. The upper torso and hood attachment retain their original fit.
+Ground contact reduces the response and uses a separate compression
+shape. The hood remains down during the preview.
+
+The authoring step adds movement targets to both character GLBs. Use
+`outfit-posture` and `outfit-preview` to check airflow in the game. The
+RulesSmoke suite checks movement direction, inertia and return to rest.
+
 ### GIM3D garment references
 
 [GIM3D](https://github.com/PietroMsn/GIM3D#data) provides posed,

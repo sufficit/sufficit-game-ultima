@@ -5,6 +5,7 @@ from pathlib import Path
 import struct
 import sys
 
+from garment_motion import bake
 from garment_geometry import Surface, make_boots, make_shirt, make_trousers, transfer_weights
 
 
@@ -111,6 +112,7 @@ def build(source, shirt_bake, output):
         siblings = glb.doc["scenes"][glb.doc["scene"]]["nodes"] if parent is None else parent["children"]
         siblings.append(len(nodes))
         nodes.append({**skin_node, "name": name, "mesh": mesh_index})
+    bake(glb)
     glb.write(output)
 
 

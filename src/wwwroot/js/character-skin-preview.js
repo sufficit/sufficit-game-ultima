@@ -229,10 +229,10 @@
                 mesh.isPickable = false;
                 if (mesh.skeleton && mesh.isEnabled() && rig.castsShadow) shadows?.addShadowCaster(mesh);
             }
-            const fabric = container.meshes
+            const fabric = container.meshes.filter(mesh => mesh.isEnabled())
                 .map(mesh => mesh.morphTargetManager)
                 .filter(manager => manager?.getTarget(0)?.name === 'fabric-drape')
-                .map(manager => [manager.getTarget(0), manager.getTarget(1)]);
+                .map(manager => Array.from({ length: 5 }, (_, index) => manager.getTarget(index)));
             container.addAllToScene();
             const scarf = dress(BABYLON, container, visual, rig,
                 targets.find(binding => binding.name === 'spine_03').target, outfit, layer);
@@ -240,7 +240,7 @@
                 mesh.visibility = 0;
                 shadows?.removeShadowCaster(mesh);
             }
-            return function update(support, delta, posture, clothAngle, floor) {
+            return function update(support, delta, posture, cloth, floor) {
                 const [, elevation, crouch, prone, sit, , tuck, crawl, fallYaw] = posture;
                 visual.position.y = -rig.body.floorOffset;
                 visual.position.x = rig.skinMotion.sway;
@@ -276,16 +276,19 @@
                     visual.rotation.y = lying * fallYaw;
                     restOnFloor.apply(lying, floor, visual.rotation.y);
                 }
-                // The same damped airflow used by the scarf drives the free hems.
-                // Stance unloads the fabric while the existing bone skinning carries it with the body.
-                const stride = .78 + .22 * Math.cos(rig.gaitPhase);
-                const drape = Math.min(1, Math.abs(clothAngle) * 8) * stride * (1 - .7 * Math.max(prone, sit));
+                // Only free edges receive these offsets. Reduce the spring
+                // response where a pose presses the fabric against a surface.
+                const [scarfAngle, fore, side] = cloth;
                 const contact = Math.max(0, prone - crawl);
-                for (const [airflow, compression] of fabric) {
-                    airflow.influence = drape;
+                const freedom = 1 - .80 * Math.max(contact, sit);
+                for (const [back, compression, front, left, right] of fabric) {
+                    back.influence = Math.max(0, -fore) * freedom;
                     compression.influence = contact;
+                    front.influence = Math.max(0, fore) * freedom;
+                    left.influence = Math.max(0, -side) * freedom;
+                    right.influence = Math.max(0, side) * freedom;
                 }
-                scarf?.(support, clothAngle);
+                scarf?.(support, scarfAngle);
             };
         };
     }

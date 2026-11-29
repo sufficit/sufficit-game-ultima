@@ -37,7 +37,22 @@ internal static class PlayerOutfitPreview
                 meshes[4] == (expected != "shirt") && (expected != "hoodie" || !meshes[5]),
                 "Outfit layers and hood visibility do not match the preview selection.", new { expected, meshes });
             Log(new { mode = Mode, expected, meshes });
+            if (expected == "hoodie")
+            {
+                var still = await RenderAsync<double[]>(page, HoodMotion);
+                await page.EvaluateAsync("() => game.weather.set('heavy-rain')");
+                await WaitAsync(async () => (await RenderAsync<double[]>(page, HoodMotion))
+                    .Zip(still, (active, rest) => active - rest).All(value => value > .06),
+                    "The sleeves and hood should respond to airflow.");
+            }
         }
         Check(errors.IsEmpty, "Browser errors during outfit previews.", errors);
     }
+
+    private const string HoodMotion = """
+        () => BABYLON.EngineStore.LastCreatedScene.meshes
+            .filter(mesh => ['outfit-shirt', 'outfit-hood'].includes(mesh.material?.name))
+            .map(mesh => [0, 2, 3, 4].reduce((sum, index) =>
+                sum + mesh.morphTargetManager.getTarget(index).influence, 0))
+        """;
 }

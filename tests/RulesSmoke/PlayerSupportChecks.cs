@@ -77,6 +77,16 @@ internal static class PlayerSupportChecks
         for (var i = 0; i < 120; i++) settled = cloth.Advance(0, 0, 0, 1d / 60);
         check("Wind drag deflects the cloth and gravity brings it back", deflected > .05 && Math.Abs(settled) < .01);
 
+        Span<double> fabric = stackalloc double[3];
+        for (var i = 0; i < 30; i++) cloth.AdvanceFabric(0, 2, 0, 0, 0, 1d / 60, fabric);
+        var rearward = fabric[1];
+        cloth.AdvanceFabric(0, 0, 0, 0, 0, 1d / 60, fabric);
+        check("The hem trails a step and retains inertia after stopping", rearward < -.40 && fabric[1] < -.30);
+        for (var i = 0; i < 90; i++) cloth.AdvanceFabric(0, 0, 0, 0, 0, 1d / 60, fabric);
+        check("The cloth settles around the resting shape", Math.Abs(fabric[1]) < .002 && Math.Abs(fabric[2]) < .002);
+        for (var i = 0; i < 30; i++) cloth.AdvanceFabric(-2, -2, 0, 0, 0, 1d / 60, fabric);
+        check("Reversing and strafing drive independent cloth directions", fabric[1] > .30 && fabric[2] > .30);
+
         var posture = new PlayerPosture();
         Span<double> pose = stackalloc double[9];
         posture.Jump();

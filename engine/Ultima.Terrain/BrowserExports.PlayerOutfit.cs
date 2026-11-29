@@ -5,6 +5,7 @@ namespace Ultima.Terrain;
 internal static partial class BrowserExports
 {
     private static PlayerOutfit _outfit = new();
+    private static readonly double[] OutfitMotion = new double[3];
 
     [JSExport]
     internal static int[] ChoosePlayerOutfit(string identity)
@@ -14,6 +15,9 @@ internal static partial class BrowserExports
     }
 
     [JSExport]
-    internal static double AdvancePlayerAccessory(double speed, double wind, double yaw, double delta)
-        => _outfit.Advance(speed, wind, yaw, delta);
+    internal static double[] AdvancePlayerOutfit(double vx, double vz, double wind, double yaw, double phase, double delta)
+    {
+        _outfit.AdvanceFabric(vx, vz, wind, yaw, phase, delta, OutfitMotion);
+        return OutfitMotion;
+    }
 }

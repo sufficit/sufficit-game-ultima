@@ -1841,10 +1841,10 @@
         const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit, variant);
         const entry = variant === 'shirt' ? {
             id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
-            sha256: 'f9f3f7ba271c3b2726fd9e090c78b1c3135e6d5337d669c1afad01b369c7851e'
+            sha256: '93610f6c28965d19141c6aafe03adb9133bea8d5784cc2d801836ae63737b44c'
         } : {
             id: 'character.innerscene-long-sleeve', file: 'assets/characters/innerscene-long-sleeve.glb',
-            sha256: '781d9c8745758d63ae490816b76e0c997832eb79f6ef60505f1dfa059050aa7a'
+            sha256: 'ad88bbddcb24da5ad88ff6de189a96c29b48fe7a2999721b8867eca792e3edfc'
         };
         modelStatus.skinPreview = 'loading';
         Promise.all([ensureGlbLoaders(), fetchVerifiedGlb(entry)])
@@ -3086,6 +3086,7 @@
         }
         syncColliders();
         if (cameraView === 2) advanceCamera(delta, inputFrame);
+        const previousX = player.position.x, previousZ = player.position.z;
         const travelled = movePlayer(delta, inputFrame);
         if (player) {
             const { x, z } = player.position;
@@ -3101,10 +3102,13 @@
             terrain.SetCharacterPositions(p.x, p.y, p.z, g.x, g.y, g.z, w.x, w.y, w.z);
         }
         syncCharacterHitboxes();
-        const skin = characterRigs.get(player)?.skinPreview;
-        if (skin) skin(cameraFloor, delta, playerPosture,
-            terrain.AdvancePlayerAccessory(delta > 0 ? travelled / delta : 0, windLevel, player.rotation.y, delta),
-            cameraFloor - FOOT_GAP);
+        const playerRig = characterRigs.get(player);
+        if (playerRig?.skinPreview) {
+            const vx = delta > 0 ? (p.x - previousX) / delta : 0;
+            const vz = delta > 0 ? (p.z - previousZ) / delta : 0;
+            const cloth = terrain.AdvancePlayerOutfit(vx, vz, windLevel, player.rotation.y, playerRig.gaitPhase ?? 0, delta);
+            playerRig.skinPreview(cameraFloor, delta, playerPosture, cloth, cameraFloor - FOOT_GAP);
+        }
         applyCameraView(p);
         if (!authored) {
             checkNear();

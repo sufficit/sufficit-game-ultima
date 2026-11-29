@@ -170,7 +170,8 @@ internal static partial class PlayerOutfitPosture
     private const string DrapeInfluences = """
         () => BABYLON.EngineStore.LastCreatedScene.meshes
             .filter(mesh => ['outfit-shirt', 'outfit-trousers'].includes(mesh.material?.name))
-            .map(mesh => mesh.morphTargetManager.getTarget(0).influence)
+            .map(mesh => [0, 2, 3, 4].reduce((sum, index) =>
+                sum + mesh.morphTargetManager.getTarget(index).influence, 0))
         """;
 
 }
