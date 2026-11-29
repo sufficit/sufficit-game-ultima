@@ -299,4 +299,4 @@ escopo inteiro de um plano é concluído.
 
 [Sufficit Graphics renderer preview](activities/202611292013-sufficit-graphics-preview.md).
 
-[Model preview WebGL fallback](PLAN-GRAPHICS-WEBGL.md).
+[Model preview WebGL fallback](activities/202611292026-graphics-webgl-fallback.md).
