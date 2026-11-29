@@ -77,7 +77,10 @@ Checkpoints:
    `941a7da`. The [Pages run](https://github.com/sufficit/sufficit-game-ultima/actions/workflows/pages.yml)
    for `941a7da` succeeded, the live `build.json` reported it, and
    `office-table-jump` and `outfit-posture` passed against the live build.
-   The scenario fixes of checkpoint 2 follow in the next commit.
+   The scenario fixes of checkpoint 2 are in `dac8932`, also verified live.
+   `office-table-jump` sampled the root during the new landing flexion and
+   failed once on the live build (floor height -0.089 m). It now waits for
+   the height to stop changing and passed three live runs in a row.
 
 Limitations: the test host ran at a load average near 60 during this work.
 `skin-feet` passed one of six runs on the build that predates these changes

@@ -61,8 +61,7 @@ internal static class OfficeTableJump
             var y = (await RenderAsync<double[]>(page, Position))[1];
             return y is > .395 and < .445;
         }, "The avatar descends to tabletop height.", timeoutMs: 4000, intervalMs: 40);
-        await page.WaitForTimeoutAsync(400);
-        var landed = await RenderAsync<double[]>(page, Position);
+        var landed = await SettledAsync();
         var apex = frames.Max(frame => frame[1]);
         Log(new { build, mode = Mode, start, apex, landed });
         const double tabletop = .416;
@@ -100,7 +99,7 @@ internal static class OfficeTableJump
             secondApex = Math.Max(secondApex, y);
             return Math.Abs(y - landed[1]) < .015;
         }, "The second jump descends to the tabletop.", timeoutMs: 4000, intervalMs: 25);
-        var secondLanding = await RenderAsync<double[]>(page, Position);
+        var secondLanding = await SettledAsync();
         Check(secondApex > landed[1] + .45 && Math.Abs(secondLanding[1] - landed[1]) < .02,
             "The avatar can jump again from the tabletop and land at the same height.", new { secondApex, secondLanding });
 
@@ -113,8 +112,23 @@ internal static class OfficeTableJump
         finally { await page.Keyboard.UpAsync("w"); }
         await WaitAsync(async () => Math.Abs((await RenderAsync<double[]>(page, Position))[1] - start[1]) < .025,
             "The avatar settles at ground height after leaving the table.", timeoutMs: 4000, intervalMs: 30);
-        var floor = await RenderAsync<double[]>(page, Position);
+        var floor = await SettledAsync();
         Check(Math.Abs(floor[1] - start[1]) < .025 && errors.IsEmpty, "The player returns to floor height.", new { floor, errors });
         Log(new { build, mode = Mode, secondApex, secondLanding, sole, floor });
+
+        // The knees flex after touchdown and lower the root for a moment.
+        // Sample the height once it stops changing.
+        async Task<double[]> SettledAsync()
+        {
+            double[] pose = [];
+            await WaitAsync(async () =>
+            {
+                var before = await RenderAsync<double[]>(page, Position);
+                await page.WaitForTimeoutAsync(150);
+                pose = await RenderAsync<double[]>(page, Position);
+                return Math.Abs(pose[1] - before[1]) < .001;
+            }, "The avatar settles after landing.", timeoutMs: 6000, intervalMs: 30);
+            return pose;
+        }
     }
 }
