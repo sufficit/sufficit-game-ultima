@@ -304,4 +304,4 @@ escopo inteiro de um plano é concluído.
 
 [Blazor startup recovery](activities/202611292034-blazor-startup-recovery.md).
 
-[Preview foliage visibility](PLAN-FOLIAGE-PREVIEW.md).
+[Preview foliage visibility](activities/202611292044-foliage-preview.md).
