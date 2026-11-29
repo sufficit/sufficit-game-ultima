@@ -297,4 +297,4 @@ escopo inteiro de um plano é concluído.
 
 [Ultima backend AI preset](activities/202611291948-ultima-backend-ai-preset.md).
 
-[Sufficit Graphics renderer preview](PLAN-GRAPHICS-PREVIEW.md).
+[Sufficit Graphics renderer preview](activities/202611292013-sufficit-graphics-preview.md).
