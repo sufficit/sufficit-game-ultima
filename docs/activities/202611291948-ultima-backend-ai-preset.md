@@ -48,3 +48,29 @@ returned a guarded conversation in 1,617 ms and a valid, unapplied garden
 proposal in 627 ms. The world stayed at revision 61 during the smoke test,
 the deployment kept its existing data volume, and the probe session was
 closed.
+
+## Follow-up with low reasoning
+
+The Development preset assigned maximum reasoning to GLM-5.3-Flash and
+GPT-6 Luna. Direct probes of the same provider and model used low reasoning
+and repeated the five structured cases. The chat route measured completion
+of a valid tool call. Disabled providers were skipped.
+
+| Direct route | Passed | Median on passing calls |
+| --- | ---: | ---: |
+| GPT-OSS 20B / Groq (incumbent) | 5/5 | 525 ms |
+| Claude Sonnet 5.5 / Anthropic, low | 5/5 | 1,493 ms |
+| GLM-5.3-Flash / Z.AI ZCode, low | 5/5 | 2,321 ms |
+| GPT-6 Luna / Codex, low | 4/5 | 2,062 ms |
+
+GPT-6 Luna missed the spatial selection case. DeepSeek returned HTTP 503
+on its first probe. The Development Qwen connection and the second Z.AI
+connection were disabled.
+
+The Ultima preset keeps GPT-OSS 20B first, followed by Claude Sonnet 5.5
+with low reasoning, the existing Claude Haiku 4.5 fallback, and
+GLM-5.3-Flash with low reasoning. An independent API read confirmed the
+order and the effort overrides. The Development compositions matched
+their original settings. The production game preview returned the
+expected single structured action in 438 ms and left the world at
+revision 61. This exercise did not force a provider failure in production.
