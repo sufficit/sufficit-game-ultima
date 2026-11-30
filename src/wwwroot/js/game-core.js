@@ -52,6 +52,7 @@
     let softwareRenderer = false, lastDrawAt = -Infinity, lastFrameAt = null;
     let activeDrawUntil = 0, drawnFps = 0, drawDeltaMs = 0;
     let viewportMetrics = null;
+    let resizeForBudget = false;
     const cappedRendering = () => softwareRenderer || economy;
     const SOFTWARE_IDLE_DRAW_MS = 125, SOFTWARE_ACTIVE_DRAW_MS = 1000 / 24;
     let scene = null;
@@ -2916,6 +2917,8 @@
             // criamos o motor WebGPU quando ele responde; (2) se mesmo assim o motor
             // falhar, o canvas está queimado — erro fatal limpo e o shell recarrega em
             // main com gpu=0 (canvas novo, direto WebGL).
+            // The garden's instanced materials need nine vertex-buffer bindings.
+            const requiredVertexBuffers = 9;
             let adapter = null;
             if (!host.gpuOff && typeof navigator !== 'undefined' && navigator.gpu && BABYLON.WebGPUEngine) {
                 try { adapter = await navigator.gpu.requestAdapter(); }
@@ -2923,8 +2926,11 @@
             }
             const antialias = !economy && !fluidityBudget;
             const adaptToDeviceRatio = dom && !fluidityBudget;
-            if (adapter) {
-                const gpu = new BABYLON.WebGPUEngine(host.canvas, { adaptToDeviceRatio, antialias, stencil: false });
+            if (adapter?.limits.maxVertexBuffers >= requiredVertexBuffers) {
+                const gpu = new BABYLON.WebGPUEngine(host.canvas, {
+                    adaptToDeviceRatio, antialias, stencil: false,
+                    deviceDescriptor: { requiredLimits: { maxVertexBuffers: requiredVertexBuffers } }
+                });
                 await gpu.initAsync();   // falha aqui = canvas queimado: propaga pro fatal
                 engine = gpu;
             } else {
@@ -2957,6 +2963,8 @@
 
     function renderFrame() {
         const frameStart = performance.now();
+        // WebGPU submits after the render callback returns. Resize before encoding the next frame.
+        if (resizeForBudget) applySize(...viewportMetrics);
         drainModelQueue(frameStart);
         // Browser tests set ultimaFixedStep (seconds) to measure motion independently of the frame rate.
         const delta = lastFrameAt === null ? 0 : G.ultimaFixedStep || Math.min(.05, (frameStart - lastFrameAt) / 1000);
@@ -3019,10 +3027,10 @@
             if (economyBudget && !softwareRenderer) {
                 if (!active) economyBudget.reset();
                 else if (drawDeltaMs && economyBudget.sample(frameStart, drawDeltaMs, performance.now() - submitStart))
-                    applySize(...viewportMetrics);
+                    resizeForBudget = true;
             } else if (fluidityBudget && !softwareRenderer && drawDeltaMs &&
                 fluidityBudget.sample(frameStart, drawDeltaMs, performance.now() - submitStart)) {
-                applySize(...viewportMetrics);
+                resizeForBudget = true;
             }
         }
         framePerf(performance.now() - frameStart);
@@ -3086,6 +3094,7 @@
     // como no adaptToDeviceRatio da main thread.
     function applySize(width, height, dpr) {
         if (!engine) { return; }
+        resizeForBudget = false;
         width ||= 1280;
         height ||= 720;
         viewportMetrics = [width, height, dpr];

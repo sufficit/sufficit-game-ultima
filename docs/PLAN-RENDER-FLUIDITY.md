@@ -14,7 +14,7 @@ Acceptance requires an uncapped standard render loop, preserved quality
 profiles and gameplay, measured frame cadence, and a verified Pages build.
 Record the achievable frame rates and any limits of the test setup.
 
-Next action: push the validated rendering changes and verify the Pages build.
+Next action: verify the current Pages release and close the rollout record.
 
 Local validation: 49 JavaScript tests, RulesSmoke, and a Release publish
 passed. Chromium WebGL 2 recognized AMD Radeon integrated graphics (RADV).
@@ -24,3 +24,18 @@ in both renderers. During concurrent graphics work on the host, the baseline
 worker measured 13.2–16.1 FPS at 2400 × 1440. The new worker measured
 43.8–48.3 FPS and the main-thread renderer measured 55.4–56.9 FPS.
 Retest under less contention before claiming sustained 60 FPS.
+
+With a normal Chromium window on the same host, the new worker reached
+55.4–58.7 FPS and the main thread 59.0–59.5 FPS. With Chromium's frame
+limiter and VSync disabled for a throughput test, the worker rendered
+66.7–70.3 FPS and the main thread 103.8–115.0 FPS. Across the latter
+measurements, 95th-percentile inter-frame times ranged from 14.3 to
+25.9 ms. Sustained regular delivery at 90 FPS remains unverified.
+The controller can reach 45% of the initial buffer dimensions under load.
+
+WebGPU smoke tests exposed a texture lifetime regression. Adaptive resizes
+now run before the next frame encodes any draw commands. The same baseline
+test also reproduced a pre-existing nine-binding mesh failure on an adapter
+that supports eight vertex bindings. WebGL 2 now handles that adapter before
+the canvas is bound to WebGPU. Both browser entry points passed the real
+fallback check, including camera movement, rain and viewport resize.
