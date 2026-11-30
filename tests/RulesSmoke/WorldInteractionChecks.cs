@@ -1,0 +1,26 @@
+using Ultima.Terrain;
+
+internal static class WorldInteractionChecks
+{
+    internal static void Run(Action<string, bool> check)
+    {
+        check("Talking distance is 3.2 m on the horizontal plane",
+            WorldInteraction.Near(0, 0, 3.1, 0) && !WorldInteraction.Near(0, 0, 3.2, 0) && WorldInteraction.Near(1, 1, 3, 2));
+        check("The action button inspects a lantern, or an object when no NPC is near, and never while frozen",
+            WorldInteraction.Inspects(false, true, true, false) && WorldInteraction.Inspects(false, false, false, true) &&
+            !WorldInteraction.Inspects(false, false, true, true) && !WorldInteraction.Inspects(true, true, false, true));
+        check("Collection refuses out of reach first, then resources already collected",
+            WorldInteraction.CollectionRefusal(false, true) == WorldInteraction.TooFar &&
+            WorldInteraction.CollectionRefusal(true, true) == WorldInteraction.AlreadyCollected &&
+            WorldInteraction.CollectionRefusal(true, false) is null);
+
+        var listening = PlayerFacing.Yaw(0, 0, 0, true, 1, 0, double.NaN, double.NaN, 1, 1d / 60);
+        var ignored = PlayerFacing.Yaw(0, 0, 0, false, 1, 0, double.NaN, double.NaN, 1, 1d / 60);
+        check("A listening character turns towards its partner; otherwise the partner is ignored",
+            listening > 0 && listening < Math.PI / 2 && ignored == 0);
+        var still = PlayerFacing.Yaw(0, 0, 0, false, double.NaN, double.NaN, -1, 0, 0, 1d / 60);
+        var walking = PlayerFacing.Yaw(0, 0, 0, false, double.NaN, double.NaN, -1, 0, .1, 1d / 60);
+        check("A character faces its action point only once it has nearly stopped, and faster than a listener",
+            still < 0 && walking == 0 && -still > listening);
+    }
+}

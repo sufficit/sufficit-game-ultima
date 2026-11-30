@@ -176,8 +176,19 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    passed; `collision` passed in worker and main modes on the second run
    (the first failed its intermittent character-avoidance check);
    `world-undo` needs a disposable backend and did not run.
-6. Pending. Character facing, proximity, collection and posture blend
-   (#6, #8, #9, #11, #12, #17).
+6. In progress. Character facing, proximity, collection and posture blend
+   (#6, #8, #9, #11, #12, #17). Done: `PlayerFacing` turns a listening
+   character towards its partner (rate 7) and any character towards its
+   action point once slower than 0.4 m/s (rate 13); `WorldInteraction` owns
+   the 3.2 m talking distance, when the action button inspects (a lantern,
+   or an object when no NPC is near) and the collection refusals (out of
+   reach first, then already collected). RulesSmoke covers them; `backpack`
+   (worker and main), `input-devices` and `poses` passed on a local build.
+   `collision` failed its character-avoidance check once in main mode: the
+   traverse after a stumbling impact sometimes ends short of 0.8 m, which
+   also happened before these changes and passes on the live build.
+   Remaining: the hitbox orchestration (#6), the dressed body placement and
+   garment morph weights (#9) and the posture joint blend (#17).
 7. Pending. Sampling, pacing, persistence, HUD, spawn and dialogue policy
    (#10, #14 to #16, #18 to #20 and the smaller items).
 8. Pending. Validate, publish and convert this plan into an activity.

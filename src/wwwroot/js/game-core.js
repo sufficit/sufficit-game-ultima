@@ -19,7 +19,6 @@
             beta: authored.camera.beta, radius: authored.camera.radius }
         : { alpha: -Math.PI / 2, beta: 1.12, radius: 7.5 };
     // Escala realista: personagem com ~1,75 m; os olhos ficam a ~1,62 m do chão.
-    const NEAR_RADIUS = 3.2;
     const PLAYER_HEIGHT = 1.75;
     const FOOT_GAP = 0.03;
     const HIP_HEIGHT = PLAYER_HEIGHT * 0.44;
@@ -110,9 +109,10 @@
         }
         return true;
     }
+    // The engine (WorldInteraction) decides when the action button inspects.
     function interact() {
         const lantern = !frozen && player ? nearbyLantern(player.position) : null;
-        if (!frozen && (lantern || (!near && !nearWanderer && nearbyObject))) { playCharacterAction('inspect'); }
+        if (terrain.InteractionInspects(frozen, lantern !== null, near || nearWanderer, !!nearbyObject)) { playCharacterAction('inspect'); }
         if (dotnet) { dotnet.invokeMethodAsync('OnInteract', lantern); }
     }
 
@@ -893,10 +893,6 @@
     function collectAt(sx, sy) {
         const hit = collectionTarget(sx, sy);
         if (!hit) { return; }
-        if (!hit.reachable) {
-            dotnet.invokeMethodAsync('OnBackpackStatus', 'Aproxime-se para coletar.');
-            return;
-        }
         const { point: p, object: target } = hit;
         let resource;
         if (target) {
@@ -905,8 +901,10 @@
             syncPalette();
             resource = { item: terrain.SoilItem(p.x, p.y, p.z), kind: 'soil', x: p.x, z: p.z };
         }
-        if (collectedIds.has(resource.id)) {
-            dotnet.invokeMethodAsync('OnBackpackStatus', 'Esse recurso já foi coletado.');
+        // The engine (WorldInteraction) decides whether the click may collect.
+        const refusal = terrain.CollectionRefusal(hit.reachable, collectedIds.has(resource.id));
+        if (refusal) {
+            dotnet.invokeMethodAsync('OnBackpackStatus', refusal);
             return;
         }
         const point = { x: p.x, z: p.z };
@@ -2344,13 +2342,11 @@
         if (!rig) { return; }
         const listening = frozen && (root === player || root === dialoguePartner);
         const action = rig.action;
-        if (listening) {
-            const other = root === player ? dialoguePartner : player;
-            if (other) { turnCharacter(root, Math.atan2(other.position.x - root.position.x, other.position.z - root.position.z), delta, 7); }
-        }
-        if (action?.point && (delta === 0 || distance < 0.4 * delta)) {
-            turnCharacter(root, Math.atan2(action.point.x - root.position.x, action.point.z - root.position.z), delta, 13);
-        }
+        // The engine (PlayerFacing) turns the character towards its partner or its action point.
+        const other = listening ? (root === player ? dialoguePartner : player) : null;
+        root.rotation.y = terrain.CharacterFacingYaw(root.rotation.y, root.position.x, root.position.z, listening,
+            other ? other.position.x : NaN, other ? other.position.z : NaN,
+            action?.point ? action.point.x : NaN, action?.point ? action.point.z : NaN, distance, delta);
         const { x, y, z } = root.position;
         let frame;
         if (patrol) {
@@ -2392,8 +2388,8 @@
     }
 
     function checkNear() {
-        const dist = Math.hypot(player.position.x - NPC_POSITION.x, player.position.z - NPC_POSITION.z);
-        const nowNear = dist < NEAR_RADIUS;
+        // The engine (WorldInteraction) owns the talking distance.
+        const nowNear = terrain.IsNear(player.position.x, player.position.z, NPC_POSITION.x, NPC_POSITION.z);
         if (nowNear !== near) {
             near = nowNear;
             if (dotnet) { dotnet.invokeMethodAsync('OnNearChanged', nowNear); }
@@ -2401,7 +2397,7 @@
         // Andarilho acompanha a posição viva do root (ele circula pela clareira).
         const wx = wandererRoot ? wandererRoot.position.x : WANDERER_HOME.x;
         const wz = wandererRoot ? wandererRoot.position.z : WANDERER_HOME.z;
-        const nowWanderer = Math.hypot(player.position.x - wx, player.position.z - wz) < NEAR_RADIUS;
+        const nowWanderer = terrain.IsNear(player.position.x, player.position.z, wx, wz);
         if (nowWanderer !== nearWanderer) {
             nearWanderer = nowWanderer;
             if (dotnet) { dotnet.invokeMethodAsync('OnWandererNear', nowWanderer); }
