@@ -8,6 +8,7 @@
         const pendingPlacements = new Map();
 
         const gardenLanterns = new Map();
+        const lanternGlobes = new WeakSet();
         const lampRange = 7;
         const lightCellSize = 16;
         const groundLampLimit = 6;
@@ -110,6 +111,7 @@
             const globes = [variant.unlit, variant.lit].map((prototype, index) => {
                 const globe = prototype.createInstance('place-glass-' + p.uid + '-' + index);
                 globe.parent = mesh;
+                lanternGlobes.add(globe);
                 globe.position.y = poleHeight + 0.17;
                 globe.isPickable = false;
                 globe.isVisible = false;
@@ -157,7 +159,6 @@
                 settings.active = active;
                 settings.globes[0].isVisible = !active;
                 settings.globes[1].isVisible = active;
-                lightLayoutDirty = true;
             }
         }
 
@@ -168,7 +169,6 @@
             for (const [mesh, settings] of gardenLanterns) {
                 settings.receivers = [];
                 settings.position = null;
-                if (!settings.active) continue;
                 const { x, y, z } = mesh.position;
                 settings.position = { x, y: y + (settings.poleHeight + 0.17) * mesh.scaling.y, z };
                 lightBounds.minX = Math.min(lightBounds.minX, x - lampRange);
@@ -184,7 +184,8 @@
         }
 
         function assignLampReceivers(mesh) {
-            if (mesh.isVisible === false || mesh.infiniteDistance || mesh.material?.disableLighting ||
+            // Both globe variants keep their light bindings even when hidden.
+            if ((mesh.isVisible === false && !lanternGlobes.has(mesh)) || mesh.infiniteDistance || mesh.material?.disableLighting ||
                 mesh.isEnabled?.() === false || !mesh.getBoundingInfo) return;
             const { minimumWorld: min, maximumWorld: max } = mesh.getBoundingInfo().boundingBox;
             const minX = Math.max(min.x, lightBounds.minX), minZ = Math.max(min.z, lightBounds.minZ);
@@ -241,7 +242,8 @@
                 const assigned = light.includedOnlyMeshes || [];
                 if (assigned.length !== receivers.length || assigned.some((mesh, i) => mesh !== receivers[i]))
                     light.includedOnlyMeshes = receivers.slice();
-                const intensity = sceneLightIntensity(settings);
+                // Keep the point-light inputs fixed so switching changes uniforms, not shader variants.
+                const intensity = settings.active ? sceneLightIntensity(settings) : 0;
                 if (light.intensity !== intensity) light.intensity = intensity;
                 if (!light.isEnabled()) light.setEnabled(true);
             }

@@ -81,7 +81,7 @@ test('saved lumen values increase lantern power within the garden exposure budge
     const high = render({ lightLumens: 2000, lightIntensity: 2 }).intensity;
     assert.ok(1.05 < ordinary && ordinary < high && high < 3, { ordinary, high });
     assert.equal(render({ lightLumens: 5000 }).intensity, 3);
-    assert.equal(render({ lightLumens: 0, lightIntensity: 2 }).enabled, false);
+    assert.equal(render({ lightLumens: 0, lightIntensity: 2 }).intensity, 0);
 });
 
 
@@ -114,10 +114,13 @@ test('manual switching ignores avatar distance and extinguishes the glass', () =
     controller.updateGardenLights();
     const lit = meshes.find(mesh => mesh.name === 'place-glass-manual-1');
     const unlit = meshes.find(mesh => mesh.name === 'place-glass-manual-0');
-    assert.deepEqual([lights[0].enabled, lit.isVisible, unlit.isVisible], [true, true, false]);
+    assert.deepEqual([lights[0].intensity, lit.isVisible, unlit.isVisible], [1.05, true, false]);
+    const receivers = lights[0].includedOnlyMeshes;
     controller.applyPlacementOp({ kind: 'customize', uid: lamp.uid, parameters: { lightEnabled: 0 } });
     controller.updateGardenLights();
-    assert.deepEqual([lights[0].enabled, lit.isVisible, unlit.isVisible], [false, false, true]);
+    assert.deepEqual([lights[0].intensity, lit.isVisible, unlit.isVisible], [0, false, true]);
+    assert.equal(lights[0].enabled, true);
+    assert.equal(lights[0].includedOnlyMeshes, receivers);
 });
 
 test('a nearby avatar activates the sensor up to its boundary unless switched off', () => {
@@ -128,20 +131,23 @@ test('a nearby avatar activates the sensor up to its boundary unless switched of
     const parameters = { activationDistance: 4 };
     controller.setPlacements([{ asset: 'prop.lantern', uid, x: 0, z: 0, parameters }]);
     controller.updateGardenLights();
-    assert.equal(lights.length, 0);
+    assert.equal(lights.length, 1);
+    assert.equal(lights[0].intensity, 0);
+    const receivers = lights[0].includedOnlyMeshes;
     avatars.push({ x: 4, y: 80, z: 0 });
     controller.updateGardenLights();
-    assert.equal(lights[0].enabled, true);
+    assert.equal(lights[0].intensity, 1.05);
     avatars.pop();
     controller.updateGardenLights();
-    assert.equal(lights[0].enabled, false);
+    assert.equal(lights[0].intensity, 0);
     player.position.x = 0;
     controller.applyPlacementOp({ kind: 'customize', uid, parameters: { ...parameters, lightEnabled: 0 } });
     controller.updateGardenLights();
-    assert.equal(lights[0].enabled, false);
+    assert.equal(lights[0].intensity, 0);
     controller.applyPlacementOp({ kind: 'customize', uid, parameters: { ...parameters, lightEnabled: 1 } });
     controller.updateGardenLights();
-    assert.equal(lights[0].enabled, true);
+    assert.equal(lights[0].intensity, 1.05);
+    assert.equal(lights[0].includedOnlyMeshes, receivers);
 });
 
 test('the action selects the nearest reachable lantern even when its light is off', () => {
@@ -158,4 +164,20 @@ test('the action selects the nearest reachable lantern even when its light is of
     assert.equal(controller.nearbyLantern({ ...player, x: -0.01 }), null);
     controller.applyPlacementOp({ kind: 'remove', uid: 'far' });
     assert.equal(controller.nearbyLantern(player), null);
+});
+
+test('a crowded receiver retains its closest lamp slots while switching', () => {
+    const { controller, receiver, lights } = createFixture();
+    const ground = receiver('ground-0,0', -16, 16);
+    const object = receiver('object', -1, 1);
+    controller.setPlacements([0, 2, 4].map(x => ({ asset: 'prop.lantern', uid: String(x), x, z: 0 })));
+    controller.updateGardenLights();
+    const bindings = lights.map(light => light.includedOnlyMeshes);
+    controller.applyPlacementOp({ kind: 'customize', uid: '0', parameters: { lightEnabled: 0 } });
+    controller.updateGardenLights();
+    assert.equal(lights[0].intensity, 0);
+    assert.equal(lights.filter(light => light.includedOnlyMeshes.includes(ground)).length, 3);
+    assert.deepEqual(lights.filter(light => light.includedOnlyMeshes.includes(object)).map(light => light.name),
+        ['garden-light-0', 'garden-light-2']);
+    lights.forEach((light, i) => assert.equal(light.includedOnlyMeshes, bindings[i]));
 });
