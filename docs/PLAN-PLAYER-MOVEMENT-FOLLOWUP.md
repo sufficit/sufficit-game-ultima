@@ -148,7 +148,9 @@ soft vertical onset. On a local build, `skin-terrain` measured the dressed drift
 5.2 mm at most (8 to 14 mm before) in worker and main modes; `collision`
 passed in both modes with the lifted foot at most 1.8 cm behind the body
 (2.5 cm limit; 0.5 to 1.5 cm on the live build before), and `step` and
-`poses` passed.
+`poses` passed. Delivered in `4831aa4` and verified live: `skin-terrain` passed
+in worker and main modes with at most 5.2 mm of dressed drift, and
+`collision` passed in main mode with the lifted foot 1.8 cm behind.
 
 Next action: the maintainer judges the feel of the walk, turn and jump
 (checkpoint 4); then convert this plan into an activity. Open technical
