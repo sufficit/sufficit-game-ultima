@@ -41,7 +41,7 @@
 
             getAttributes(attributes) {
                 attributes.push('gardenWindFlex', 'gardenWindBend');
-                if (shrub) attributes.push('gardenShrubContact');
+                if (shrub) attributes.push('gardenShrubContact', 'gardenShrubAnchor');
             }
 
             getCustomCode(shaderType, language) {
@@ -52,7 +52,8 @@
                     CUSTOM_VERTEX_DEFINITIONS: instanced((wgsl
                         ? 'attribute gardenWindFlex: f32;\nattribute gardenWindBend: vec4f;'
                         : 'attribute float gardenWindFlex;\nattribute vec4 gardenWindBend;') +
-                        (shrub ? (wgsl ? '\nattribute gardenShrubContact: vec4f;' : '\nattribute vec4 gardenShrubContact;') : '')),
+                        (shrub ? (wgsl ? '\nattribute gardenShrubContact: vec4f;\nattribute gardenShrubAnchor: vec3f;'
+                            : '\nattribute vec4 gardenShrubContact;\nattribute vec3 gardenShrubAnchor;') : '')),
                     CUSTOM_VERTEX_UPDATE_POSITION: (shrub ? instanced(globalThis.UltimaShrubContact.deform(wgsl)) + '\n' : '') + instanced(wgsl
                         ? `
                             let flow = vertexInputs.gardenWindBend.xy;
@@ -95,7 +96,12 @@
         prototype.registerInstancedBuffer('gardenWindBend', 4);
         prototype.instancedBuffers.gardenWindBend = new B.Vector4(0, 0, 0, 0);
         const shrub = asset === 'scenery.bush';
-        const updateContact = shrub ? globalThis.UltimaShrubContact.create(B, prototype) : null;
+        const contact = globalThis.UltimaShrubContact;
+        if (shrub) {
+            const uv = prototype.getVerticesData(B.VertexBuffer.UVKind);
+            prototype.setVerticesData('gardenShrubAnchor', contact.leafAnchors(rest, uv, indices), false, 3);
+        }
+        const updateContact = shrub ? contact.create(B, prototype) : null;
 
         const wetMaterials = new Map();
         const wetCopy = material => {

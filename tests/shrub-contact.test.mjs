@@ -40,3 +40,13 @@ test('nearby bodies press one shrub and release it without translating its base'
     assert(pressure.z > 0);
     assert.notEqual(pressure.w, firstPass);
 });
+
+test('triangles of a leaf share their stem attachment while stem vertices keep individual anchors', () => {
+    const positions = [0, .4, 0, .1, .4, 0, .2, .45, 0, .2, .5, 0,
+        .05, .4, 0, .05, .2, 0, .06, .2, 0];
+    const uv = [.01, .55, .24, .55, .24, .15, .01, .15, 0, .10, .2, .11, .2, .08];
+    const anchors = browser.UltimaShrubContact.leafAnchors(positions, uv, [0, 1, 2, 0, 2, 3, 4, 5, 6]);
+    const base = [...new Float32Array([.05, .4, 0])];
+    for (let i = 0; i < 12; i += 3) assert.deepEqual([...anchors.slice(i, i + 3)], base);
+    assert.deepEqual([...anchors.slice(12)], [...new Float32Array(positions.slice(12))]);
+});
