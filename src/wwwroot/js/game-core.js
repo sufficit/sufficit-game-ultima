@@ -41,6 +41,7 @@
     const economy = graphicsStyle === 'economico';
     const graphicsBudget = globalThis.UltimaGraphicsBudget;
     const economyBudget = economy ? graphicsBudget.create() : null;
+    const fluidityBudget = graphicsStyle === 'padrao' ? graphicsBudget.createFluidity() : null;
     const usePbr = graphicsStyle === 'pbr' || graphicsStyle === 'cinema';
     const graphicsEffects = { csm: false, ssao: false, depthOfField: false };
     // id do modelo procedural -> id do asset GLB que o substitui no estilo lowpoly
@@ -2255,8 +2256,8 @@
             } catch (error) { console.warn('[gráficos] SSAO indisponível', error); }
         }
 
-        // v3: pós-processamento (MSAA 4x, bloom discreto, nitidez) com recuo gracioso.
-        if (!economy) try {
+        // Keep the extra full-screen passes in the high-quality profiles.
+        if (!economy && !fluidityBudget) try {
             const pipeline = new BABYLON.DefaultRenderingPipeline('pipe', true, scene, [camera]);
             if (softwareRenderer) {
                 pipeline.samples = 1;                 // software: efeitos fora, frames de volta
@@ -2916,16 +2917,18 @@
                 try { adapter = await navigator.gpu.requestAdapter(); }
                 catch (e) { adapter = null; }
             }
+            const antialias = !economy && !fluidityBudget;
+            const adaptToDeviceRatio = dom && !fluidityBudget;
             if (adapter) {
-                const gpu = new BABYLON.WebGPUEngine(host.canvas, { adaptToDeviceRatio: dom, antialias: !economy, stencil: false });
+                const gpu = new BABYLON.WebGPUEngine(host.canvas, { adaptToDeviceRatio, antialias, stencil: false });
                 await gpu.initAsync();   // falha aqui = canvas queimado: propaga pro fatal
                 engine = gpu;
             } else {
-                engine = new BABYLON.Engine(host.canvas, !economy, { adaptToDeviceRatio: dom, stencil: false });
+                engine = new BABYLON.Engine(host.canvas, antialias, { adaptToDeviceRatio, stencil: false });
             }
             buildScene(host.canvas);
             if (!dom && host.size) { applySize(host.size.width, host.size.height, host.size.dpr); }
-            else if (cappedRendering()) applySize(host.canvas.clientWidth, host.canvas.clientHeight, globalThis.devicePixelRatio || 1);
+            else if (cappedRendering() || fluidityBudget) applySize(host.canvas.clientWidth, host.canvas.clientHeight, globalThis.devicePixelRatio || 1);
             // Cena pronta: o shell só resolve o game.init DAQUI para frente — o C# passa
             // a registrar modelos com a cena garantida (antes: "cena ainda não criada").
             if (host.onCoreReady) { host.onCoreReady(); }
@@ -3013,6 +3016,9 @@
                 if (!active) economyBudget.reset();
                 else if (drawDeltaMs && economyBudget.sample(frameStart, drawDeltaMs, performance.now() - submitStart))
                     applySize(...viewportMetrics);
+            } else if (fluidityBudget && !softwareRenderer && drawDeltaMs &&
+                fluidityBudget.sample(frameStart, drawDeltaMs, performance.now() - submitStart)) {
+                applySize(...viewportMetrics);
             }
         }
         framePerf(performance.now() - frameStart);
@@ -3063,8 +3069,9 @@
         },
         resize(w, h, dpr) {
             if (!engine) { return; }
-            if (dom && !cappedRendering()) engine.resize();
-            else applySize(w, h, dpr || host.size?.dpr || 1);
+            fluidityBudget?.reset();
+            if (dom && !cappedRendering() && !fluidityBudget) engine.resize();
+            else applySize(w, h, dpr || (dom ? globalThis.devicePixelRatio : host.size?.dpr) || 1);
         },
         inputMode(kind) { setActiveInput(kind); }
     };
@@ -3075,12 +3082,14 @@
     // como no adaptToDeviceRatio da main thread.
     function applySize(width, height, dpr) {
         if (!engine) { return; }
+        width ||= 1280;
+        height ||= 720;
         viewportMetrics = [width, height, dpr];
         const scale = softwareRenderer ? 1 : economyBudget?.scale ?? 1;
         const ratio = cappedRendering() ? Math.min(1, dpr || 1, 1280 / width, 720 / height) * scale
-            : Math.max(.25, dpr || 1);
+            : fluidityBudget?.ratio(width, height, dpr || 1) ?? Math.max(.25, dpr || 1);
         engine.setHardwareScalingLevel(1 / ratio);
-        engine.setSize(Math.max(1, Math.floor((width || 1280) * ratio)), Math.max(1, Math.floor((height || 720) * ratio)));
+        engine.setSize(Math.max(1, Math.floor(width * ratio)), Math.max(1, Math.floor(height * ratio)));
     }
 
     // No worker há dois assets.js (main e worker): o do MOTOR é o deste contexto.
@@ -3113,6 +3122,7 @@
             lastFrameAt = null;
             activeDrawUntil = 0;
             economyBudget?.reset();
+            fluidityBudget?.reset();
             if (visible) engine.runRenderLoop(renderFrame);
             else { input.clear(); engine.stopRenderLoop(renderFrame); }
         },
@@ -3328,7 +3338,8 @@
         crowdStatus() { return crowd?.status() || { requested: crowdCount, error: crowdError }; },
         graphicsStatus() {
             return { style: graphicsStyle, env: envOk, pageVisible, softwareRenderer,
-                resolutionScale: softwareRenderer ? 1 : economyBudget?.scale ?? 1, ...graphicsEffects };
+                resolutionScale: softwareRenderer ? 1 : (economyBudget ?? fluidityBudget)?.scale ?? 1,
+                targetFps: softwareRenderer ? null : fluidityBudget?.targetFps ?? null, ...graphicsEffects };
         },
         perf: {
             // Custo de CPU do loop de render (sem incluir a espera de GPU): amostras dos

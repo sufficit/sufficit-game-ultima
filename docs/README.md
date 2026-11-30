@@ -25,6 +25,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Genius local no Ultima](PLAN-GENIUS-LOCAL.md) — integração da Guardiã com sessões e inferência local.
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
 - [Guardian local tool generalization](PLAN-GUARDIAN-LOCAL-GENERALIZATION.md).
+- [Standard rendering fluidity](PLAN-RENDER-FLUIDITY.md).
 - [Dirt path material and footsteps](activities/202611301530-dirt-path-effects.md).
 - [Visible boot prints](activities/202611301610-dirt-print-visibility.md).
 - [Boot impressions in mud](activities/202611301618-mud-tracks.md).
