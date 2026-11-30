@@ -327,4 +327,4 @@ escopo inteiro de um plano é concluído.
 
 [Wind on distant garden canopies](activities/202611292211-distant-wind.md).
 
-[Arm clearance in player poses](PLAN-ARM-CLEARANCE.md).
+[Arm clearance in player poses](activities/202611292228-arm-clearance.md).
