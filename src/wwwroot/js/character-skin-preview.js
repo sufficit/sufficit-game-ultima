@@ -179,7 +179,15 @@
         };
     }
 
-    function prepare(BABYLON, rig, solveLegs, outfit, variant) {
+    // Authored poses replace these joints. The legs keep the gameplay contact solve.
+    const POSED_JOINTS = new Set(['pelvis', 'spine_01', 'spine_03', 'head',
+        'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r']);
+
+    // poseJoints lists the joints of each authored pose frame in order (PlayerAuthoredPoses.Joints).
+    function prepare(BABYLON, rig, solveLegs, outfit, variant, poseJoints = []) {
+        const pose = { delta: new BABYLON.Quaternion(), matrix: new BABYLON.Matrix(), posed: new BABYLON.Matrix(),
+            current: new BABYLON.Quaternion(), target: new BABYLON.Quaternion(),
+            scale: new BABYLON.Vector3(), translation: new BABYLON.Vector3() };
         const actorInverse = new BABYLON.Matrix();
         const actorLocal = new BABYLON.Matrix();
         const transform = new BABYLON.Matrix();
@@ -215,6 +223,10 @@
             rig.root.computeWorldMatrix(true).invertToRef(actorInverse);
             for (const binding of targets) {
                 binding.rest = binding.target.computeWorldMatrix(true).multiply(actorInverse);
+                // The bind pose in actor space matches the authored clips' rest pose.
+                binding.bind = binding.rest.clone();
+                binding.poseIndex = POSED_JOINTS.has(binding.name)
+                    ? poseJoints.findIndex(name => name.toLowerCase() === binding.name.toLowerCase()) : -1;
                 // Lower each arm from the source A-pose around actor Z before applying gait deltas.
                 if (binding.armRest) binding.rest.multiplyToRef(BABYLON.Matrix.RotationZ(binding.armRest), binding.rest);
                 // The source forearms start flexed. Keep a slight bend when the hands hang at rest.
@@ -243,16 +255,38 @@
                 mesh.visibility = 0;
                 shadows?.removeShadowCaster(mesh);
             }
-            return function update(support, delta, posture, cloth, floor) {
+            // authored: [weight, pelvis weight, (x, y, z, w) per pose joint..., pelvis x, y, z], or null.
+            // Turns the driven actor-space rotation toward bind rotation followed by the clip's delta.
+            function blendPose(binding, authored, weight) {
+                const offset = 2 + binding.poseIndex * 4;
+                pose.delta.set(authored[offset], authored[offset + 1], authored[offset + 2], authored[offset + 3]);
+                BABYLON.Matrix.FromQuaternionToRef(pose.delta, pose.matrix);
+                binding.bind.multiplyToRef(pose.matrix, pose.posed);
+                pose.posed.decompose(undefined, pose.target, undefined);
+                desired.decompose(pose.scale, pose.current, pose.translation);
+                BABYLON.Quaternion.SlerpToRef(pose.current, pose.target, weight, pose.current);
+                BABYLON.Matrix.ComposeToRef(pose.scale, pose.current, pose.translation, desired);
+            }
+
+            return function update(support, delta, posture, cloth, floor, authored = null) {
                 const [, elevation, crouch, prone, sit, , tuck, crawl, fallYaw] = posture;
                 visual.position.y = -rig.body.floorOffset;
                 visual.position.x = rig.skinMotion.sway;
                 visual.position.z = 0;
                 visual.rotation.x = visual.rotation.y = 0;
                 restOnFloor.reset();
+                const poseWeight = authored?.[0] ?? 0;
+                if (poseWeight > 0 && authored[1] > 0) {
+                    // Source pelvis travel in metres, scaled to the avatar's height.
+                    const scale = authored[1] * rig.body.height / 1.8, end = authored.length;
+                    visual.position.x += authored[end - 3] * scale;
+                    visual.position.y += authored[end - 2] * scale;
+                    visual.position.z += authored[end - 1] * scale;
+                }
                 const actorWorld = rig.root.computeWorldMatrix(true);
                 actorWorld.invertToRef(actorInverse);
-                for (const { name, node, target, inverseRest, rest } of targets) {
+                for (const binding of targets) {
+                    const { name, node, target, inverseRest, rest } = binding;
                     // Work in actor space to carry source bind orientations, including the glTF handedness conversion.
                     if (name === 'pelvis') {
                         // Apply the visual pelvis before the leg solve. The gameplay rig's foot targets stay in place.
@@ -262,6 +296,7 @@
                     }
                     inverseRest.multiplyToRef(actorLocal, transform);
                     rest.multiplyToRef(transform, desired);
+                    if (poseWeight > 0 && binding.poseIndex >= 0) blendPose(binding, authored, poseWeight);
                     target.parent.computeWorldMatrix(true).invertToRef(parentInverse);
                     desired.multiplyToRef(actorWorld, transform);
                     transform.multiplyToRef(parentInverse, desired);

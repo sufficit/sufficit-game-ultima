@@ -37,6 +37,9 @@ try
         case "outfit-posture":
             await PlayerOutfitPosture.RunAsync(browser);
             break;
+        case "poses":
+            await PlayerPoses.RunAsync(browser);
+            break;
         case "outfit-preview":
             await PlayerOutfitPreview.RunAsync(browser);
             break;

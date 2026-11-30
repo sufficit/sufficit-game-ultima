@@ -1851,7 +1851,7 @@
         if (variant === 'hoodie') outfit[3] = 0;
         modelStatus.outfit = outfit;
         modelStatus.outfitVariant = variant;
-        const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit, variant);
+        const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit, variant, terrain.AuthoredPoseJoints());
         const entry = variant === 'shirt' ? {
             id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
             sha256: '94b06717745f8d774515db673808fba5a612c62ce3cf7d550a220a77ea3e4329'
@@ -3128,8 +3128,9 @@
             const vx = delta > 0 ? (p.x - previousX) / delta : 0;
             const vz = delta > 0 ? (p.z - previousZ) / delta : 0;
             const cloth = terrain.AdvancePlayerOutfit(vx, vz, windLevel, player.rotation.y, playerRig.gaitPhase ?? 0, delta);
-            if (playerPosture?.[6] > 0) activeDrawUntil = frameStart + 260;
-            playerRig.skinPreview(cameraFloor, delta, playerPosture, cloth, cameraFloor - FOOT_GAP);
+            const authoredPose = terrain.AdvancePlayerAuthoredPose(delta);
+            if (playerPosture?.[6] > 0 || authoredPose[0] > 0) activeDrawUntil = frameStart + 260;
+            playerRig.skinPreview(cameraFloor, delta, playerPosture, cloth, cameraFloor - FOOT_GAP, authoredPose);
         }
         applyCameraView(p);
         if (!authored) {

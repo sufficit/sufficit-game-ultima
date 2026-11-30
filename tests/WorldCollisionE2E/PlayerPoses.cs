@@ -1,0 +1,79 @@
+using Microsoft.Playwright;
+using static BrowserTest;
+
+// Authored crouch and dance on the dressed avatar, measured on the rendered skeleton.
+internal static partial class PlayerPoses
+{
+    // Head and hands are actor-space positions in metres. Foot heights are world heights.
+    private const string Sample = """
+        () => {
+            const scene = BABYLON.EngineStore.LastCreatedScene;
+            const player = scene.getTransformNodeByName('player');
+            const rig = scene.skeletons.find(skeleton => skeleton.bones.length === 53);
+            const inverse = player.computeWorldMatrix(true).clone().invert();
+            const local = name => BABYLON.Vector3.TransformCoordinates(rig.bones.find(bone => bone.name === name)
+                .getTransformNode().computeWorldMatrix(true).getTranslation(), inverse);
+            const head = local('head'), left = local('hand_l'), right = local('hand_r');
+            const feet = ['foot_l', 'foot_r'].map(name => rig.bones.find(bone => bone.name === name)
+                .getTransformNode().computeWorldMatrix(true).getTranslation());
+            return { headY: head.y, headZ: head.z, leftHand: [left.x, left.y, left.z], rightHand: [right.x, right.y, right.z],
+                footY: feet.map(foot => foot.y) };
+        }
+        """;
+
+    internal static async Task RunAsync(IBrowser browser)
+    {
+        var page = await browser.NewPageAsync();
+        var errors = TrackErrors(page);
+        await page.GotoAsync(GameUrl(forceWebGl: true));
+        var build = await CheckBuildAsync(page);
+        await WaitAsync(async () => await ReadAsync<string?>(page,
+            "async () => (await globalThis.game?.models?.status())?.skinPreview") == "ready", "The dressed avatar did not load.");
+        await page.Locator("#game-canvas").FocusAsync();
+        var stand = await SettledAsync();
+
+        await page.Keyboard.PressAsync("c");
+        var crouch = await SettledAsync();
+        Check(stand.HeadY - crouch.HeadY > .30 && crouch.HeadZ - stand.HeadZ > .08 &&
+            crouch.FootY.All(y => Math.Abs(y - stand.FootY.Min()) < .03),
+            "The authored crouch lowers and leans the upper body while both feet stay on the ground.", new { stand, crouch });
+        await page.Keyboard.PressAsync("c");
+        await SettledAsync();
+
+        await page.Keyboard.PressAsync("g");
+        await page.WaitForTimeoutAsync(1200);
+        var first = await RenderAsync<Pose>(page, Sample);
+        var handTravel = 0d;
+        for (var i = 0; i < 8; i++)
+        {
+            await page.WaitForTimeoutAsync(120);
+            var pose = await RenderAsync<Pose>(page, Sample);
+            handTravel = Math.Max(handTravel, Distance(pose.LeftHand, first.LeftHand) + Distance(pose.RightHand, first.RightHand));
+        }
+        Check(handTravel > .08, "The dance moves the hands over time.", new { handTravel });
+
+        await page.Keyboard.DownAsync("w");
+        await page.WaitForTimeoutAsync(600);
+        await page.Keyboard.UpAsync("w");
+        var after = await SettledAsync();
+        Check(Math.Abs(after.HeadY - stand.HeadY) < .05, "Walking ends the dance and returns to a standing height.", new { stand, after });
+        Check(errors.IsEmpty, "Browser errors in the pose scenario.", errors);
+        Log(new { build, mode = Mode, stand, crouch, handTravel, after });
+
+        // Waits until the head stops moving between two samples.
+        async Task<Pose> SettledAsync()
+        {
+            Pose pose = await RenderAsync<Pose>(page, Sample);
+            await WaitAsync(async () =>
+            {
+                var before = pose;
+                await page.WaitForTimeoutAsync(200);
+                pose = await RenderAsync<Pose>(page, Sample);
+                return Math.Abs(pose.HeadY - before.HeadY) < .004;
+            }, "The avatar did not settle.", 15_000, 50);
+            return pose;
+        }
+    }
+
+    private static double Distance(double[] a, double[] b) => Math.Sqrt(a.Zip(b, (x, y) => (x - y) * (x - y)).Sum());
+}

@@ -47,22 +47,37 @@ weight. Feet, knees, hands and pelvis contacts still come from the C# solve.
 ## Checkpoints
 
 1. Done. Research and source selection (table above).
-2. Pending. Extend the .NET tool in `tools/Ultima.Tools` to list clips and
-   export compact keys for the mapped joints from a pinned GLB, with a hash
-   check.
-3. Pending. Crouch: replace the procedural 0.28 hip drop with
-   `Crouch_Idle_Loop` and `Crouch_Fwd_Loop`, keeping C as the toggle.
+2. Done. `dotnet run --project tools/Ultima.Tools -- export-poses SOURCE.glb
+   --sha256 HASH --clips A,B --output engine/Ultima.Terrain` writes one
+   generated partial per clip. The bind poses of the two rigs differ by up to
+   140° per joint, so local rotations cannot be copied. The tool stores each
+   joint's actor-space delta (animated world rotation times the inverse rest
+   world rotation), converted to Babylon's mirrored import space, at 15 Hz
+   as 16-bit values, plus the pelvis translation in millimetres. `A_TPose`
+   exports as identity, which confirms that the pack's bind pose is its rest.
+3. Done. Crouch: C blends `Crouch_Idle_Loop` onto the pelvis, spine, head,
+   clavicles, arms and hands. The legs keep the contact solve and the
+   existing 0.28 crouch depth. The `poses` scenario measured the head 0.48 m
+   lower and 0.44 m further forward, with both feet within 0.1 mm of their
+   standing height, in worker and main modes.
 4. Pending. Sit on the ground and on authored seats: `Sitting_Enter`,
    `Sitting_Idle_Loop`, `Sitting_Exit`.
 5. Pending. Kneel for garden actions: `Fixing_Kneeling`, `Farm_PlantSeed`,
    `Farm_Harvest`.
 6. Pending. Lie and get up: keep the fitted supine pose, add `LayToIdle` for
    standing up, and evaluate a KayKit or Human Basics lying idle.
-7. Pending. Dance and idle gestures: `Dance_Loop`, `Idle_FoldArms_Loop`,
-   `Idle_Talking_Loop`, `Yes`, `Idle_No_Loop`, with a control to choose them.
+7. In progress. Dance: G toggles `Dance_Loop` with its pelvis bob, and
+   walking ends it. The `poses` scenario measured 0.16 to 0.17 m of hand
+   travel within one second and a return to standing height after walking.
+   Pending: `Idle_FoldArms_Loop`, `Idle_Talking_Loop`, `Yes`, `Idle_No_Loop`
+   and a control to choose them, plus a dance control on gamepad and touch.
 8. Pending. Record licences, validate, publish and convert this plan.
 
 The workflow for movement, input and poses is summarised in the
 [ultima-player-motion skill](../.agents/skills/ultima-player-motion/SKILL.md).
 
-Next action: checkpoint 2, the clip export tool.
+Known limits of the first poses: the crouch keeps the idle upper body while
+walking crouched (`Crouch_Fwd_Loop` is not used yet), the dance feet stay
+planted by the contact solve, and no person has judged either pose.
+
+Next action: checkpoint 4, sitting, with the enter and exit clips.

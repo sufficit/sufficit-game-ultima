@@ -12,6 +12,7 @@ aproxima de um personagem ou objeto.
 | Correr | Shift enquanto anda | Analógico esquerdo até o fim | Analógico esquerdo até o fim |
 | Pular | Espaço | X / □ | Botão Pular |
 | Agachar, rastejar, deitar ou sentar | C, X, Z ou F | | |
+| Dançar | G | | |
 | Ajustar a câmera | Setas direcionais ou arrastar com o mouse | Analógico direito | Analógico direito na tela |
 | Aproximar ou afastar | Roda do mouse | | |
 | Conversar ou examinar | E | A / ✕ | Botão A |
@@ -20,6 +21,9 @@ aproxima de um personagem ou objeto.
 O pulo tem preparação: o personagem flexiona as pernas por um décimo de
 segundo, sobe com os braços à frente e dobra os joelhos ao pousar. Espaço
 também levanta o personagem deitado, sentado ou caído.
+
+Agachado, o personagem inclina o tronco e solta os braços como numa
+animação capturada. G liga e desliga a dança; andar encerra a dança.
 
 ## Camera views
 

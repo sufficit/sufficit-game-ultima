@@ -21,6 +21,23 @@ mais uma matriz identidade. O Babylon reproduz a textura na GPU com
 fases independentes por instância. Os dois LODs de cada tipo usam
 a mesma paleta e o mesmo esqueleto.
 
+## Authored poses
+
+Authored poses come from CC0 clips exported with
+`dotnet run --project tools/Ultima.Tools -- export-poses SOURCE.glb --sha256 HASH --clips A,B --output engine/Ultima.Terrain`.
+The command refuses a source whose SHA-256 differs and writes one generated
+`PlayerAuthoredPoses.<Clip>.cs` per clip. Regenerate those files instead of
+editing them, and record the clip in [assets/LICENSE.md](../assets/LICENSE.md#authored-humanoid-motion).
+
+Each frame stores, for the 18 joints in `PlayerAuthoredPoses.Joints`, the
+joint's actor-space rotation delta from the source rest pose, then the
+pelvis translation in metres. Actor space is Babylon's import space: +X
+right, +Y up, +Z forward. `AdvancePlayerAuthoredPose` returns the pose
+weight, the pelvis translation weight and the sampled frame. The skin
+renderer turns the pelvis, spine, head, clavicles, arms and hands toward
+the bind rotation followed by the delta. The legs keep the contact solve,
+so the soles stay on the ground. C selects the crouch clip and G the dance.
+
 ## Anatomia e apoio dos pés
 
 O WASM fornece a pose neutra em metros com `GetAnatomy(espécie, altura)`.

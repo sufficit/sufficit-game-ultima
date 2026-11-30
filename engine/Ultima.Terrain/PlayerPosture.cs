@@ -2,7 +2,7 @@ namespace Ultima.Terrain;
 
 internal sealed partial class PlayerPosture
 {
-    internal enum Kind { Standing, Crouching, Crawling, Lying, Sitting, Fallen }
+    internal enum Kind { Standing, Crouching, Crawling, Lying, Sitting, Fallen, Dancing }
     internal Kind Target { get; private set; }
     internal double SpeedScale => _recovering && _prone > .18 ? 0 : Target switch
     {
@@ -14,10 +14,19 @@ internal sealed partial class PlayerPosture
     internal bool HasElevatedFeet => _airborne || _elevated;
     internal bool NeedsJumpCeiling => _jumpRequested || _takeoff > 0 || _airborne;
     internal double FeetAt(double support) => HasElevatedFeet ? _feet : support;
-    private double _crouch, _prone, _sit, _crawl, _fallTime, _fallYaw;
+    private double _crouch, _prone, _sit, _crawl, _dance, _fallTime, _fallYaw;
+    // Blend weights of the authored crouch and dance poses, from 0 to 1.
+    internal double CrouchAmount => _crouch;
+    internal double DanceAmount => _dance;
     internal bool Airborne => _airborne;
     internal double VerticalSpeed => _airborne ? _verticalSpeed : 0;
-    internal bool CanBalance => (Target is Kind.Standing or Kind.Crouching) && _prone + _sit < .15;
+    internal bool CanBalance => (Target is Kind.Standing or Kind.Crouching or Kind.Dancing) && _prone + _sit < .15;
+
+    /// <summary>Walking ends a dance. Other postures keep their own movement rules.</summary>
+    internal void StopDancing()
+    {
+        if (Target == Kind.Dancing) Target = Kind.Standing;
+    }
 
     internal void Fall(double yaw)
     {
@@ -66,6 +75,7 @@ internal sealed partial class PlayerPosture
             _recovering = false;
         }
         _sit = Blend(_sit, Target == Kind.Sitting, response);
+        _dance = Blend(_dance, Target == Kind.Dancing, 1 - Math.Exp(-7 * step));
         _crawl = Blend(_crawl, Target == Kind.Crawling, response);
         var swing = Math.Sin(phase) * _crawl * gaitWeight;
         pose[0] = (double)Target;

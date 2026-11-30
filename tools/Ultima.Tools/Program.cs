@@ -13,6 +13,7 @@ if (args.Length == 0 || args[0] is "help" or "--help")
           serve DIR [--port N]
           garments SOURCE.glb OUTPUT.glb [--clearance METRES]
           inspect-rig SOURCE.glb
+          export-poses SOURCE.glb --sha256 HASH --clips A,B --output DIR [--rate HZ]
         """);
     return 0;
 }
@@ -30,6 +31,7 @@ try
         "serve" => await LocalSite.RunAsync(options, shutdown.Token),
         "garments" => GarmentBake.Run(options),
         "inspect-rig" => Glb.InspectRig(options),
+        "export-poses" => PoseExport.Run(options),
         _ => throw new ArgumentException($"Unknown command: {args[0]}")
     };
 }

@@ -26,6 +26,7 @@ internal static partial class BrowserExports
         var ceiling = !_posture.NeedsJumpCeiling ? double.PositiveInfinity
             : hasTunnels && _volumes.Near(x, z) ? support : _movement.JumpCeiling(x, z, feet);
         var landing = _posture.HasElevatedFeet ? _movement.LandingSurface(x, z, feet) : double.NegativeInfinity;
+        if (_movement.Speed > .05) _posture.StopDancing();
         _posture.Advance(PostureFrame, support, ceiling, delta, phase, weight, landing);
         _movement.SpeedScale = _posture.SpeedScale;
         return PostureFrame;
@@ -33,7 +34,7 @@ internal static partial class BrowserExports
 
     private static bool HandlePostureKey(string code, bool down)
     {
-        if (code is not ("Space" or "KeyC" or "KeyX" or "KeyZ" or "KeyF")) return false;
+        if (code is not ("Space" or "KeyC" or "KeyX" or "KeyZ" or "KeyF" or "KeyG")) return false;
         if (!down || !_movement.NaturalGait) return true;
         if (code == "Space")
         {
@@ -50,6 +51,7 @@ internal static partial class BrowserExports
             "KeyC" => PlayerPosture.Kind.Crouching,
             "KeyX" => PlayerPosture.Kind.Crawling,
             "KeyZ" => PlayerPosture.Kind.Lying,
+            "KeyG" => PlayerPosture.Kind.Dancing,
             _ => PlayerPosture.Kind.Sitting
         });
         _movement.SpeedScale = _posture.SpeedScale;

@@ -17,6 +17,8 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
     internal const int ColliderStride = 6;
     private double[] _colliders = [];
     private double _speed, _directionX, _directionZ;
+    // Current travel speed in metres per second.
+    internal double Speed => _speed;
     private double _stumble, _strength, _balanceImpact;
     private const double RecoveryTime = 0.48;
     // Seconds for a planted reversal. The foot sequence is driven by progress, not by time.
