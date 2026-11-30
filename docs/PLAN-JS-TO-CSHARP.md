@@ -78,6 +78,16 @@ passed on the AOT build. `remote-performance` could not run: its
 instrumentation anchors no longer match `game-core.js` (an older
 refactoring changed the indentation), on both builds.
 
+Delivered in `acd2753`; the first Pages run failed because the runner
+picks its preinstalled SDK 11, which needs `wasm-tools-net10` for a net10
+AOT build, so `global.json` now pins SDK 10 (`1983e11`, as in
+Sufficit.Graphics). Live `dotnet.native.wasm` is 26.3 MB for the app and
+8.4 MB for the worker engine, against 3.0 MB interpreted. Against the live
+build `collision` (worker and main), `poses` (main) and `camera-views`
+passed. `model-preview` timed out once waiting 30 s for the WebGPU adapter
+right after the deploy and passed on the next run. Cold load to a ready
+player over the internet: 3.3 s median in worker mode and 3.1 s in main.
+
 ## Checkpoints
 
 1. Done. Limb collision retraction. `PlayerLimbRetraction` holds the
