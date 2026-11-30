@@ -62,7 +62,10 @@ moves logic, not drawing.
 4. Pending. Rest-pose fitting in C#.
 5. Pending. Foot support selection in C#.
 6. Pending. Action timing in C#.
-7. Pending. Publish each checkpoint, verify the live build and record it.
+7. In progress. Checkpoints 1 to 3 shipped in `d851811`, `4c2d51b` and
+   `1951805`. Newer pushes cancelled their Pages runs, and `cb0af10` deployed
+   them. Against that live build `input-devices` and `poses` passed in worker
+   and main modes, and `outfit-posture` and `camera-views` passed.
 
 Next action: the gait mapping in `applyLeg`, `applyUpperBody` and
 `applySkinGait` (checkpoint 3).
