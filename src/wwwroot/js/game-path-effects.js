@@ -10,50 +10,55 @@
         return texture;
     }
 
+    const trackWidth = 64, trackHeight = 128, trackVariants = 4;
+
+    function trackGrain(x, y, seed) {
+        const bits = Math.imul(x + seed * 71, 1597334677) ^ Math.imul(y + seed * 29, 3812015801);
+        return ((bits ^ (bits >>> 16)) & 255) / 255;
+    }
+
+    // Feather two pressure zones into the soil, breaking the perimeter with coarse and fine grain.
+    function paintTrackMasks(ctx) {
+        const atlas = ctx.createImageData(trackWidth * trackVariants, trackHeight);
+        for (let variant = 0; variant < trackVariants; variant++) {
+            for (let y = 0; y < trackHeight; y++) {
+                for (let x = 0; x < trackWidth; x++) {
+                    const u = (x + .5) / trackWidth * 2 - 1, v = (y + .5) / trackHeight;
+                    const grain = trackGrain(x, y, variant + 1);
+                    const coarse = trackGrain(x >> 2, y >> 2, variant + 1);
+                    const forefoot = 1 - Math.hypot((u + .08) / .66, (v - .32) / .27);
+                    const heel = .90 - Math.hypot((u - .08) / .52, (v - .73) / .20);
+                    const pressure = Math.max(forefoot, heel);
+                    const edge = Math.max(0, Math.min(1, (pressure + (coarse - .5) * .24) / .64));
+                    const depression = edge * edge * (3 - 2 * edge) * (.28 + coarse * .27 + grain * .20);
+                    // Only scattered grains on the disturbed edge catch light.
+                    const ridge = Math.max(0, 1 - Math.abs(pressure - .30) / .24);
+                    const raised = ridge * Math.max(0, .70 * coarse + .30 * grain - .21) * (1.04 + u * .22);
+                    const alpha = Math.max(depression, raised);
+                    const grit = alpha > 0 ? raised / alpha * (.68 + grain * .32) : 0;
+                    const pixel = (y * atlas.width + variant * trackWidth + x) * 4;
+                    atlas.data[pixel] = 89 * grit;
+                    atlas.data[pixel + 1] = 79 * grit;
+                    atlas.data[pixel + 2] = 66 * grit;
+                    atlas.data[pixel + 3] = Math.round(alpha * 255);
+                }
+            }
+        }
+        ctx.putImageData(atlas, 0, 0);
+    }
+
     function makeTracks(B, scene, terrain, groundAt, capacity) {
-        const texture = makeTexture(B, scene, 'garden-boot-tread', 32, 64, ctx => {
-            // Raised clods catch light around the compressed sole and in its tread channels.
-            ctx.beginPath();
-            ctx.moveTo(7, 30);
-            ctx.bezierCurveTo(3, 22, 3, 10, 8, 6);
-            ctx.bezierCurveTo(14, 0, 24, 3, 27, 9);
-            ctx.bezierCurveTo(31, 19, 26, 28, 25, 34);
-            ctx.bezierCurveTo(22, 41, 23, 47, 25, 52);
-            ctx.bezierCurveTo(27, 64, 7, 65, 6, 54);
-            ctx.bezierCurveTo(6, 47, 11, 40, 7, 30);
-            ctx.closePath();
-            ctx.fillStyle = 'rgba(100,71,47,0.74)';
-            ctx.fill();
-            ctx.save();
-            ctx.clip();
-            ctx.strokeStyle = 'rgba(138,101,69,0.80)';
-            ctx.lineWidth = 3;
-            ctx.setLineDash([3.5, 0.9, 2, 0.6]);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            for (let y = 10; y <= 29; y += 6) {
-                ctx.beginPath();
-                ctx.moveTo(4, y);
-                ctx.lineTo(14, y + 4);
-                ctx.moveTo(18, y + 4);
-                ctx.lineTo(29, y);
-                ctx.stroke();
-            }
-            for (let y = 48; y <= 57; y += 5) {
-                ctx.beginPath();
-                ctx.moveTo(7, y);
-                ctx.lineTo(15, y + 2);
-                ctx.lineTo(25, y);
-                ctx.stroke();
-            }
-            ctx.restore();
-        });
+        const texture = makeTexture(B, scene, 'garden-boot-tread', trackWidth * trackVariants, trackHeight, paintTrackMasks);
+        texture.wrapU = texture.wrapV = B.Texture.CLAMP_ADDRESSMODE;
         const material = new B.StandardMaterial('garden-path-track-material', scene);
         material.diffuseTexture = texture;
         material.useAlphaFromDiffuseTexture = true;
         material.transparencyMode = B.Material.MATERIAL_ALPHABLEND;
         material.disableLighting = true;
+        // Let the lit terrain show through the compressed center and the scattered grains.
         material.emissiveColor.set(1, 1, 1);
+        material.ambientColor.set(0, 0, 0);
+        material.specularColor.set(0, 0, 0);
         material.backFaceCulling = false;
         material.disableDepthWrite = true;
 
@@ -69,7 +74,9 @@
         for (let i = 0; i < capacity; i++) {
             const vertex = i * 4;
             indices.push(vertex, vertex + 1, vertex + 2, vertex, vertex + 2, vertex + 3);
-            uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+            const left = (i % trackVariants) / trackVariants;
+            const right = left + 1 / trackVariants;
+            uvs.push(left, 0, right, 0, right, 1, left, 1);
             for (let k = 0; k < 4; k++) colors[i * 16 + k * 4 + 3] = 0;
         }
         mesh.setVerticesData(B.VertexBuffer.PositionKind, positions, true);
