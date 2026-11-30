@@ -1711,7 +1711,8 @@
         modelStatus.outfitVariant = variant;
         const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit, variant, terrain.AuthoredPoseJoints(),
             values => terrain.SetSkinBindRotations(values), terrain.CorrectPlayerArmClearance,
-            { joints: terrain.RestFitJoints(), segments: terrain.RestFitSegments(), solve: input => terrain.SolveRestFit(input) });
+            { joints: terrain.RestFitJoints(), segments: terrain.RestFitSegments(), solve: input => terrain.SolveRestFit(input) },
+            (...args) => terrain.PlaceSkin(...args));
         const entry = variant === 'shirt' ? {
             id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
             sha256: '94b06717745f8d774515db673808fba5a612c62ce3cf7d550a220a77ea3e4329'
@@ -2063,7 +2064,7 @@
         // The shared browser input bridge owns pointer gestures on the canvas.
         scene.preventDefaultOnPointerDown = false;
         rigRenderer = globalThis.UltimaCharacterRig.createRenderer(BABYLON, scene, trackCharacterShadow,
-            (input, count) => terrain.LegRotations(input, count));
+            (input, count) => terrain.LegRotations(input, count), (pose, angles) => terrain.BlendPosture(pose, angles));
         const horizon = new BABYLON.Color3(0.60, 0.69, 0.78);   // mais escuro que o céu baixo
         scene.clearColor = new BABYLON.Color4(horizon.r, horizon.g, horizon.b, 1);
         scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;

@@ -13,7 +13,8 @@
     const SHOE_OFFSET = .9 * LEG_RADIUS;
 
     // solveLegs(input, count) returns hip and ankle quaternions from the engine (PlayerLegRotations).
-    function createRenderer(BABYLON, scene, track, solveLegs) {
+    // blendPosture(pose, angles) returns the blended rig angles from the engine (PlayerPostureBlend).
+    function createRenderer(BABYLON, scene, track, solveLegs, blendPosture) {
         function createCharacterJoint(root, name, parent, x, y, z = 0) {
             const node = new BABYLON.TransformNode(root.name + '-' + name, scene);
             node.parent = parent;
@@ -258,22 +259,28 @@
 
         // Applies the joint targets that PlayerPosture (C#) writes from channel 11:
         // upper-body pitch, prone, sit, arm-swing and leg weights, then six values per side.
+        // The engine (PlayerPostureBlend) blends them; this reads the current pitches and writes the results.
+        const postureAngles = new Float64Array(9);
         function applyPosture(rig, pose) {
-            const o = 11, prone = pose[o + 1], sit = pose[o + 2], arms = pose[o + 3], legs = pose[o + 4];
-            rig.upper.rotation.x += pose[o];
+            postureAngles[0] = rig.upper.rotation.x;
             for (let side = 0; side < 2; side++) {
-                const b = o + 5 + side * 6;
-                const shoulder = rig.shoulders[side], elbow = rig.elbows[side];
-                shoulder.rotation.x += (pose[b] - shoulder.rotation.x) * prone;
-                elbow.rotation.x += (pose[b + 1] - elbow.rotation.x) * prone;
-                shoulder.rotation.x += (pose[b + 2] - shoulder.rotation.x) * sit + arms;
-                elbow.rotation.x -= pose[b + 3];
-                if (legs > 0) {
+                const j = 1 + side * 4, leg = rig.legs[side];
+                postureAngles[j] = rig.shoulders[side].rotation.x;
+                postureAngles[j + 1] = rig.elbows[side].rotation.x;
+                postureAngles[j + 2] = leg ? leg.hip.rotationQuaternion.toEulerAngles().x : 0;
+                postureAngles[j + 3] = leg ? leg.knee.rotation.x : 0;
+            }
+            const result = blendPosture(pose, postureAngles);
+            rig.upper.rotation.x = result[0];
+            const legs = result[9] > 0;
+            for (let side = 0; side < 2; side++) {
+                const j = 1 + side * 4;
+                rig.shoulders[side].rotation.x = result[j];
+                rig.elbows[side].rotation.x = result[j + 1];
+                if (legs) {
                     const leg = rig.legs[side];
-                    const current = leg.hip.rotationQuaternion.toEulerAngles().x;
-                    leg.hip.rotationQuaternion.copyFrom(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.X,
-                        current * (1 - legs) + pose[b + 4]));
-                    leg.knee.rotation.x = leg.knee.rotation.x * (1 - legs) + pose[b + 5];
+                    leg.hip.rotationQuaternion.copyFrom(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.X, result[j + 2]));
+                    leg.knee.rotation.x = result[j + 3];
                 }
             }
         }

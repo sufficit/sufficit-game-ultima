@@ -190,7 +190,9 @@
 
     // poseJoints lists the joints of each authored pose frame in order (PlayerAuthoredPoses.Joints).
     // setBindRotations receives each pose joint's actor-space bind rotation (x, y, z, w; NaN if absent).
-    function prepare(BABYLON, rig, solveLegs, outfit, variant, poseJoints = [], setBindRotations = () => {}, correctArms = null, restFit = null) {
+    // placeSkin(posture, support, rootY, floorOffset, scaleY, height, authored, cloth) is the engine's PlayerSkinPlacement.
+    function prepare(BABYLON, rig, solveLegs, outfit, variant, poseJoints = [], setBindRotations = () => {}, correctArms = null, restFit = null,
+        placeSkin = null) {
         const pose = { current: new BABYLON.Quaternion(), target: new BABYLON.Quaternion(),
             scale: new BABYLON.Vector3(), translation: new BABYLON.Vector3() };
         const actorInverse = new BABYLON.Matrix();
@@ -258,8 +260,9 @@
                 mesh.isPickable = false;
                 if (mesh.skeleton && mesh.isEnabled() && rig.castsShadow) shadows?.addShadowCaster(mesh);
             }
-            const fabricSlots = { 'outfit-shirt': 1, 'outfit-trousers': 4, 'outfit-hood': 7 };
-            const fabric = container.meshes.filter(mesh => mesh.isEnabled() && fabricSlots[mesh.material?.name])
+            // Engine fabric slot per garment: shirt, trousers and hood (PlayerSkinPlacement).
+            const fabricSlots = { 'outfit-shirt': 0, 'outfit-trousers': 1, 'outfit-hood': 2 };
+            const fabric = container.meshes.filter(mesh => mesh.isEnabled() && fabricSlots[mesh.material?.name] !== undefined)
                 .map(mesh => ({
                     slot: fabricSlots[mesh.material.name],
                     targets: Array.from({ length: 7 }, (_, index) => mesh.morphTargetManager.getTarget(index))
@@ -281,21 +284,19 @@
                 BABYLON.Matrix.ComposeToRef(pose.scale, pose.current, pose.translation, desired);
             }
 
+            const placementPosture = new Float64Array(7), placementAuthored = new Float64Array(5);
             return function update(support, delta, posture, cloth, floor, authored = null) {
                 const [, elevation, crouch, prone, sit, , tuck, crawl, fallYaw] = posture;
-                visual.position.y = -rig.body.floorOffset;
-                visual.position.x = rig.skinMotion.sway;
-                visual.position.z = 0;
+                const poseWeight = authored?.[0] ?? 0;
+                // The engine (PlayerSkinPlacement) places the body and weighs the garment morphs.
+                const end = authored?.length ?? 0;
+                placementPosture.set([elevation, crouch, prone, sit, tuck, crawl, fallYaw]);
+                placementAuthored.set(end ? [authored[0], authored[1], authored[end - 3], authored[end - 2], authored[end - 1]] : [0, 0, 0, 0, 0]);
+                const placed = placeSkin(placementPosture, support, rig.root.position.y, rig.body.floorOffset, visual.scaling.y,
+                    rig.body.height, placementAuthored, cloth);
+                visual.position.set(rig.skinMotion.sway + placed[0], -rig.body.floorOffset + placed[1], placed[2]);
                 visual.rotation.x = visual.rotation.y = 0;
                 restOnFloor.reset();
-                const poseWeight = authored?.[0] ?? 0;
-                if (poseWeight > 0 && authored[1] > 0) {
-                    // Source pelvis travel in metres, scaled to the avatar's height.
-                    const scale = authored[1] * rig.body.height / 1.8, end = authored.length;
-                    visual.position.x += authored[end - 3] * scale;
-                    visual.position.y += authored[end - 2] * scale;
-                    visual.position.z += authored[end - 1] * scale;
-                }
                 const actorWorld = rig.root.computeWorldMatrix(true);
                 actorWorld.invertToRef(actorInverse);
                 for (const binding of targets) {
@@ -319,7 +320,7 @@
                 if (poseWeight > 0) clearArms?.(actorWorld, actorInverse);
                 curlFingers(rig.skinMotion.fingerAngles);
                 const legWeight = authored?.[2] ?? 0;
-                if (prone < .025 && sit < .025 && tuck < .025) alignFeet(support + elevation - crouch, delta, 1 - legWeight);
+                if (placed[3] > 0) alignFeet(support + elevation - crouch, delta, 1 - legWeight);
                 if (legWeight > 0) {
                     // Parents come first in targets, so each leg joint blends from its updated parent.
                     for (const binding of targets) {
@@ -332,28 +333,15 @@
                         desired.decompose(undefined, binding.target.rotationQuaternion, undefined);
                     }
                 }
-                if (prone || sit) {
-                    const lying = Math.max(0, prone - crawl);
-                    visual.rotation.x = (crawl - lying) * Math.PI / 2;
-                    const standingY = -rig.body.floorOffset;
-                    const lowY = support + elevation - rig.root.position.y + .16 * visual.scaling.y;
-                    visual.position.y = standingY + (lowY - standingY) * crawl - .60 * visual.scaling.y * sit;
-                    visual.rotation.y = lying * fallYaw;
-                    restOnFloor.apply(lying, floor + elevation, visual.rotation.y);
+                if (placed[4] > 0) {
+                    visual.rotation.x = placed[5];
+                    visual.position.y = placed[6];
+                    visual.rotation.y = placed[7];
+                    restOnFloor.apply(placed[8], floor + elevation, visual.rotation.y);
                 }
-                // Only free edges receive these offsets. Reduce the spring
-                // response where a pose presses the fabric against a surface.
-                const contact = Math.max(0, prone - crawl);
-                const freedom = 1 - .80 * Math.max(contact, sit);
-                for (const { slot, targets: [back, compression, front, left, right, lift, drop] } of fabric) {
-                    const fore = cloth[slot], side = cloth[slot + 1], rise = cloth[slot + 2];
-                    back.influence = Math.max(0, -fore) * freedom;
-                    compression.influence = contact;
-                    front.influence = Math.max(0, fore) * freedom;
-                    left.influence = Math.max(0, -side) * freedom;
-                    right.influence = Math.max(0, side) * freedom;
-                    lift.influence = Math.max(0, rise) * freedom;
-                    drop.influence = Math.max(0, -rise) * freedom;
+                for (const { slot, targets } of fabric) {
+                    const o = 9 + slot * 7;
+                    for (let i = 0; i < 7; i++) targets[i].influence = placed[o + i];
                 }
                 scarf?.(support, cloth[0]);
             };

@@ -10,6 +10,33 @@ internal static partial class BrowserExports
         double partnerZ, double actionX, double actionZ, double distance, double delta) =>
         PlayerFacing.Yaw(yaw, x, z, listening, partnerX, partnerZ, actionX, actionZ, distance, delta);
 
+    private static readonly double[] SkinPlacementResult = new double[PlayerSkinPlacement.OutputSize];
+
+    /// <summary>
+    /// Dressed avatar placement and garment morph weights for a frame; see <see cref="PlayerSkinPlacement"/> for the
+    /// inputs and the output layout.
+    /// </summary>
+    [JSExport]
+    internal static double[] PlaceSkin(double[] posture, double support, double rootY, double floorOffset, double scaleY,
+        double height, double[] authored, double[] cloth)
+    {
+        PlayerSkinPlacement.Apply(posture, support, rootY, floorOffset, scaleY, height, authored, cloth, SkinPlacementResult);
+        return SkinPlacementResult;
+    }
+
+    private static readonly double[] PostureBlendResult = new double[PlayerPostureBlend.OutputSize];
+
+    /// <summary>
+    /// Final procedural rig angles after blending the posture frame (see <see cref="PlayerPostureBlend"/>) into the
+    /// current upper-body, shoulder, elbow, hip and knee pitches.
+    /// </summary>
+    [JSExport]
+    internal static double[] BlendPosture(double[] pose, double[] current)
+    {
+        PlayerPostureBlend.Apply(pose, current, PostureBlendResult);
+        return PostureBlendResult;
+    }
+
     /// <summary>Whether (x, z) is within talking distance of (otherX, otherZ).</summary>
     [JSExport]
     internal static bool IsNear(double x, double z, double otherX, double otherZ) => WorldInteraction.Near(x, z, otherX, otherZ);

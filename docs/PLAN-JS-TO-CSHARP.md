@@ -187,8 +187,16 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    `collision` failed its character-avoidance check once in main mode: the
    traverse after a stumbling impact sometimes ends short of 0.8 m, which
    also happened before these changes and passes on the live build.
-   Remaining: the hitbox orchestration (#6), the dressed body placement and
-   garment morph weights (#9) and the posture joint blend (#17).
+   Also done: `PlayerPostureBlend` blends the posture frame into the
+   procedural rig's upper-body, shoulder, elbow, hip and knee pitches
+   (`applyPosture` only reads and writes joints), and `PlayerSkinPlacement`
+   places the dressed avatar (authored pelvis travel scaled by height,
+   whether the feet follow the ground, the lying, crawling and sitting body
+   pose) and computes the 21 garment morph weights of shirt, trousers and
+   hood. RulesSmoke covers both; `poses` (worker and main),
+   `outfit-posture` (worker and main), `office-table-jump`, `skin-terrain`,
+   `skin-feet` and `balance` passed on a local build.
+   Remaining: the hitbox orchestration (#6).
 7. Pending. Sampling, pacing, persistence, HUD, spawn and dialogue policy
    (#10, #14 to #16, #18 to #20 and the smaller items).
 8. Pending. Validate, publish and convert this plan into an activity.

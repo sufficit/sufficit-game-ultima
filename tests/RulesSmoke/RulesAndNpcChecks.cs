@@ -13,6 +13,8 @@ internal static class RulesAndNpcChecks
         WorldBuildToolChecks.Run(Check);
         TerrainScatterPlanChecks.Run(Check);
         WorldInteractionChecks.Run(Check);
+        PlayerPostureBlendChecks.Run(Check);
+        PlayerSkinPlacementChecks.Run(Check);
         bool Throws<T>(Action action) where T : Exception
         {
             try { action(); return false; }
