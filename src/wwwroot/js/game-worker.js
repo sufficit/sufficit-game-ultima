@@ -55,7 +55,7 @@ self.addEventListener('message', function (e) {
                 build: msg.build,
                 pageBase: msg.pageBase,
                 scenery: msg.scenery,
-                graphics: msg.graphics,
+                graphics: msg.graphics, grassDensity: msg.grassDensity,
                 gpuOff: msg.gpuOff,
                 weather: msg.weather,
                 spawn: msg.spawn,

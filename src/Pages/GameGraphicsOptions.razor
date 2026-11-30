@@ -1,4 +1,5 @@
 @using Sufficit.Blazor.UI.Components
+@inject IJSRuntime JS
 
 <SUIExpansionPanel Title="Gráficos" StartIcon="settings">
     <SUIStack Spacing="2">
@@ -11,8 +12,13 @@
                            OnClick="@(() => StyleChanged.InvokeAsync(style))">@label</SUIButton>
             }
         </SUIStack>
-        <SUIText Typo="SUITypo.caption" Color="SUIColor.Secondary">@(Dirty ? "Recarregue para aplicar." : "Ativo: " + Options.First(option => option.Style == Style).Label + ".")</SUIText>
-        @if (Dirty)
+        <SUISelect TValue="string" Id="grass-density" Label="Densidade da grama" Value="_grassDensity" ValueChanged="SetGrassDensityAsync">
+            <SUISelectItem Value='@("normal")'>Normal</SUISelectItem>
+            <SUISelectItem Value='@("dense")'>Densa</SUISelectItem>
+            <SUISelectItem Value='@("very-dense")'>Muito densa</SUISelectItem>
+        </SUISelect>
+        <SUIText Typo="SUITypo.caption" Color="SUIColor.Secondary">@(Dirty || _grassDirty ? "Recarregue para aplicar." : "Ativo: " + Options.First(option => option.Style == Style).Label + ".")</SUIText>
+        @if (Dirty || _grassDirty)
         {
             <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined" StartIcon="restart"
                        OnClick="@(() => Reload.InvokeAsync())">Recarregar para aplicar</SUIButton>
@@ -23,6 +29,25 @@
 @code {
     private static readonly (string Style, string Label)[] Options =
         [("padrao", "Padrão (leve)"), ("economico", "Econômico"), ("pbr", "PBR + IBL"), ("cinema", "Cinemático")];
+
+    private string _grassDensity = "normal", _initialDensity = "normal";
+    private bool _grassDirty;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        var preferences = await JS.InvokeAsync<string[]>("UltimaGrass.readPreferences");
+        _grassDensity = preferences[0];
+        _initialDensity = preferences[1];
+        _grassDirty = _grassDensity != _initialDensity;
+        StateHasChanged();
+    }
+
+    private async Task SetGrassDensityAsync(string? value)
+    {
+        _grassDensity = await JS.InvokeAsync<string>("UltimaGrass.setPreference", value);
+        _grassDirty = _grassDensity != _initialDensity;
+    }
 
     [Parameter, EditorRequired] public string Style { get; set; } = "padrao";
     [Parameter] public bool Dirty { get; set; }

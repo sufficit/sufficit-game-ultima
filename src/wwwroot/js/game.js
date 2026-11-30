@@ -188,7 +188,7 @@
                     build: buildStamp(),
                     pageBase: location.href,
                     scenery: sceneryPref(),
-                    graphics: graphicsPref(),
+                    graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity,
                     gpuOff: GPU_OFF,
                     weather: weatherPref(),
                     spawn,
@@ -236,7 +236,7 @@
                 reject(new Error('worker: ' + (e && e.message || 'erro')));
             };
             worker.postMessage(
-                { type: 'init', canvas: off, pageVisible: !document.hidden, size: canvasMetrics(canvas), build: buildStamp(), pageBase: location.href, scenery: sceneryPref(), graphics: graphicsPref(), gpuOff: GPU_OFF, weather: weatherPref(), spawn, terrainSettings, authoredScene, bodyProfile, playerUuid: window.game.player.uuid(), baseUrl: document.baseURI },
+                { type: 'init', canvas: off, pageVisible: !document.hidden, size: canvasMetrics(canvas), build: buildStamp(), pageBase: location.href, scenery: sceneryPref(), graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity, gpuOff: GPU_OFF, weather: weatherPref(), spawn, terrainSettings, authoredScene, bodyProfile, playerUuid: window.game.player.uuid(), baseUrl: document.baseURI },
                 [off]);
         });
     }

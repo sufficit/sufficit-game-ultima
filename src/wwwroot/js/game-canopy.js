@@ -31,14 +31,14 @@
                 const instanced = code => '#ifdef INSTANCES\n' + code + '\n#endif';
                 return {
                     CUSTOM_VERTEX_DEFINITIONS: instanced(wgsl
-                        ? 'attribute gardenWindFlex: f32;\nattribute gardenWindBend: vec3f;'
-                        : 'attribute float gardenWindFlex;\nattribute vec3 gardenWindBend;'),
+                        ? 'attribute gardenWindFlex: f32;\nattribute gardenWindBend: vec4f;'
+                        : 'attribute float gardenWindFlex;\nattribute vec4 gardenWindBend;'),
                     CUSTOM_VERTEX_UPDATE_POSITION: instanced(wgsl
                         ? `
                             let flow = vertexInputs.gardenWindBend.xy;
                             let speed = length(flow);
                             let phase = vertexInputs.gardenWindBend.z - dot(positionUpdated.xz, flow / max(speed, 0.001)) * 4.0 + positionUpdated.y * 2.0;
-                            let flutter = sin(phase);
+                            let flutter = sin(phase) * vertexInputs.gardenWindBend.w;
                             let flex = vertexInputs.gardenWindFlex;
                             positionUpdated += vec3f(flow.x * (0.72 + 0.28 * flutter), speed * 0.30 * flutter, flow.y * (0.72 + 0.28 * flutter)) * flex;
                         `
@@ -46,7 +46,7 @@
                             vec2 flow = gardenWindBend.xy;
                             float speed = length(flow);
                             float phase = gardenWindBend.z - dot(positionUpdated.xz, flow / max(speed, 0.001)) * 4.0 + positionUpdated.y * 2.0;
-                            float flutter = sin(phase);
+                            float flutter = sin(phase) * gardenWindBend.w;
                             float flex = gardenWindFlex;
                             positionUpdated += vec3(flow.x * (0.72 + 0.28 * flutter), speed * 0.30 * flutter, flow.y * (0.72 + 0.28 * flutter)) * flex;
                         `)
@@ -72,8 +72,8 @@
         // The geometry is shared at every distance. Only the small instanced buffer
         // changes at runtime, with no position-buffer upload per tree or model.
         prototype.setVerticesData('gardenWindFlex', Float32Array.from(response.slice(0, vertexCount)), false, 1);
-        prototype.registerInstancedBuffer('gardenWindBend', 3);
-        prototype.instancedBuffers.gardenWindBend = new B.Vector3(0, 0, 0);
+        prototype.registerInstancedBuffer('gardenWindBend', 4);
+        prototype.instancedBuffers.gardenWindBend = new B.Vector4(0, 0, 0, 0);
 
         const wetMaterials = new Map();
         const wetCopy = material => {
@@ -182,7 +182,7 @@
 
     globalThis.UltimaCanopy = {
         createLegacyWind,
-        create(B, scene, terrain) {
+        create(B, scene, terrain, detailRange = 32) {
             const entries = new Map();
             const instanceBends = new WeakMap();
             let windInstances = [];
@@ -216,6 +216,7 @@
                     previous = now;
                     // Damp local flow for the flexible vertices while trunk and root transforms stay fixed.
                     const response = 1 - Math.exp(-step * 9);
+                    const eye = camera.globalPosition;
                     for (let i = 0; i < windInstances.length; i++) {
                         const instance = windInstances[i];
                         if (instance.isDisposed() || !instance.isEnabled()) continue;
@@ -230,23 +231,25 @@
                         let bend = instanceBends.get(instance);
                         if (!bend) {
                             // Babylon copies the prototype buffer value by reference on instantiation.
-                            bend = new B.Vector3(0, 0, 0);
+                            bend = new B.Vector4(0, 0, 0, 0);
                             instanceBends.set(instance, bend);
                             instance.instancedBuffers.gardenWindBend = bend;
                         }
                         bend.x += (localX - bend.x) * response;
                         bend.y += (localZ - bend.y) * response;
-                        // The flow advects the ripple faster as the wind strengthens.
-                        bend.z = (bend.z + step * (3 + Math.hypot(bend.x, bend.y) * 8)) % (2 * Math.PI);
+                        // Retain the overall bend at distance while the fine flutter fades.
+                        const distance = Math.hypot(instance.position.x - eye.x, instance.position.z - eye.z);
+                        const t = Math.min(1, Math.max(0, (detailRange - distance) / (detailRange * .35)));
+                        bend.w = t * t * (3 - 2 * t);
+                        if (bend.w) bend.z = (bend.z + step * (3 + Math.hypot(bend.x, bend.y) * 8)) % (2 * Math.PI);
                     }
                     if (now - previousScan >= .25) {
                         previousScan = now;
-                        const eye = camera.globalPosition;
                         nearby = [];
                         for (const entry of entries.values()) for (const instance of entry.prototype.instances) {
                             if (!instance.isEnabled() || !entry.contacts.length) continue;
                             const distance = B.Vector3.DistanceSquared(eye, instance.getBoundingInfo().boundingSphere.centerWorld);
-                            if (distance < nearDistance * nearDistance) nearby.push({ entry, instance, distance });
+                            if (distance < (nearDistance * detailRange / 32) ** 2) nearby.push({ entry, instance, distance });
                         }
                         nearby.sort((a, b) => a.distance - b.distance);
                     }

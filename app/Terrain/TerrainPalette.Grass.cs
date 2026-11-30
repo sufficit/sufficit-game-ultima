@@ -6,11 +6,11 @@ internal sealed partial class TerrainPalette
 
     // Each clump is [world X, root Y, world Z, height, yaw, shade].
     // The absolute cell hash makes placement repeatable when a tile is streamed back in.
-    internal double[] BuildGrassTile(int tileX, int tileZ, int subdivisions, double worldHalf)
+    internal double[] BuildGrassTile(int tileX, int tileZ, int subdivisions, double worldHalf, int tileSize = GrassTileSize)
     {
-        var divisions = Math.Clamp(subdivisions, 1, 20);
-        var step = (double)GrassTileSize / divisions;
-        var paints = PaintsTouchingChunk((double)tileX * GrassTileSize, (double)tileZ * GrassTileSize, GrassTileSize, 0);
+        var divisions = Math.Clamp(subdivisions, 1, 24);
+        var step = (double)tileSize / divisions;
+        var paints = PaintsTouchingChunk((double)tileX * tileSize, (double)tileZ * tileSize, tileSize, 0);
         var result = new List<double>(divisions * divisions * 6);
         for (var j = 0; j < divisions; j++)
         for (var i = 0; i < divisions; i++)

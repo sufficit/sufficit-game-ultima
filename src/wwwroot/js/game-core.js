@@ -2309,8 +2309,8 @@
             ensureChunksAround(spawn.x, spawn.z);
             void loadGroundMaterials();
             const updateWeather = weatherUpdate(sun, hemi, sky, horizon, cappedRendering() ? 240 : 520);
-            gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain);
-            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette);
+            gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain, terrain.VisionDetailRanges(playerBody.species, cappedRendering())[2]);
+            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity);
             scene.registerBeforeRender(function () {
                 if (waterTex) { waterTex.uOffset += drawDeltaMs * 0.00003; }
                 updateWeather();

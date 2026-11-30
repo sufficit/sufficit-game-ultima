@@ -31,7 +31,7 @@ function pine() {
         },
         registerInstancedBuffer(attribute, dimension) {
             assert.equal(attribute, 'gardenWindBend');
-            assert.equal(dimension, 3);
+            assert.equal(dimension, 4);
             this.instancedBuffers = {};
         }
     };
@@ -45,6 +45,7 @@ test('leaf tips follow local wind through arbitrary model yaw while trunks stay 
         ShaderLanguage: { WGSL: 1 },
         MaterialPluginBase: class { constructor() { plugins.push(this); } },
         VertexBuffer: { PositionKind: 'position' },
+        Vector4: class { constructor(x, y, z, w) { Object.assign(this, { x, y, z, w }); } },
         Vector3: class {
             constructor(x, y, z) { this.x = x; this.y = y; this.z = z; }
             static DistanceSquared(a, b) { return (a.x - b.x) ** 2; }
@@ -60,8 +61,8 @@ test('leaf tips follow local wind through arbitrary model yaw while trunks stay 
         FoliageWetness: () => .4
     };
     const prototype = pine();
-    const canopy = browser.UltimaCanopy.create(renderer, {}, terrain);
-    const camera = { globalPosition: { x: 0 } };
+    const canopy = browser.UltimaCanopy.create(renderer, {}, terrain, 50);
+    const camera = { globalPosition: { x: 0, z: 0 } };
     canopy.register(prototype);
     for (const instance of prototype.instances) {
         instance.instancedBuffers.gardenWindBend = prototype.instancedBuffers.gardenWindBend;
@@ -82,6 +83,7 @@ test('leaf tips follow local wind through arbitrary model yaw while trunks stay 
     assert(bends(second)[1] > .3 && Math.abs(bends(second)[0]) < 1e-9);
     const phase = first.instancedBuffers.gardenWindBend.z;
     assert(phase > 0);
+    assert.equal(first.instancedBuffers.gardenWindBend.w, 1);
     assert.equal(first.rotation.y, Math.PI / 2);
     assert.notEqual(first.instancedBuffers.gardenWindBend, second.instancedBuffers.gardenWindBend);
 
@@ -90,10 +92,14 @@ test('leaf tips follow local wind through arbitrary model yaw while trunks stay 
     advance(3, .8);
     assert(bends(first)[0] < -.6 && bends(second)[1] < -.3);
     assert.notEqual(phase, first.instancedBuffers.gardenWindBend.z);
+    camera.globalPosition.x = 500;
+    advance(4.5, .8);
+    assert.equal(first.instancedBuffers.gardenWindBend.w, 0);
+    assert(bends(first)[0] < -.6);
 
     vectors = [0, 0, 0, 0];
     canopy.sampleWind(1004, 0);
-    advance(5, .8);
+    advance(6.1, .8);
     assert(Math.hypot(...bends(first)) < .001);
     assert.deepEqual(first.rotation, { x: 0, y: Math.PI / 2, z: 0 });
     assert.deepEqual(second.rotation, { x: 0, y: Math.PI / 3, z: 0 });
