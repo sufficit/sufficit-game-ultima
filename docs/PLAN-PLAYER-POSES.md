@@ -86,6 +86,10 @@ and `input-devices` against the live build after a successful Pages run.
 Crouched walking blends toward `Crouch_Fwd_Loop` with travel speed
 (checkpoint 3 extension).
 
+Gestures and crouched walking shipped in `4a4724b`. Pages deployed it in
+`0c8d343` after newer pushes cancelled two runs. `poses` passed in worker and
+main modes and `input-devices` passed against that live build.
+
 Known limits: the crouch keeps the 0.28 m leg depth while the clip expects
 about 0.45 m, so the torso leans further than in the source. The folded
 forearms touch the shirt because the Innerscene chest is deeper than the
