@@ -8,11 +8,12 @@
     <header>
         <a href="./">Voltar ao jogo</a>
         <h1>Modelos do Ultima</h1>
-        <p>Arraste para girar e use a roda para aproximar.</p>
+        <p>Arraste para girar, use a roda para aproximar e clique numa peça para identificá-la.</p>
     </header>
 
+    <div class="graphics-preview__models">
     <SUIStack Row="true" Spacing="2">
-        @foreach (var model in Models)
+        @foreach (var model in _catalog)
         {
             <SUIButton SizeValue="SUISize.Small"
                        VariantValue="@(model.Id == _selected ? SUIVariant.Soft : SUIVariant.Outlined)"
@@ -20,6 +21,7 @@
                        OnClick="@(() => SelectAsync(model.Id))">@model.Label</SUIButton>
         }
     </SUIStack>
+    </div>
 
     <div class="graphics-preview__effects" role="group" aria-label="Efeitos ambientais">
         <SUISwitch Label="Vento" Value="_wind" ValueChanged="SetWindAsync" />
@@ -34,7 +36,7 @@
         }
         else if (_scene is not null)
         {
-            <WebGpuView Scene="_scene" Options="Options" OnReady="PrepareLightIndicatorAsync" OnFrame="UpdatePreviewFrame" OnUnavailable="UseWebGl" />
+            <WebGpuView Scene="_scene" Options="Options" OnReady="ReadyAsync" OnFrame="UpdatePreviewFrame" OnPick="Picked" OnUnavailable="UseWebGl" />
         }
         <div @ref="_lightIndicator" class="graphics-preview__light" hidden>
             <span>Luz principal</span>
@@ -45,6 +47,27 @@
             <span data-light-depth></span>
         </div>
     </div>
+
+    @if (_details is not null)
+    {
+        <div class="graphics-preview__details">
+        <SUICard Elevation="1">
+            <SUICardContent>
+                <SUIStack Spacing="1">
+                    <div data-preview="summary"><SUIText>@_details</SUIText></div>
+                    @if (!_webGl)
+                    {
+                        <div data-preview="pick" aria-live="polite"><SUIText>@(_picked ?? "Clique numa peça do modelo para identificá-la.")</SUIText></div>
+                    }
+                    @if (_adapter is not null)
+                    {
+                        <div data-preview="adapter"><SUIText>@_adapter</SUIText></div>
+                    }
+                </SUIStack>
+            </SUICardContent>
+        </SUICard>
+        </div>
+    }
     @if (_loading)
     {
         <p role="status">Carregando modelo…</p>

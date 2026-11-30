@@ -10,12 +10,19 @@ namespace Ultima.Pages;
 
 public partial class GraphicsPreview : IAsyncDisposable
 {
-    private static readonly (string Id, string Label)[] Models =
-        [("flora.pine", "Pinheiro"), ("flora.fern", "Samambaia"), ("prop.stump", "Toco")];
+    // Player-facing names of the packaged assets; an asset missing here shows its catalog id.
+    private static readonly Dictionary<string, string> Labels = new(StringComparer.Ordinal)
+    {
+        ["flora.pine"] = "Pinheiro", ["flora.fern"] = "Samambaia", ["flora.flowers"] = "Flores", ["flora.mushroom"] = "Cogumelo",
+        ["prop.stump"] = "Toco", ["prop.log"] = "Tronco caído", ["rock.boulder2"] = "Rocha", ["scenery.bush"] = "Arbusto",
+        ["scenery.grass2"] = "Capim",
+    };
+    private const string FirstModel = "flora.pine";
 
     private static readonly WebGpuViewOptions Options = new() { SampleCount = 1, ShadowMapSize = 512 };
 
     private readonly CancellationTokenSource _lifetime = new();
+    private (string Id, string Label)[] _catalog = [];
     private Scene? _scene;
     private string? _selected;
     private bool _loading;
@@ -30,7 +37,7 @@ public partial class GraphicsPreview : IAsyncDisposable
     [Inject] private HttpClient Http { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    protected override Task OnInitializedAsync() => SelectAsync(Models[0].Id);
+    protected override Task OnInitializedAsync() => SelectAsync(FirstModel);
 
     private async Task SelectAsync(string id)
     {
@@ -40,8 +47,11 @@ public partial class GraphicsPreview : IAsyncDisposable
         try
         {
             using var catalog = JsonDocument.Parse(await Http.GetByteArrayAsync("assets/assets.json", cancellation));
-            var asset = catalog.RootElement.GetProperty("assets").EnumerateArray()
-                .Single(entry => entry.GetProperty("id").GetString() == id);
+            var assets = catalog.RootElement.GetProperty("assets").EnumerateArray().ToArray();
+            // Every packaged asset of the game catalog can be previewed, in catalog order.
+            _catalog = assets.Select(entry => entry.GetProperty("id").GetString()!)
+                .Select(asset => (asset, Labels.GetValueOrDefault(asset, asset))).ToArray();
+            var asset = assets.Single(entry => entry.GetProperty("id").GetString() == id);
             var expected = asset.GetProperty("sha256").GetString();
             // Select only packaged assets. Key the request by the catalog checksum and validate before decoding.
             var bytes = await Http.GetByteArrayAsync($"assets/{id}.glb?h={expected}", cancellation);
@@ -49,7 +59,12 @@ public partial class GraphicsPreview : IAsyncDisposable
                 throw new InvalidDataException("The asset checksum differs from the game catalog.");
 
             cancellation.ThrowIfCancellationRequested();
-            if (!_webGl) PrepareWeatherScene(GltfReader.Read(bytes), id);
+            var scene = GltfReader.Read(bytes);
+            // Facts describe the asset alone, before the preview adds its water surface.
+            _details = Describe(scene);
+            ClearHighlight();
+            _picked = null;
+            if (!_webGl) PrepareWeatherScene(scene, id);
             _verifiedBytes = bytes;
             _selected = id;
         }

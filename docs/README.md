@@ -311,3 +311,5 @@ escopo inteiro de um plano é concluído.
 [Model preview light direction](activities/202611292110-preview-light-direction.md).
 
 [Composable model preview effects](PLAN-PREVIEW-WEATHER.md).
+
+[Model preview inspector](activities/202611292114-model-preview-inspector.md).

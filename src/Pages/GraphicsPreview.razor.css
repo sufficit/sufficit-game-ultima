@@ -94,6 +94,12 @@
     transform: translate(calc(-50% + var(--light-x)), calc(-50% + var(--light-y)));
     color: #ffda7a;
     font: 1.15rem/1 sans-serif;
+.graphics-preview__models ::deep > * {
+    flex-wrap: wrap;
+}
+
+.graphics-preview__details {
+    margin-block-start: 1rem;
 }
 
 .graphics-preview__effects {
