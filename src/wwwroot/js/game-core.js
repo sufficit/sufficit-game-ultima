@@ -1923,8 +1923,15 @@
             glbStatus.loaded.push(entry.id);
             return;
         }
-        const proto = await importGlbProto(entry.id, bytes, (alt || cfg) ? (alt || cfg).scaleM : 1);
+        const proto = await importGlbProto(entry.id, bytes, (alt || cfg)?.scaleM ?? (entry.id === 'scenery.bush-lod2' ? glbPlacements['scenery.bush'].scaleM : 1));
+        const shrub = entry.id === 'scenery.bush' || entry.id === 'scenery.bush-lod2';
+        if (shrub) G.UltimaCanopy.prepareShrub(BABYLON, proto);
         glbRegistry.set(entry.id, { proto: proto, entry: entry });
+        if (shrub) {
+            const close = glbRegistry.get('scenery.bush')?.proto;
+            const distant = glbRegistry.get('scenery.bush-lod2')?.proto;
+            if (close && distant) close.addLODLevel(cappedRendering() ? 13 : 21, distant);
+        }
         glbStatus.loaded.push(entry.id);
         flushPendingPlacements();
         const active = (sceneryStyle === 'lowpoly' && alt) ? alt : (!alt ? cfg : null);

@@ -9,7 +9,6 @@ creditamos mesmo assim por cortesia.
 
 | Arquivo | Modelo original | Página de origem |
 |---|---|---|
-| `glb/scenery.bush.glb` | Bush with Berries | https://poly.pizza/m/TSbIxkDtxF |
 | `glb/flora.flowers.glb` | Flowers (7 tufos) | https://poly.pizza/m/NBUxHir6FJ |
 | `glb/flora.mushroom.glb` | Mushroom | https://poly.pizza/m/db1tjMhmiA |
 | `glb/flora.fern.glb` | Fern | https://poly.pizza/m/jqcanvH7D6 |
@@ -90,3 +89,15 @@ The garden keeps the leaf-blade columns of the atlas and fits overlapping strips
 released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 The 1K JPG was resized to 512 × 512 pixels and encoded as WebP.
 The original 1.4 m repeat is preserved in the ground shader.
+
+## Bilberry Bush
+
+The garden shrub uses [tevy Bilberry Bush v1](https://tevy.dev/models/bilberry-bush),
+released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+Both GLBs are unmodified. The renderer assigns their gameplay scale and
+preserves the original leaf cutouts.
+
+| Repository file | Source | Triangles | SHA-256 |
+|---|---|---:|---|
+| `glb/scenery.bush.glb` | [Pinned LOD1](https://tevy.dev/models/bilberry-bush/v1/lod1.glb) | 2,834 | `e957f8745408d2e48ce08f2fc1924ffc1929c2352aef545acd8101b4f238c3a1` |
+| `glb/scenery.bush-lod2.glb` | [Pinned LOD2](https://tevy.dev/models/bilberry-bush/v1/lod2.glb) | 88 | `3b2ada45e35a8b644ad2d74fb4e7fb871ea7029aa283edd050538dd5d64b34ce` |

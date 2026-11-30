@@ -3,12 +3,30 @@
     'use strict';
     const nearDistance = 14;
     const models = new Map([["model-tree.pine-crown", "tree.pine"], ["glb-flora.pine", "flora.pine"], ["glb-flora.fern", "flora.fern"]]);
+    models.set('glb-scenery.bush', 'scenery.bush');
     const rainPlants = 4;
     const contactsPerPlant = 4;
 
     function foliageMaterial(material, asset) {
         const name = material?.name?.replace(/-std$/, '');
-        return asset === 'tree.pine' || name === (asset === 'flora.pine' ? 'Leaves_Pine' : 'Leaves');
+        return asset === 'tree.pine' || name === (asset === 'scenery.bush' ? 'bilberry_lod1'
+            : asset === 'flora.pine' ? 'Leaves_Pine' : 'Leaves');
+    }
+
+    function prepareShrub(B, prototype) {
+        const material = prototype.material;
+        material.backFaceCulling = false;
+        if (material.albedoTexture) {
+            material.emissiveTexture = material.albedoTexture;
+            material.emissiveColor.set(.14, .14, .14);
+        } else if (material.diffuseTexture) {
+            material.diffuseTexture.hasAlpha = true;
+            material.useAlphaFromDiffuseTexture = true;
+            material.transparencyMode = B.Material.MATERIAL_ALPHATEST;
+            // A low fill keeps the leaf silhouette readable below the garden canopy.
+            material.useEmissiveAsIllumination = true;
+            material.emissiveColor.set(.18, .29, .075);
+        }
     }
 
     // One scalar per vertex gives the free edge more travel. Two coordinates
@@ -80,7 +98,7 @@
             if (!wetMaterials.has(material)) {
                 // The procedural crown owns its material. Keep its generated
                 // textures attached because Babylon cannot reload them by URL.
-                const copy = asset === 'tree.pine' ? material : material.clone(material.name + '-wind');
+                const copy = asset === 'tree.pine' || asset === 'scenery.bush' ? material : material.clone(material.name + '-wind');
                 windMaterial(B, copy);
                 const color = copy.albedoColor ?? copy.diffuseColor;
                 wetMaterials.set(material, {
@@ -150,7 +168,7 @@
 
     // Keep the existing cheap whole-plant motion for grass and other garden vegetation.
     function createLegacyWind(grassPrototypes, glbRegistry) {
-        const ids = new Set(['scenery.bush', 'flora.flowers']);
+        const ids = new Set(['flora.flowers']);
         const instances = [];
         let cursor = 0, frames = 0;
         function update(player, wind, time, bearing) {
@@ -182,6 +200,7 @@
 
     globalThis.UltimaCanopy = {
         createLegacyWind,
+        prepareShrub,
         create(B, scene, terrain, detailRange = 32) {
             const entries = new Map();
             const instanceBends = new WeakMap();
