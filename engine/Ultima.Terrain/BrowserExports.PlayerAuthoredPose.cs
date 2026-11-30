@@ -19,4 +19,8 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static string[] AuthoredPoseJoints() => PlayerAuthoredPoses.Joints;
+
+    /// <summary>Receives the skin's actor-space bind rotations; see <see cref="PlayerAuthoredLayers.SetBind"/>.</summary>
+    [JSExport]
+    internal static void SetSkinBindRotations(double[] values) => AuthoredLayers.SetBind(values);
 }

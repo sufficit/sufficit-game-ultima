@@ -22,6 +22,20 @@ internal static class PlayerActionPoseChecks
             start[0] == 0 && middle[0] == 1 && middle[1] == 1 && middle[2] == 1 && middle[^2] < -.4);
         var walking = layers.Advance(1d / 60, .5, posture, 1).ToArray();
         check("Walking during an action returns the legs to the contact solve", walking[0] == 1 && walking[2] == 0);
+        // With a skin bind, each joint carries bind followed by delta, as the renderer's matrix product.
+        var bind = System.Numerics.Quaternion.CreateFromYawPitchRoll(.4f, -.3f, .2f);
+        Span<double> binds = stackalloc double[PlayerAuthoredPoses.Joints.Length * 4];
+        binds.Fill(double.NaN);
+        (binds[0], binds[1], binds[2], binds[3]) = (bind.X, bind.Y, bind.Z, bind.W);
+        layers.SetBind(binds);
+        layers.BeginAction("dig", naturalGait: true);
+        var posed = layers.Advance(1d / 60, .5, posture, 0).ToArray();
+        var delta = new System.Numerics.Quaternion((float)middle[3], (float)middle[4], (float)middle[5], (float)middle[6]);
+        System.Numerics.Matrix4x4.Decompose(System.Numerics.Matrix4x4.CreateFromQuaternion(bind) *
+            System.Numerics.Matrix4x4.CreateFromQuaternion(delta), out _, out var expected, out _);
+        var dot = Math.Abs(expected.X * posed[3] + expected.Y * posed[4] + expected.Z * posed[5] + expected.W * posed[6]);
+        check("The engine composes the skin bind with the clip delta like the renderer's matrices",
+            dot > .9999 && middle[7] == posed[7] && middle[8] == posed[8]);
         var after = layers.Advance(1d / 60, -1, posture, 0);
         check("Ending the action clears the action layer", after[0] == 0 && after[2] == 0);
     }

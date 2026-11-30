@@ -1821,7 +1821,8 @@
         if (variant === 'hoodie') outfit[3] = 0;
         modelStatus.outfit = outfit;
         modelStatus.outfitVariant = variant;
-        const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit, variant, terrain.AuthoredPoseJoints());
+        const bind = skin.prepare(BABYLON, rig, (...args) => terrain.SolvePlayerSkinLegs(...args), outfit, variant, terrain.AuthoredPoseJoints(),
+            values => terrain.SetSkinBindRotations(values));
         const entry = variant === 'shirt' ? {
             id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
             sha256: '94b06717745f8d774515db673808fba5a612c62ce3cf7d550a220a77ea3e4329'

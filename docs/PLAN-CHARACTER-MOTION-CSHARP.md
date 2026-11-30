@@ -21,7 +21,7 @@ Acceptance criteria:
 | --- | --- | --- |
 | `gamepad-input.js` | Button mapping, edge detection, held keys | Done: `PlayerGamepadButtons` |
 | `game-core.js` `movePlayer`, `turnCharacter` | Close-view forward direction, body yaw smoothing | Done: `BrowserExports.PlayerTurn.cs`, `PlayerTurn` |
-| `character-skin-preview.js` `blendPose`, leg pose loop | Composing bind rotation and authored delta, weights | C#: return composed actor-space rotations; JavaScript writes them |
+| `character-skin-preview.js` `blendPose`, leg pose loop | Composing bind rotation and authored delta, weights | Done: `PlayerAuthoredLayers.Bind.cs`; JavaScript slerps and writes |
 | `character-rig.js` `applyPosture` | Crouch, sit, prone, crawl, tuck and arm-swing joint angles | C#: posture joint-angle packet |
 | `character-rig.js` `applyLeg`, `applyUpperBody`, `applySkinGait` | Mapping frame channels to joint rotations | C#: per-joint rotation packet |
 | `character-rest-pose.js` | Supine fit, palm roll, contact offsets | C# |
@@ -44,12 +44,19 @@ moves logic, not drawing.
    browser's yaw smoothing for the other characters. RulesSmoke
    `PlayerInputMappingChecks`; `input-devices` in worker and main modes,
    `camera-views`, `poses`, `step` and `office-table-jump` passed locally.
-2. Pending. Pose composition in C#.
+2. Done. Pose composition. The skin sends each pose joint's actor-space bind
+   rotation once per load (`SetSkinBindRotations`), and `PlayerAuthoredLayers`
+   returns the posed rotation (bind followed by the clip delta) instead of the
+   delta. JavaScript only slerps the driven rotation toward it by the weight
+   and writes the bone. RulesSmoke compares the composition with the matrix
+   product the renderer used. `poses` in worker and main modes gave the same
+   crouched head height as before (1.015 m), and `outfit-posture`, `balance`
+   and `input-devices` (main) passed.
 3. Pending. Posture and gait joint angles in C#.
 4. Pending. Rest-pose fitting in C#.
 5. Pending. Foot support selection in C#.
 6. Pending. Action timing in C#.
 7. Pending. Publish each checkpoint, verify the live build and record it.
 
-Next action: checkpoint 2. Send the skin's bind rotations to C# once, and
-have `AdvancePlayerAuthoredPose` return the composed rotations.
+Next action: checkpoint 3, the posture joint angles in `character-rig.js`
+`applyPosture`.

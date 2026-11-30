@@ -4,7 +4,8 @@ namespace Ultima.Terrain;
 /// Composes the authored pose sent to the skin each frame: a garden action, otherwise a dance or
 /// gesture over the crouch clips. Frame layout: [0] upper-body pose weight, [1] pelvis translation
 /// weight, [2] leg weight, then <see cref="PlayerAuthoredPoses.Stride"/> values with an actor-space
-/// rotation delta (x, y, z, w) per joint and the pelvis translation in metres. Legs use the clip only
+/// rotation (x, y, z, w) per joint and the pelvis translation in metres. A joint whose skin bind is
+/// known carries its posed rotation (bind followed by the clip delta); otherwise it carries the delta. Legs use the clip only
 /// during actions; otherwise they keep the gameplay contact solve.
 /// </summary>
 internal sealed partial class PlayerAuthoredLayers
@@ -23,6 +24,13 @@ internal sealed partial class PlayerAuthoredLayers
     /// <param name="speed">Travel speed in metres per second.</param>
     internal double[] Advance(double delta, double actionProgress, PlayerPosture posture, double speed)
     {
+        Compose(delta, actionProgress, posture, speed);
+        ComposeWithBind();
+        return Frame;
+    }
+
+    private void Compose(double delta, double actionProgress, PlayerPosture posture, double speed)
+    {
         var step = Math.Clamp(delta, 0, .05);
         Gestures.Advance(step, posture.Target == PlayerPosture.Kind.Standing && !posture.Airborne &&
             !posture.PreparingJump && speed <= .05 && actionProgress < 0);
@@ -39,7 +47,7 @@ internal sealed partial class PlayerAuthoredLayers
             // Walking during an action keeps the feet on the contact solve.
             var standing = 1 - PlayerPose.SmoothStep(.05, .4, speed);
             (Frame[0], Frame[1], Frame[2]) = (action, action * standing, action * standing);
-            return Frame;
+            return;
         }
 
         var (overlay, overlayWeight, overlayClock) = dance >= Gestures.Weight
@@ -50,7 +58,7 @@ internal sealed partial class PlayerAuthoredLayers
         if (weight <= 0 || overlay is null && crouch <= 0)
         {
             Frame[0] = Frame[1] = 0;
-            return Frame;
+            return;
         }
 
         if (crouch > 0)
@@ -75,7 +83,7 @@ internal sealed partial class PlayerAuthoredLayers
         Frame[0] = weight;
         // The crouch depth comes from the posture and the leg solve. Only the dance bobs the pelvis.
         Frame[1] = overlay == PlayerAuthoredPoses.Dance ? dance : 0;
-        return Frame;
+        return;
     }
 
     internal void Reset()

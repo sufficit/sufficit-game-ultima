@@ -188,9 +188,9 @@
     const POSE_HEADER = 3;
 
     // poseJoints lists the joints of each authored pose frame in order (PlayerAuthoredPoses.Joints).
-    function prepare(BABYLON, rig, solveLegs, outfit, variant, poseJoints = []) {
-        const pose = { delta: new BABYLON.Quaternion(), matrix: new BABYLON.Matrix(), posed: new BABYLON.Matrix(),
-            current: new BABYLON.Quaternion(), target: new BABYLON.Quaternion(),
+    // setBindRotations receives each pose joint's actor-space bind rotation (x, y, z, w; NaN if absent).
+    function prepare(BABYLON, rig, solveLegs, outfit, variant, poseJoints = [], setBindRotations = () => {}) {
+        const pose = { current: new BABYLON.Quaternion(), target: new BABYLON.Quaternion(),
             scale: new BABYLON.Vector3(), translation: new BABYLON.Vector3() };
         const actorInverse = new BABYLON.Matrix();
         const actorLocal = new BABYLON.Matrix();
@@ -236,6 +236,13 @@
                 // The source forearms start flexed. Keep a slight bend when the hands hang at rest.
                 if (binding.forearmRest) binding.rest.multiplyToRef(BABYLON.Matrix.RotationX(binding.forearmRest), binding.rest);
             }
+            const bindRotations = new Float64Array(poseJoints.length * 4).fill(NaN);
+            for (const binding of targets) {
+                if (binding.poseIndex < 0) continue;
+                binding.bind.decompose(undefined, pose.target, undefined);
+                pose.target.toArray(bindRotations, binding.poseIndex * 4);
+            }
+            setBindRotations(bindRotations);
             const curlFingers = bindFingers(BABYLON, skeleton, rig.root.getWorldMatrix());
             const restOnFloor = root.UltimaCharacterRestPose.bind(BABYLON, skeleton, visual, rig.root);
             const alignFeet = fitLegs(BABYLON, rig, visual, targets, solveLegs);
@@ -260,13 +267,11 @@
                 shadows?.removeShadowCaster(mesh);
             }
             // authored: [pose weight, pelvis weight, leg weight, (x, y, z, w) per pose joint..., pelvis x, y, z], or null.
-            // Turns the driven actor-space rotation toward bind rotation followed by the clip's delta.
+            // Turns the driven actor-space rotation toward the posed rotation from the engine.
             function blendPose(binding, authored, weight) {
                 const offset = POSE_HEADER + binding.poseIndex * 4;
-                pose.delta.set(authored[offset], authored[offset + 1], authored[offset + 2], authored[offset + 3]);
-                BABYLON.Matrix.FromQuaternionToRef(pose.delta, pose.matrix);
-                binding.bind.multiplyToRef(pose.matrix, pose.posed);
-                pose.posed.decompose(undefined, pose.target, undefined);
+                // The engine composes the bind rotation with the clip delta (PlayerAuthoredLayers).
+                pose.target.set(authored[offset], authored[offset + 1], authored[offset + 2], authored[offset + 3]);
                 desired.decompose(pose.scale, pose.current, pose.translation);
                 BABYLON.Quaternion.SlerpToRef(pose.current, pose.target, weight, pose.current);
                 BABYLON.Matrix.ComposeToRef(pose.scale, pose.current, pose.translation, desired);
