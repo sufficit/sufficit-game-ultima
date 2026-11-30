@@ -55,14 +55,26 @@ water scroll (`game-water.js`), message limits and offer retries
 
 ## Checkpoints
 
-1. In progress. Limb collision retraction. `PlayerLimbRetraction` holds the
+1. Done. Limb collision retraction. `PlayerLimbRetraction` holds the
    arm attempts, the two-arm attempts, the shortened step scales and the
    shortened sole position; `ShortenedStepAttempt` also queries the floor,
    the step surface and the leg solve. `retractArm`,
    `retractArmsTogether` and `shortenStep` only apply each attempt to the
    bones and test the meshes. The `step` scenario hooks the new acceptance
    line and still uses the exported `SolveShortenedFoot` for its fixture.
-2. Pending. Weather and light (#1).
+   Delivered in `a4a9022` (deployed with `9238e5f`). RulesSmoke checks the
+   attempts and the sole position; `collision` and `step` passed in worker
+   and main modes locally and against the live build.
+2. In progress. Weather and light (#1). `WorldLighting` owns the weather
+   blend toward the selected profile, the ten-second sky sampling and every
+   derived value: sun intensity and colour, hemisphere light, natural light,
+   shadow switch, environment and sky levels, sun and moon discs, fog
+   density and colour, wet ground emissive and glint, and the rain rate and
+   wind-blown drop velocities. `weatherUpdate` and `applyGroundLight` apply
+   the frame from `AdvanceLighting` and `GroundLight`; `setWeather` and
+   `syncWorldTime` call `SetWeather` and `ResetSky`. RulesSmoke
+   `WorldLightingChecks` covers noon, midnight, the rain blend and a clock
+   reset.
 3. Pending. Camera trace, eye height and visible ground height (#2, #3).
 4. Pending. Obstacle rules and lanterns (#4, #5).
 5. Pending. Build mode and scatter (#7, #13).
@@ -72,4 +84,4 @@ water scroll (`game-water.js`), message limits and offer retries
    (#10, #14 to #16, #18 to #20 and the smaller items).
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: finish checkpoint 1 (browser scenarios, publish, live check).
+Next action: finish checkpoint 2 (browser scenarios, publish, live check).

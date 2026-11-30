@@ -7,6 +7,7 @@ internal static class RulesAndNpcChecks
 {
     public static void Run(Action<string, bool> Check)
     {
+        WorldLightingChecks.Run(Check);
         bool Throws<T>(Action action) where T : Exception
         {
             try { action(); return false; }

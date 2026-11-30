@@ -58,7 +58,7 @@
     let sceneShadows = null;
     let authoredGeometry = null;
     let weatherMode = host.weather || 'clear';
-    let weatherTarget = null;
+    let groundLight = null;
     let rainLevel = 0, daylight = 1, windLevel = 0.06, localWind = [0, 0, .06], localBearing = 0, naturalLight = 0;
     let skySample = null;
     let worldTimeAnchor = null, radarX, radarZ, nextRadar = 0, windDebug = false;
@@ -376,14 +376,11 @@
         if (previous) { previous.dispose(); }
     }
 
+    // The engine (WorldLighting) chooses the ground emissive colour and the wet glint.
     function applyGroundLight(mat) {
-        // A base ambiente mantém ambos os materiais legíveis à sombra. O
-        // albedo recebe luzes e sombras da cena, mais brilho discreto no molhado.
-        const wet = Math.min(1, rainLevel);
-        const light = lerp(0.55, 1, daylight);
-        mat.emissiveColor.set(lerp(0.63, 0.48, wet) * light, lerp(0.65, 0.51, wet) * light, lerp(0.60, 0.55, wet) * light);
-        const glint = lerp(0.025, 0.18, wet);
-        mat.specularColor.set(glint, glint, glint);
+        const g = groundLight ??= Array.from(terrain.GroundLight());
+        mat.emissiveColor.set(g[0], g[1], g[2]);
+        mat.specularColor.set(g[3], g[3], g[3]);
     }
 
     function chunkMaterial(cx, cz) {
@@ -2091,12 +2088,8 @@
         return disc;
     }
 
-    function weatherUpdate(sun, hemi, sky, horizon, capacity) {
-        const overcast = new BABYLON.Color3(0.41, 0.48, 0.57);
-        const twilight = new BABYLON.Color3(0.46, 0.30, 0.28);
-        const night = new BABYLON.Color3(0.036, 0.056, 0.10);
-        const baseFog = new BABYLON.Color3();
-        const cloudFog = new BABYLON.Color3();
+    // The engine (WorldLighting) blends the weather and derives the light; this applies its frame.
+    function weatherUpdate(sun, hemi, sky, capacity) {
         const sunDisc = celestialDisc('sun-disc', 0.88, new BABYLON.Color3(1, 0.90, 0.68));
         sunDisc.material.disableLighting = true;
         sunDisc.material.emissiveColor.set(1, 0.82, 0.52);
@@ -2109,60 +2102,38 @@
         sun.excludedMeshes.push(moon);
         hemi.excludedMeshes.push(moon);
 
-        weatherTarget = terrain.WeatherProfile(weatherMode);
-        const [, rain, , wind] = weatherTarget;
-        let [clouds, , fog] = weatherTarget;
-        rainLevel = rain;
-        windLevel = wind;
-        let nextSky = -Infinity;
+        terrain.SetWeather(weatherMode, true);
         let emitting = false;
-        function approach(value, target, blend) {
-            return Math.abs(value - target) < 0.002 ? target : lerp(value, target, blend);
-        }
         return function () {
             const now = performance.now();
-            let changed = false;
-            if (!skySample || now >= nextSky) {
-                nextSky = now + 10000;
-                const epoch = worldTimeAnchor ? worldTimeAnchor.epoch + now - worldTimeAnchor.monotonic : Date.now();
-                skySample = terrain.SampleSky(epoch);
+            const epoch = worldTimeAnchor ? worldTimeAnchor.epoch + now - worldTimeAnchor.monotonic : Date.now();
+            const f = terrain.AdvanceLighting(now, epoch, drawDeltaMs, localWind[0], localWind[1]);
+            rainLevel = f[21];
+            windLevel = f[22];
+            daylight = f[23];
+            if (f[1]) {
+                skySample = Array.from(f.slice(31, 41));
                 const [east, up, north, moonEast, moonUp, moonNorth] = skySample;
-                daylight = skySample[7];
                 sun.direction.set(-east, -up, -north);
                 sun.position.set(east * 75, up * 75, north * 75);
                 sunDisc.position.copyFrom(sun.position);
                 moon.position.set(moonEast * 75, moonUp * 75, moonNorth * 75);
                 moonLight.direction.copyFrom(sun.direction);
-                changed = true;
             }
-            const [cloudTarget, rainTarget, fogTarget, windTarget] = weatherTarget;
-            if (clouds !== cloudTarget || rainLevel !== rainTarget || fog !== fogTarget || windLevel !== windTarget) {
-                const blend = Math.min(1, drawDeltaMs / 650);
-                clouds = approach(clouds, cloudTarget, blend);
-                rainLevel = approach(rainLevel, rainTarget, blend);
-                fog = approach(fog, fogTarget, blend);
-                windLevel = approach(windLevel, windTarget, blend);
-                changed = true;
-            }
-            if (changed) {
-                const up = skySample[1], moonUp = skySample[4], illuminated = skySample[6], direct = skySample[8];
-                const dusk = 4 * daylight * (1 - daylight);
-                const moonGlow = Math.max(0, moonUp) * illuminated * (1 - daylight);
-                sun.intensity = 0.95 * direct * lerp(1, 0.27, clouds);
-                sun.diffuse.set(1, lerp(0.63, 0.95, direct), lerp(0.38, 0.85, direct));
-                hemi.intensity = (lerp(0.37, 0.56, daylight) + 0.15 * moonGlow) * lerp(1, 0.90, clouds);
-                naturalLight = Math.min(1, (sun.intensity + hemi.intensity) / 1.51);
-                sun.shadowEnabled = direct > 0.01;
-                scene.environmentIntensity = lerp(0.38, 1, daylight);
-                sky.emissiveTexture.level = lerp(0.12, 1, daylight) * lerp(1, 0.62, clouds);
-                sunDisc.visibility = Math.min(1, Math.max(0, (up + 0.012) * 40)) * lerp(1, 0.02, clouds);
-                moon.visibility = Math.min(1, Math.max(0, (moonUp + 0.012) * 40)) * lerp(1, 0.05, clouds);
-                scene.fogDensity = fog / (CHUNK * CHUNK_VIEW);
-                BABYLON.Color3.LerpToRef(night, horizon, daylight, baseFog);
-                BABYLON.Color3.LerpToRef(baseFog, twilight, dusk * 0.52, baseFog);
-                BABYLON.Color3.LerpToRef(night, overcast, daylight, cloudFog);
-                BABYLON.Color3.LerpToRef(baseFog, cloudFog, clouds, scene.fogColor);
-                scene.clearColor.set(scene.fogColor.r, scene.fogColor.g, scene.fogColor.b, 1);
+            if (f[0]) {
+                sun.intensity = f[2];
+                sun.diffuse.set(f[3], f[4], f[5]);
+                hemi.intensity = f[6];
+                naturalLight = f[7];
+                sun.shadowEnabled = f[8] > 0;
+                scene.environmentIntensity = f[9];
+                sky.emissiveTexture.level = f[10];
+                sunDisc.visibility = f[11];
+                moon.visibility = f[12];
+                scene.fogDensity = f[13] / (CHUNK * CHUNK_VIEW);
+                scene.fogColor.set(f[14], f[15], f[16]);
+                scene.clearColor.set(f[14], f[15], f[16], 1);
+                groundLight = [f[17], f[18], f[19], f[20]];
                 for (const ch of chunkMap.values()) { applyGroundLight(ch.mesh.material); }
             }
             if (!player) { return; }
@@ -2176,9 +2147,9 @@
             }
             if (emitting) {
                 rainParticles.emitter.copyFrom(player.position);
-                rainParticles.direction1.set(localWind[0] * .8 - .25, -21, localWind[1] * .8 - .25);
-                rainParticles.direction2.set(localWind[0] * .8 + .25, -17, localWind[1] * .8 + .25);
-                rainParticles.emitRate = Math.round(capacity * 1.8 * rainLevel);
+                rainParticles.direction1.set(f[25], f[26], f[27]);
+                rainParticles.direction2.set(f[28], f[29], f[30]);
+                rainParticles.emitRate = Math.round(capacity * f[24]);
             }
         };
     }
@@ -2295,7 +2266,7 @@
             if (usePbr) { setupProceduralEnv(); }
             ensureChunksAround(spawn.x, spawn.z);
             void loadGroundMaterials();
-            const updateWeather = weatherUpdate(sun, hemi, sky, horizon, cappedRendering() ? 240 : 520);
+            const updateWeather = weatherUpdate(sun, hemi, sky, cappedRendering() ? 240 : 520);
             gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain, terrain.VisionDetailRanges(playerBody.species, cappedRendering())[2]);
             gardenWater = G.UltimaWater.create(BABYLON, scene, terrain, surfaceResourceId, trackGatherable);
             gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity, (x, z) => visibleGroundHeight(x, z, true));
@@ -3297,12 +3268,12 @@
         windDebugMode(enabled) { return windDebug = enabled ?? windDebug; },
         setWeather(mode) {
             weatherMode = mode;
-            if (terrain) weatherTarget = terrain.WeatherProfile(mode);
+            if (terrain) terrain.SetWeather(mode, false);
         },
         syncWorldTime(epoch) {
             if (!Number.isFinite(epoch)) return;
             worldTimeAnchor = { epoch, monotonic: performance.now() };
-            skySample = null;
+            terrain?.ResetSky();
         },
         skyStatus() { return skySample && Array.from(skySample); },
         weatherStatus() {
