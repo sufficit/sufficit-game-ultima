@@ -26,7 +26,7 @@ Acceptance criteria:
 | `character-rig.js` `applyLeg`, `applyUpperBody`, `applySkinGait` | Leg quaternions, spine twist | Done: `PlayerLegRotations`, `DistributeSpineTwist`; channel copies stay |
 | `character-rest-pose.js` | Supine fit, palm roll, contact offsets | Done: `PlayerRestFit` |
 | `game-core.js` `applyCharacterLegs`, `stepSurfaceAt` | Platform support choice under each foot | C#, with the scene boxes it already has |
-| `game-core.js` `fallbackActions`, `playCharacterAction` | Action durations, bend, reach and markers | C#: villager actions from the model package, authored durations |
+| `game-core.js` `fallbackActions`, `playCharacterAction` | Action durations, bend, reach and markers | Done: `PlayerActions` |
 | `character-skin-preview.js` `fitLegs` (`aim`, `orient`) | Aligning skin bones to solved targets | Keep as scene-graph writes; targets already come from C# |
 | `mouse-look.js` | Pointer lock and movement events | Keep (browser API) |
 
@@ -79,7 +79,13 @@ moves logic, not drawing.
    `balance` passed in both modes. An `int[]` export reaches JavaScript as an
    `Int32Array`, whose `map` coerces results to numbers; use `Array.from`.
 5. Pending. Foot support selection in C#.
-6. Pending. Action timing in C#.
+6. Done. Action timing. `PlayerActions` holds the fallback clips (the same
+   values as the villager model package) and resolves each action, preferring
+   the model package's clip and applying the dressed avatar's authored
+   duration. `BeginPlayerAction` returns the resolved clip as JSON and starts
+   the authored pose, replacing `BeginPlayerAuthoredAction` and the browser's
+   `fallbackActions` table. RulesSmoke covers the resolution order;
+   `backpack` and `poses` passed in worker and main modes.
 7. In progress. Checkpoints 1 to 3 shipped in `d851811`, `4c2d51b` and
    `1951805`. Newer pushes cancelled their Pages runs, and `cb0af10` deployed
    them. Against that live build `input-devices` and `poses` passed in worker

@@ -2446,23 +2446,15 @@
         root.rotation.y = terrain.TurnCharacterYaw(root.rotation.y, yaw, delta, rate);
     }
 
-    const fallbackActions = {
-        inspect: { duration: 0.56, bend: 0.17, reach: 0.42, markers: [] },
-        gather: { duration: 0.44, bend: 0.23, reach: 0.84, markers: [
-            { name: 'hit', time: 0.50, payload: 'collect' }, { name: 'sound', time: 0.66, payload: 'gather' }
-        ] },
-        dig: { duration: 0.50, bend: 0.34, reach: 0.62, markers: [
-            { name: 'hit', time: 0.50, payload: 'collect' }, { name: 'sound', time: 0.62, payload: 'dig' }
-        ] }
-    };
-
+    // The engine resolves the clip, including the fallback table and authored durations (PlayerActions).
     function playCharacterAction(name, point, target = null) {
         const rig = characterRigs.get(player);
-        const clip = modelRegistry.get('character.villager')?.desc.actions?.[name] ?? fallbackActions[name];
-        if (rig && clip && !frozen) {
-            const authoredDuration = rig.skinPreview ? terrain.BeginPlayerAuthoredAction(name) : 0;
-            rig.action = { ...clip, duration: authoredDuration || clip.duration, times: new Float64Array(clip.markers.map(marker => marker.time)), elapsed: 0, point, target };
-        }
+        if (!rig || frozen) return;
+        const model = modelRegistry.get('character.villager')?.desc.actions?.[name];
+        const json = terrain.BeginPlayerAction(name, model ? JSON.stringify(model) : '', !!rig.skinPreview);
+        if (!json) return;
+        const clip = JSON.parse(json);
+        rig.action = { ...clip, times: new Float64Array(clip.markers.map(marker => marker.time)), elapsed: 0, point, target };
     }
 
     function updateCharacterPose(root, delta, distance, patrol = false) {

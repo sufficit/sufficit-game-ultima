@@ -12,11 +12,6 @@ internal static partial class BrowserExports
     internal static double[] AdvancePlayerAuthoredPose(double delta, double actionProgress)
         => AuthoredLayers.Advance(delta, actionProgress, _posture, _movement.Speed);
 
-    /// <summary>Returns the authored duration in seconds for a starting action, or 0.</summary>
-    [JSExport]
-    internal static double BeginPlayerAuthoredAction(string name)
-        => AuthoredLayers.BeginAction(name, _movement.NaturalGait);
-
     [JSExport]
     internal static string[] AuthoredPoseJoints() => PlayerAuthoredPoses.Joints;
 

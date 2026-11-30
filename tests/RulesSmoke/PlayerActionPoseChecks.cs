@@ -36,6 +36,12 @@ internal static class PlayerActionPoseChecks
         var dot = Math.Abs(expected.X * posed[3] + expected.Y * posed[4] + expected.Z * posed[5] + expected.W * posed[6]);
         check("The engine composes the skin bind with the clip delta like the renderer's matrices",
             dot > .9999 && middle[7] == posed[7] && middle[8] == posed[8]);
+        var model = new Ultima.Models.Core.ActionClip(.6, .2, .5, [new("hit", .4, "collect")]);
+        check("Action clips prefer the model package, fall back to the engine table and take the authored duration",
+            PlayerActions.Resolve("dig", null, 0) == PlayerActions.Fallback["dig"] &&
+            PlayerActions.Resolve("dig", model, 0) == model &&
+            PlayerActions.Resolve("dig", null, 1.98)?.Duration == 1.98 &&
+            PlayerActions.Resolve("dance", null, 0) is null);
         var after = layers.Advance(1d / 60, -1, posture, 0);
         check("Ending the action clears the action layer", after[0] == 0 && after[2] == 0);
     }
