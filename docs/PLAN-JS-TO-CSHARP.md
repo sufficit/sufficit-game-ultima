@@ -216,10 +216,15 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
      `world-hud.js` only draws (`HudReadings`, `SampleRadarTile`,
      `SampleWindRadar` arrows). RulesSmoke `WorldHudChecks`; the `clock`
      scenario now checks the drawn HUD and passed locally in worker and main.
+   - #14 done: `PlayerPoseRecord` holds the world bounds, room inset, rounding
+     and write interval of the stored pose; `game.js` calls `RestorablePose`,
+     `QuantizePose` and `PoseWriteIntervalMs` from the main thread runtime.
+     RulesSmoke `PlayerPoseRecordChecks`; `local-preferences` (worker and
+     main) and `office-table-jump` passed locally.
    - #15 and #16 wait: `graphics-budget.js` and the draw pacing are being
      reworked by the render fluidity plan (`PLAN-RENDER-FLUIDITY.md`); they
      move to C# once that work settles.
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 7, pose persistence (#14), spawn (#19), dialogue
-policy (#20) and tick sampling (#10).
+Next action: checkpoint 7, spawn (#19), dialogue policy (#20) and tick
+sampling (#10).

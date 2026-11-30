@@ -28,21 +28,25 @@
     let callSeq = 0;
 
     let poseKey, lastSavedPose, latestPose, nextPoseWrite = 0;
+    // The engine (PlayerPoseRecord) owns the bounds, room inset, rounding and write throttle of the stored pose.
+    let poseRules = null;
 
-    function validPose(pose) {
-        return pose && Number.isFinite(pose.x) && Math.abs(pose.x) <= 400 &&
-            Number.isFinite(pose.z) && Math.abs(pose.z) <= 400 &&
-            Number.isFinite(pose.ry) && Math.abs(pose.ry) <= 2 * Math.PI;
+    async function loadPoseRules() {
+        if (poseRules) return;
+        const runtime = globalThis.getDotnetRuntime(0);
+        poseRules = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).Ultima.Terrain.BrowserExports;
     }
 
-    function restorePose(environment, defaultPose, walk) {
+    async function restorePose(environment, defaultPose, walk) {
+        await loadPoseRules();
         const defaultEnvironment = !qs2.get('world') && !qs2.get('id');
         poseKey = 'ultima.posicao.v1:' + (defaultEnvironment ? '' : environment + ':') + window.game.live.api();
         let saved;
         try { saved = JSON.parse(window.game.browser.read(poseKey)); } catch { /* registro inválido */ }
-        const inside = !walk || saved?.x > walk.minX + .25 && saved.x < walk.maxX - .25 &&
-            saved.z > walk.minZ + .25 && saved.z < walk.maxZ - .25;
-        lastSavedPose = latestPose = inside && validPose(saved) ? saved : defaultPose;
+        const number = value => typeof value === 'number' ? value : NaN;
+        const restorable = saved && poseRules.RestorablePose(number(saved.x), number(saved.z), number(saved.ry),
+            walk?.minX ?? NaN, walk?.maxX ?? NaN, walk?.minZ ?? NaN, walk?.maxZ ?? NaN);
+        lastSavedPose = latestPose = restorable ? { x: saved.x, z: saved.z, ry: saved.ry } : defaultPose;
         return latestPose;
     }
 
@@ -50,7 +54,7 @@
         if (!latestPose || latestPose === lastSavedPose) return;
         window.game.browser.write(poseKey, JSON.stringify(latestPose));
         lastSavedPose = latestPose;
-        nextPoseWrite = performance.now() + 1000;
+        nextPoseWrite = performance.now() + poseRules.PoseWriteIntervalMs();
     }
 
     window.addEventListener('pagehide', savePose);
@@ -100,15 +104,10 @@
 
     // Pose do jogador → rede P2P e presença (módulos da main thread).
     function sendPose(x, z, ry) {
-        if (latestPose) {
-            const savedX = Math.round(x * 1000) / 1000;
-            const savedZ = Math.round(z * 1000) / 1000;
-            const angle = Math.abs(ry) > Math.PI + 0.00005 ? Math.atan2(Math.sin(ry), Math.cos(ry)) : ry;
-            const savedYaw = Math.round(angle * 10000) / 10000;
-            if (savedX !== latestPose.x || savedZ !== latestPose.z || savedYaw !== latestPose.ry) {
-                const pose = { x: savedX, z: savedZ, ry: savedYaw };
-                if (validPose(pose)) latestPose = pose;
-            }
+        if (latestPose && poseRules) {
+            const [savedX, savedZ, savedYaw] = poseRules.QuantizePose(x, z, ry);
+            if (!Number.isNaN(savedX) && (savedX !== latestPose.x || savedZ !== latestPose.z || savedYaw !== latestPose.ry))
+                latestPose = { x: savedX, z: savedZ, ry: savedYaw };
             if (latestPose !== lastSavedPose && performance.now() >= nextPoseWrite) savePose();
         }
         const g = window.game;
@@ -606,7 +605,7 @@
             const defaultPose = walk ? { x: walk.x, z: walk.z, ry: walk.yaw }
                 : authoredScene ? { x: authoredScene.camera.targetX, z: authoredScene.camera.targetZ, ry: 0 }
                 : terrainSettings.spawn;
-            const spawn = authoredScene && !walk ? defaultPose : restorePose(environment, defaultPose, walk);
+            const spawn = authoredScene && !walk ? defaultPose : await restorePose(environment, defaultPose, walk);
             const canWorker = !!canvas.transferControlToOffscreen && typeof Worker !== 'undefined';
             const start = (canWorker && FORCE !== 'main')
                 ? startWorker(canvas, spawn, terrainSettings, authoredScene, bodyProfile).then(function (ok) {
