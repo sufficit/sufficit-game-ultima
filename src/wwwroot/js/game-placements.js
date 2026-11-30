@@ -2,7 +2,7 @@
     'use strict';
 
     scope.createWorldPlacements = function ({
-        getScene, getAvatarPositions, lookupAsset, getShadows, terrainHeight, trackGlbObstacle, trackGatherable
+        getScene, getAvatarPositions, lookupAsset, getShadows, terrainHeight, trackGlbObstacle, trackGatherable, getEngine
     }) {
         const placements = new Map();
         const pendingPlacements = new Map();
@@ -19,17 +19,23 @@
         const tintedPrototypes = new Map();
         let lanternMetal, lanternGlass, unlitGlass;
 
+        // The engine (WorldLanterns) picks the lantern in reach; equal distances go to the lowest uid.
         function nearbyLantern(position) {
-            let uid = null;
-            let nearest = 2 ** 2;
-            for (const [mesh, settings] of gardenLanterns) {
-                if (!mesh.isEnabled() || Math.abs(mesh.position.y - position.y) > 2) continue;
-                const distance = (mesh.position.x - position.x) ** 2 + (mesh.position.z - position.z) ** 2;
-                if (distance > nearest || (distance === nearest && uid !== null && settings.uid >= uid)) continue;
-                uid = settings.uid;
-                nearest = distance;
-            }
-            return uid;
+            const lanterns = [...gardenLanterns].filter(([mesh]) => mesh.isEnabled())
+                .sort(([, a], [, b]) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
+            if (!lanterns.length) return null;
+            const values = lanterns.flatMap(([mesh], order) => [mesh.position.x, mesh.position.y, mesh.position.z, order]);
+            const index = getEngine().NearestLantern(position.x, position.y, position.z, values);
+            return index >= 0 ? lanterns[index][1].uid : null;
+        }
+
+        // The engine (WorldLanterns) clamps lantern parameters to the ranges the server's model declares.
+        function lanternSettings(parameters) {
+            const read = name => (Number.isFinite(parameters?.[name]) ? parameters[name] : NaN);
+            const [poleHeight, rgb, lightIntensity, lumens, activationDistance, lightEnabled] = getEngine().LanternSettings(
+                read('poleHeight'), read('lightRgb'), read('lightIntensity'), read('lightLumens'),
+                read('activationDistance'), read('lightEnabled'));
+            return { poleHeight, rgb, lightIntensity, lumens: Number.isNaN(lumens) ? null : lumens, activationDistance, lightEnabled };
         }
 
         function placementParameter(p, name, fallback, min, max) {
@@ -129,14 +135,7 @@
         }
 
         function sceneLightIntensity({ lumens, lightIntensity }) {
-            if (lumens === null) return lightIntensity;
-            // Keep the original garden exposure at the nominal lamp output and
-            // preserve perceptible steps at higher outputs without clipping.
-            const nominalIntensity = 1.05;
-            const nominalLumens = nominalIntensity * 4 * Math.PI;
-            if (lumens <= nominalLumens) return lumens * nominalIntensity / nominalLumens;
-            const fraction = Math.log(lumens / nominalLumens) / Math.log(5000 / nominalLumens);
-            return nominalIntensity + (3 - nominalIntensity) * fraction;
+            return getEngine().LanternIntensity(lumens ?? NaN, lightIntensity);
         }
 
         function forLightCells(minX, minZ, maxX, maxZ, visit) {
@@ -151,10 +150,10 @@
             let avatars;
             for (const [mesh, settings] of gardenLanterns) {
                 const radius = settings.activationDistance;
-                // The sensor uses avatar positions on the horizontal plane, independently of light range.
-                const active = settings.lightEnabled === 1 && sceneLightIntensity(settings) > 0 &&
-                    (radius === 0 || (avatars ??= getAvatarPositions()).some(avatar =>
-                        (avatar.x - mesh.position.x) ** 2 + (avatar.z - mesh.position.z) ** 2 <= radius ** 2));
+                // The engine (WorldLanterns) decides; the sensor uses avatar positions on the horizontal plane.
+                avatars ??= getAvatarPositions().flatMap(avatar => [avatar.x, avatar.z]);
+                const active = getEngine().LanternActive(settings.lightEnabled, settings.lumens ?? NaN, settings.lightIntensity,
+                    radius, mesh.position.x, mesh.position.z, avatars);
                 if (active === settings.active) continue;
                 settings.active = active;
                 settings.globes[0].isVisible = !active;
@@ -270,14 +269,7 @@
             const tint = placementParameter(p, 'tintRgb', 0xffffff, 0, 0xffffff);
             const sz = placementParameter(p, 'scaleZ', scale, 0.05, 8);
             const yaw = placementParameter(p, 'rotationY', p.rot || 0, -2 * Math.PI, 2 * Math.PI);
-            const lampSettings = lamp ? {
-                poleHeight: placementParameter(p, 'poleHeight', 1.4, 0.5, 5),
-                rgb: placementParameter(p, 'lightRgb', 0xffab4d, 0, 0xffffff),
-                lightIntensity: placementParameter(p, 'lightIntensity', 1.05, 0, 3),
-                lumens: placementParameter(p, 'lightLumens', null, 0, 5000),
-                activationDistance: placementParameter(p, 'activationDistance', 0, 0, 40),
-                lightEnabled: placementParameter(p, 'lightEnabled', 1, 0, 1)
-            } : null;
+            const lampSettings = lamp ? lanternSettings(p.parameters) : null;
             const existing = placements.get(p.uid);
             const sameAnchor = existing && existing.data.x === p.x && existing.data.y === p.y && existing.data.z === p.z;
             const y = sameAnchor ? existing.mesh.position.y : (p.y || terrainHeight(p.x, p.z)) - 0.02;

@@ -624,36 +624,17 @@
         cameraGeometryRevision++;
         cameraObstaclesDirty = true;
     }
-    const solidAssets = new Map([
-        ['flora.pine', 'Pinheiro'], ['rock.boulder2', 'Pedra'],
-        ['prop.log', 'Tronco caído'], ['prop.stump', 'Toco'], ['prop.lantern', 'Luminária']
-    ]);
-    const softAssets = new Set(['scenery.bush', 'flora.flowers', 'flora.mushroom', 'flora.fern', 'scenery.grass2']);
-
+    // The engine (WorldObstacleRules) decides what blocks and turns the measured mesh into collision circles.
     function trackObstacle(mesh, proto, label, fixedRadius, footprint) {
         const bounds = proto.getBoundingInfo().boundingBox;
         const halfX = footprint?.x ?? bounds.extendSize.x * Math.abs(mesh.scaling.x);
         const halfZ = footprint?.z ?? bounds.extendSize.z * Math.abs(mesh.scaling.z);
         const minY = mesh.position.y + bounds.minimum.y * mesh.scaling.y;
         const maxY = mesh.position.y + bounds.maximum.y * mesh.scaling.y;
-        if (maxY - minY < 0.065) { return; }
-
-        // Troncos alongados usam uma fileira de círculos seguindo a rotação.
-        const radius = fixedRadius || Math.min(halfX, halfZ);
-        if (radius < 0.05) { return; }
-        const longSide = fixedRadius ? radius : Math.max(halfX, halfZ);
-        const span = Math.max(0, longSide - radius);
-        const parts = Math.max(1, Math.min(7, 1 + Math.ceil(span / radius)));
-        const yaw = mesh.rotation.y + (halfZ > halfX ? -Math.PI / 2 : 0);
+        const values = terrain.ObstacleCircles(mesh.position.x, mesh.position.z, mesh.rotation.y, halfX, halfZ, minY, maxY, fixedRadius || 0);
+        if (!values.length) { return; }
         const circles = [];
-        for (let i = 0; i < parts; i++) {
-            const offset = parts === 1 ? 0 : lerp(-span, span, i / (parts - 1));
-            circles.push({
-                x: mesh.position.x + Math.cos(yaw) * offset,
-                z: mesh.position.z - Math.sin(yaw) * offset,
-                radius
-            });
-        }
+        for (let i = 0; i < values.length; i += 3) circles.push({ x: values[i], z: values[i + 1], radius: values[i + 2] });
         mesh.computeWorldMatrix(true);
         const { minimumWorld, maximumWorld } = mesh.getBoundingInfo().boundingBox;
         obstacles.set(mesh, { circles, minY, maxY, minimumWorld, maximumWorld, label });
@@ -665,11 +646,11 @@
     }
 
     function trackGlbObstacle(mesh, proto, id, planted = false) {
-        const label = solidAssets.get(id);
-        if (!label && (!planted || softAssets.has(id))) { return; }
-        const trunk = id === 'flora.pine'
-            ? { x: 0.28 * Math.abs(mesh.scaling.x), z: 0.28 * Math.abs(mesh.scaling.z) } : null;
-        trackObstacle(mesh, proto, label || 'Objeto plantado', 0, trunk);
+        const label = terrain.ObstacleLabel(id, planted);
+        if (!label) { return; }
+        const trunkScale = terrain.ObstacleTrunkScale(id);
+        const trunk = trunkScale > 0 ? { x: trunkScale * Math.abs(mesh.scaling.x), z: trunkScale * Math.abs(mesh.scaling.z) } : null;
+        trackObstacle(mesh, proto, label, 0, trunk);
     }
 
     const cameraRay = new BABYLON.Ray(BABYLON.Vector3.Zero(), BABYLON.Vector3.Zero());
@@ -1088,7 +1069,7 @@
         globalThis.createWorldPlacements({
             getScene: () => scene, lookupAsset: asset => glbRegistry.get(asset),
             getAvatarPositions: () => [player.position, ...Array.from(remotes.values(), entry => entry.avatar.position)],
-            getShadows: () => sceneShadows, terrainHeight, trackGlbObstacle, trackGatherable
+            getShadows: () => sceneShadows, terrainHeight, trackGlbObstacle, trackGatherable, getEngine: () => terrain
         });
 
     function applyWorldOp(op) {
@@ -1634,7 +1615,7 @@
         gardenCanopy?.register(proto);
         const asset = proto.name.startsWith('glb-') ? proto.name.slice(4)
             : proto.name.startsWith('model-rock.boulder-') ? 'rock.boulder' : 'scenery.grass';
-        const solid = opts.radius > 0 || solidAssets.has(asset);
+        const solid = opts.radius > 0 || terrain.IsSolidAsset(asset);
         return makeScatterPlacer(seedHash(proto.name), count, opts, (values, i, placed) => {
             const inst = proto.createInstance(proto.name + '-i' + placed);
             if (asset === "scenery.grass" || asset === "scenery.grass2") {

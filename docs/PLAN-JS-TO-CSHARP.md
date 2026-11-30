@@ -137,7 +137,23 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    `tunnel` and `terrain-cache` passed against the live build; locally
    `tunnel`, `terrain-cache` and `camera-streaming` passed in both modes and
    `terrain-seams` and `collision` passed.
-4. Pending. Obstacle rules and lanterns (#4, #5).
+4. Done. Obstacle rules and lanterns (#4, #5). `WorldObstacleRules` owns
+   the solid and soft asset tables, the planted-object label, the pine
+   trunk radius, the flat and thin object limits and the row of up to seven
+   circles along an elongated object; `trackObstacle` and
+   `trackGlbObstacle` only measure the mesh and register the circles.
+   `WorldLanterns` clamps lantern parameters to the ranges and defaults of
+   the server's `LanternPlacementModel` (one source for both), maps lumens
+   to light intensity, decides the proximity sensor and picks the lantern in
+   reach (2 m, lowest uid on a tie). The per-mesh light binding in
+   `game-placements.js` stays: it works around the Babylon.js shader light
+   budget and goes away with the Graphics renderer's clustered lights.
+   RulesSmoke checks both. `collision`, `office` and `step` passed on a local
+   build; `collision` failed once in each mode on "é possível contornar os
+   personagens" (character avoidance, not asset obstacles) and passed in the
+   other run of each mode, as it did intermittently before this change.
+   `garden`, the scenario that edits lanterns in the browser, needs a
+   Guardian provider fixture that is not available here and did not run.
 5. Pending. Build mode and scatter (#7, #13).
 6. Pending. Character facing, proximity, collection and posture blend
    (#6, #8, #9, #11, #12, #17).
@@ -145,4 +161,4 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    (#10, #14 to #16, #18 to #20 and the smaller items).
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 4, obstacle rules and lanterns.
+Next action: checkpoint 5, build mode and scatter.
