@@ -124,6 +124,9 @@ short of its target and slid (5.6 cm on the hill without this gate).
 - The live build `ba90e02` already lets a planted dressed foot drift 1 to 2 cm
   on the garden hill (below the 2.5 cm threshold); it was about 0 on earlier
   builds, and it predates this change.
+- Delivered in `99a4b0e` and verified live: head bob 0.48 / 0.36 cm
+  (default) and 1.96 / 1.06 cm (1.90 m body); `collision`, `skin-terrain`,
+  `step` and `poses` passed against that build.
 - `skin-feet` no longer fails the 1.90 m head range in these runs (1.2 cm);
   its wrist-lag and ankle-pitch thresholds still fail intermittently on both
   this and the live build.
