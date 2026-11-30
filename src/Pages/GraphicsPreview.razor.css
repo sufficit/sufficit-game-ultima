@@ -95,3 +95,11 @@
     color: #ffda7a;
     font: 1.15rem/1 sans-serif;
 }
+
+.graphics-preview__effects {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem 1rem;
+    margin-block-start: .7rem;
+}

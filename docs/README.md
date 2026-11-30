@@ -309,3 +309,5 @@ escopo inteiro de um plano é concluído.
 [Preview foliage visibility](activities/202611292044-foliage-preview.md).
 
 [Model preview light direction](activities/202611292110-preview-light-direction.md).
+
+[Composable model preview effects](PLAN-PREVIEW-WEATHER.md).

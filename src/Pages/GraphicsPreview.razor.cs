@@ -49,7 +49,7 @@ public partial class GraphicsPreview : IAsyncDisposable
                 throw new InvalidDataException("The asset checksum differs from the game catalog.");
 
             cancellation.ThrowIfCancellationRequested();
-            if (!_webGl) _scene = GltfReader.Read(bytes);
+            if (!_webGl) PrepareWeatherScene(GltfReader.Read(bytes), id);
             _verifiedBytes = bytes;
             _selected = id;
         }
@@ -75,11 +75,11 @@ public partial class GraphicsPreview : IAsyncDisposable
         var cancellation = _lifetime.Token;
         try
         {
-            // A cached copy of the fallback from before the indicator takes only two arguments.
-            _webGlModule ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-preview-webgl.mjs?v=light-indicator").AsTask();
+            // Version the module when the arguments passed to the fallback change.
+            _webGlModule ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-preview-webgl.mjs?v=weather").AsTask();
             var module = await _webGlModule;
             cancellation.ThrowIfCancellationRequested();
-            await module.InvokeVoidAsync("show", cancellation, _canvas, bytes, _lightIndicator);
+            await module.InvokeVoidAsync("show", cancellation, _canvas, bytes, _lightIndicator, _selected, _wind, _water, _rain);
             if (ReferenceEquals(bytes, _submittedBytes) && _webGlError)
             {
                 _webGlError = false;

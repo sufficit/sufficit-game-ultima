@@ -21,6 +21,12 @@
         }
     </SUIStack>
 
+    <div class="graphics-preview__effects" role="group" aria-label="Efeitos ambientais">
+        <SUISwitch Label="Vento" Value="_wind" ValueChanged="SetWindAsync" />
+        <SUISwitch Label="Água" Value="_water" ValueChanged="SetWaterAsync" />
+        <SUISwitch Label="Chuva" Value="_rain" ValueChanged="SetRainAsync" />
+    </div>
+
     <div class="graphics-preview__viewport" aria-label="Visualização do modelo em 3D">
         @if (_webGl)
         {
@@ -28,7 +34,7 @@
         }
         else if (_scene is not null)
         {
-            <WebGpuView Scene="_scene" Options="Options" OnReady="PrepareLightIndicatorAsync" OnFrame="UpdateLightIndicator" OnUnavailable="UseWebGl" />
+            <WebGpuView Scene="_scene" Options="Options" OnReady="PrepareLightIndicatorAsync" OnFrame="UpdatePreviewFrame" OnUnavailable="UseWebGl" />
         }
         <div @ref="_lightIndicator" class="graphics-preview__light" hidden>
             <span>Luz principal</span>

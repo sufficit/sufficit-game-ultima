@@ -10,7 +10,7 @@ public partial class GraphicsPreview
     private ElementReference _lightIndicator;
     private Task<IJSInProcessObjectReference>? _lightModule;
     private IJSInProcessObjectReference? _lightDisplay;
-    private WebGpuRenderer? _lightRenderer;
+    private WebGpuRenderer? _previewRenderer;
     private (int X, int Y, bool Front)? _lastLightPosition;
 
     private async Task PrepareLightIndicatorAsync(WebGpuRenderer renderer)
@@ -20,12 +20,12 @@ public partial class GraphicsPreview
         var display = await _lightModule;
         if (cancellation.IsCancellationRequested) return;
         _lightDisplay = display;
-        _lightRenderer = renderer;
+        _previewRenderer = renderer;
     }
 
     private ValueTask UpdateLightIndicator(double _)
     {
-        if (_lightRenderer is not { Scene: not null } renderer || _lightDisplay is not { } display)
+        if (_previewRenderer is not { Scene: not null } renderer || _lightDisplay is not { } display)
             return ValueTask.CompletedTask;
 
         // SunDirection is the travel direction. Reverse it to point toward the source.
@@ -44,7 +44,7 @@ public partial class GraphicsPreview
 
     private async ValueTask DisposeLightIndicatorAsync()
     {
-        _lightRenderer = null;
+        _previewRenderer = null;
         _lightDisplay = null;
         if (_lightModule is null) return;
         try { await (await _lightModule).DisposeAsync(); }

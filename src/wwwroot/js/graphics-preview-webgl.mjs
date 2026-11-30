@@ -1,4 +1,5 @@
 import { update as updateLightIndicator } from "./graphics-preview-light.mjs";
+import { createWeather } from "./graphics-preview-weather.mjs";
 
 const previews = new WeakMap();
 let loaders;
@@ -45,16 +46,21 @@ function create(canvas, B, indicator) {
     });
     const resize = new ResizeObserver(() => engine.resize());
     resize.observe(canvas);
-    engine.runRenderLoop(() => scene.render());
+    engine.runRenderLoop(() => {
+        const state = previews.get(canvas);
+        state?.weather?.update(state.effects, engine.getDeltaTime() * .001);
+        scene.render();
+    });
     return { engine, scene, camera, resize };
 }
 
-export async function show(canvas, bytes, indicator) {
+export async function show(canvas, bytes, indicator, id, wind, water, rain) {
     let state = previews.get(canvas);
     if (!state) {
         state = { request: 0 };
         previews.set(canvas, state);
     }
+    state.effects = { wind, water, rain };
     const request = ++state.request;
     const B = await loadRenderer();
     if (previews.get(canvas) !== state || request !== state.request) return;
@@ -72,15 +78,26 @@ export async function show(canvas, bytes, indicator) {
     }
 
     state.model?.dispose();
+    state.weather?.dispose();
     state.model = model;
     model.addAllToScene();
     const bounds = scene.getWorldExtends(mesh => mesh.getTotalVertices() > 0);
     const radius = Math.max(.1, B.Vector3.Distance(bounds.min, bounds.max));
+    // Babylon recomputes the orbit when retargeting. Keep the angle chosen by the viewer.
+    const { alpha, beta } = camera;
     camera.setTarget(bounds.min.add(bounds.max).scale(.5));
+    camera.alpha = alpha;
+    camera.beta = beta;
     camera.radius = radius * 1.4;
     camera.lowerRadiusLimit = radius * .55;
     camera.upperRadiusLimit = radius * 5;
     camera.minZ = radius * .01;
+    state.weather = createWeather(B, scene, model, bounds, id === "flora.pine" || id === "flora.fern");
+}
+
+export function setEffects(canvas, wind, water, rain) {
+    const state = previews.get(canvas);
+    if (state) state.effects = { wind, water, rain };
 }
 
 export function dispose(canvas) {
