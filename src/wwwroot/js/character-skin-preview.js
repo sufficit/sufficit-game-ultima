@@ -189,7 +189,7 @@
 
     // poseJoints lists the joints of each authored pose frame in order (PlayerAuthoredPoses.Joints).
     // setBindRotations receives each pose joint's actor-space bind rotation (x, y, z, w; NaN if absent).
-    function prepare(BABYLON, rig, solveLegs, outfit, variant, poseJoints = [], setBindRotations = () => {}, correctArms = null) {
+    function prepare(BABYLON, rig, solveLegs, outfit, variant, poseJoints = [], setBindRotations = () => {}, correctArms = null, restFit = null) {
         const pose = { current: new BABYLON.Quaternion(), target: new BABYLON.Quaternion(),
             scale: new BABYLON.Vector3(), translation: new BABYLON.Vector3() };
         const actorInverse = new BABYLON.Matrix();
@@ -245,7 +245,8 @@
             setBindRotations(bindRotations);
             const curlFingers = bindFingers(BABYLON, skeleton, rig.root.getWorldMatrix());
             const clearArms = correctArms && root.UltimaArmClearance.bind(BABYLON, skeleton, correctArms);
-            const restOnFloor = root.UltimaCharacterRestPose.bind(BABYLON, skeleton, visual, rig.root);
+            // restFit: { joints, segments, solve } from the engine's supine fit (PlayerRestFit).
+            const restOnFloor = root.UltimaCharacterRestPose.bind(BABYLON, skeleton, visual, rig.root, restFit);
             const alignFeet = fitLegs(BABYLON, rig, visual, targets, solveLegs);
 
             // Let Babylon deform the display mesh. The procedural rig still provides all contacts and hitboxes.

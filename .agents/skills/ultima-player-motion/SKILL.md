@@ -49,7 +49,8 @@ and radians. +Z is forward, +Y is up, and yaw 0 faces +Z.
   orientations, so the data are actor-space deltas, never local rotations.
 
 Put new motion logic in C#. JavaScript only reads browser APIs and writes
-the values C# returns to the scene graph. The remaining migration is tracked
+the values C# returns to the scene graph. An `int[]` export arrives as an
+`Int32Array`; convert it with `Array.from` before mapping it to objects. The remaining migration is tracked
 in `docs/PLAN-CHARACTER-MOTION-CSHARP.md` while that plan is open.
 
 ## Choosing pose sources

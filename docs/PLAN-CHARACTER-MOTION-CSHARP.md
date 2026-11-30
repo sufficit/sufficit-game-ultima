@@ -24,7 +24,7 @@ Acceptance criteria:
 | `character-skin-preview.js` `blendPose`, leg pose loop | Composing bind rotation and authored delta, weights | Done: `PlayerAuthoredLayers.Bind.cs`; JavaScript slerps and writes |
 | `character-rig.js` `applyPosture` | Crouch, sit, prone, crawl, tuck and arm-swing joint angles | Done: `PlayerPosture.Joints.cs` |
 | `character-rig.js` `applyLeg`, `applyUpperBody`, `applySkinGait` | Leg quaternions, spine twist | Done: `PlayerLegRotations`, `DistributeSpineTwist`; channel copies stay |
-| `character-rest-pose.js` | Supine fit, palm roll, contact offsets | C# |
+| `character-rest-pose.js` | Supine fit, palm roll, contact offsets | Done: `PlayerRestFit` |
 | `game-core.js` `applyCharacterLegs`, `stepSurfaceAt` | Platform support choice under each foot | C#, with the scene boxes it already has |
 | `game-core.js` `fallbackActions`, `playCharacterAction` | Action durations, bend, reach and markers | C#: villager actions from the model package, authored durations |
 | `character-skin-preview.js` `fitLegs` (`aim`, `orient`) | Aligning skin bones to solved targets | Keep as scene-graph writes; targets already come from C# |
@@ -68,7 +68,16 @@ moves logic, not drawing.
    with the live build's values. `skin-feet` fails the 1.90 m profile's head
    range (2.2 to 3.4 cm against 2.5 cm) on this build and on the live build
    alike; it predates this checkpoint and follows the longer stride.
-4. Pending. Rest-pose fitting in C#.
+4. Done. Rest-pose fitting. `PlayerRestFit` holds the supine segment table and
+   solves the whole fit from the world positions of 26 joints in one call:
+   it turns each segment toward its supine direction while moving the joints
+   below it, rolls the head, rolls each hand onto its back and returns the
+   visual offset. `character-rest-pose.js` reads the positions and writes the
+   returned rotations in order. RulesSmoke covers the shortest-arc rotation,
+   a segment turn and the pelvis support. `outfit-posture` measured the same
+   lying gaps as the live build (within 1 mm) in worker and main modes, and
+   `balance` passed in both modes. An `int[]` export reaches JavaScript as an
+   `Int32Array`, whose `map` coerces results to numbers; use `Array.from`.
 5. Pending. Foot support selection in C#.
 6. Pending. Action timing in C#.
 7. In progress. Checkpoints 1 to 3 shipped in `d851811`, `4c2d51b` and
@@ -76,5 +85,5 @@ moves logic, not drawing.
    them. Against that live build `input-devices` and `poses` passed in worker
    and main modes, and `outfit-posture` and `camera-views` passed.
 
-Next action: checkpoint 4, rest-pose fitting (`character-rest-pose.js`).
+Next action: checkpoint 5, foot support selection (`stepSurfaceAt`).
 Also pending: the 1.90 m head range in `skin-feet`.
