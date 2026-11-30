@@ -31,25 +31,22 @@ function pine() {
         },
         registerInstancedBuffer(attribute, dimension) {
             assert.equal(attribute, 'gardenWindBend');
-            assert.equal(dimension, 2);
+            assert.equal(dimension, 3);
             this.instancedBuffers = {};
         }
     };
 }
 
-test('distant canopies and leaf flex follow each local wind through arbitrary model yaw', () => {
+test('leaf tips follow local wind through arbitrary model yaw while trunks stay fixed', () => {
     const browser = {};
     runInNewContext(source, browser);
     const plugins = [];
-    class Vector2 {
-        constructor(x, y) { this.x = x; this.y = y; }
-    }
     const renderer = {
         ShaderLanguage: { WGSL: 1 },
         MaterialPluginBase: class { constructor() { plugins.push(this); } },
         VertexBuffer: { PositionKind: 'position' },
-        Vector2,
         Vector3: class {
+            constructor(x, y, z) { this.x = x; this.y = y; this.z = z; }
             static DistanceSquared(a, b) { return (a.x - b.x) ** 2; }
         }
     };
@@ -75,17 +72,16 @@ test('distant canopies and leaf flex follow each local wind through arbitrary mo
         const { x, y } = instance.instancedBuffers.gardenWindBend;
         return world(x, y, instance.rotation.y);
     };
-    const lean = instance => world(-instance.rotation.z, instance.rotation.x, instance.rotation.y);
     const advance = (start, rain) => {
         for (let i = 0; i < 30; i++) canopy.update(camera, rain, start + i * .05);
     };
     const [first, second] = prototype.instances;
     canopy.sampleWind(1000, .2);
     advance(1, 0);
-    for (const measure of [bends, lean]) {
-        assert(measure(first)[0] > .02 && Math.abs(measure(first)[1]) < 1e-9);
-        assert(measure(second)[1] > .01 && Math.abs(measure(second)[0]) < 1e-9);
-    }
+    assert(bends(first)[0] > .6 && Math.abs(bends(first)[1]) < 1e-9);
+    assert(bends(second)[1] > .3 && Math.abs(bends(second)[0]) < 1e-9);
+    const phase = first.instancedBuffers.gardenWindBend.z;
+    assert(phase > 0);
     assert.equal(first.rotation.y, Math.PI / 2);
     assert.notEqual(first.instancedBuffers.gardenWindBend, second.instancedBuffers.gardenWindBend);
 
@@ -93,13 +89,14 @@ test('distant canopies and leaf flex follow each local wind through arbitrary mo
     canopy.sampleWind(1002, .2);
     advance(3, .8);
     assert(bends(first)[0] < -.6 && bends(second)[1] < -.3);
-    assert(lean(first)[0] < -.02 && lean(second)[1] < -.01);
+    assert.notEqual(phase, first.instancedBuffers.gardenWindBend.z);
 
     vectors = [0, 0, 0, 0];
     canopy.sampleWind(1004, 0);
     advance(5, .8);
     assert(Math.hypot(...bends(first)) < .001);
-    assert(Math.hypot(...lean(first)) < .001);
-    assert.match(plugins[0].getCustomCode('vertex', 0).CUSTOM_VERTEX_UPDATE_POSITION, /positionUpdated.xz/);
+    assert.deepEqual(first.rotation, { x: 0, y: Math.PI / 2, z: 0 });
+    assert.deepEqual(second.rotation, { x: 0, y: Math.PI / 3, z: 0 });
+    assert.match(plugins[0].getCustomCode('vertex', 0).CUSTOM_VERTEX_UPDATE_POSITION, /positionUpdated \+= vec3/);
     assert.match(plugins[0].getCustomCode('vertex', 1).CUSTOM_VERTEX_UPDATE_POSITION, /vertexInputs.gardenWindBend/);
 });

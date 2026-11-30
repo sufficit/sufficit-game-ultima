@@ -31,14 +31,15 @@ internal static partial class BrowserExports
         var result = new double[vertices.Length + contacts.Length * 3];
         if (continuousCrown)
         {
-            // The procedural crown is a solid mesh. Fix its lower edge and scale
-            // deflection quadratically with height to keep the trunk join intact.
-            var bottom = primitive.Bounds.Min.Y;
-            var height = Math.Max(.001f, primitive.Bounds.Max.Y - bottom);
+            // The model has solid tiers. Keep the central stem fixed and deform
+            // the exposed skirt tips, where the silhouette reads as branches.
+            var radius = vertices.Max(vertex => MathF.Sqrt(vertex.X * vertex.X + vertex.Z * vertex.Z));
+            radius = Math.Max(.001f, radius);
             foreach (var index in triangles)
             {
-                var fraction = (vertices[index].Y - bottom) / height;
-                result[index] = .09f * height * fraction * fraction;
+                var vertex = vertices[index];
+                var fraction = MathF.Sqrt(vertex.X * vertex.X + vertex.Z * vertex.Z) / radius;
+                result[index] = .36f * radius * fraction * fraction;
             }
         }
         else
@@ -47,7 +48,7 @@ internal static partial class BrowserExports
             // the signed axes and phase leaves only how freely each vertex can flex.
             var (a, b) = FoliageResponse.BuildShapes(primitive);
             foreach (var index in triangles)
-                result[index] = .85f * MathF.Sqrt(a[index].LengthSquared() + b[index].LengthSquared());
+                result[index] = 1.35f * MathF.Sqrt(a[index].LengthSquared() + b[index].LengthSquared());
         }
         var offset = vertices.Length;
         foreach (var contact in contacts)
