@@ -8,8 +8,9 @@ applying another change.
    turn and recover it by turn ID when the Harness returns a replay.
 2. Completed. Recover pending proposals and confirmed receipts using the game
    interface. Exercise concurrent submissions and a lost response in Chromium.
-3. In progress. Run the repository gates, publish the Release build, and verify
-   delivery.
+3. Completed. Build the tracked backend source with the controlled Run job.
+4. Completed. Promote only the release reference with a single-writer handover.
+5. In progress. Verify the API, world storage, public Pages build, and receipt recovery.
 
 ## Validation
 
@@ -26,14 +27,27 @@ applying another change.
   receipt lifetime. If a receipt is unavailable, recovery does not submit
   an edit. The local Guardian inference path uses Harness 0.11.0.
 
-## Production checkpoint
+## Production verification
 
-- Frontend source is on main at `aab9117`. The
-  [Pages workflow](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46539301402)
-  has not yet verified delivery on that revision.
-- The public Run API returned HTTP 404 for the new receipt route. The
-  authenticated owner status is healthy on the previous backend release.
-  The standard Run publisher rebuilds the deployment template. This
-  workspace has a custom `world-data` mount and provider configuration.
-  Use the established template-preserving backend rollout before signaling
-  production completion. No production backend mutation was made.
+- Run built tracked backend commit `aab9117` as release
+  `7605ed8c0b5615e74f07e2ed8b76830e20387be25044119f9ee69359264234f9`.
+  Promotion replaced the release reference with a Recreate handover and
+  restored the original RollingUpdate strategy after readiness. The pod
+  template matched the previous one after excluding only the release path.
+- The `world-data` PVC UID matched before and after. Public maps were equal
+  at revision 85 with 34 edits and 23 objects. The temporary build payload
+  was removed and the ConfigMap quota returned to 8.
+- Public health returned 200. The receipt route returned 401 anonymously,
+  404 with `garden_receipt_not_found` for an unused ID in a temporary game
+  session, and 204 for a Pages CORS preflight. The temporary session was
+  closed. The successful lost-receipt scenario was exercised in isolated
+  Chromium. No production garden edit was needed for the rollout checks.
+- The original Pages run was superseded. A later build failed the C# layout
+  gate because a HUD test declared two classes in one file. A parallel
+  commit fixed that gate at `71429d3`, which contains the Guardian change.
+  [Pages verification](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46540298946).
+  That run was also superseded by `9d86836`, which still contains
+  `aab9117`. The
+  [replacement run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46540607152)
+  was active at the last check. The public build endpoint still reported
+  `47f2d7b`.
