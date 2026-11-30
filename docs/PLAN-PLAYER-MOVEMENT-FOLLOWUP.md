@@ -23,7 +23,7 @@ Checkpoints:
    1.376 before, so the arm and wrist springs see the same rhythm. A 1.20
    multiplier raised the measured head range to 2.8 cm and was rejected.
    Below half the walking pace the stride stays at 0.94.
-2. In progress. `collision` findings and fixes:
+2. Done. `collision` findings and fixes:
    - The load gate pinned `character.villager v4` while the game ships v5.
      Fixed with a prefix match.
    - The scenario raced the dressed avatar, which loads after the world and
@@ -86,7 +86,7 @@ Checkpoints:
    brought `game.js` from 779 to 736 lines. `input-devices` jumps with both
    controls in worker and main modes, locally and against the live build
    `465ba24`. Remote avatars still do not show the jump.
-5. In progress. Published: checkpoints 1 and 3 in `7808175`, checkpoint 4 in
+5. Done. Published: checkpoints 1 and 3 in `7808175`, checkpoint 4 in
    `941a7da`. The [Pages run](https://github.com/sufficit/sufficit-game-ultima/actions/workflows/pages.yml)
    for `941a7da` succeeded, the live `build.json` reported it, and
    `office-table-jump` and `outfit-posture` passed against the live build.
@@ -131,6 +131,8 @@ short of its target and slid (5.6 cm on the hill without this gate).
   its wrist-lag and ankle-pitch thresholds still fail intermittently on both
   this and the live build.
 
-Next action: decide the two pending `collision` checks with their owners,
-then convert this plan into an activity. Poses continue in
+Next action: the maintainer judges the feel of the walk, turn and jump
+(checkpoint 4); then convert this plan into an activity. Open technical
+follow-ups: the 1 to 2 cm planted-foot drift on the garden hill and the
+intermittent `skin-feet` wrist and ankle thresholds. Poses continue in
 [Player poses](PLAN-PLAYER-POSES.md).
