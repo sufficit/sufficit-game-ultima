@@ -136,6 +136,12 @@ horizontal radius and off when all avatars leave. The renderer evaluates the
 sensor against known avatar positions. An explicitly disabled lamp stays off.
 Existing placements default to manual mode with the light enabled.
 
+The action button targets the nearest lantern within 2 metres. It sends
+`{"action":"interact","uid":"<placement uid>"}` to `POST /v1/game/command`.
+The server checks the authenticated avatar's distance, flips the saved switch
+atomically, and broadcasts the placement update. In sensor mode this arms
+or disables the sensor, keeping its configured radius.
+
 Natural procedural vegetation
 currently has no editable placement UID. The CPU pilot uses **Qwen2.5 0.5B ·
 ferramentas**, shows one proposed change per turn and submits it after

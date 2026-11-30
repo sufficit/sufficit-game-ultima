@@ -18,6 +18,19 @@
         const tintedPrototypes = new Map();
         let lanternMetal, lanternGlass, unlitGlass;
 
+        function nearbyLantern(position) {
+            let uid = null;
+            let nearest = 2 ** 2;
+            for (const [mesh, settings] of gardenLanterns) {
+                if (!mesh.isEnabled() || Math.abs(mesh.position.y - position.y) > 2) continue;
+                const distance = (mesh.position.x - position.x) ** 2 + (mesh.position.z - position.z) ** 2;
+                if (distance > nearest || (distance === nearest && uid !== null && settings.uid >= uid)) continue;
+                uid = settings.uid;
+                nearest = distance;
+            }
+            return uid;
+        }
+
         function placementParameter(p, name, fallback, min, max) {
             const value = p.parameters?.[name];
             return Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
@@ -333,6 +346,6 @@
             return true;
         }
 
-        return { applyPlacementOp, setPlacements, updateGardenLights, flushPendingPlacements };
+        return { applyPlacementOp, setPlacements, updateGardenLights, flushPendingPlacements, nearbyLantern };
     };
 })(globalThis);

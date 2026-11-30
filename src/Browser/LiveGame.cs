@@ -129,14 +129,22 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js)
         return CommandAsync(new { Action = "say", Text = text[..Math.Min(text.Length, 300)] }, 10);
     }
 
-    private async Task CommandAsync(object command, int seconds)
+    public async Task<bool> ToggleLanternAsync(string uid)
     {
-        if (_token is null || _rejoin || _lifetime.IsCancellationRequested) return;
+        if (await CommandAsync(new { Action = "interact", Uid = uid }, 8) is null) return false;
+        _ = RefreshMapAsync();
+        return true;
+    }
+
+    private async Task<JsonElement?> CommandAsync(object command, int seconds)
+    {
+        if (_token is null || _rejoin || _lifetime.IsCancellationRequested) return null;
         var sessionToken = _token;
-        try { await SendAsync<JsonElement>("POST", "/v1/game/command", command, seconds); }
+        try { return await SendAsync<JsonElement>("POST", "/v1/game/command", command, seconds); }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
         { if (sessionToken == _token) _rejoin = true; }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException) { }
+        return null;
     }
 
     private async Task ApplyEventAsync(WorldEvent message)

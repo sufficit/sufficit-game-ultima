@@ -14,7 +14,12 @@ function createFixture() {
         copyFrom(point) { Object.assign(this, point); }
     });
     function mesh() {
-        return { position: vector(), scaling: vector(), rotation: {}, onDisposeObservable: { addOnce() {} } };
+        const callbacks = [];
+        return {
+            position: vector(), scaling: vector(), rotation: {}, isEnabled: () => true,
+            onDisposeObservable: { addOnce(callback) { callbacks.push(callback); } },
+            dispose() { callbacks.forEach(callback => callback()); }
+        };
     }
 
     const instancedMesh = () => ({
@@ -31,7 +36,7 @@ function createFixture() {
             Color3: class { static FromInts(...rgb) { return rgb; } },
             Vector3: { Zero: vector },
             MeshBuilder: { CreateBox: instancedMesh, CreateCylinder: mesh },
-            Mesh: { MergeMeshes: () => ({ createInstance: mesh }) },
+            Mesh: { MergeMeshes: instancedMesh },
             Light: { INTENSITYMODE_AUTOMATIC: 0, INTENSITYMODE_LUMINOUSPOWER: 1 },
             PointLight: class {
                 position = vector();
@@ -137,4 +142,20 @@ test('a nearby avatar activates the sensor up to its boundary unless switched of
     controller.applyPlacementOp({ kind: 'customize', uid, parameters: { ...parameters, lightEnabled: 1 } });
     controller.updateGardenLights();
     assert.equal(lights[0].enabled, true);
+});
+
+test('the action selects the nearest reachable lantern even when its light is off', () => {
+    const { controller, meshes } = createFixture();
+    const lamp = (uid, x, y = 0) => ({
+        uid, asset: 'prop.lantern', x, y, z: 0, parameters: { lightEnabled: 0 }
+    });
+    controller.setPlacements([lamp('far', 2), lamp('near', 1), lamp('above', 0, 5)]);
+    const player = { x: 0, y: 0, z: 0 };
+    assert.equal(controller.nearbyLantern(player), 'near');
+    const close = meshes.find(mesh => mesh.name === 'place-near');
+    close.isEnabled = () => false;
+    assert.equal(controller.nearbyLantern(player), 'far');
+    assert.equal(controller.nearbyLantern({ ...player, x: -0.01 }), null);
+    controller.applyPlacementOp({ kind: 'remove', uid: 'far' });
+    assert.equal(controller.nearbyLantern(player), null);
 });

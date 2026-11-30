@@ -13,7 +13,7 @@ public sealed class GameInterop
     public Action<string>? EngineReady { get; init; }
     public Action<bool>? NearChanged { get; init; }
     public Action<bool>? WandererNearChanged { get; init; }
-    public Action<string?>? ObjectNear { get; init; }
+    public Action<string?, bool>? ObjectNear { get; init; }
     public Func<CollectedResource, GroundPoint?, Task>? CollectResource { get; init; }
     public Func<Task>? BackpackRefresh { get; init; }
     public Func<JsonElement, Task>? WorldCommand { get; init; }
@@ -24,7 +24,7 @@ public sealed class GameInterop
     public Func<string, Task>? LiveChat { get; init; }
     public Action<string>? BackpackStatus { get; init; }
     public Action<string, string, JsonElement>? AnimationMarker { get; init; }
-    public Action? Interact { get; init; }
+    public Action<string?>? Interact { get; init; }
     public Action? Close { get; init; }
     public Action<double, double, double, double>? MoveTick { get; init; }
     public Action<string, int>? NetStatus { get; init; }
@@ -41,7 +41,7 @@ public sealed class GameInterop
     [JSInvokable] public void OnEngineReady(string renderer) => EngineReady?.Invoke(renderer);
     [JSInvokable] public void OnNearChanged(bool near) => NearChanged?.Invoke(near);
     [JSInvokable] public void OnWandererNear(bool near) => WandererNearChanged?.Invoke(near);
-    [JSInvokable] public void OnObjectNear(string? label) => ObjectNear?.Invoke(label);
+    [JSInvokable] public void OnObjectNear(string? label, bool lantern) => ObjectNear?.Invoke(label, lantern);
     [JSInvokable] public Task OnCollectResource(CollectedResource resource, GroundPoint? point) => CollectResource?.Invoke(resource, point) ?? Task.CompletedTask;
     [JSInvokable] public Task OnBackpackRefresh() => BackpackRefresh?.Invoke() ?? Task.CompletedTask;
     [JSInvokable] public Task OnWorldCommand(JsonElement operation) => WorldCommand?.Invoke(operation) ?? Task.CompletedTask;
@@ -55,7 +55,7 @@ public sealed class GameInterop
     [JSInvokable] public void OnBackpackStatus(string message) => BackpackStatus?.Invoke(message);
     [JSInvokable] public void OnAnimationMarker(string name, string payload, JsonElement target)
         => AnimationMarker?.Invoke(name, payload, target);
-    [JSInvokable] public void OnInteract() => Interact?.Invoke();
+    [JSInvokable] public void OnInteract(string? lanternUid) => Interact?.Invoke(lanternUid);
     [JSInvokable] public void OnClose() => Close?.Invoke();
     [JSInvokable] public void OnMoveTick(double x, double y, double z, double fps) => MoveTick?.Invoke(x, y, z, fps);
     [JSInvokable] public void OnNetStatus(string state, int peers) => NetStatus?.Invoke(state, peers);

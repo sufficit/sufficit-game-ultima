@@ -110,8 +110,9 @@
         return true;
     }
     function interact() {
-        if (!frozen && !near && !nearWanderer && nearbyObject) { playCharacterAction('inspect'); }
-        if (dotnet) { dotnet.invokeMethodAsync('OnInteract'); }
+        const lantern = !frozen && player ? nearbyLantern(player.position) : null;
+        if (!frozen && (lantern || (!near && !nearWanderer && nearbyObject))) { playCharacterAction('inspect'); }
+        if (dotnet) { dotnet.invokeMethodAsync('OnInteract', lantern); }
     }
 
     function clampWorld(value) { return Math.max(-WORLD_HALF, Math.min(WORLD_HALF, value)); }
@@ -861,13 +862,15 @@
         return top;
     }
 
-    let nearbyObject = null;
+    let nearbyObject = null, lanternInReach = false;
     function updateNearbyObject() {
         const { x, y, z } = player.position;
-        const label = colliderLabels[terrain.NearbyObstacle(x, y, z)] ?? null;
-        if (label !== nearbyObject) {
+        const lantern = nearbyLantern(player.position) !== null;
+        const label = lantern ? 'Luminária' : colliderLabels[terrain.NearbyObstacle(x, y, z)] ?? null;
+        if (label !== nearbyObject || lantern !== lanternInReach) {
             nearbyObject = label;
-            dotnet.invokeMethodAsync('OnObjectNear', label);
+            lanternInReach = lantern;
+            dotnet.invokeMethodAsync('OnObjectNear', label, lantern);
         }
     }
 
@@ -1160,7 +1163,7 @@
         syncCarveScenery();
     }
 
-    const { applyPlacementOp, setPlacements, updateGardenLights, flushPendingPlacements } =
+    const { applyPlacementOp, setPlacements, updateGardenLights, flushPendingPlacements, nearbyLantern } =
         globalThis.createWorldPlacements({
             getScene: () => scene, lookupAsset: asset => glbRegistry.get(asset),
             getAvatarPositions: () => [player.position, ...Array.from(remotes.values(), entry => entry.avatar.position)],

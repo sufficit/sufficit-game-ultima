@@ -50,11 +50,11 @@
         @if ((_near || _nearWanderer || _nearObject is not null) && _view is null)
         {
             <div class="ultima-toast ultima-hint" role="status">
-                @(_near ? "Perto da Guardiã" : _nearWanderer ? "Perto do Andarilho" : _nearObject) —
+                @(_nearLantern ? _nearObject : _near ? "Perto da Guardiã" : _nearWanderer ? "Perto do Andarilho" : _nearObject) —
                 <span class="hint-kb">pressione <kbd>E</kbd></span>
                 <span class="hint-pad">pressione <kbd>A</kbd> no controle</span>
                 <span class="hint-touch">toque no botão <kbd>A</kbd></span>
-                @(_near || _nearWanderer ? "para conversar" : "para examinar")
+                @(_nearLantern ? "para acender ou apagar" : _near || _nearWanderer ? "para conversar" : "para examinar")
             </div>
         }
 
@@ -484,6 +484,7 @@
     private bool _near;
     private bool _nearWanderer;
     private string? _nearObject;
+    private bool _nearLantern;
     private DialogView? _view;
     private readonly NpcScheduler _npc = new();
     private double _posX, _posY, _posZ, _fps, _micLevel;
@@ -755,7 +756,7 @@
             EngineReady = renderer => _ = InvokeAsync(() => { _renderer = renderer; StateHasChanged(); }),
             NearChanged = near => _ = InvokeAsync(() => { _near = near; StateHasChanged(); }),
             WandererNearChanged = near => _ = InvokeAsync(() => { _nearWanderer = near; StateHasChanged(); }),
-            ObjectNear = label => _ = InvokeAsync(() => { _nearObject = label; StateHasChanged(); }),
+            ObjectNear = (label, lantern) => _ = InvokeAsync(() => { (_nearObject, _nearLantern) = (label, lantern); StateHasChanged(); }),
             CollectResource = BackpackState.CollectAsync,
             DialogTurn = Dialogs.RecordAsync,
             DialogFlush = Dialogs.FlushAsync,
@@ -766,7 +767,7 @@
             LiveChat = Live.SayAsync,
             WorldCommand = operation => WorkshopService.EditAsync(operation, _browserLifetime.Token),
             AnimationMarker = (name, payload, target) => _ = InvokeAsync(() => Dispatch(new AnimationMarked(NowMs(), name, payload, target))),
-            Interact = () => _ = InvokeAsync(OnInteractAsync),
+            Interact = lantern => _ = InvokeAsync(() => OnInteractAsync(lantern)),
             Close = () => _ = InvokeAsync(() => DispatchWindowActionAsync("close")),
             // Event-driven HUD: position and FPS only show with the status expanded; collapsed,
             // the 5 Hz tick still updates the state (NPC snapshot) without re-rendering the whole page.

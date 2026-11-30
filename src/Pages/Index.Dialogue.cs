@@ -84,8 +84,15 @@ public partial class Index
         }
     }
 
-    private async Task OnInteractAsync()
+    private async Task OnInteractAsync(string? lanternUid)
     {
+        if (!WindowOpen && lanternUid is not null)
+        {
+            if (!await Live.ToggleLanternAsync(lanternUid) && !_browserLifetime.IsCancellationRequested)
+                Snackbar.Info("Não foi possível usar o interruptor da luminária.");
+            return;
+        }
+
         if (_view is null && !_near && !_nearWanderer && _nearObject is { } label)
         {
             Snackbar.Info($"Você examinou: {label}");

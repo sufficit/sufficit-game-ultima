@@ -169,32 +169,38 @@ sealed partial class GameWorld
 
             if (previewOnly) return (200, new JsonObject { ["actions"] = input.DeepClone() });
 
-            var edit = "e" + J.Hex(12);
-            var rev = _revision;
-            foreach (var op in changes)
-            {
-                op["by"] = ch.Name;
-                op["at"] = J.R(now, 3);
-                op["rev"] = ++rev;
-                if (IsGardenSurface(op))
-                {
-                    op["edit"] = edit;
-                    op["owner"] = ch.EditOwner;
-                }
-            }
-            _store.Append("garden_batch", new JsonObject { ["rev"] = rev, ["changes"] = J.Arr(changes.Select(op => op.DeepClone())) });
-            foreach (var op in changes)
-            {
-                if (IsGardenSurface(op)) _edits.Add(op);
-                else if (J.Str(op["kind"]) == "place") _placements.Add(Placement.FromJson(op));
-                else if (J.Str(op["kind"]) == "customize") Placement.UpdateParameters(_placements, op);
-                else _placements.RemoveAll(p => p.Uid == J.Str(op["uid"]));
-            }
-            _revision = rev;
-            foreach (var op in changes) EmitSurfaceEdit(op);
+            var rev = RecordGardenChanges(ch, changes, now);
             return (200, new JsonObject { ["ok"] = true, ["applied"] = changes.Count, ["revision"] = rev,
                 ["operations"] = J.Arr(changes.Select(op => op.DeepClone())), ["map"] = MapPublic() });
         }
+    }
+
+    long RecordGardenChanges(Character ch, IReadOnlyList<JsonObject> changes, double now)
+    {
+        var edit = "e" + J.Hex(12);
+        var rev = _revision;
+        foreach (var op in changes)
+        {
+            op["by"] = ch.Name;
+            op["at"] = J.R(now, 3);
+            op["rev"] = ++rev;
+            if (IsGardenSurface(op))
+            {
+                op["edit"] = edit;
+                op["owner"] = ch.EditOwner;
+            }
+        }
+        _store.Append("garden_batch", new JsonObject { ["rev"] = rev, ["changes"] = J.Arr(changes.Select(op => op.DeepClone())) });
+        foreach (var op in changes)
+        {
+            if (IsGardenSurface(op)) _edits.Add(op);
+            else if (J.Str(op["kind"]) == "place") _placements.Add(Placement.FromJson(op));
+            else if (J.Str(op["kind"]) == "customize") Placement.UpdateParameters(_placements, op);
+            else _placements.RemoveAll(p => p.Uid == J.Str(op["uid"]));
+        }
+        _revision = rev;
+        foreach (var op in changes) EmitSurfaceEdit(op);
+        return rev;
     }
 
     static bool IsGardenSurface(JsonObject op) => J.Str(op["kind"]) is "paint" or "sculpt";

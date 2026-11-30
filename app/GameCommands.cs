@@ -102,6 +102,7 @@ sealed partial class GameWorld
                 }
                 case "interact":
                 {
+                    if (data.ContainsKey("uid")) return InteractWithLantern(ch, J.Str(data["uid"]), now);
                     if (Dist(ch, NpcX, NpcZ) > InteractRadius + 1.5)
                     {
                         var r = Ok(ch);

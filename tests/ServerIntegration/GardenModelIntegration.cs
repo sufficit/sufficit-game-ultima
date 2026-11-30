@@ -134,6 +134,31 @@ internal static class GardenModelIntegration
         await harness.Json(url, "/v1/game/garden/edits", new JsonObject { ["actions"] = new JsonArray(
             new JsonObject { ["action"] = "turn_off", ["uid"] = Str(tree["uid"]) }) }, token, 400);
         await Apply(new JsonObject { ["action"] = "turn_off", ["uid"] = uid, ["parameters"] = new JsonObject() }, 400);
+        await VerifySwitchInteractionAsync(harness, url, lamp, tree, expected);
+    }
+
+    private static async Task VerifySwitchInteractionAsync(Harness harness, Uri url, JsonObject lamp, JsonObject other, JsonObject expected)
+    {
+        const string command = "/v1/game/command";
+        var uid = Str(lamp["uid"]);
+        var visitor = await harness.Json(url, "/v1/game/sessions", new JsonObject { ["name"] = "Lamp visitor" });
+        var token = Str(visitor["token"]);
+        var interact = new JsonObject { ["action"] = "interact", ["uid"] = uid };
+        var far = await harness.Json(url, command, interact, token, 409);
+        Check(Str(far["error"]) == "too_far", "An avatar out of reach cannot toggle the lamp.", far);
+        await harness.Json(url, command, new JsonObject { ["action"] = "pose", ["x"] = Num(lamp["x"]) + 2,
+            ["z"] = Num(lamp["z"]) }, token);
+        await harness.Json(url, command, new JsonObject { ["action"] = "interact", ["uid"] = Str(other["uid"]) }, token, 404);
+        await harness.Json(url, command, interact, expect: 401);
+
+        var switched = await harness.Json(url, command, interact, token);
+        var map = await harness.Json(url, "/v1/game/map");
+        var saved = Arr(map["placements"]).Select(Obj).Single(p => Str(p["uid"]) == uid);
+        expected["lightEnabled"] = 0;
+        Check(Str(switched["lightEnabled"]) == "false" && Same(saved["parameters"], expected),
+            "The physical switch disables the sensor while preserving all other settings.", saved);
+        var again = await harness.Json(url, command, interact, token);
+        Check(Str(again["lightEnabled"]) == "true", "Pressing again re-arms the sensor.", again);
     }
 
     private static IEnumerable<JsonObject> Placements(JsonObject reply) => Arr(Obj(reply["map"])["placements"]).Select(Obj);
