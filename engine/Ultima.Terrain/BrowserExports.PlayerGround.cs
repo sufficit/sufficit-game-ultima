@@ -32,6 +32,8 @@ internal static partial class BrowserExports
             rightForward, rightLift, rightSupport, rightSupport > rightFloor,
             leftSupport > leftFloor ? 0 : leftPitch, rightSupport > rightFloor ? 0 : rightPitch,
             leftLateral, rightLateral, _tibiaLength, bodyDrop);
+        // Platforms and crouches set the pelvis directly; the swing easing resumes from here.
+        SwingEase.Remember(LegResult[0], ground);
         return LegResult;
     }
 }

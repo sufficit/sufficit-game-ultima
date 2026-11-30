@@ -17,6 +17,7 @@ internal static partial class BrowserExports
     private static readonly HumanoidBody DefaultBody = Humanoid.ResolveBody(null);
     private static HumanoidBody _body = DefaultBody;
     private static PlayerFootContacts PlayerFeet = new();
+    private static readonly PlayerSwingEase SwingEase = new();
     private static readonly PlayerCamera Camera = new();
     private static readonly PlayerCameraObstacles CameraObstacles = new();
     private static readonly double[] CameraResult = new double[12];
@@ -57,6 +58,7 @@ internal static partial class BrowserExports
     internal static void ResetFootContacts()
     {
         PlayerFeet.Reset();
+        SwingEase.Reset();
         SkinHeight.Reset();
         LeftArmSwing.Reset();
         RightArmSwing.Reset();
@@ -340,9 +342,12 @@ internal static partial class BrowserExports
             rightGroundSupport = MatchFootToSlope(rightX, rightZ, yaw + contact[3], rightFloor, ref feet[9]);
         }
         Span<double> legs = stackalloc double[9];
+        var easing = SwingEase.Limits(ground, delta, leftGroundSupport, rightGroundSupport, naturalGait);
         PlayerPose.SolveLegs(legs, ground, y, delta, _footGap, _hipHeight, _femurLength, _ankleOffset,
             feet[0], feet[1], leftGroundSupport, false, feet[4], feet[5], rightGroundSupport, false,
-            feet[8], feet[9], contact[0], contact[1], _tibiaLength);
+            feet[8], feet[9], contact[0], contact[1], _tibiaLength,
+            swingFloor: easing.Floor, ceiling: easing.Ceiling);
+        SwingEase.Remember(legs[0], ground);
         legs[..7].CopyTo(result[17..24]);
         result[24] = ground;
         result[25] = leftX;

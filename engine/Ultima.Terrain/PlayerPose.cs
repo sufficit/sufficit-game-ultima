@@ -96,7 +96,8 @@ internal static class PlayerPose
         double footGap, double hipHeight, double legLength, double ankleOffset,
         double leftForward, double leftLift, double leftSupport, bool leftOnObstacle,
         double rightForward, double rightLift, double rightSupport, bool rightOnObstacle,
-        double leftPitch = 0, double rightPitch = 0, double leftLateral = 0, double rightLateral = 0, double? tibiaLength = null, double bodyDrop = 0)
+        double leftPitch = 0, double rightPitch = 0, double leftLateral = 0, double rightLateral = 0, double? tibiaLength = null, double bodyDrop = 0,
+        double swingFloor = double.NegativeInfinity, double ceiling = double.PositiveInfinity)
     {
         var leftAnkle = leftSupport + ankleOffset + leftLift;
         var rightAnkle = rightSupport + ankleOffset + rightLift;
@@ -112,8 +113,13 @@ internal static class PlayerPose
             var riseLimit = Math.Max(bodyY, previousY) + delta * 3;
             bodyY = Math.Min(Math.Max(bodyY, top), riseLimit);
         }
-        // Lower the pelvis until both legs can reach their support points.
-        bodyY = Math.Min(bodyY, Math.Min(leftReach, rightReach));
+        // Lower the pelvis until both supporting legs reach their contact points. A leg in swing
+        // (lift above zero) may hold the pelvis no lower than swingFloor, so its reach toward the next
+        // contact lowers the body gradually instead of in a single frame; the foot lands a moment later.
+        static double Limit(double reach, double lift, double floor) => lift > 1e-9 ? Math.Max(reach, floor) : reach;
+        bodyY = Math.Min(bodyY, Math.Min(Limit(leftReach, leftLift, swingFloor), Limit(rightReach, rightLift, swingFloor)));
+        // Holding the pelvis lower only bends the knees further, so a caller may cap how fast it rises.
+        bodyY = Math.Min(bodyY, ceiling);
         output[0] = bodyY;
         var leftDrop = Math.Max(0.16, bodyY + hipHeight - leftAnkle);
         var rightDrop = Math.Max(0.16, bodyY + hipHeight - rightAnkle);

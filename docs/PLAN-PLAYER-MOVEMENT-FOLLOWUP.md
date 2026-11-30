@@ -105,18 +105,28 @@ the office. At a load average of 65 it failed there on the local build and on
 production `dac8932`, while a direct trace walked the same route in about
 1.6 s. The zoom checks now allow 15 s and passed twice locally.
 
-Pending: a walking hitch. On the flat office floor, with a fixed 1/60 s
-step, the dressed head rises smoothly and then drops about 1 cm (default
-body) or 1.6 cm (1.90 m body) in a single frame at each change of support.
-The leg solve lowers the pelvis at once until both legs reach their supports,
-so the root drops up to 2.8 cm in one frame. Easing that drop removed the
-hitch (head range 0.16 and 0.35 cm, at most 0.23 cm per frame) but held the
-trailing foot up to about 1 cm off the floor before toe-off, which
-`collision` caught; it was reverted. The fix should roll the trailing foot
-onto its toes (heel rise) as the pelvis moves on, so the leg reaches without
-dropping the pelvis. `skin-feet` also fails the 1.90 m body's head range in
-the garden: that body walks 6 cm lower than it stands, and the measured
-window catches the end of that descent.
+Walking hitch, fixed on 2026-11-30. A per-frame trace on the flat office
+floor at a fixed 1/60 s step showed the cause: the pelvis fell up to 2.8 cm in
+one frame while the swinging foot reached 0.32 to 0.35 m ahead just before
+touchdown, and rose 2.6 cm in one frame when the trailing foot lifted. Easing
+every drop had held the planted foot off the floor, so `PlayerSwingEase` now
+limits only what a swinging leg (lift above zero) may demand, at 0.6 m/s, and
+the pelvis rise, at 0.6 m/s, relative to the ground. Supporting legs still
+lower the pelvis at once. The easing applies to the dressed avatar when both
+supports are within 5 mm of each other; on uneven supports a landing foot fell
+short of its target and slid (5.6 cm on the hill without this gate).
+- Head bob on the flat office floor (range / largest single-frame change):
+  default body 1.33 / 1.00 cm before, 0.52 / 0.37 cm after; 1.90 m body
+  3.42 / 1.61 cm before, 2.06 / 1.06 cm after.
+- `collision` (planted slide, swing, turns and reversals), `skin-terrain` and
+  `step` in worker and main modes, `poses`, `outfit-posture`,
+  `office-table-jump`, `balance`, `camera-views` and `input-devices` passed.
+- The live build `ba90e02` already lets a planted dressed foot drift 1 to 2 cm
+  on the garden hill (below the 2.5 cm threshold); it was about 0 on earlier
+  builds, and it predates this change.
+- `skin-feet` no longer fails the 1.90 m head range in these runs (1.2 cm);
+  its wrist-lag and ankle-pitch thresholds still fail intermittently on both
+  this and the live build.
 
 Next action: decide the two pending `collision` checks with their owners,
 then convert this plan into an activity. Poses continue in
