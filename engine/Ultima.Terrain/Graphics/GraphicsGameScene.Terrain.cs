@@ -2,14 +2,13 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
-using Ultima.Terrain;
 
-namespace Ultima.Pages;
+namespace Ultima.Terrain.Graphics;
 
-public partial class GraphicsGame
+internal sealed partial class GraphicsGameScene
 {
-    // Babylon.js and the engine use a left-handed world (+Z forward); Sufficit.Graphics follows glTF
-    // (right-handed). Mirroring Z keeps the same picture.
+    // The engine and Babylon.js use a left-handed world (+Z forward); Sufficit.Graphics follows glTF (right-handed).
+    // Mirroring Z keeps the same picture.
     internal static Vector3 ToGraphics(double x, double y, double z) => new((float)x, (float)y, (float)-z);
 
     // Converts one chunk from the TerrainMesh.Build byte layout into a Graphics mesh.
@@ -29,11 +28,10 @@ public partial class GraphicsGame
             var u = 3 + vertices * 6 + i * 2;
             uvs[i] = new(values[u], values[u + 1]);
         }
-        var indexStart = 3 + vertices * 8;
+        // Babylon.js treats clockwise triangles as front faces; mirroring Z turns them into the counter-clockwise
+        // front faces of glTF, so the index order is kept.
         var indices = new uint[count];
-        // Babylon.js treats clockwise triangles as front faces; mirroring Z turns them into the
-        // counter-clockwise front faces of glTF, so the index order is kept.
-        words.Slice(indexStart, count).CopyTo(indices);
+        words.Slice(3 + vertices * 8, count).CopyTo(indices);
         var primitive = new MeshPrimitive { Positions = positions, Normals = normals, Indices = indices, Material = material };
         primitive.TexCoords.Add(uvs);
         var mesh = new Mesh { Name = name };
@@ -41,7 +39,7 @@ public partial class GraphicsGame
         return mesh;
     }
 
-    // The 5 by 5 chunk window around the origin that the game streams first.
+    // The chunk window around the origin that the game streams first.
     internal static Scene TerrainScene(TerrainSurface surface, int radius, out int triangles)
     {
         var scene = new Scene { Name = "ultima-terrain" };

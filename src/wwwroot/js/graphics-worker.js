@@ -1,0 +1,27 @@
+// Rendering worker of the Sufficit.Graphics game scene (docs/PLAN-GRAPHICS-RENDERER.md). It boots the engine's .NET
+// runtime (terrain-wasm), which creates the renderer on the transferred OffscreenCanvas through the library's worker
+// host, then forwards size and input messages to the engine.
+const engine = import('../terrain-wasm/host.js').then((module) => module.ready);
+const hostModule = new URL('../terrain-wasm/_content/Sufficit.Graphics.WebGpu/sufficit-graphics-webgpu-host.js', self.location.href).href;
+let exports = null;
+
+// The .NET bootstrap uses self.onmessage for its own helper worker, so this listener uses addEventListener.
+self.addEventListener('message', async (e) => {
+    const msg = e.data || {};
+    if (msg.type === 'init') {
+        try {
+            const ready = await engine;
+            await ready.StartGraphics(msg.canvas, hostModule, msg.size.width, msg.size.height, msg.size.ratio);
+            exports = ready;
+            self.postMessage({ type: 'ready' });
+        } catch (error) {
+            self.postMessage({ type: 'fatal', message: String(error?.message ?? error) });
+        }
+        return;
+    }
+    if (!exports) return;
+    if (msg.type === 'size') exports.ResizeGraphics(msg.width, msg.height, msg.ratio);
+    else if (msg.type === 'key') exports.GraphicsKey(msg.code, msg.down);
+    else if (msg.type === 'drag') exports.GraphicsDrag(msg.dx, msg.dy);
+    else if (msg.type === 'wheel') exports.GraphicsWheel(msg.delta);
+});

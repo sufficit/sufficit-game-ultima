@@ -1,21 +1,25 @@
 @page "/graphics-game"
 @using Sufficit.Graphics.WebGpu
+@using Ultima.Terrain.Graphics
 
 <PageTitle>Ultima com Sufficit Graphics</PageTitle>
 
-<main class="graphics-game" style="position:fixed;inset:0;" tabindex="0" @onkeydown="KeyDown" @onkeyup="KeyUp"
-      @onpointerdown="PointerDown" @onpointerup="PointerUp" @onpointermove="PointerMove" @onwheel="Wheel">
-    @if (_unavailable is not null)
+<main class="graphics-game" style="position:fixed;inset:0;" tabindex="0">
+    @if (!_onMainThread)
+    {
+        <canvas @ref="_canvas" data-graphics-game="worker" style="width:100%;height:100%;display:block;touch-action:none" tabindex="0"></canvas>
+    }
+    else if (_unavailable is not null)
     {
         <p data-graphics-game="unavailable">WebGPU indisponível neste navegador: @_unavailable</p>
     }
     else if (_scene is not null)
     {
-        <WebGpuView Scene="_scene" Options="Options" FrameCamera="false" OnReady="ReadyAsync" OnFrame="UpdateFrame"
-                    OnUnavailable="Unavailable" />
+        <div style="width:100%;height:100%" @onkeydown="KeyDown" @onkeyup="KeyUp" @onpointermove="PointerMove" @onwheel="Wheel" tabindex="0">
+            <WebGpuView Scene="_scene" Options="GraphicsGameScene.Options" FrameCamera="false" OnReady="ReadyAsync" OnFrame="UpdateFrame"
+                        OnUnavailable="Unavailable" />
+        </div>
+        <output data-graphics-game="main" hidden data-ready="@_ready"></output>
     }
-    <output data-graphics-game="stats" hidden
-            data-triangles="@_triangles" data-build-ms="@_buildMs.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
-            data-ready="@(_renderer is not null)"></output>
     <p style="position:absolute;left:12px;bottom:8px;margin:0;color:#fff;text-shadow:0 1px 2px #000">WASD para andar · arraste para girar a câmera</p>
 </main>

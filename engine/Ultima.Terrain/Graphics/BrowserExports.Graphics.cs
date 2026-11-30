@@ -1,0 +1,43 @@
+using System.Runtime.InteropServices.JavaScript;
+using Sufficit.Graphics.WebGpu;
+using Ultima.Terrain.Graphics;
+
+namespace Ultima.Terrain;
+
+internal static partial class BrowserExports
+{
+    private static GraphicsGameScene? _graphicsScene;
+    private static WebGpuRenderer? _graphicsRenderer;
+
+    /// <summary>
+    /// Starts the Sufficit.Graphics scene on <paramref name="canvas"/> (an OffscreenCanvas in the rendering worker).
+    /// <paramref name="hostModuleUrl"/> is the absolute URL of the library's worker host module.
+    /// </summary>
+    [JSExport]
+    internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio)
+    {
+        var scene = new GraphicsGameScene();
+        var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.Options, seconds =>
+        {
+            scene.Advance(seconds);
+            return ValueTask.CompletedTask;
+        });
+        await renderer.ResizeAsync(width, height, pixelRatio);
+        scene.Attach(renderer);
+        await renderer.LoadAsync(scene.Scene, frameCamera: false);
+        (_graphicsScene, _graphicsRenderer) = (scene, renderer);
+    }
+
+    [JSExport]
+    internal static void ResizeGraphics(double width, double height, double pixelRatio) =>
+        _graphicsRenderer?.ResizeAsync(width, height, pixelRatio);
+
+    [JSExport]
+    internal static void GraphicsKey(string code, bool down) => _graphicsScene?.Key(code, down);
+
+    [JSExport]
+    internal static void GraphicsDrag(double dx, double dy) => _graphicsScene?.Drag(dx, dy);
+
+    [JSExport]
+    internal static void GraphicsWheel(double delta) => _graphicsScene?.Wheel(delta);
+}

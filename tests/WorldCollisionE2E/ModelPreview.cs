@@ -21,11 +21,13 @@ internal static class ModelPreview
         var models = await buttons.CountAsync();
         Check(models >= 9, "todos os modelos do catálogo", models);
 
+        // The WebGPU probe settles after the summary: wait for the WebGL fallback canvas or the adapter.
+        await WaitAsync(async () => await page.Locator(".graphics-preview__canvas").CountAsync() > 0 ||
+            await page.Locator("[data-preview=adapter]").CountAsync() > 0, "adaptador WebGPU ou alternativa WebGL", 30_000);
         var webGl = await page.Locator(".graphics-preview__canvas").CountAsync() > 0;
         string? adapter = null, pick = null;
         if (!webGl)
         {
-            await WaitAsync(async () => await page.Locator("[data-preview=adapter]").CountAsync() > 0, "adaptador WebGPU", 30_000);
             adapter = await page.Locator("[data-preview=adapter]").InnerTextAsync();
             Check(Regex.IsMatch(adapter, @"WebGPU \(.+\)"), "adaptador informado", adapter);
             // The pine fills the centre of the default framing: a click there hits a part.

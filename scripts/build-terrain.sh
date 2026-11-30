@@ -10,4 +10,6 @@ trap 'rm -rf -- "$publish"' EXIT
 dotnet publish "$root/engine/Ultima.Terrain" -c Release -o "$publish" --nologo "$@"
 mkdir -p "$destination/_framework"
 cp -R "$publish/wwwroot/_framework/." "$destination/_framework/"
+# Static assets of referenced libraries (the Sufficit.Graphics worker host and executor).
+if [ -d "$publish/wwwroot/_content" ]; then mkdir -p "$destination/_content" && cp -R "$publish/wwwroot/_content/." "$destination/_content/"; fi
 cp "$root/engine/Ultima.Terrain/host.js" "$destination/host.js"

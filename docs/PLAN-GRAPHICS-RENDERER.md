@@ -102,9 +102,23 @@ until the maintainer says otherwise:
    an `OffscreenCanvas`), sizes and input supplied by the host instead of
    DOM events, and `globalThis` instead of `window`. The library work is
    planned in the Sufficit.Graphics repository
-   (`docs/PLAN-WORKER-HOSTING.md`). Measurements, including GPU timing
-   (`WebGpuViewOptions.GpuTiming`) against Babylon.js, follow once the
-   worker path draws.
+   (`docs/PLAN-WORKER-HOSTING.md`); its worker host shipped in
+   Sufficit.Graphics 1.0.98. In Ultima the scene moved into the engine
+   (`engine/Ultima.Terrain/Graphics/GraphicsGameScene*.cs`, compiled into
+   both the worker engine and the Blazor app) and `/graphics-game` now
+   starts a module worker (`js/graphics-worker.js`) that boots the engine
+   runtime and calls `StartGraphics` with the transferred `OffscreenCanvas`;
+   the page forwards size, keys, drag and wheel (`js/graphics-game.js`).
+   `?render=main` draws the same scene on the main thread through
+   `WebGpuView`. `build-terrain.sh` copies the libraries' `_content` next to
+   the worker engine. On the real GPU against the published packages both
+   modes became ready in about 1.4 s with no console errors, and the player
+   walked in the worker. Updating the packages from 1.0.52/1.0.60 to 1.0.98
+   kept `collision`, `balance`, `poses` and `model-preview` passing; the
+   latter needed to wait for either the WebGPU adapter or the WebGL fallback,
+   because the availability probe now settles after the model facts.
+   Measurements, including GPU timing (`WebGpuViewOptions.GpuTiming`)
+   against Babylon.js, are still to do.
 3. Pending. Terrain: chunk streaming, ground textures and paints, carves and
    tunnels, the visible-ground registry (`TerrainVisibleGround`).
 4. Pending. Placements and props: catalog glTF assets, instancing, lanterns
@@ -119,6 +133,16 @@ until the maintainer says otherwise:
 9. Pending. Renderer-neutral test probes; every Chromium scenario passes on
    the Graphics path in worker or main mode as decided in checkpoint 2.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
+10b. Pending. Multitasking, requested by the maintainer on 2026-11-30 ("e multi task também se possível").
+   Two routes, measured before choosing:
+   - Several workers (available now): keep the scene and renderer in the rendering worker and move heavy, separable
+     work to a small worker pool: terrain chunk meshes (`TerrainMesh.Build`), asset decoding and the KTX2 transcoding
+     the library already runs in its own pool. Each worker runs its own .NET runtime or plain JS, so the cost is
+     memory and start-up per worker.
+   - .NET threads inside one runtime (`WasmEnableThreads`): needs `SharedArrayBuffer`, so the page must be
+     cross-origin isolated (COOP and COEP headers). GitHub Pages does not send them; a service worker that adds them,
+     or another host, would be needed, and every cross-origin asset (the Babylon.js CDN while it remains) must allow
+     it. The browser multithreaded runtime is still experimental in .NET and AOT support must be checked.
 11. Pending. Desktop: the native executor renders the game window without a
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.

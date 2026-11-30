@@ -1,0 +1,35 @@
+namespace Ultima.Terrain.Graphics;
+
+internal sealed partial class GraphicsGameScene
+{
+    // The spike lights the scene at a fixed noon so captures compare; the game uses the world clock.
+    private static readonly long Noon = new DateTimeOffset(2026, 12, 21, 15, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
+    // The lighting frame is calibrated for Babylon.js, whose intensities are unitless. These scales map it onto the
+    // PBR renderer; first pass against the Babylon.js look, see the plan.
+    private const double SunScale = 2.4, HemisphereScale = .55, EnvironmentScale = .35;
+
+    private readonly WorldLighting _lighting = new();
+    private readonly double[] _light = new double[WorldLighting.FrameSize];
+
+    // Maps the engine's lighting frame onto the renderer: sun direction, colour and intensity, sky and fog.
+    private void ApplyLighting(double now)
+    {
+        if (_renderer is null) return;
+        _lighting.Advance(now, Noon, 16, 0, 0, _light);
+        if (_light[WorldLighting.Changed] == 0) return;
+        var lighting = _renderer.Lighting;
+        const int sky = WorldLighting.Sky;
+        lighting.SunDirection = -ToGraphics(_light[sky], _light[sky + 1], _light[sky + 2]);
+        lighting.SunColor = new((float)_light[WorldLighting.SunDiffuse], (float)_light[WorldLighting.SunDiffuse + 1],
+            (float)_light[WorldLighting.SunDiffuse + 2]);
+        lighting.SunIntensity = (float)(_light[WorldLighting.SunIntensity] * SunScale);
+        lighting.HemisphereIntensity = (float)(_light[WorldLighting.Hemisphere] * HemisphereScale);
+        lighting.EnvironmentIntensity = (float)(_light[WorldLighting.Environment] * EnvironmentScale);
+        lighting.SkyColor = new(.62f, .72f, .86f);
+        lighting.GroundColor = new(.32f, .30f, .24f);
+        lighting.Shadows = _light[WorldLighting.Shadows] > 0;
+        lighting.Background = new((float)_light[WorldLighting.FogColor], (float)_light[WorldLighting.FogColor + 1],
+            (float)_light[WorldLighting.FogColor + 2]);
+    }
+}
