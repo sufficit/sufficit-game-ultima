@@ -175,7 +175,7 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    `local-preferences`, `tunnel` (worker and main) and `terrain-cache`
    passed; `collision` passed in worker and main modes on the second run
    (the first failed its intermittent character-avoidance check);
-   `world-undo` needs a disposable backend and did not run.
+   `world-undo` needs a disposable backend and did not run. Delivered in `bf2e49a`.
 6. Done. Character facing, proximity, collection and posture blend
    (#6, #8, #9, #11, #12, #17). Done: `PlayerFacing` turns a listening
    character towards its partner (rate 7) and any character towards its
@@ -201,6 +201,14 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    bounds, asks the engine for contacts, retractions and corrections and
    applies them, so it stays as renderer glue. `collision` (worker and
    main) and `step` passed on a local build.
+   Checkpoints 5 and 6 were delivered in `bf2e49a`, `da0da44`, `de5b14a`
+   and `47f2d7b`; Pages cancelled the intermediate deploys after newer
+   pushes and `47f2d7b` went live. Against it `browser-services`,
+   `local-preferences`, `tunnel` (main), `terrain-cache`, `backpack` (worker
+   and main), `input-devices`, `poses` (worker and main), `outfit-posture`,
+   `skin-feet`, `balance` and `collision` (main) passed. `collision` (worker)
+   failed the intermittent character-avoidance check, which also failed
+   before these checkpoints; it is tracked as a known flaky check.
 7. Pending. Sampling, pacing, persistence, HUD, spawn and dialogue policy
    (#10, #14 to #16, #18 to #20 and the smaller items).
 8. Pending. Validate, publish and convert this plan into an activity.
