@@ -18,7 +18,6 @@ internal static partial class PlayerAuthoredPoses
     internal const int Stride = 18 * 4 + 3;
     private const double QuaternionScale = 32767, MillimetresPerMetre = 1000;
 
-    /// <summary>Samples a looping clip at <paramref name="time"/> seconds into <paramref name="output"/>.</summary>
     /// <summary>Scales the rotation of one joint toward the rest pose. 0 is rest and 1 keeps the clip.</summary>
     internal static void Soften(Span<double> frame, int joint, double amount)
     {
@@ -53,13 +52,17 @@ internal static partial class PlayerAuthoredPoses
         for (var c = Stride - 3; c < Stride; c++) frame[c] += (target[c] - frame[c]) * amount;
     }
 
-    internal static void Sample(Clip clip, double time, Span<double> output)
+    /// <summary>
+    /// Samples a clip at <paramref name="time"/> seconds into <paramref name="output"/>. A looping clip wraps
+    /// to its first frame. Otherwise the time is held between the first and the last frame.
+    /// </summary>
+    internal static void Sample(Clip clip, double time, Span<double> output, bool loop = true)
     {
         var frames = clip.Frames;
-        var position = time * clip.Rate % frames;
+        var position = loop ? time * clip.Rate % frames : Math.Clamp(time * clip.Rate, 0, frames - 1);
         if (position < 0) position += frames;
-        var first = (int)position;
-        var second = (first + 1) % frames;
+        var first = Math.Min((int)position, frames - 1);
+        var second = loop ? (first + 1) % frames : Math.Min(first + 1, frames - 1);
         var t = position - first;
         var a = clip.Keys.AsSpan(first * Stride, Stride);
         var b = clip.Keys.AsSpan(second * Stride, Stride);

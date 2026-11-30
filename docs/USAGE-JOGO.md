@@ -28,6 +28,8 @@ animação capturada, também ao andar agachado. G liga e desliga a dança.
 H alterna os gestos: braços cruzados, falando, sim e não, depois volta ao
 normal. Andar ou pular encerra a dança e o gesto.
 
+Na coleta, o personagem se curva para colher e se ajoelha para cavar.
+
 ## Camera views
 
 Press **V**, click the mouse wheel, press the controller's right stick

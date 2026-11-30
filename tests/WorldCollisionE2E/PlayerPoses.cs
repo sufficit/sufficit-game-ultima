@@ -17,7 +17,9 @@ internal static partial class PlayerPoses
             const feet = ['foot_l', 'foot_r'].map(name => rig.bones.find(bone => bone.name === name)
                 .getTransformNode().computeWorldMatrix(true).getTranslation());
             const headWorld = rig.bones.find(bone => bone.name === 'head').getTransformNode().computeWorldMatrix(true).getTranslation();
-            return { headY: head.y, headZ: head.z, headWorldY: headWorld.y, leftHand: [left.x, left.y, left.z], rightHand: [right.x, right.y, right.z],
+            const knees = ['calf_l', 'calf_r'].map(name => rig.bones.find(bone => bone.name === name)
+                .getTransformNode().computeWorldMatrix(true).getTranslation().y);
+            return { headY: head.y, headZ: head.z, headWorldY: headWorld.y, kneeY: Math.min(...knees), leftHand: [left.x, left.y, left.z], rightHand: [right.x, right.y, right.z],
                 footY: feet.map(foot => foot.y) };
         }
         """;
@@ -71,8 +73,22 @@ internal static partial class PlayerPoses
         await page.Keyboard.UpAsync("w");
         var released = await SettledAsync();
         Check(Math.Abs(released.LeftHand[1] - stand.LeftHand[1]) < .06, "Walking ends the gesture.", new { stand, released });
+        // Digging kneels with the planting clip: one knee reaches the ground near the hit marker.
+        await page.EvaluateAsync("async () => { const p = await game.playerState(); game.characterAction('dig', { x: p.x, z: p.z + 1 }); }");
+        var lowestKnee = double.PositiveInfinity;
+        var lowestHead = double.PositiveInfinity;
+        for (var i = 0; i < 25; i++)
+        {
+            await page.WaitForTimeoutAsync(100);
+            var pose = await RenderAsync<Pose>(page, Sample);
+            lowestKnee = Math.Min(lowestKnee, pose.KneeY - pose.FootY.Min());
+            lowestHead = Math.Min(lowestHead, pose.HeadWorldY);
+        }
+        var risen = await SettledAsync();
+        Check(lowestKnee < .12 && stand.HeadWorldY - lowestHead > .35 && Math.Abs(risen.HeadWorldY - stand.HeadWorldY) < .05,
+            "Digging kneels to the ground and stands up again.", new { lowestKnee, lowestHead, stand, risen });
         Check(errors.IsEmpty, "Browser errors in the pose scenario.", errors);
-        Log(new { build, mode = Mode, stand, crouch, handTravel, after, folded, released });
+        Log(new { build, mode = Mode, stand, crouch, handTravel, after, folded, released, lowestKnee, lowestHead });
 
         // Waits until the head stops moving between two samples.
         async Task<Pose> SettledAsync()

@@ -8,16 +8,19 @@ internal static class PlayerPoseChecks
         Span<double> frame = stackalloc double[PlayerAuthoredPoses.Stride];
         Span<double> next = stackalloc double[PlayerAuthoredPoses.Stride];
         foreach (var clip in new[] { PlayerAuthoredPoses.CrouchIdle, PlayerAuthoredPoses.CrouchFwd, PlayerAuthoredPoses.Dance,
-            PlayerAuthoredPoses.IdleTalking, PlayerAuthoredPoses.IdleFoldArms, PlayerAuthoredPoses.IdleNo, PlayerAuthoredPoses.Yes })
+            PlayerAuthoredPoses.IdleTalking, PlayerAuthoredPoses.IdleFoldArms, PlayerAuthoredPoses.IdleNo, PlayerAuthoredPoses.Yes,
+            PlayerAuthoredPoses.FarmHarvest, PlayerAuthoredPoses.FarmPlantSeed })
         {
+            // Clips named _Loop wrap to their first frame. One-shot clips hold their last frame.
+            var loops = clip.Name.EndsWith("_Loop", StringComparison.Ordinal);
             var unit = true;
             var seam = 0d;
             var largestStep = 0d;
             var steps = clip.Frames * 4;
             for (var i = 0; i <= steps; i++)
             {
-                PlayerAuthoredPoses.Sample(clip, clip.Duration * i / steps, frame);
-                PlayerAuthoredPoses.Sample(clip, clip.Duration * (i + 1) / steps, next);
+                PlayerAuthoredPoses.Sample(clip, clip.Duration * i / steps, frame, loops);
+                PlayerAuthoredPoses.Sample(clip, clip.Duration * (i + 1) / steps, next, loops);
                 for (var joint = 0; joint < PlayerAuthoredPoses.Joints.Length; joint++)
                 {
                     var o = joint * 4;
@@ -25,15 +28,15 @@ internal static class PlayerPoseChecks
                     unit &= Math.Abs(length - 1) < 1e-9;
                     var dot = Math.Abs(frame[o] * next[o] + frame[o + 1] * next[o + 1] + frame[o + 2] * next[o + 2] + frame[o + 3] * next[o + 3]);
                     var angle = 2 * Math.Acos(Math.Min(1, dot));
-                    largestStep = Math.Max(largestStep, angle);
+                    // The last sample wraps to the first frame, which only loops must match.
+                    if (i < steps) largestStep = Math.Max(largestStep, angle);
                     if (i == steps) seam = Math.Max(seam, angle);
                 }
             }
             check($"{clip.Name} samples unit rotations for every joint", unit && PlayerAuthoredPoses.Joints.Length == 18);
-            // Clips named _Loop wrap to their first frame. Yes plays once and is excluded from the seam check.
-            var loops = clip.Name.EndsWith("_Loop", StringComparison.Ordinal) || clip.Name == "Dance_Loop";
+            // The generated duration has millisecond precision, so the frame count can differ by one rounding.
             check($"{clip.Name} moves smoothly and loops without a jump at the seam",
-                largestStep < .35 && (!loops || seam < .35) && clip.Frames == (int)Math.Round(clip.Duration * clip.Rate));
+                largestStep < .35 && (!loops || seam < .35) && Math.Abs(clip.Frames - clip.Duration * clip.Rate) < 1);
         }
 
         // The rest frame of the crouch keeps the pelvis lower than standing.

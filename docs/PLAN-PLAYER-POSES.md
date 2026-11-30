@@ -65,8 +65,18 @@ weight. Feet, knees, hands and pelvis contacts still come from the C# solve.
    environment has seats yet. The F posture keeps the procedural ground sit.
    Unblock with a CC0 ground-sit clip (KayKit or Human Basics, both need
    retargeting) or with authored seats.
-5. Pending. Kneel for garden actions: `Fixing_Kneeling`, `Farm_PlantSeed`,
-   `Farm_Harvest`.
+5. Done. Garden actions: gather plays `Farm_Harvest` (a bend, hand down to
+   0.26 m in the source) and dig plays `Farm_PlantSeed` (right knee at 0.01 to
+   0.02 m, pelvis at 0.38 to 0.40 m), both 1.4 times faster than the source.
+   Their lowest hand position falls at half the clip, where the `hit`
+   marker already was, so collection still triggers at the reach. The
+   action layer also poses the legs and the pelvis. The `poses` scenario
+   measured the dig knee 0.10 to 0.12 m below the ankle joints and the head
+   down to 0.78 m, then a return to standing height, in worker and main
+   modes. `backpack`, `outfit-posture`, `balance` and `input-devices` passed.
+   Collecting takes longer than before: the marker now arrives after about
+   0.9 s instead of 0.22 s. `Fixing_Kneeling` (5.2 s) and the inspect action
+   remain unused.
 6. Pending. Lie and get up: keep the fitted supine pose, add `LayToIdle` for
    standing up, and evaluate a KayKit or Human Basics lying idle.
 7. Done. Dance: G toggles `Dance_Loop` with its pelvis bob. Gestures: H
@@ -109,4 +119,5 @@ forearms touch the shirt because the Innerscene chest is deeper than the
 source mannequin's. The dance feet stay planted. Touch has no dance or
 gesture button. No person has judged the poses yet.
 
-Next action: checkpoint 5, kneeling for the garden actions.
+Next action: checkpoint 6, lying and getting up, or a ground-sit source for
+checkpoint 4.

@@ -182,6 +182,10 @@
     // Authored poses replace these joints. The legs keep the gameplay contact solve.
     const POSED_JOINTS = new Set(['pelvis', 'spine_01', 'spine_03', 'head',
         'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r']);
+    // Authored actions such as kneeling also pose the legs, after the contact solve.
+    const POSED_LEGS = new Set(['thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r']);
+    // Values before the joint data in each authored frame: pose, pelvis and leg weights.
+    const POSE_HEADER = 3;
 
     // poseJoints lists the joints of each authored pose frame in order (PlayerAuthoredPoses.Joints).
     function prepare(BABYLON, rig, solveLegs, outfit, variant, poseJoints = []) {
@@ -225,8 +229,8 @@
                 binding.rest = binding.target.computeWorldMatrix(true).multiply(actorInverse);
                 // The bind pose in actor space matches the authored clips' rest pose.
                 binding.bind = binding.rest.clone();
-                binding.poseIndex = POSED_JOINTS.has(binding.name)
-                    ? poseJoints.findIndex(name => name.toLowerCase() === binding.name.toLowerCase()) : -1;
+                binding.poseIndex = poseJoints.findIndex(name => name.toLowerCase() === binding.name.toLowerCase());
+                binding.posedLeg = POSED_LEGS.has(binding.name);
                 // Lower each arm from the source A-pose around actor Z before applying gait deltas.
                 if (binding.armRest) binding.rest.multiplyToRef(BABYLON.Matrix.RotationZ(binding.armRest), binding.rest);
                 // The source forearms start flexed. Keep a slight bend when the hands hang at rest.
@@ -255,10 +259,10 @@
                 mesh.visibility = 0;
                 shadows?.removeShadowCaster(mesh);
             }
-            // authored: [weight, pelvis weight, (x, y, z, w) per pose joint..., pelvis x, y, z], or null.
+            // authored: [pose weight, pelvis weight, leg weight, (x, y, z, w) per pose joint..., pelvis x, y, z], or null.
             // Turns the driven actor-space rotation toward bind rotation followed by the clip's delta.
             function blendPose(binding, authored, weight) {
-                const offset = 2 + binding.poseIndex * 4;
+                const offset = POSE_HEADER + binding.poseIndex * 4;
                 pose.delta.set(authored[offset], authored[offset + 1], authored[offset + 2], authored[offset + 3]);
                 BABYLON.Matrix.FromQuaternionToRef(pose.delta, pose.matrix);
                 binding.bind.multiplyToRef(pose.matrix, pose.posed);
@@ -296,7 +300,7 @@
                     }
                     inverseRest.multiplyToRef(actorLocal, transform);
                     rest.multiplyToRef(transform, desired);
-                    if (poseWeight > 0 && binding.poseIndex >= 0) blendPose(binding, authored, poseWeight);
+                    if (poseWeight > 0 && binding.poseIndex >= 0 && !binding.posedLeg) blendPose(binding, authored, poseWeight);
                     target.parent.computeWorldMatrix(true).invertToRef(parentInverse);
                     desired.multiplyToRef(actorWorld, transform);
                     transform.multiplyToRef(parentInverse, desired);
@@ -305,6 +309,19 @@
                 }
                 curlFingers(rig.skinMotion.fingerAngles);
                 if (prone < .025 && sit < .025 && tuck < .025) alignFeet(support + elevation - crouch, delta);
+                const legWeight = authored?.[2] ?? 0;
+                if (legWeight > 0) {
+                    // Parents come first in targets, so each leg joint blends from its updated parent.
+                    for (const binding of targets) {
+                        if (!binding.posedLeg || binding.poseIndex < 0) continue;
+                        binding.target.computeWorldMatrix(true).multiplyToRef(actorInverse, desired);
+                        blendPose(binding, authored, legWeight);
+                        binding.target.parent.computeWorldMatrix(true).invertToRef(parentInverse);
+                        desired.multiplyToRef(actorWorld, transform);
+                        transform.multiplyToRef(parentInverse, desired);
+                        desired.decompose(undefined, binding.target.rotationQuaternion, undefined);
+                    }
+                }
                 if (prone || sit) {
                     const lying = Math.max(0, prone - crawl);
                     visual.rotation.x = (crawl - lying) * Math.PI / 2;

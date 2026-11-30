@@ -11,7 +11,7 @@ internal static partial class BrowserExports
     internal static void ResetPlayerPosture()
     {
         _posture = new();
-        Gestures.Reset();
+        AuthoredLayers.Reset();
         _outfit = new();
         Balance.ResetDynamics();
         LimbPendulums.Reset();
@@ -40,7 +40,7 @@ internal static partial class BrowserExports
         if (code == "KeyH")
         {
             _posture.StopDancing();
-            Gestures.Next();
+            AuthoredLayers.Gestures.Next();
             return true;
         }
         if (code == "Space")

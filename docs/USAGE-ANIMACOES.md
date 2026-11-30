@@ -32,8 +32,9 @@ editing them, and record the clip in [assets/LICENSE.md](../assets/LICENSE.md#au
 Each frame stores, for the 18 joints in `PlayerAuthoredPoses.Joints`, the
 joint's actor-space rotation delta from the source rest pose, then the
 pelvis translation in metres. Actor space is Babylon's import space: +X
-right, +Y up, +Z forward. `AdvancePlayerAuthoredPose` returns the pose
-weight, the pelvis translation weight and the sampled frame. The skin
+right, +Y up, +Z forward. `PlayerAuthoredLayers` composes the frame, and
+`AdvancePlayerAuthoredPose(delta, actionProgress)` returns the pose weight,
+the pelvis translation weight, the leg weight and the sampled frame. The skin
 renderer turns the pelvis, spine, head, clavicles, arms and hands toward
 the bind rotation followed by the delta. The legs keep the contact solve,
 so the soles stay on the ground. The crouch keeps 60 % of the clip's torso
@@ -43,6 +44,17 @@ crouch clips, blending from
 dance, and H cycles the gestures in `PlayerGestures`: folded arms, talking,
 yes (played once) and no. A dance or gesture outranks the crouch layer, and
 walking ends both. Only the dance applies the pelvis translation.
+
+Garden actions outrank every other layer on the dressed avatar.
+`BeginPlayerAuthoredAction` maps gather to `Farm_Harvest` and dig to
+`Farm_PlantSeed`, played 1.4 times faster than the source (1.79 s and
+1.98 s), and returns that duration to the action. Both clips reach their
+lowest hand position at half their length, where the villager action keeps
+its `hit` marker. During an action the skin also applies the pelvis
+translation and, after the contact solve, the thigh, calf and foot deltas,
+so the dig kneels with one knee on the ground. Walking during an action
+returns the legs to the contact solve. One-shot clips are sampled without
+wrapping to their first frame.
 
 ## Anatomia e apoio dos pés
 
