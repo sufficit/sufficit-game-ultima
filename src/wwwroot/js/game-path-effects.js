@@ -12,25 +12,48 @@
 
     function makeTracks(B, scene, groundAt, capacity) {
         const texture = makeTexture(B, scene, 'garden-boot-tread', 32, 64, ctx => {
-            ctx.fillStyle = 'rgba(255,255,255,0.56)';
+            // Raised clods catch light around the compressed sole and in its tread channels.
             ctx.beginPath();
-            ctx.ellipse(16, 18, 11, 15, 0, 0, 2 * Math.PI);
-            ctx.ellipse(16, 51, 8, 10, 0, 0, 2 * Math.PI);
+            ctx.moveTo(7, 30);
+            ctx.bezierCurveTo(3, 22, 3, 10, 8, 6);
+            ctx.bezierCurveTo(14, 0, 24, 3, 27, 9);
+            ctx.bezierCurveTo(31, 19, 26, 28, 25, 34);
+            ctx.bezierCurveTo(22, 41, 23, 47, 25, 52);
+            ctx.bezierCurveTo(27, 64, 7, 65, 6, 54);
+            ctx.bezierCurveTo(6, 47, 11, 40, 7, 30);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(100,71,47,0.74)';
             ctx.fill();
-            ctx.fillStyle = 'rgba(255,255,255,0.66)';
-            for (let row = 0; row < 5; row++) {
-                const y = 8 + row * 5;
-                ctx.fillRect(8, y, 7, 2);
-                ctx.fillRect(17, y, 7, 2);
+            ctx.save();
+            ctx.clip();
+            ctx.strokeStyle = 'rgba(138,101,69,0.80)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([3.5, 0.9, 2, 0.6]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            for (let y = 10; y <= 29; y += 6) {
+                ctx.beginPath();
+                ctx.moveTo(4, y);
+                ctx.lineTo(14, y + 4);
+                ctx.moveTo(18, y + 4);
+                ctx.lineTo(29, y);
+                ctx.stroke();
             }
-            for (let y = 45; y <= 55; y += 5) ctx.fillRect(11, y, 10, 2);
+            for (let y = 48; y <= 57; y += 5) {
+                ctx.beginPath();
+                ctx.moveTo(7, y);
+                ctx.lineTo(15, y + 2);
+                ctx.lineTo(25, y);
+                ctx.stroke();
+            }
+            ctx.restore();
         });
         const material = new B.StandardMaterial('garden-path-track-material', scene);
         material.diffuseTexture = texture;
         material.useAlphaFromDiffuseTexture = true;
         material.transparencyMode = B.Material.MATERIAL_ALPHABLEND;
         material.disableLighting = true;
-        material.emissiveColor.set(.037, .022, .011);
+        material.emissiveColor.set(1, 1, 1);
         material.backFaceCulling = false;
         material.disableDepthWrite = true;
 
@@ -46,7 +69,7 @@
         for (let i = 0; i < capacity; i++) {
             const vertex = i * 4;
             indices.push(vertex, vertex + 1, vertex + 2, vertex, vertex + 2, vertex + 3);
-            uvs.push(0, 1, 1, 1, 1, 0, 0, 0);
+            uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
             for (let k = 0; k < 4; k++) colors[i * 16 + k * 4 + 3] = 0;
         }
         mesh.setVerticesData(B.VertexBuffer.PositionKind, positions, true);
@@ -63,8 +86,8 @@
                 const slot = cursor++ % capacity;
                 for (let i = 0; i < corners.length; i++) {
                     const [across, forward] = corners[i];
-                    const px = x + north * across * .066 + east * forward * .145;
-                    const pz = z - east * across * .066 + north * forward * .145;
+                    const px = x + north * across * .075 + east * forward * .155;
+                    const pz = z - east * across * .075 + north * forward * .155;
                     positions.set([px, groundAt(px, pz) + .014, pz], slot * 12 + i * 3);
                 }
                 impressions[slot] = opacity;
@@ -171,7 +194,7 @@
                 if (!previous) return;
                 const coverage = terrain.DirtCoverage(x, ground, z);
                 if (coverage < .65) return;
-                tracks.stamp(x, z, feet[offset + 3], feet[offset + 4], coverage * (.60 + wetness * .22));
+                tracks.stamp(x, z, feet[offset + 3], feet[offset + 4], coverage * (.80 + wetness * .14));
                 const dryness = 1 - Math.max(rain, wetness);
                 if (dryness < .32) return;
                 const [east, north] = terrain.SampleWind(x, z, epoch, wind);
