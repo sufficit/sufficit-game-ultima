@@ -8,6 +8,8 @@ internal static class PlayerJumpChecks
 
     internal static void Run(Action<string, bool> check)
     {
+        PlayerAirborneChecks.Run(check);
+
         var posture = new PlayerPosture();
         Span<double> pose = stackalloc double[PlayerPosture.ChannelCount];
         posture.Advance(pose, 0, double.PositiveInfinity, Step, 0, 0);

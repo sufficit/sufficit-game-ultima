@@ -16,7 +16,9 @@ internal sealed partial class PlayerPosture
     // Metres the pelvis drops for a full takeoff or landing flexion.
     internal const double JumpFlexDepth = .28;
     private bool _jumpRequested, _airborne, _elevated, _recovering;
-    private double _feet, _verticalSpeed, _cameraSupport;
+    private double _feet, _verticalSpeed, _cameraSupport = double.NaN;
+    // Smaller support changes stay within normal stepping. Larger drops need gravity.
+    private const double UnsupportedDrop = .18;
     internal bool HasElevatedFeet => _airborne || _elevated;
     internal bool NeedsJumpCeiling => _jumpRequested || _takeoff > 0 || _airborne;
     internal double FeetAt(double support) => HasElevatedFeet ? _feet : support;
@@ -46,7 +48,7 @@ internal sealed partial class PlayerPosture
 
     internal void Toggle(Kind target)
     {
-        if (_airborne || Target == Kind.Fallen) return;
+        if (Target == Kind.Fallen || (_airborne && target != Kind.Crouching)) return;
         var lying = Target == Kind.Lying;
         Target = Target == target ? Kind.Standing : target;
         if (lying && Target == Kind.Standing) BeginGetUp();
@@ -107,9 +109,10 @@ internal sealed partial class PlayerPosture
     private void AdvanceHeight(double support, double ceiling, double landingSurface, double step)
     {
         var contactedHeight = Math.Max(support, landingSurface);
-        if (_elevated && contactedHeight < _feet - .001)
+        if (!_airborne && (_elevated ? contactedHeight < _feet - .001 : _cameraSupport - support > UnsupportedDrop))
         {
             // Retain the last absolute height when support ends at a ledge.
+            _feet = _cameraSupport;
             _elevated = false;
             _airborne = true;
             _verticalSpeed = 0;

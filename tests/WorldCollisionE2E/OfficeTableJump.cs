@@ -44,18 +44,40 @@ internal static class OfficeTableJump
         var beforeJump = await RenderAsync<double[]>(page, Position);
         Check(beforeJump[2] is > 4.53 and < 4.62, "Walking into the tabletop still stops at the side.", beforeJump);
 
+        await page.Keyboard.DownAsync("w");
+        try
+        {
+            await WaitAsync(async () => (await RenderAsync<double[]>(page, Position))[2] < 3.45,
+                "The player backs away to build momentum before jumping.", timeoutMs: 4000, intervalMs: 20);
+        }
+        finally { await page.Keyboard.UpAsync("w"); }
+
         var frames = new List<double[]>();
         await page.Keyboard.DownAsync("s");
         try
         {
+            await WaitAsync(async () => (await RenderAsync<double[]>(page, Position))[2] >= 3.92,
+                "The player approaches the table before takeoff.", timeoutMs: 5000, intervalMs: 20);
             await page.Keyboard.PressAsync("Space");
             await WaitAsync(async () =>
             {
                 frames.Add(await RenderAsync<double[]>(page, Position));
-                return frames[^1][2] >= 5.10;
-            }, "The jumping avatar moves onto the table.", timeoutMs: 5000, intervalMs: 20);
+                return frames[^1][1] > .18;
+            }, "The moving player leaves the ground.", timeoutMs: 3000, intervalMs: 20);
         }
         finally { await page.Keyboard.UpAsync("s"); }
+        await page.Keyboard.DownAsync("d");
+        try
+        {
+            await WaitAsync(async () =>
+            {
+                frames.Add(await RenderAsync<double[]>(page, Position));
+                return frames[^1][2] >= 5;
+            }, "Launch momentum carries the player over the table.", timeoutMs: 3500, intervalMs: 20);
+        }
+        finally { await page.Keyboard.UpAsync("d"); }
+        Check(Math.Abs(frames[^1][0] - start[0]) < .04,
+            "A sideways command during flight cannot steer the player off the approach.", frames[^1]);
         await WaitAsync(async () =>
         {
             var y = (await RenderAsync<double[]>(page, Position))[1];
@@ -103,13 +125,29 @@ internal static class OfficeTableJump
         Check(secondApex > landed[1] + .45 && Math.Abs(secondLanding[1] - landed[1]) < .02,
             "The avatar can jump again from the tabletop and land at the same height.", new { secondApex, secondLanding });
 
+        double[] drop = [], below = [];
         await page.Keyboard.DownAsync("w");
         try
         {
-            await WaitAsync(async () => (await RenderAsync<double[]>(page, Position))[2] < 4.41,
-                "The player can walk off the table.", timeoutMs: 3500, intervalMs: 30);
+            await WaitAsync(async () =>
+            {
+                drop = await RenderAsync<double[]>(page, Position);
+                return drop[2] < 4.53 && drop[1] < tabletop - .025;
+            }, "The player begins falling after walking off the table.", timeoutMs: 3500, intervalMs: 10);
         }
         finally { await page.Keyboard.UpAsync("w"); }
+        await page.Keyboard.DownAsync("d");
+        try
+        {
+            await WaitAsync(async () =>
+            {
+                below = await RenderAsync<double[]>(page, Position);
+                return below[1] < .17;
+            }, "The player continues falling after a lateral command.", timeoutMs: 3500, intervalMs: 10);
+        }
+        finally { await page.Keyboard.UpAsync("d"); }
+        Check(Math.Abs(below[0] - drop[0]) < .04 && below[2] < drop[2] - .05,
+            "A lateral command cannot redirect a fall already in progress.", new { drop, below });
         await WaitAsync(async () => Math.Abs((await RenderAsync<double[]>(page, Position))[1] - start[1]) < .025,
             "The avatar settles at ground height after leaving the table.", timeoutMs: 4000, intervalMs: 30);
         var floor = await SettledAsync();

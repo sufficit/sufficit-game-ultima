@@ -17,6 +17,7 @@ internal static partial class BrowserExports
         LimbPendulums.Reset();
         Array.Clear(PostureFrame);
         _movement.SpeedScale = 1;
+        _movement.ResetAirborne();
     }
 
     [JSExport]
@@ -29,6 +30,7 @@ internal static partial class BrowserExports
         var landing = _posture.HasElevatedFeet ? _movement.LandingSurface(x, z, feet) : double.NegativeInfinity;
         if (_movement.Speed > .05) _posture.StopDancing();
         _posture.Advance(PostureFrame, support, ceiling, delta, phase, weight, landing);
+        _movement.SetAirborne(_posture.Airborne);
         _movement.SpeedScale = _posture.SpeedScale;
         return PostureFrame;
     }

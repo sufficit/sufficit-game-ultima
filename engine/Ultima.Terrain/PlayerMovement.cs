@@ -18,7 +18,7 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
     private double[] _colliders = [];
     private double _speed, _directionX, _directionZ;
     // Current travel speed in metres per second.
-    internal double Speed => _speed;
+    internal double Speed => _airborne ? double.Hypot(_travelX, _travelZ) : _speed;
     private double _stumble, _strength, _balanceImpact;
     private const double RecoveryTime = 0.48;
     // Seconds for a planted reversal. The foot sequence is driven by progress, not by time.
@@ -65,6 +65,7 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
     internal void Stop()
     {
         _speed = 0;
+        if (!_airborne) (_travelX, _travelZ) = (0, 0);
         PivotProgress = -1;
     }
 
@@ -84,11 +85,6 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
         double keyX, double keyZ, double analogX, double analogZ, bool sprint, double delta,
         TerrainSurface surface, TerrainVolumes volumes, bool hasTunnels, double aimYaw = double.NaN)
     {
-        if (SpeedScale == 0)
-        {
-            Stop();
-            return (x, z, aimYaw, 0);
-        }
         var inputX = keyX + analogX;
         var inputZ = keyZ + analogZ;
         var magnitude = Math.Min(1, double.Hypot(inputX, inputZ));
@@ -102,6 +98,17 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
             (headingX, headingZ) = (headingX / length, headingZ / length);
         }
         var aiming = double.IsFinite(aimYaw);
+        if (_airborne)
+        {
+            var airborneYaw = aiming ? aimYaw : magnitude > 0 ? Math.Atan2(headingX, headingZ) : double.NaN;
+            return AdvanceAirborne(x, y, z, airborneYaw, delta, surface, volumes, hasTunnels);
+        }
+        if (SpeedScale == 0)
+        {
+            Stop();
+            return (x, z, aimYaw, 0);
+        }
+
         if (aiming || PivotProgress >= 1) PivotProgress = -1;
         if (!aiming && PivotProgress < 0 && magnitude > 0)
         {
@@ -130,7 +137,11 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
         var accelerating = NaturalGait ? 10 : 22;
         _speed += Math.Clamp(targetSpeed - _speed, -braking * delta, accelerating * delta);
         var speed = pivoting ? Math.Min(_speed, targetSpeed) : _speed;
-        if (speed <= 0) return (x, z, yaw, 0);
+        if (speed <= 0)
+        {
+            if (delta > 0) (_travelX, _travelZ) = (0, 0);
+            return (x, z, yaw, 0);
+        }
 
         var ground = hasTunnels ? volumes.Floor(x, z, y, kneeHeight) : surface.Height(x, z);
         var stepping = y - footGap > ground + 0.015;
@@ -150,6 +161,17 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
                 travelled = double.Hypot(nextX - x, nextZ - z);
             }
         }
+        (nextX, nextZ, travelled) = ResolveCharacters(x, y, z, nextX, nextZ, travelled, delta, ground, volumes, hasTunnels);
+        if (delta > 0) (_travelX, _travelZ) = ((nextX - x) / delta, (nextZ - z) / delta);
+        return (nextX, nextZ, yaw, travelled);
+
+        (double X, double Z) Resolve(double dx, double dz)
+            => ResolveMove(x, y, z, dx, dz, ground, volumes, hasTunnels);
+    }
+
+    private (double X, double Z, double Distance) ResolveCharacters(double x, double y, double z,
+        double nextX, double nextZ, double travelled, double delta, double ground, TerrainVolumes volumes, bool hasTunnels)
+    {
         if (characters is not null)
         {
             var permitted = characters.Move(PlayerCharacterSpace.Player, x, y, z, nextX, nextZ);
@@ -157,7 +179,7 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
             if (permitted.Blocked && (nextX != x || nextZ != z))
             {
                 // O ponto interrompido pode estar no segmento que contornou um obstáculo.
-                (nextX, nextZ) = Resolve(nextX - x, nextZ - z);
+                (nextX, nextZ) = ResolveMove(x, y, z, nextX - x, nextZ - z, ground, volumes, hasTunnels);
                 var validated = characters.Move(PlayerCharacterSpace.Player, x, y, z, nextX, nextZ);
                 (nextX, nextZ) = (validated.X, validated.Z);
             }
@@ -166,10 +188,8 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
             travelled = actualDistance;
             characters.Set(PlayerCharacterSpace.Player, nextX, y, nextZ);
         }
-        return (nextX, nextZ, yaw, travelled);
 
-        (double X, double Z) Resolve(double dx, double dz)
-            => ResolveMove(x, y, z, dx, dz, ground, volumes, hasTunnels);
+        return (nextX, nextZ, travelled);
     }
 
     internal static double PivotYaw(double start, double turn, double progress)
