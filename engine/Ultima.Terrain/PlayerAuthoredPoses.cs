@@ -19,6 +19,20 @@ internal static partial class PlayerAuthoredPoses
     private const double QuaternionScale = 32767, MillimetresPerMetre = 1000;
 
     /// <summary>Samples a looping clip at <paramref name="time"/> seconds into <paramref name="output"/>.</summary>
+    /// <summary>Scales the rotation of one joint toward the rest pose. 0 is rest and 1 keeps the clip.</summary>
+    internal static void Soften(Span<double> frame, int joint, double amount)
+    {
+        var o = joint * 4;
+        double length = 0;
+        for (var c = 0; c < 4; c++)
+        {
+            frame[o + c] = (c == 3 ? 1 : 0) + (frame[o + c] - (c == 3 ? 1 : 0)) * amount;
+            length += frame[o + c] * frame[o + c];
+        }
+        length = Math.Sqrt(length);
+        for (var c = 0; c < 4; c++) frame[o + c] /= length;
+    }
+
     /// <summary>Blends <paramref name="target"/> into <paramref name="frame"/> by <paramref name="amount"/>.</summary>
     internal static void Blend(Span<double> frame, ReadOnlySpan<double> target, double amount)
     {

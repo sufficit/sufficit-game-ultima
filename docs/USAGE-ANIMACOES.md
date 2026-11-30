@@ -36,7 +36,9 @@ right, +Y up, +Z forward. `AdvancePlayerAuthoredPose` returns the pose
 weight, the pelvis translation weight and the sampled frame. The skin
 renderer turns the pelvis, spine, head, clavicles, arms and hands toward
 the bind rotation followed by the delta. The legs keep the contact solve,
-so the soles stay on the ground. C selects the crouch clips, blending from
+so the soles stay on the ground. The crouch keeps 60 % of the clip's torso
+flexion because the skin's neck is longer than the source's. C selects the
+crouch clips, blending from
 `Crouch_Idle_Loop` to `Crouch_Fwd_Loop` with travel speed. G selects the
 dance, and H cycles the gestures in `PlayerGestures`: folded arms, talking,
 yes (played once) and no. A dance or gesture outranks the crouch layer, and

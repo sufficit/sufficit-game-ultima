@@ -63,6 +63,9 @@ terms are unclear. The repository publishes its assets.
 3. Publish locally and serve the `wwwroot` with an SPA fallback. Build the
    terrain WebAssembly into it with `scripts/build-terrain.sh <wwwroot>/terrain-wasm`
    and refresh `scripts/build-assets.sh` and `scripts/build-models.sh` first.
+   Main mode (`render=main`) runs the engine assembly from the Blazor publish,
+   so republish the app after engine changes. Rebuilding `terrain-wasm` alone
+   only updates worker mode.
 4. Run the Chromium scenarios with `ULTIMA_SITE=<local url>`:
    `input-devices`, `poses`, `office-table-jump`, `outfit-posture`, `balance`,
    `step`, `camera-views` and `collision`. Run both modes with `ULTIMA_MODE=main`

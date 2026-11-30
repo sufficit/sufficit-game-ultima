@@ -9,6 +9,11 @@ internal sealed partial class PlayerPosture
         Kind.Crouching => .58, Kind.Crawling => .36, Kind.Lying or Kind.Sitting or Kind.Fallen => 0, _ => 1
     };
     internal const int ChannelCount = 11;
+    // Metres the pelvis drops in a full crouch. Matches the authored Crouch_Idle_Loop
+    // (0.447 m on the 1.8 m source mannequin) scaled to the 1.75 m default body.
+    internal const double CrouchDepth = .42;
+    // Metres the pelvis drops for a full takeoff or landing flexion.
+    internal const double JumpFlexDepth = .28;
     private bool _jumpRequested, _airborne, _elevated, _recovering;
     private double _feet, _verticalSpeed, _cameraSupport;
     internal bool HasElevatedFeet => _airborne || _elevated;
@@ -80,7 +85,7 @@ internal sealed partial class PlayerPosture
         var swing = Math.Sin(phase) * _crawl * gaitWeight;
         pose[0] = (double)Target;
         pose[1] = HasElevatedFeet ? Math.Max(0, _feet - support) : 0;
-        pose[2] = (_crouch + _dip) * .28;
+        pose[2] = _crouch * CrouchDepth + _dip * JumpFlexDepth;
         pose[3] = _prone;
         pose[4] = _sit;
         pose[5] = swing;

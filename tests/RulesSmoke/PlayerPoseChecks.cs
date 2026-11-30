@@ -54,7 +54,8 @@ internal static class PlayerPoseChecks
 
         posture.Toggle(PlayerPosture.Kind.Crouching);
         for (var i = 0; i < 60; i++) posture.Advance(pose, 0, double.PositiveInfinity, 1d / 60, 0, 0);
-        check("Crouching drives the authored crouch weight", posture.CrouchAmount > .99 && posture.DanceAmount < .01);
+        check("Crouching drives the authored crouch weight and the clip's pelvis depth",
+            posture.CrouchAmount > .99 && posture.DanceAmount < .01 && Math.Abs(pose[2] - PlayerPosture.CrouchDepth) < .005);
     }
 
     private static void CheckGestures(Action<string, bool> check)

@@ -11,6 +11,9 @@ internal static partial class BrowserExports
     private static readonly double[] AuthoredOverlay = new double[PlayerAuthoredPoses.Stride];
     private static readonly PlayerGestures Gestures = new();
     private static double _crouchClock, _danceClock;
+    // The source crouch is a hunched sneak. The Innerscene neck is longer than the source's,
+    // so the full spine flexion folds the head down to the knees. Keep part of it.
+    internal const double CrouchTorsoFlexion = .6;
 
     [JSExport]
     internal static double[] AdvancePlayerAuthoredPose(double delta)
@@ -43,6 +46,8 @@ internal static partial class BrowserExports
                 PlayerAuthoredPoses.Sample(PlayerAuthoredPoses.CrouchFwd, _crouchClock, AuthoredOverlay);
                 PlayerAuthoredPoses.Blend(frame, AuthoredOverlay, moving);
             }
+            // Pelvis, spine_01, spine_03 and head. The arms keep their actor-space pose.
+            for (var joint = 0; joint < 4; joint++) PlayerAuthoredPoses.Soften(frame, joint, CrouchTorsoFlexion);
         }
         if (overlay is not null && overlayWeight > 0)
         {

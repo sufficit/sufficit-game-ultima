@@ -90,8 +90,19 @@ Gestures and crouched walking shipped in `4a4724b`. Pages deployed it in
 `0c8d343` after newer pushes cancelled two runs. `poses` passed in worker and
 main modes and `input-devices` passed against that live build.
 
-Known limits: the crouch keeps the 0.28 m leg depth while the clip expects
-about 0.45 m, so the torso leans further than in the source. The folded
+Crouch depth follow-up (2026-11-29): the crouch now drops the pelvis
+`PlayerPosture.CrouchDepth` (0.42 m, the clip's 0.447 m scaled to the 1.75 m
+body) instead of 0.28 m, and takeoff and landing flexion keep 0.28 m. The
+source crouch is a hunched sneak: its head sits 0.37 m above the pelvis.
+The Innerscene neck is longer, so the full flexion folded the head to 0.72 m.
+The crouch now keeps 60 % of the pelvis, spine and head rotation
+(`CrouchTorsoFlexion`). The head rests at 1.01 m with the pelvis at 0.52 m
+and both feet on the ground, in worker and main modes. Rendering checks
+need a full app publish: main mode runs the engine assembly from the Blazor
+build, and rebuilding `terrain-wasm` alone only updates worker mode.
+
+Known limits: with the softened torso the crouched hands rest at the hips
+instead of near the knees. The folded
 forearms touch the shirt because the Innerscene chest is deeper than the
 source mannequin's. The dance feet stay planted. Touch has no dance or
 gesture button. No person has judged the poses yet.
