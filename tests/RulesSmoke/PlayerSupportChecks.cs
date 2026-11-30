@@ -4,6 +4,7 @@ internal static class PlayerSupportChecks
 {
     internal static void Run(Action<string, bool> check)
     {
+        PlayerLimbRetractionChecks.Run(check);
         var contacts = new PlayerFootContacts();
         Span<double> gait = stackalloc double[12];
         Span<double> feet = stackalloc double[10];

@@ -1,0 +1,75 @@
+# JavaScript logic to C#
+
+Objective: move the remaining game and simulation decisions from
+JavaScript to the C# engine (`engine/Ultima.Terrain`, exported through
+`BrowserExports.*.cs`). JavaScript keeps browser and renderer work: scene
+graph reads and writes, meshes, materials, DOM, input events, fetch, WebRTC,
+audio and workers. Continues
+[Character motion in C#](activities/202611301037-character-motion-csharp.md),
+which moved the character motion path.
+
+Scope excludes the grass, lawn and canopy modules while another session
+owns them, and the renderer itself (Sufficit.Graphics workstream).
+
+Acceptance criteria per checkpoint:
+
+- The decision or formula lives in a C# class that RulesSmoke compiles
+  (`Player*.cs`, `Terrain*.cs`, `World*.cs`) and checks.
+- JavaScript only gathers scene inputs, calls the export and applies the
+  result.
+- RulesSmoke, `node --test tests/*.test.mjs` and the Chromium scenarios that
+  cover the path pass in worker and main modes, locally and against the
+  live build.
+
+## Inventory (2026-11-30)
+
+Ranked by the amount of decision logic moved. Paths are under
+`src/wwwroot/js/`.
+
+| # | Where | Logic still in JavaScript | Size |
+| --- | --- | --- | --- |
+| 1 | `game-core.js` `weatherUpdate`, `applyGroundLight` | Weather blend, sun and sky light, fog, sun and moon discs, shadow switch, rain rate and direction, wet ground | ~100 |
+| 2 | `game-core.js` `traceWorld`, `applyCameraView` | Camera ground march and clearance, first-person eye height from posture, close-view blend | ~70 |
+| 3 | `game-core.js` `visibleGroundHeight` | Height of the rendered terrain triangles | ~45 |
+| 4 | `game-core.js` `trackObstacle`, `trackGlbObstacle` | Solid and soft asset tables, trunk radius, flat-object skip, long objects split into circles | ~45 |
+| 5 | `game-placements.js` lantern functions | Lantern reach, lumens curve, proximity activation, nearest lamps per mesh, placement parameter clamps | ~130 |
+| 6 | `game-core.js` `syncCharacterHitboxes` | Proximity gate, contact ids, arm-pair retry decision, corrections | ~60 |
+| 7 | `game-core.js` `terrainClickImpl`, `recordTunnelPoint` | Build-mode clicks, cave and tunnel radii and depths, rounding and clamps | ~55 |
+| 8 | `game-core.js` `updateCharacterPose` | Facing the dialogue partner or action point, marker dispatch, action end | ~50 |
+| 9 | `character-skin-preview.js` `update` | Body placement for prone, sit and crawl, pelvis travel scale, garment morph weights | ~40 |
+| 10 | `game-core.js` `tick` | HUD and network sampling policy | ~30 |
+| 11 | `game-core.js` `checkNear`, `updateNearbyObject`, `interact` | NPC and lantern proximity | ~30 |
+| 12 | `game-core.js` `collectionTarget`, `collectAt` | Gather versus dig, collected check, reach offset | ~40 |
+| 13 | `game-core.js` scatter placers, `seedHash` | Scatter budgets and defaults, FNV-1a seed shared by all clients | ~45 |
+| 14 | `game.js` pose persistence | World bounds, room inset, rounding, write throttle | ~40 |
+| 15 | `graphics-budget.js` `sample` | Adaptive resolution controller | ~30 |
+| 16 | `game-core.js` `renderFrame`, `applySize` | Draw pacing and resolution caps | ~35 |
+| 17 | `character-rig.js` `applyPosture` | Blend of the posture joint angles | ~20 |
+| 18 | `world-hud.js` | Altitude and wind colour bands, radar range, sun bearing | ~35 |
+| 19 | `game-core.js` remote and wanderer spawn, `MAP_CELL` | Spawn grid, world clamp, cell size duplicated from the server | ~25 |
+| 20 | `ai-cpu.js`, `voice.js` | Guardian prompt, history window, reply limits, voice pitch | ~40 |
+
+Smaller items: crowd yaw step and culling interval (`game-crowd.js`),
+water scroll (`game-water.js`), message limits and offer retries
+(`net.js`), dig and gather sound noise (`game.js`), grass texture seed.
+
+## Checkpoints
+
+1. In progress. Limb collision retraction. `PlayerLimbRetraction` holds the
+   arm attempts, the two-arm attempts, the shortened step scales and the
+   shortened sole position; `ShortenedStepAttempt` also queries the floor,
+   the step surface and the leg solve. `retractArm`,
+   `retractArmsTogether` and `shortenStep` only apply each attempt to the
+   bones and test the meshes. The `step` scenario hooks the new acceptance
+   line and still uses the exported `SolveShortenedFoot` for its fixture.
+2. Pending. Weather and light (#1).
+3. Pending. Camera trace, eye height and visible ground height (#2, #3).
+4. Pending. Obstacle rules and lanterns (#4, #5).
+5. Pending. Build mode and scatter (#7, #13).
+6. Pending. Character facing, proximity, collection and posture blend
+   (#6, #8, #9, #11, #12, #17).
+7. Pending. Sampling, pacing, persistence, HUD, spawn and dialogue policy
+   (#10, #14 to #16, #18 to #20 and the smaller items).
+8. Pending. Validate, publish and convert this plan into an activity.
+
+Next action: finish checkpoint 1 (browser scenarios, publish, live check).

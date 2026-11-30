@@ -4,7 +4,7 @@ using static BrowserTest;
 internal static partial class ArticulatedStep
 {
     private const string Entry = "    function syncCharacterHitboxes() {";
-    private const string Accept = "                terrain.OnFootContact(Math.abs(forward - shortened));";
+    private const string Accept = "                terrain.OnFootContact(angles[4]);";
     private const string Fixture = """
         const fixture = globalThis.__stepFixture;
         if (fixture && !fixture.prepared) {
@@ -24,7 +24,7 @@ internal static partial class ArticulatedStep
         """;
     private const string Capture = """
         const observed = globalThis.__stepFixture;
-        if (observed && !observed.result) observed.result = { forward, shortened };
+        if (observed && !observed.result) observed.result = { forward, shortened: forward - Math.sign(forward) * angles[4] };
         """;
 
     internal static async Task RunAsync(IBrowser browser)

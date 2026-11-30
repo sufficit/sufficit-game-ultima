@@ -31,6 +31,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Guardian on Sufficit AI](activities/202611292105-guardian-sufficit-ai.md).
 - [Player movement follow-up](PLAN-PLAYER-MOVEMENT-FOLLOWUP.md).
 - [Player poses](PLAN-PLAYER-POSES.md).
+- [JavaScript logic to C#](PLAN-JS-TO-CSHARP.md).
 
 As quatro frentes históricas estão registradas nas atividades de entrega.
 

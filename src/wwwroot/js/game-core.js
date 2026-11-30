@@ -2679,14 +2679,18 @@
         return count > 0 && terrain.TryCharacterLimbPose(id, limb, limbHitboxes.subarray(0, count), count);
     }
 
+    // The engine (PlayerLimbRetraction) chooses each attempt; this applies it and tests the meshes.
+    function poseArm(shoulder, elbow, attempt) {
+        shoulder.rotation.x = attempt[0];
+        shoulder.rotation.z = attempt[1];
+        elbow.rotation.x = attempt[2];
+    }
+
     function retractArm(id, rig, limb) {
         const shoulder = rig.shoulders[limb - 1], elbow = rig.elbows[limb - 1];
         const { x, z } = shoulder.rotation, bend = elbow.rotation.x;
-        const neutral = limb === 1 ? -0.055 : 0.055;
-        for (const [reach, flex] of [[1, -0.9], [0.5, -0.55], [0, -0.25], [0, 0]]) {
-            shoulder.rotation.x = x * reach;
-            shoulder.rotation.z = neutral + (z - neutral) * reach;
-            elbow.rotation.x = flex;
+        for (let attempt = 0, pose; (pose = terrain.RetractArmAttempt(attempt, limb, x, z)).length; attempt++) {
+            poseArm(shoulder, elbow, pose);
             if (tryLimbPose(id, rig, limb)) return true;
         }
         shoulder.rotation.x = x;
@@ -2701,18 +2705,13 @@
             const limb = contacts[i + 1], rig = characterRigs.get(characterFromContact(contacts[i]));
             if (!limb || limb > 2 || !rig?.limbMeshes[limb]?.length) continue;
             const shoulder = rig.shoulders[limb - 1], elbow = rig.elbows[limb - 1];
-            arms.push({ shoulder, elbow, x: shoulder.rotation.x, z: shoulder.rotation.z,
-                bend: elbow.rotation.x, neutral: limb === 1 ? -0.055 : 0.055 });
+            arms.push({ shoulder, elbow, limb, x: shoulder.rotation.x, z: shoulder.rotation.z, bend: elbow.rotation.x });
         }
         if (arms.length < 2) return contacts;
         // Dois braços estendidos precisam ceder no mesmo quadro quando nenhum consegue
         // liberar sozinho o espaço ocupado pelos dois.
-        for (const flex of [-0.25, 0]) {
-            for (const arm of arms) {
-                arm.shoulder.rotation.x = 0;
-                arm.shoulder.rotation.z = arm.neutral;
-                arm.elbow.rotation.x = flex;
-            }
+        for (let attempt = 0; terrain.RetractArmPairAttempt(attempt, 1).length; attempt++) {
+            for (const arm of arms) poseArm(arm.shoulder, arm.elbow, terrain.RetractArmPairAttempt(attempt, arm.limb));
             const remaining = resample();
             let clear = true;
             for (let i = 1; i < remaining.length; i += 2) {
@@ -2728,23 +2727,20 @@
         return resample();
     }
 
+    // The engine (PlayerLimbRetraction) places and solves each shorter step; this applies it.
     function shortenStep(rig, limb) {
         const leg = rig.legs[limb - 3], [forward, lateral, lift, pitch, yaw, swivel] = leg.stride;
-        if (lift < 0.02 || Math.abs(forward) < 0.04) return;
+        if (stepSurfacesDirty) syncStepSurfaces();
+        const { x, y, z } = player.position;
+        const step = attempt => terrain.ShortenedStepAttempt(attempt, leg.side, x, y, z, player.rotation.y,
+            forward, lateral, lift, pitch, yaw, worldTunnels.length > 0);
+        if (!step(0).length) return;
         const hip = leg.hip.rotationQuaternion.clone(), knee = leg.knee.rotation.x, roll = leg.hipRoll.rotation.z;
         const ankle = leg.ankle.rotationQuaternion.clone();
-        const { x, y, z } = player.position;
-        const sin = Math.sin(player.rotation.y), cos = Math.cos(player.rotation.y);
-        const side = leg.side * playerBody.legSpacing + lateral;
-        for (const scale of [0.65, 0.35, 0]) {
-            const shortened = forward * scale;
-            const wx = x + side * cos + shortened * sin + playerBody.shoeOffset * Math.sin(player.rotation.y + yaw);
-            const wz = z - side * sin + shortened * cos + playerBody.shoeOffset * Math.cos(player.rotation.y + yaw);
-            const ground = worldTunnels.length ? terrain.VolumeFloor(wx, wz, y, playerBody.kneeHeight) : terrainHeight(wx, wz);
-            const angles = terrain.SolveShortenedFoot(y, stepSurfaceAt(wx, wz, ground), shortened, lateral, lift, pitch);
+        for (let attempt = 0, angles; (angles = step(attempt)).length; attempt++) {
             rigRenderer.applyLeg(leg, angles, 0, angles[3], yaw, swivel);
             if (tryLimbPose(-1, rig, limb)) {
-                terrain.OnFootContact(Math.abs(forward - shortened));
+                terrain.OnFootContact(angles[4]);
                 return;
             }
         }
