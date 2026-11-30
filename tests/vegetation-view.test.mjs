@@ -10,10 +10,10 @@ const { create, takeTile } = context.UltimaVegetationView;
 test('visible tiles outrank a closer tile behind the camera', () => {
     const queue = [{ id: 'far-background', rank: 0 }, { id: 'visible', rank: 2 }, { id: 'bridge', rank: 1 }];
     const rank = tile => tile.rank;
-    assert.equal(takeTile(queue, rank, false).id, 'visible');
-    assert.equal(takeTile(queue, rank, false).id, 'bridge');
-    assert.equal(takeTile(queue, rank, false), undefined);
-    assert.equal(takeTile(queue, rank, true).id, 'far-background');
+    assert.equal(takeTile(queue, rank).id, 'visible');
+    assert.equal(takeTile(queue, rank).id, 'bridge');
+    assert.equal(takeTile(queue, rank), undefined);
+    assert.equal(queue[0].id, "far-background");
 });
 
 test('padded camera planes retain edge coverage and react to a camera reversal', () => {

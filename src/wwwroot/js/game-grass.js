@@ -119,7 +119,7 @@
     function streamTiles(B, scene, terrain, worldHalf, material, size, subdivisions, range, inner, syncPalette, groundAt, quality, source) {
         const tiles = new Map();
         const distant = !source && inner > 0;
-        let queue = [], lastKey = '';
+        let queue = [], lastKey = '', exhaustedView = -1;
         const spacing = 4;
         const sphere = Math.hypot(size / 2, size / 2, size * .45);
         return {
@@ -129,6 +129,7 @@
                 if (key !== lastKey) {
                     lastKey = key;
                     queue = [];
+                    exhaustedView = -1;
                     const reach = range + size;
                     const x0 = anchorX * spacing, z0 = anchorZ * spacing;
                     for (let z = Math.floor((z0 - reach) / size); z <= Math.floor((z0 + reach) / size); z++)
@@ -153,12 +154,22 @@
                 }
             },
             buildOne(wind, visibility, background) {
-                const next = !visibility || distant ? queue.pop() : root.UltimaVegetationView.takeTile(queue, tile => {
-                    const x = (tile.x + .5) * size, z = (tile.z + .5) * size;
-                    tile.y ??= groundAt(x, z);
-                    if (visibility.includes(x, tile.y, z, sphere)) return 2;
-                    return visibility.near(x, z, size * .71 + 4) ? 1 : 0;
-                }, background);
+                if (!queue.length) return false;
+                let next;
+                if (!visibility || distant) next = queue.pop();
+                else {
+                    // A stationary view has no reason to scan a queue of known background tiles.
+                    if (exhaustedView !== visibility.revision) {
+                        next = root.UltimaVegetationView.takeTile(queue, tile => {
+                            const x = (tile.x + .5) * size, z = (tile.z + .5) * size;
+                            tile.y ??= groundAt(x, z);
+                            if (visibility.includes(x, tile.y, z, sphere)) return 2;
+                            return visibility.near(x, z, size * .71 + 4) ? 1 : 0;
+                        });
+                        if (!next) exhaustedView = visibility.revision;
+                    }
+                    if (!next && background) next = queue.pop();
+                }
                 if (!next) return false;
                 syncPalette();
                 const samples = terrain.BuildGrassTile(next.x, next.z, subdivisions, worldHalf, size);

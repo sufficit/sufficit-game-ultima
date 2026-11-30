@@ -31,7 +31,7 @@
     }
 
     // The queue is sorted with the nearest tile last. Keep that order within each priority.
-    function takeTile(queue, classify, background) {
+    function takeTile(queue, classify) {
         let bridge = -1;
         for (let i = queue.length - 1; i >= 0; i--) {
             const priority = classify(queue[i]);
@@ -39,7 +39,6 @@
             if (priority === 1 && bridge < 0) bridge = i;
         }
         if (bridge >= 0) return queue.splice(bridge, 1)[0];
-        if (background) return queue.pop();
     }
 
     root.UltimaVegetationView = { create, takeTile };

@@ -214,7 +214,8 @@
         create(B, scene, terrain, detailRange = 32, visibility) {
             const entries = new Map();
             const windStates = new WeakMap();
-            const windInstances = [];
+            const windInstances = [], visibleWind = [];
+            let visibleRevision = -1;
             let nextBackgroundSample = 0, nextBackgroundUpdate = 0;
             function inView(instance, state) {
                 if (!visibility) return true;
@@ -238,21 +239,23 @@
                 },
                 sampleWind(seconds, strength, now = seconds) {
                     windInstances.length = 0;
+                    visibleRevision = -1;
                     const positions = [], samples = [];
                     const background = now >= nextBackgroundSample;
                     if (background) nextBackgroundSample = now + .8;
                     for (const { prototype } of entries.values()) for (const instance of prototype.instances) {
                         if (!instance.isEnabled()) continue;
-                        windInstances.push(instance);
                         let state = windStates.get(instance);
-                        if (state && !background && !inView(instance, state)) continue;
-                        if (!state) {
+                        const fresh = !state;
+                        if (fresh) {
                             // The instance owns its bend instead of mutating the prototype buffer.
                             const bend = new B.Vector4(0, 0, 0, 0);
-                            state = { east: 0, north: 0, bend, updatedAt: 0, visible: true, viewRevision: -1 };
+                            state = { instance, east: 0, north: 0, bend, updatedAt: 0, visible: true, viewRevision: -1 };
                             windStates.set(instance, state);
                             instance.instancedBuffers.gardenWindBend = bend;
                         }
+                        windInstances.push(state);
+                        if (!fresh && !background && !inView(instance, state)) continue;
                         if (background) state.viewRevision = -1;
                         samples.push(state);
                         positions.push(instance.position.x, instance.position.z);
@@ -272,11 +275,17 @@
                     const background = now >= nextBackgroundUpdate;
                     if (background) nextBackgroundUpdate = now + .25;
                     const eye = camera.globalPosition;
-                    for (const instance of windInstances) {
+                    if (!background && visibility && visibleRevision !== visibility.revision) {
+                        visibleWind.length = 0;
+                        for (const state of windInstances) {
+                            if (!state.instance.isDisposed() && inView(state.instance, state)) visibleWind.push(state);
+                        }
+                        visibleRevision = visibility.revision;
+                    }
+                    const budget = background || !visibility ? windInstances : visibleWind;
+                    for (const state of budget) {
+                        const { instance, bend, east, north } = state;
                         if (instance.isDisposed() || !instance.isEnabled()) continue;
-                        const state = windStates.get(instance);
-                        if (!background && !inView(instance, state)) continue;
-                        const { bend, east, north } = state;
                         const elapsed = state.updatedAt ? Math.min(.30, now - state.updatedAt) : step;
                         state.updatedAt = now;
                         const response = 1 - Math.exp(-elapsed * 9);
