@@ -2,13 +2,18 @@
     'use strict';
 
     scope.createWorldPlacements = function ({
-        scene, lookupAsset, getPlayer, getShadows, terrainHeight, trackGlbObstacle, trackGatherable
+        getScene, lookupAsset, getShadows, terrainHeight, trackGlbObstacle, trackGatherable
     }) {
         const placements = new Map();
         const pendingPlacements = new Map();
 
         const gardenLanterns = new Map();
-        const gardenLights = [];
+        const lampRange = 7;
+        const lightCellSize = 16;
+        const groundLampLimit = 6;
+        const lightCells = new Map();
+        let lightLayoutDirty = false;
+        let lightBounds;
         const lanternPrototypes = new Map();
         const tintedPrototypes = new Map();
         let lanternMetal, lanternGlass;
@@ -47,6 +52,7 @@
         }
 
         function gardenLantern(p, poleHeight, lightIntensity, lumens, rgb) {
+            const scene = getScene();
             if (!lanternMetal) {
                 lanternMetal = new BABYLON.StandardMaterial('garden-lantern-metal', scene);
                 lanternMetal.diffuseColor = new BABYLON.Color3(0.16, 0.13, 0.09);
@@ -79,9 +85,14 @@
             const mesh = variant.proto.createInstance('place-' + p.uid);
             mesh.isVisible = true;
             mesh.isPickable = true;
-            const settings = { poleHeight, lightIntensity, lumens, rgb };
+            const settings = { uid: p.uid, poleHeight, lightIntensity, lumens, rgb, light: null };
             gardenLanterns.set(mesh, settings);
-            mesh.onDisposeObservable.addOnce(() => gardenLanterns.delete(mesh));
+            lightLayoutDirty = true;
+            mesh.onDisposeObservable.addOnce(() => {
+                settings.light?.dispose();
+                gardenLanterns.delete(mesh);
+                lightLayoutDirty = true;
+            });
             return { mesh, variant };
         }
 
@@ -96,31 +107,97 @@
             return nominalIntensity + (3 - nominalIntensity) * fraction;
         }
 
+        function forLightCells(minX, minZ, maxX, maxZ, visit) {
+            for (let x = Math.floor(minX / lightCellSize); x <= Math.floor(maxX / lightCellSize); x++) {
+                for (let z = Math.floor(minZ / lightCellSize); z <= Math.floor(maxZ / lightCellSize); z++) {
+                    visit(x + ',' + z);
+                }
+            }
+        }
+
+        function rebuildLightCells() {
+            lightLayoutDirty = false;
+            lightCells.clear();
+            lightBounds = { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
+            for (const [mesh, settings] of gardenLanterns) {
+                const intensity = sceneLightIntensity(settings);
+                settings.receivers = [];
+                settings.position = null;
+                if (intensity <= 0) continue;
+                const { x, y, z } = mesh.position;
+                settings.position = { x, y: y + (settings.poleHeight + 0.17) * mesh.scaling.y, z };
+                lightBounds.minX = Math.min(lightBounds.minX, x - lampRange);
+                lightBounds.minZ = Math.min(lightBounds.minZ, z - lampRange);
+                lightBounds.maxX = Math.max(lightBounds.maxX, x + lampRange);
+                lightBounds.maxZ = Math.max(lightBounds.maxZ, z + lampRange);
+                forLightCells(x - lampRange, z - lampRange, x + lampRange, z + lampRange, key => {
+                    let cell = lightCells.get(key);
+                    if (!cell) lightCells.set(key, cell = []);
+                    cell.push(settings);
+                });
+            }
+        }
+
+        function assignLampReceivers(mesh) {
+            if (mesh.isVisible === false || mesh.infiniteDistance || mesh.material?.disableLighting ||
+                mesh.isEnabled?.() === false || !mesh.getBoundingInfo) return;
+            const { minimumWorld: min, maximumWorld: max } = mesh.getBoundingInfo().boundingBox;
+            const minX = Math.max(min.x, lightBounds.minX), minZ = Math.max(min.z, lightBounds.minZ);
+            const maxX = Math.min(max.x, lightBounds.maxX), maxZ = Math.min(max.z, lightBounds.maxZ);
+            if (!(minX <= maxX && minZ <= maxZ)) return;
+            const lamps = new Set();
+            forLightCells(minX, minZ, maxX, maxZ, key => {
+                for (const lamp of lightCells.get(key) || []) lamps.add(lamp);
+            });
+            if (!lamps.size) return;
+            const centerX = (min.x + max.x) / 2, centerZ = (min.z + max.z) / 2;
+            const candidates = [];
+            for (const lamp of lamps) {
+                const { x, z } = lamp.position;
+                const dx = Math.max(min.x - x, 0, x - max.x);
+                const dz = Math.max(min.z - z, 0, z - max.z);
+                if (dx * dx + dz * dz >= lampRange * lampRange) continue;
+                candidates.push({ lamp, distance: (x - centerX) ** 2 + (z - centerZ) ** 2 });
+            }
+            if (!candidates.length) return;
+
+            // The terrain spans several lamp footprints. Other meshes keep two
+            // local lights plus the sun and sky within the default shader budget.
+            const ground = mesh.name.startsWith('ground-');
+            const limit = ground ? groundLampLimit : 2;
+            if (ground && mesh.material && mesh.material.maxSimultaneousLights < groundLampLimit + 2)
+                mesh.material.maxSimultaneousLights = groundLampLimit + 2;
+            candidates.sort((a, b) => a.distance - b.distance);
+            for (const { lamp } of candidates.slice(0, limit)) lamp.receivers.push(mesh);
+        }
+
         function updateGardenLights() {
-            if (!gardenLanterns.size && !gardenLights.length) return;
-            const player = getPlayer();
-            if (!player) return;
-            const nearest = Array.from(gardenLanterns, ([mesh, settings]) => {
-                const dx = mesh.position.x - player.position.x, dz = mesh.position.z - player.position.z;
-                return { mesh, settings, distance: dx * dx + dz * dz };
-            }).filter(item => item.distance < 400 && (item.settings.lumens ?? item.settings.lightIntensity) > 0).sort((a, b) => a.distance - b.distance).slice(0, 2);
-            for (let i = 0; i < 2; i++) {
-                let light = gardenLights[i];
-                if (!nearest[i]) { light?.setEnabled(false); continue; }
+            const scene = getScene();
+            if (!scene || !gardenLanterns.size) return;
+            if (lightLayoutDirty) rebuildLightCells();
+            for (const settings of gardenLanterns.values()) settings.receivers.length = 0;
+            if (lightCells.size)
+                for (const mesh of scene.meshes) assignLampReceivers(mesh);
+            for (const settings of gardenLanterns.values()) {
+                const { position, receivers } = settings;
+                let light = settings.light;
+                if (!receivers.length) {
+                    if (light?.isEnabled()) light.setEnabled(false);
+                    continue;
+                }
                 if (!light) {
-                    light = new BABYLON.PointLight('garden-light-' + i, BABYLON.Vector3.Zero(), scene);
-                    light.range = 7;
-                    gardenLights[i] = light;
-                }
-                const { mesh, settings } = nearest[i];
-                light.position.copyFrom(mesh.position);
-                light.position.y += (settings.poleHeight + 0.17) * mesh.scaling.y;
-                light.intensity = sceneLightIntensity(settings);
-                if (light._ultimaRgb !== settings.rgb) {
+                    light = new BABYLON.PointLight('garden-light-' + settings.uid, BABYLON.Vector3.Zero(), scene);
+                    light.range = lampRange;
                     light.diffuse = rgbColor(settings.rgb);
-                    light._ultimaRgb = settings.rgb;
+                    light.position.set(position.x, position.y, position.z);
+                    settings.light = light;
                 }
-                light.setEnabled(true);
+                const assigned = light.includedOnlyMeshes || [];
+                if (assigned.length !== receivers.length || assigned.some((mesh, i) => mesh !== receivers[i]))
+                    light.includedOnlyMeshes = receivers.slice();
+                const intensity = sceneLightIntensity(settings);
+                if (light.intensity !== intensity) light.intensity = intensity;
+                if (!light.isEnabled()) light.setEnabled(true);
             }
         }
 
@@ -158,7 +235,10 @@
                 if (existing.data.asset === p.asset && existing.tint === tint &&
                     (!lamp || (previous?.poleHeight === poleHeight && previous.rgb === rgb)) &&
                     sameAnchor && mesh.rotation.y === yaw && mesh.scaling.x === sx && mesh.scaling.y === sy && mesh.scaling.z === sz) {
-                    if (previous) Object.assign(previous, { lightIntensity: intensity, lumens });
+                    if (previous && (previous.lightIntensity !== intensity || previous.lumens !== lumens)) {
+                        Object.assign(previous, { lightIntensity: intensity, lumens });
+                        lightLayoutDirty = true;
+                    }
                     existing.data = p;
                     return;
                 }

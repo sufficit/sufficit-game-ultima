@@ -5,8 +5,9 @@ import test from 'node:test';
 
 const source = await readFile(new URL('../src/wwwroot/js/game-placements.js', import.meta.url), 'utf8');
 
-test('saved lumen values increase lantern power within the garden exposure budget', () => {
+function createFixture() {
     const lights = [];
+    const meshes = [];
     const vector = () => ({
         set(x, y, z) { Object.assign(this, { x, y, z }); },
         copyFrom(point) { Object.assign(this, point); }
@@ -25,16 +26,34 @@ test('saved lumen values increase lantern power within the garden exposure budge
             Light: { INTENSITYMODE_AUTOMATIC: 0, INTENSITYMODE_LUMINOUSPOWER: 1 },
             PointLight: class {
                 position = vector();
-                constructor() { lights.push(this); }
+                constructor(name) { this.name = name; lights.push(this); }
+                isEnabled() { return this.enabled === true; }
                 setEnabled(value) { this.enabled = value; }
+                dispose() { lights.splice(lights.indexOf(this), 1); }
             }
         }
     };
     runInNewContext(source, context);
+    const player = { position: { x: 0, z: 0 } };
     const controller = context.createWorldPlacements({
-        scene: {}, lookupAsset() {}, getPlayer: () => ({ position: { x: 0, z: 0 } }),
+        getScene: () => ({ meshes }), lookupAsset() {}, getPlayer: () => player,
         getShadows() {}, terrainHeight: () => 0, trackGlbObstacle() {}, trackGatherable() {}
     });
+    function receiver(name, minX, maxX) {
+        const item = {
+            name, isVisible: true, getBoundingInfo: () => ({
+                boundingBox: { minimumWorld: { x: minX, z: -1 }, maximumWorld: { x: maxX, z: 2 } }
+            })
+        };
+        meshes.push(item);
+        return item;
+    }
+    return { controller, lights, player, receiver };
+}
+
+test('saved lumen values increase lantern power within the garden exposure budget', () => {
+    const { controller, lights, receiver } = createFixture();
+    receiver('ground-0,0', -16, 16);
     function render(parameters) {
         controller.setPlacements([{ asset: 'prop.lantern', uid: 'existing', x: 1, z: 1, parameters }]);
         controller.updateGardenLights();
@@ -49,4 +68,24 @@ test('saved lumen values increase lantern power within the garden exposure budge
     assert.ok(1.05 < ordinary && ordinary < high && high < 3, { ordinary, high });
     assert.equal(render({ lightLumens: 5000 }).intensity, 3);
     assert.equal(render({ lightLumens: 0, lightIntensity: 2 }).enabled, false);
+});
+
+
+test('six lamps light both chunks independently of the player position', () => {
+    const { controller, lights, player, receiver } = createFixture();
+    const near = receiver('ground-0,0', -16, 16);
+    const far = receiver('ground-1,0', 16, 48);
+    const object = receiver('object', 30, 31);
+    controller.setPlacements([0, 2, 4, 28, 30, 32].map(x => ({
+        asset: 'prop.lantern', uid: String(x), x, z: 1
+    })));
+    controller.updateGardenLights();
+    assert.equal(lights.filter(light => light.enabled).length, 6);
+    assert.equal(lights.filter(light => light.includedOnlyMeshes?.includes(near)).length, 3);
+    assert.equal(lights.filter(light => light.includedOnlyMeshes?.includes(far)).length, 3);
+    assert.equal(lights.filter(light => light.includedOnlyMeshes?.includes(object)).length, 2);
+    const original = lights.map(light => ({ name: light.name, position: { ...light.position } }));
+    player.position.x = 31;
+    controller.updateGardenLights();
+    assert.deepEqual(lights.map(light => ({ name: light.name, position: { ...light.position } })), original);
 });

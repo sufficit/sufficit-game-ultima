@@ -1195,7 +1195,7 @@
 
     const { applyPlacementOp, setPlacements, updateGardenLights, flushPendingPlacements } =
         globalThis.createWorldPlacements({
-            scene, lookupAsset: asset => glbRegistry.get(asset), getPlayer: () => player,
+            getScene: () => scene, lookupAsset: asset => glbRegistry.get(asset),
             getShadows: () => sceneShadows, terrainHeight, trackGlbObstacle, trackGatherable
         });
 
@@ -2487,7 +2487,8 @@
         const rig = characterRigs.get(player);
         const clip = modelRegistry.get('character.villager')?.desc.actions?.[name] ?? fallbackActions[name];
         if (rig && clip && !frozen) {
-            rig.action = { ...clip, times: new Float64Array(clip.markers.map(marker => marker.time)), elapsed: 0, point, target };
+            const authoredDuration = rig.skinPreview ? terrain.BeginPlayerAuthoredAction(name) : 0;
+            rig.action = { ...clip, duration: authoredDuration || clip.duration, times: new Float64Array(clip.markers.map(marker => marker.time)), elapsed: 0, point, target };
         }
     }
 
@@ -3128,7 +3129,7 @@
             const vx = delta > 0 ? (p.x - previousX) / delta : 0;
             const vz = delta > 0 ? (p.z - previousZ) / delta : 0;
             const cloth = terrain.AdvancePlayerOutfit(vx, vz, windLevel, player.rotation.y, playerRig.gaitPhase ?? 0, delta);
-            const authoredPose = terrain.AdvancePlayerAuthoredPose(delta);
+            const authoredPose = terrain.AdvancePlayerAuthoredPose(delta, playerRig.action ? playerRig.action.elapsed / playerRig.action.duration : -1);
             if (playerPosture?.[6] > 0 || authoredPose[0] > 0) activeDrawUntil = frameStart + 260;
             playerRig.skinPreview(cameraFloor, delta, playerPosture, cloth, cameraFloor - FOOT_GAP, authoredPose);
         }
