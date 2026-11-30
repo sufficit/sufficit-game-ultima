@@ -3,7 +3,7 @@
 
 <PageTitle>Ultima com Sufficit Graphics</PageTitle>
 
-<main class="graphics-game" style="position:fixed;inset:0;">
+<main class="graphics-game" style="position:fixed;inset:0;" tabindex="0" @onkeydown="KeyDown" @onkeyup="KeyUp">
     @if (_unavailable is not null)
     {
         <p data-graphics-game="unavailable">WebGPU indisponível neste navegador: @_unavailable</p>
@@ -16,4 +16,5 @@
     <output data-graphics-game="stats" hidden
             data-triangles="@_triangles" data-build-ms="@_buildMs.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
             data-ready="@(_renderer is not null)"></output>
+    <p style="position:absolute;left:12px;bottom:8px;margin:0;color:#fff;text-shadow:0 1px 2px #000">WASD para andar · arraste para girar a câmera</p>
 </main>

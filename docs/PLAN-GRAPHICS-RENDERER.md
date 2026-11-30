@@ -72,8 +72,16 @@ until the maintainer says otherwise:
      there but draws only on activity, so the numbers do not compare.
      The Chromium scenarios will need reduced renderer options under
      software rendering.
-   Remaining for this checkpoint: the player marker and the game camera
-   from `AdvanceCamera`, the light calibration and a GPU-timed comparison.
+   - The page now drives the engine directly (`Reset`, `ConfigurePlayer`,
+     `MovePlayer`): WASD moves a capsule over the terrain with the game's
+     acceleration and collision, and the orbit target follows it. A first
+     light pass maps the lighting frame with fixed scales (sun 2.4,
+     hemisphere 0.55, environment 0.35) and a sky and ground tint; the
+     picture is readable but darker than the Babylon.js garden.
+   Remaining for this checkpoint: the game camera rules from
+   `AdvanceCamera` (the view's own orbit handles drag and wheel today), the
+   light calibration against Babylon.js captures and a GPU-timed
+   comparison.
 2. Pending. Hosting decision: worker or main thread, with measurements.
 3. Pending. Terrain: chunk streaming, ground textures and paints, carves and
    tunnels, the visible-ground registry (`TerrainVisibleGround`).

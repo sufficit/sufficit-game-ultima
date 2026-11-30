@@ -30,7 +30,11 @@ public partial class GraphicsGame
     protected override void OnInitialized()
     {
         var build = Stopwatch.StartNew();
+        // The page drives the engine directly: the game loop is not running here.
+        BrowserExports.Reset(false);
+        BrowserExports.ConfigurePlayer("null");
         _scene = TerrainScene(new TerrainSurface(), ChunkRadius, out _triangles);
+        AddPlayer(_scene);
         _buildMs = build.Elapsed.TotalMilliseconds;
         _lighting.SetWeather(WorldWeather.Find("clear"), immediate: true);
     }
@@ -44,27 +48,21 @@ public partial class GraphicsGame
     private ValueTask UpdateFrame(double seconds)
     {
         var now = _clock.Elapsed.TotalMilliseconds;
-        if (_placedFrames++ < 60) PlaceCamera();
+        var delta = _lastFrame > 0 ? Math.Min(.05, (now - _lastFrame) / 1000) : 0;
         if (_lastFrame > 0 && _frameTimes.Count < 600) _frameTimes.Add(now - _lastFrame);
         _lastFrame = now;
+        MovePlayer(delta);
+        FollowPlayer(_placedFrames++ < 60);
         ApplyLighting(now);
         return ValueTask.CompletedTask;
     }
 
-    // The view frames the whole scene on load; the game camera sits behind the player instead.
-    private void PlaceCamera()
-    {
-        if (_renderer is null) return;
-        var camera = _renderer.Camera;
-        camera.Target = ToGraphics(0, TerrainHeight(0, 0) + 1.2, 0);
-        camera.Radius = 9;
-        camera.Alpha = MathF.PI / 2;
-        camera.Beta = 1.2f;
-        camera.Far = 400;
-    }
-
     // The spike lights the scene at a fixed noon so captures compare; the game uses the world clock.
     private static readonly long Noon = new DateTimeOffset(2026, 12, 21, 15, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
+    // The lighting frame is calibrated for Babylon.js, whose intensities are unitless. These scales
+    // map it onto the PBR renderer; first pass against the Babylon.js look, see the plan.
+    private const double SunScale = 2.4, HemisphereScale = .55, EnvironmentScale = .35;
 
     // Maps the engine's lighting frame onto the renderer: sun direction, colour and intensity, sky and fog.
     private void ApplyLighting(double now)
@@ -77,17 +75,17 @@ public partial class GraphicsGame
         lighting.SunDirection = -ToGraphics(_light[sky], _light[sky + 1], _light[sky + 2]);
         lighting.SunColor = new((float)_light[WorldLighting.SunDiffuse], (float)_light[WorldLighting.SunDiffuse + 1],
             (float)_light[WorldLighting.SunDiffuse + 2]);
-        // Babylon.js intensities are unitless; the PBR renderer expects about 2 for a clear noon sun.
-        lighting.SunIntensity = (float)(_light[WorldLighting.SunIntensity] * 2.3);
-        lighting.HemisphereIntensity = (float)(_light[WorldLighting.Hemisphere] * 1.6);
+        lighting.SunIntensity = (float)(_light[WorldLighting.SunIntensity] * SunScale);
+        lighting.HemisphereIntensity = (float)(_light[WorldLighting.Hemisphere] * HemisphereScale);
+        lighting.EnvironmentIntensity = (float)(_light[WorldLighting.Environment] * EnvironmentScale);
+        lighting.SkyColor = new(.62f, .72f, .86f);
+        lighting.GroundColor = new(.32f, .30f, .24f);
         lighting.Shadows = _light[WorldLighting.Shadows] > 0;
         lighting.Background = new((float)_light[WorldLighting.FogColor], (float)_light[WorldLighting.FogColor + 1],
             (float)_light[WorldLighting.FogColor + 2]);
     }
 
     private void Unavailable(WebGpuAvailability availability) => _unavailable = availability.ToString();
-
-    private static double TerrainHeight(double x, double z) => new TerrainSurface().Height(x, z);
 
     // Median and 95th percentile of the frame interval, in milliseconds, for the spike measurements.
     internal (double Median, double P95, int Frames) FrameSummary()
