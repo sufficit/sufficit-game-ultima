@@ -51,3 +51,8 @@ applying another change.
   [replacement run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46540607152)
   was active at the last check. The public build endpoint still reported
   `47f2d7b`.
+  The replacement was superseded while building. At the final check,
+  [Pages run 46541076787](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46541076787)
+  on descendant `c6fc078` was active and the public frontend had not
+  advanced. The backend checks are complete. Keep the production
+  checkpoint open until Pages serves a build containing the change.
