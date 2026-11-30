@@ -100,6 +100,8 @@ The crouch now keeps 60 % of the pelvis, spine and head rotation
 and both feet on the ground, in worker and main modes. Rendering checks
 need a full app publish: main mode runs the engine assembly from the Blazor
 build, and rebuilding `terrain-wasm` alone only updates worker mode.
+Shipped in `fafa512`; `poses` passed in worker and main modes against the
+live build, with the crouched head at 1.01 to 1.02 m.
 
 Known limits: with the softened torso the crouched hands rest at the hips
 instead of near the knees. The folded
