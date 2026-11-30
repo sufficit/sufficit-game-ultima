@@ -2286,7 +2286,7 @@
                 const seconds = performance.now() * .001;
                 updateDistantWind(player, localWind[2], seconds, localBearing);
                 gardenCanopy.update(camera, rainLevel, seconds);
-                gardenGrass.update(scene.activeCamera.globalPosition, rainLevel, seconds);
+                gardenGrass.update(scene.activeCamera.globalPosition, rainLevel, seconds, daylight);
             });
         }
 

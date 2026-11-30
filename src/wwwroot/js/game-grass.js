@@ -8,7 +8,7 @@
         material.backFaceCulling = false;
         material.maxSimultaneousLights = distant ? 1 : 2;
         material.diffuseColor.set(.86, .93, .82);
-        material.emissiveColor.set(.085, .14, .044);
+        material.emissiveColor.set(.09, .15, .049);
         if (distant) material.specularColor.set(0, 0, 0);
         else material.specularColor.set(.09, .12, .08);
 
@@ -79,35 +79,13 @@
         return material;
     }
 
-    function makeTile(B, scene, material, samples, tx, tz, size, distant) {
-        const positions = [], normals = [], colors = [], roots = [], indices = [];
-        function blade(x, y, z, height, yaw, shade) {
-            const offset = positions.length / 3;
-            const rightX = Math.cos(yaw), rightZ = Math.sin(yaw);
-            const curveX = -rightZ * height * .35, curveZ = rightX * height * .35;
-            const width = height * (distant ? .65 : .086);
-            // The horizon uses one triangle instead of two articulated blades per clump.
-            for (const [h, edge] of distant ? [[0, -1], [0, 1], [1, 0]] : [[0, -1], [0, 1], [.55, -.65], [.55, .65], [1, 0]]) {
-                positions.push(x + rightX * width * edge + curveX * h * h,
-                    y + height * h, z + rightZ * width * edge + curveZ * h * h);
-                normals.push(0, 1, 0);
-                roots.push(x, y, z);
-                const light = shade * (.57 + .43 * h);
-                colors.push(.39 * light, .62 * light, .21 * light, 1);
-            }
-            indices.push(offset, offset + 1, offset + 2);
-            if (!distant) indices.push(offset + 1, offset + 3, offset + 2, offset + 2, offset + 3, offset + 4);
-        }
-        for (let i = 0; i < samples.length; i += 6) {
-            const [x, y, z, height, yaw, shade] = samples.subarray ? samples.subarray(i, i + 6) : samples.slice(i, i + 6);
-            blade(x, y, z, distant ? height * .72 : height, yaw, shade);
-            if (!distant) blade(x + .08 * Math.sin(yaw), y, z + .08 * Math.cos(yaw), height * .7, yaw + 1.35, shade * .89);
-        }
+    function makeTile(B, scene, material, samples, tx, tz, size, distant, quality) {
+        const { roots, ...geometry } = root.UltimaGrassModel.build(samples, distant ? 'far' : quality);
         const mesh = new B.Mesh((distant ? 'grass-distant:' : 'grass-tile:') + keyOf(tx, tz), scene);
         const vertices = new B.VertexData();
-        Object.assign(vertices, { positions, normals, colors, indices });
+        Object.assign(vertices, geometry);
         vertices.applyToMesh(mesh);
-        mesh.setVerticesData('grassRoot', Float32Array.from(roots), false, 3);
+        mesh.setVerticesData('grassRoot', roots, false, 3);
         mesh.material = material;
         mesh.isPickable = false;
         mesh.metadata = { x: (tx + .5) * size, z: (tz + .5) * size, minX: tx * size, minZ: tz * size, inverseSize: 1 / size };
@@ -118,7 +96,7 @@
         return mesh;
     }
 
-    function streamTiles(B, scene, terrain, worldHalf, material, size, subdivisions, range, inner, syncPalette) {
+    function streamTiles(B, scene, terrain, worldHalf, material, size, subdivisions, range, inner, syncPalette, quality) {
         const tiles = new Map();
         const distant = inner > 0;
         let queue = [], lastKey = '';
@@ -158,7 +136,7 @@
                 if (!next) return false;
                 syncPalette();
                 const samples = terrain.BuildGrassTile(next.x, next.z, subdivisions, worldHalf, size);
-                const mesh = samples.length ? makeTile(B, scene, material, samples, next.x, next.z, size, distant) : null;
+                const mesh = samples.length ? makeTile(B, scene, material, samples, next.x, next.z, size, distant, quality) : null;
                 if (mesh && !distant) {
                     mesh.metadata.wind = Float64Array.from(wind);
                     mesh.metadata.targetWind = Float64Array.from(wind);
@@ -201,15 +179,16 @@
             const view = { x: 0, z: 0, range, far, wetness: 0 };
             const material = materialFor(B, scene, view, false);
             const horizon = materialFor(B, scene, view, true);
-            const divisions = (capped ? [13, 15, 17] : [17, 20, 24])[levels.indexOf(normalize(density))];
-            const nearTiles = streamTiles(B, scene, terrain, worldHalf, material, 8, divisions, range, 0, syncPalette);
+            const divisions = (capped ? [15, 17, 19] : [20, 22, 24])[levels.indexOf(normalize(density))];
+            const nearTiles = streamTiles(B, scene, terrain, worldHalf, material, 8, divisions, range, 0, syncPalette, capped ? 'compact' : 'full');
             const farTiles = streamTiles(B, scene, terrain, worldHalf, horizon, 24, capped ? 12 : 15, far, range * .64, syncPalette);
             let previous = 0, lastWind = new Float64Array(8), frame = 0;
             return {
-                update(eye, rain, time) {
+                update(eye, rain, time, daylight) {
                     view.x = eye.x;
                     view.z = eye.z;
                     const elapsed = Math.min(.1, time - previous);
+                    material.emissiveColor.set(.031 + .103 * daylight, .052 + .16 * daylight, .018 + .047 * daylight);
                     previous = time;
                     if (rain || view.wetness) {
                         view.wetness = terrain.FoliageWetness(view.wetness, rain, elapsed);
