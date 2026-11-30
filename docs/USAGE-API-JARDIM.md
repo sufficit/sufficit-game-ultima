@@ -123,8 +123,10 @@ current map before resubmitting a relative edit if the receipt was lost.
 | Pine | `heightM` in metres and `tintRgb` for the placed model. Setting `heightM` overrides vertical scale, while setting `scaleY` restores multiplier-based sizing. |
 | Flower model | `tintRgb` tints the placed textured model. |
 
-Use `#RRGGBB` or a packed sRGB integer for colors. Babylon point lights use
-luminous-power mode for explicit lumen values. Natural procedural vegetation
+Use `#RRGGBB` or a packed sRGB integer for colors. Explicit lumen values are
+stored as provided. The game maps them into the garden's exposure range,
+with increasing but slower visual steps at higher power. When a patch
+includes both power fields, `lightLumens` takes precedence. Natural procedural vegetation
 currently has no editable placement UID. The CPU pilot uses **Qwen2.5 0.5B ·
 ferramentas**, shows one proposed change per turn and submits it after
 **Aplicar alteração**. Free-form planners also receive the model catalog.

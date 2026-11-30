@@ -48,6 +48,9 @@ sealed partial class GameWorld
         - remove: uid do objeto colocado. Plantas nativas não têm uid.
         - paint: mat, x, z, r. sculpt: x, z, r, dh. path: mat, r, points (objetos com x e z).
         Use os parâmetros declarados pelo modelo e respeite suas unidades e limites.
+        Para a potência de uma luminária use só lightLumens, em lúmens. lightIntensity é
+        legado, não é um segundo ajuste de potência. Para aumento sem valor definido,
+        proponha um pequeno aumento sobre o valor observado. Preserve cor, altura e escala.
         Catálogo:
         """ + "\n" + GardenCatalog().ToJsonString(J.Opts)
         + "\nModelos recentes da Oficina: " + J.StrArr(ImportedAssetIds?.Invoke().TakeLast(16) ?? []).ToJsonString(J.Opts);

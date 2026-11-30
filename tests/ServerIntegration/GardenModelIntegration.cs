@@ -33,7 +33,15 @@ internal static class GardenModelIntegration
             Same((await harness.Json(url, "/v1/game/map"))["placements"], Obj(taller["map"])["placements"]),
             "One target beyond its range rejects the whole batch.", rejected);
 
-        await UpdateAsync(harness, url, token, "prop.lantern", "lightLumens", "set", 850);
+        var light = await harness.Json(url, "/v1/game/garden/decor", new JsonObject
+        {
+            ["actions"] = new JsonArray(lamps.Select(lamp => (JsonNode)new JsonObject
+            {
+                ["action"] = "customize", ["uid"] = lamp["uid"]!.DeepClone(),
+                ["parameters"] = new JsonObject { ["lightLumens"] = 850, ["lightIntensity"] = 2 },
+            }).ToArray()),
+        }, token);
+        Check(Num(light["applied"]) == 2, "Both mixed legacy patches are applied with explicit luminous flux.", light);
         var colored = await UpdateAsync(harness, url, token, "prop.lantern", "lightRgb", "set", "#2355FF");
         Check(Placements(colored).Where(p => Str(p["asset"]) == "prop.lantern").All(p =>
             Num(p["parameters"]?["lightLumens"]) == 850 && Num(p["parameters"]?["lightRgb"]) == 0x2355ff &&

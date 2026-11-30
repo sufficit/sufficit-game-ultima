@@ -21,7 +21,11 @@ public sealed class LanternPlacementModel : PlacementModel
         IReadOnlyDictionary<string, double> patch)
     {
         if (patch.ContainsKey(LightLumens.Key))
+        {
             current = current.Where(entry => entry.Key != LightIntensity.Key).ToDictionary();
+            if (patch.ContainsKey(LightIntensity.Key))
+                patch = patch.Where(entry => entry.Key != LightIntensity.Key).ToDictionary();
+        }
         else if (patch.ContainsKey(LightIntensity.Key))
             current = current.Where(entry => entry.Key != LightLumens.Key).ToDictionary();
         return base.Apply(current, patch);

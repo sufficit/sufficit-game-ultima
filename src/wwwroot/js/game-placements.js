@@ -85,6 +85,17 @@
             return { mesh, variant };
         }
 
+        function sceneLightIntensity({ lumens, lightIntensity }) {
+            if (lumens === null) return lightIntensity;
+            // Keep the original garden exposure at the nominal lamp output and
+            // preserve perceptible steps at higher outputs without clipping.
+            const nominalIntensity = 1.05;
+            const nominalLumens = nominalIntensity * 4 * Math.PI;
+            if (lumens <= nominalLumens) return lumens * nominalIntensity / nominalLumens;
+            const fraction = Math.log(lumens / nominalLumens) / Math.log(5000 / nominalLumens);
+            return nominalIntensity + (3 - nominalIntensity) * fraction;
+        }
+
         function updateGardenLights() {
             if (!gardenLanterns.size && !gardenLights.length) return;
             const player = getPlayer();
@@ -104,11 +115,7 @@
                 const { mesh, settings } = nearest[i];
                 light.position.copyFrom(mesh.position);
                 light.position.y += (settings.poleHeight + 0.17) * mesh.scaling.y;
-                const mode = settings.lumens === null
-                    ? BABYLON.Light.INTENSITYMODE_AUTOMATIC
-                    : BABYLON.Light.INTENSITYMODE_LUMINOUSPOWER;
-                if (light.intensityMode !== mode) light.intensityMode = mode;
-                light.intensity = settings.lumens ?? settings.lightIntensity;
+                light.intensity = sceneLightIntensity(settings);
                 if (light._ultimaRgb !== settings.rgb) {
                     light.diffuse = rgbColor(settings.rgb);
                     light._ultimaRgb = settings.rgb;

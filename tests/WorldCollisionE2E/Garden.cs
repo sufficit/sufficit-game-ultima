@@ -118,7 +118,7 @@ internal static partial class Garden
                     const mesh = scene.getMeshByName('place-' + id);
                     return mesh?.isVisible && lights.some(light => light.position.x === mesh.position.x &&
                         light.position.z === mesh.position.z && Math.abs(light.position.y - mesh.position.y - 2.57) < 0.001 &&
-                        light.intensity === 280 && light.intensityMode === BABYLON.Light.INTENSITYMODE_LUMINOUSPOWER &&
+                        light.intensity > 1.05 && light.intensity < 3 &&
                         Math.abs(light.diffuse.r - 35/255) < 0.001 && light.diffuse.b === 1);
                 });
             }
