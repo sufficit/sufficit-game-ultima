@@ -15,6 +15,9 @@ internal static class WorldWindChecks
             double.Hypot(next.East - a.East, next.North - a.North) < .5 &&
             double.Hypot(a.East, a.North) > double.Hypot(clear.East, clear.North));
         check("Calm profiles produce zero wind", WorldWind.At(2, 3, 3600, 0) == (0, 0));
+        var quadrants = Enumerable.Range(0, 240).Select(i => WorldWind.At(0, 0, i * 10, .17))
+            .Select(wind => (wind.East > 0, wind.North > 0)).Distinct().Count();
+        check("The world wind can rotate through all compass quadrants", quadrants == 4);
         var canopy = WorldWind.SampleCanopy([2, 3, 42, -19], 3600, .17);
         check("Canopy sampling preserves position order and uses local wind",
             canopy.SequenceEqual([a.East, a.North, b.East, b.North]));

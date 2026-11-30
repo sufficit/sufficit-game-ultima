@@ -519,7 +519,7 @@
         for (const ch of chunkMap.values()) {
             if (brushTouchesChunk(ch, op)) { refreshChunk(ch, op.kind !== 'paint'); }
         }
-        if (op.mat === 'water') { syncWaterDiscs(); }
+        if (op.mat === 'water' || op.kind !== 'paint') { syncWaterDiscs(); }
         if (op.kind === 'sculpt' || op.kind === 'carve') { syncCarveRoofs(); }
         if (op.kind === 'carve') { syncCarveScenery(); }
         return true;
@@ -567,41 +567,8 @@
         updateChunkTexture(mesh.material, cx, cz);
     }
 
-    // Água pintada (F7a): discos translúcidos sobre o terreno, reposicionados a cada
-    // rebuild (escavações posteriores afundam o disco junto).
-    const waterDiscs = new Map();
-    let waterTex = null;
-    function waterNormalTexture() {
-        waterTex ??= applyTextureData('waterNrm', 128, texturePixels(terrain.RasterizeWater(128), 128));
-        return waterTex;
-    }
-    function syncWaterDiscs() {
-        for (const d of waterDiscs.values()) { d.dispose(); }
-        waterDiscs.clear();
-        for (const op of worldPaints) {
-            if (op.mat !== 'water') { continue; }
-            const disc = BABYLON.MeshBuilder.CreateDisc('water', { radius: op.r, tessellation: 24 }, scene);
-            disc.rotation.x = Math.PI / 2;
-            disc.isPickable = false;
-            const m = new BABYLON.StandardMaterial('waterMat-' + waterDiscs.size, scene);
-            m.diffuseColor = new BABYLON.Color3(0.10, 0.34, 0.55);
-            m.specularColor = new BABYLON.Color3(0.7, 0.7, 0.7);
-            m.alpha = 0.74;
-            // F7b: normal de ondulação procedural animada + fresnel (brilho rasante do céu)
-            m.bumpTexture = waterNormalTexture();
-            m.bumpTexture.level = 0.6;
-            m.emissiveColor = new BABYLON.Color3(0.02, 0.05, 0.08);
-            m.emissiveFresnelParameters = new BABYLON.FresnelParameters();
-            m.emissiveFresnelParameters.bias = 0.15;
-            m.emissiveFresnelParameters.power = 2.2;
-            m.emissiveFresnelParameters.leftColor = new BABYLON.Color3(0.0, 0.03, 0.06);
-            m.emissiveFresnelParameters.rightColor = new BABYLON.Color3(0.45, 0.62, 0.78);
-            disc.material = m;
-            disc.position.set(op.x, terrainHeight(op.x, op.z) + 0.12, op.z);
-            trackGatherable(disc, surfaceResourceId('water', op), 'material.water', false, { x: op.x, z: op.z, r: op.r });
-            waterDiscs.set(disc, disc);
-        }
-    }
+    let gardenWater;
+    function syncWaterDiscs() { gardenWater?.sync(worldPaints); }
 
     const updateDistantWind = G.UltimaCanopy.createLegacyWind(
         () => [], () => glbRegistry);
@@ -930,6 +897,7 @@
         }
         syncCarveScenery();
         if (newCuts.length) {
+            syncWaterDiscs();
             for (const ch of chunkMap.values()) {
                 const touched = newCuts.filter(cut => brushTouchesChunk(ch, cut));
                 if (touched.length) { refreshChunk(ch, touched.some(cut => cut.geometryChanged)); }
@@ -2310,9 +2278,10 @@
             void loadGroundMaterials();
             const updateWeather = weatherUpdate(sun, hemi, sky, horizon, cappedRendering() ? 240 : 520);
             gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain, terrain.VisionDetailRanges(playerBody.species, cappedRendering())[2]);
+            gardenWater = G.UltimaWater.create(BABYLON, scene, terrain, surfaceResourceId, trackGatherable);
             gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity);
             scene.registerBeforeRender(function () {
-                if (waterTex) { waterTex.uOffset += drawDeltaMs * 0.00003; }
+                gardenWater.update(drawDeltaMs / 1000);
                 updateWeather();
                 const seconds = performance.now() * .001;
                 updateDistantWind(player, localWind[2], seconds, localBearing);

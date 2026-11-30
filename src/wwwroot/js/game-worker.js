@@ -16,6 +16,7 @@ importScripts('environment-geometry.js' + V);
 importScripts('game-placements.js' + V);
 importScripts('game-canopy.js' + V);
 importScripts("game-grass.js" + V);
+importScripts("game-water.js" + V);
 importScripts('graphics-budget.js' + V);
 importScripts('game-core.js' + V);
 const terrainRuntime = import('../terrain-wasm/host.js' + V).then(module => module.ready);

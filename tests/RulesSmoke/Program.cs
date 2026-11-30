@@ -316,6 +316,7 @@ HumanoidBodyChecks.Run(Check);
 SceneCollisionChecks.Run(Check); PlayerMovementChecks.Run(Check); PlayerJumpChecks.Run(Check); PlayerPoseChecks.Run(Check); PlayerActionPoseChecks.Run(Check); PlayerInputMappingChecks.Run(Check); PlayerLegRotationChecks.Run(Check); PlayerRestFitChecks.Run(Check); PlayerStepSurfaceChecks.Run(Check); PlayerSwingEaseChecks.Run(Check);
 PlayerArmClearanceChecks.Run(Check);
 WorldWindChecks.Run(Check);
+WorldWaterFlowChecks.Run(Check);
 
 const double minimumGap = PlayerCharacterSpace.TorsoDepth * 2;
 var occupied = new PlayerCharacterSpace();

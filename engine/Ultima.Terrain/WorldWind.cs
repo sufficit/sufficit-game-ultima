@@ -8,7 +8,8 @@ internal static class WorldWind
 
     internal static (double East, double North) At(double x, double z, double seconds, double strength)
     {
-        var bearing = 1.4 + .70 * Math.Sin(x * .027 + z * .014 - seconds * .043)
+        var prevailing = (seconds % 2400) * (Math.Tau / 2400);
+        var bearing = prevailing + .70 * Math.Sin(x * .027 + z * .014 - seconds * .043)
             + .53 * Math.Sin(z * .035 - x * .017 + seconds * .028);
         var gust = 1 + .22 * Math.Sin(seconds * .76 - x * .070 - z * .062)
             + .16 * Math.Sin(z * .052 + x * .026 - seconds * .23)
