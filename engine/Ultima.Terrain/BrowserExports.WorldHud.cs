@@ -4,7 +4,7 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    private const int RadarSamples = 25;
+    private const int RadarSamples = WorldHud.RadarSamples;
     private const double RadarSpacing = 4;
 
     [JSExport]
@@ -14,10 +14,28 @@ internal static partial class BrowserExports
         return [wind.East, wind.North, Math.Sqrt(wind.East * wind.East + wind.North * wind.North) / WorldWind.MetresPerSecondPerStrength];
     }
 
+    // RGBA radar tile, see WorldHud.RadarTile.
+    [JSExport]
+    internal static byte[] SampleRadarTile(double x, double z)
+    {
+        var tile = new byte[RadarSamples * RadarSamples * 4];
+        WorldHud.RadarTile(SampleRadar(x, z), tile);
+        return tile;
+    }
+
+    // Readings of the world HUD, see WorldHud.Readings. Absent sun or wind values are NaN.
+    [JSExport]
+    internal static double[] HudReadings(double sunX, double sunY, double sunZ, double windEast, double windNorth,
+        double windStrength, double roomSpan)
+    {
+        var result = new double[WorldHud.ReadingsSize];
+        WorldHud.Readings(sunX, sunY, sunZ, windEast, windNorth, windStrength, roomSpan, result);
+        return result;
+    }
+
     // The radar raster covers 96 metres, with north at the top and east at the right.
     // Elevation in half metres uses a signed offset to fit into a compact byte sample.
     // Each cell stores elevation followed by the main trail mask.
-    [JSExport]
     internal static byte[] SampleRadar(double x, double z)
     {
         var result = new byte[RadarSamples * RadarSamples * 2];

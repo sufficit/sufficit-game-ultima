@@ -1,13 +1,12 @@
 (function (root) {
     'use strict';
 
-    const units = 144, center = units / 2, radius = 66, gardenRange = 36;
+    // Drawing only: the engine (WorldHud) decides the radar range, bearings, compass points and colour bands.
+    const units = 144, center = units / 2, radius = 66;
     const points = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'];
+    const windColours = ['#a4eee7', '#f2e48d', '#ffae77'];
     const radians = 180 / Math.PI;
     let state;
-
-    const bearing = (east, north) => (Math.atan2(east, north) * radians + 360) % 360;
-    const cardinal = degrees => points[Math.round(degrees / 45) % 8];
 
     function create(element) {
         const canvas = element.querySelector('canvas');
@@ -18,32 +17,22 @@
         return { element, ctx, tile, readings, grid: null, clock: null, zone: null };
     }
 
+    // The radar entry is [grid x, grid z, RGBA tile] from WorldHud.RadarTile.
     function drawTerrain(state, radar) {
         state.grid = radar.slice(0, 2);
-        const paint = state.tile.getContext('2d');
-        const bitmap = paint.createImageData(25, 25);
-        const heights = radar[2];
-        for (let i = 0; i < heights.length / 2; i++) {
-            const height = heights[i * 2] - 64;
-            const altitude = Math.min(1, Math.max(0, height / 65));
-            const contour = i >= 25 && Math.floor(heights[i * 2] / 8) !== Math.floor(heights[(i - 25) * 2] / 8) ? 8 : 0;
-            bitmap.data.set(heights[i * 2 + 1] ? [100, 92, 63, 255] : [24 + 49 * altitude + contour, 55 + 36 * altitude + contour, 43 + 16 * altitude, 255], i * 4);
-        }
-        paint.putImageData(bitmap, 0, 0);
+        const bitmap = new ImageData(new Uint8ClampedArray(radar[2]), 25, 25);
+        state.tile.getContext('2d').putImageData(bitmap, 0, 0);
     }
 
-    // The flat grid carries east and north velocity in m/s. Screen Y points south.
-    function drawWind(ctx, vectors, px, py) {
+    // Arrows from WorldHud.WindArrows: [x, z, unit east, unit north, length, band]. Screen Y points south.
+    function drawWind(ctx, arrows, px, py) {
         ctx.lineCap = 'round';
         ctx.lineWidth = 1.15;
-        for (let i = 0; i < vectors.length; i += 4) {
-            const speed = Math.hypot(vectors[i + 2], vectors[i + 3]);
-            if (speed < .1) continue;
-            const x = px(vectors[i]), y = py(vectors[i + 1]);
-            const east = vectors[i + 2] / speed, up = -vectors[i + 3] / speed;
-            const length = 4 + Math.min(10, speed);
+        for (let i = 0; i < arrows.length; i += 6) {
+            const x = px(arrows[i]), y = py(arrows[i + 1]);
+            const east = arrows[i + 2], up = -arrows[i + 3], length = arrows[i + 4];
             const headX = x + east * length / 2, headY = y + up * length / 2;
-            ctx.strokeStyle = speed < 4 ? '#a4eee7' : speed < 8 ? '#f2e48d' : '#ffae77';
+            ctx.strokeStyle = windColours[arrows[i + 5]];
             ctx.beginPath();
             ctx.moveTo(x - east * length / 2, y - up * length / 2);
             ctx.lineTo(headX, headY);
@@ -57,7 +46,7 @@
     function drawRadar(state, sample, solarBearing, solarElevation) {
         const { ctx } = state;
         const { x, z, yaw, room } = sample;
-        const range = room ? Math.max(4, Math.min(18, Math.max(room.maxX - room.minX, room.maxZ - room.minZ) * .48)) : gardenRange;
+        const range = sample.readings[0];
         const scale = radius / range;
         const px = value => center + (value - x) * scale;
         const py = value => center - (value - z) * scale;
@@ -145,26 +134,24 @@
         if (state?.element !== element) state = create(element);
         if (!state.ctx) return;
         if (sample.radar) drawTerrain(state, sample.radar);
-        const direction = sample.sun && bearing(sample.sun[0], sample.sun[2]);
-        const elevation = sample.sun ? Math.round(Math.asin(Math.min(1, Math.max(-1, sample.sun[1]))) * radians) : -90;
+        // [range, sun bearing, sun elevation, sun point, wind bearing, wind speed, wind point, wind arrow].
+        const [, direction, elevation, sunPoint, windBearing, windSpeed, windPoint, windArrow] = sample.readings;
+        const hasSun = sunPoint >= 0, hasWind = !Number.isNaN(windBearing);
         drawRadar(state, sample, direction, elevation);
         updateClock(state, sample.epoch);
         const { readings } = state;
-        const wind = sample.wind;
-        readings['wind-arrow'].hidden = !wind || wind[2] <= .001;
-        if (wind) {
-            const degrees = bearing(wind[0], wind[1]);
-            const speed = Math.hypot(wind[0], wind[1]);
-            readings['wind-arrow'].style.setProperty('--wind-bearing', `${degrees}deg`);
-            readings.wind.textContent = speed < .1 ? 'Calmo' : `${speed.toFixed(1).replace('.', ',')} m/s ${cardinal(degrees)}`;
+        readings['wind-arrow'].hidden = !windArrow;
+        if (hasWind) {
+            readings['wind-arrow'].style.setProperty('--wind-bearing', `${windBearing}deg`);
+            readings.wind.textContent = windPoint < 0 ? 'Calmo' : `${windSpeed.toFixed(1).replace('.', ',')} m/s ${points[windPoint]}`;
             readings.wind.title = 'Direção para onde o vento sopra';
         } else {
             readings.wind.textContent = 'Abrigo';
             readings.wind.removeAttribute('title');
         }
         readings.light.textContent = sample.room ? 'Interna' : `${Math.round(sample.light * 100)}%`;
-        readings['solar-row'].hidden = !sample.sun;
-        if (sample.sun) readings.sun.textContent = `${cardinal(direction)} ${elevation > 0 ? '+' : ''}${elevation}°`;
+        readings['solar-row'].hidden = !hasSun;
+        if (hasSun) readings.sun.textContent = `${points[sunPoint]} ${elevation > 0 ? '+' : ''}${elevation}°`;
         element.hidden = false;
     }};
 })(window);

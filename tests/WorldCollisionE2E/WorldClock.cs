@@ -19,6 +19,7 @@ internal sealed partial class WorldClock(IBrowser browser)
         var clear = await LightingAsync(page);
         Check(solar[1] > .87 && solar[7] == 1 && clear.Direct > .9 && clear.DirectionY < -.87,
             "Sol alto de verão ilumina a cena", new { solar, clear });
+        await CheckHudAsync(page);
         await OpenPanelAsync(page);
         await ScreenshotAsync(page, "menu");
         await CheckTextAsync(page, "#world-time-gmt", @"GMT 21/06/2026 12:00");

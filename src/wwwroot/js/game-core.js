@@ -2871,11 +2871,15 @@
                 const cx = Math.round(x / 8) * 8, cz = Math.round(z / 8) * 8;
                 if (cx !== radarX || cz !== radarZ || nowMs >= nextRadar) {
                     radarX = cx; radarZ = cz; nextRadar = nowMs + 3000;
-                    radar = [cx, cz, terrain.SampleRadar(cx, cz)];
+                    radar = [cx, cz, terrain.SampleRadarTile(cx, cz)];
                 }
             }
-            host.postEvent('WorldHud', [{ x, z, yaw, epoch, markers, radar, windRadar, room: authored?.walk ?? null,
-                wind: authored ? null : localWind, sun: authored ? null : skySample && [skySample[0], skySample[1], skySample[2]], light: naturalLight }]);
+            // The engine (WorldHud) decides the range, bearings, compass points and colour bands; the HUD only draws.
+            const room = authored?.walk ?? null, sun = authored ? null : skySample, wind = authored ? null : localWind;
+            const readings = Array.from(terrain.HudReadings(sun?.[0] ?? NaN, sun?.[1] ?? NaN, sun?.[2] ?? NaN,
+                wind?.[0] ?? NaN, wind?.[1] ?? NaN, wind?.[2] ?? NaN,
+                room ? Math.max(room.maxX - room.minX, room.maxZ - room.minZ) : NaN));
+            host.postEvent('WorldHud', [{ x, z, yaw, epoch, markers, radar, windRadar, room, readings, light: naturalLight }]);
             host.sendPose(x, z, yaw);
         }
     }

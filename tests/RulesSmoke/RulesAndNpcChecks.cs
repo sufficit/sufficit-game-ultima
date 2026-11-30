@@ -10,6 +10,7 @@ internal static class RulesAndNpcChecks
         WorldLightingChecks.Run(Check);
         WorldObstacleRulesChecks.Run(Check);
         WorldLanternChecks.Run(Check);
+        WorldHudChecks.Run(Check);
         WorldBuildToolChecks.Run(Check);
         TerrainScatterPlanChecks.Run(Check);
         WorldInteractionChecks.Run(Check);

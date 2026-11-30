@@ -209,9 +209,17 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    `skin-feet`, `balance` and `collision` (main) passed. `collision` (worker)
    failed the intermittent character-avoidance check, which also failed
    before these checkpoints; it is tracked as a known flaky check.
-7. Pending. Sampling, pacing, persistence, HUD, spawn and dialogue policy
+7. In progress. Sampling, pacing, persistence, HUD, spawn and dialogue policy
    (#10, #14 to #16, #18 to #20 and the smaller items).
+   - #18 done: `WorldHud` holds the radar range, sun and wind bearings,
+     compass points, the radar tile colours and the wind arrow bands;
+     `world-hud.js` only draws (`HudReadings`, `SampleRadarTile`,
+     `SampleWindRadar` arrows). RulesSmoke `WorldHudChecks`; the `clock`
+     scenario now checks the drawn HUD and passed locally in worker and main.
+   - #15 and #16 wait: `graphics-budget.js` and the draw pacing are being
+     reworked by the render fluidity plan (`PLAN-RENDER-FLUIDITY.md`); they
+     move to C# once that work settles.
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 7, sampling, pacing, persistence, HUD, spawn and
-dialogue policy.
+Next action: checkpoint 7, pose persistence (#14), spawn (#19), dialogue
+policy (#20) and tick sampling (#10).
