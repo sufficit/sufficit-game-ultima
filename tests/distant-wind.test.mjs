@@ -35,25 +35,37 @@ test('wind moves distant canopy vertices without a nearby plant or extra rain co
             0, 0, 0, 0, .5, 0, 0, .6, 0,
             0, 2, 0
         ],
+        SampleCanopyWind: positions => {
+            assert.deepEqual(Array.from(positions), [30, 0, 35, -3]);
+            return [4, 0, 0, 2];
+        },
         FoliageWetness: () => .4
     };
     const pine = mesh();
     pine.name = 'model-tree.pine-crown';
     pine.subMeshes = [{ indexStart: 0, indexCount: 3, getMaterial: () => null }];
-    pine.instances = [{
+    const instance = (x, z) => ({
+        position: { x, z },
+        rotation: { x: 0, y: Math.PI / 2, z: 0 },
         isEnabled: () => true,
         isDisposed: () => false,
-        getBoundingInfo: () => ({ boundingSphere: { centerWorld: { x: 30 } } })
-    }];
+        getBoundingInfo: () => ({ boundingSphere: { centerWorld: { x } } })
+    });
+    pine.instances = [instance(30, 0), instance(35, -3)];
     const canopy = browser.UltimaCanopy.create(renderer, {}, terrain);
     const camera = { globalPosition: { x: 0 } };
 
     canopy.register(pine);
     assert.equal(pine.lod.distance, 14);
+    canopy.sampleWind(1000, .2);
     canopy.update(camera, .2, 0, 1);
     canopy.update(camera, .2, 0, 1.04);
     canopy.update(camera, .2, .8, 1.08);
     assert.equal(pine.uploads.length, 0);
+    const [first, second] = pine.instances;
+    assert.ok(first.rotation.x > .02 && Math.abs(first.rotation.z) < 1e-8);
+    assert.ok(second.rotation.z > .01 && Math.abs(second.rotation.x) < 1e-8);
+    assert.equal(first.rotation.y, Math.PI / 2);
 
     const far = pine.lod.far;
     assert.equal(far.uploads.length, 2);

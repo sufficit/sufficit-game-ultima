@@ -15,5 +15,13 @@ internal static class WorldWindChecks
             double.Hypot(next.East - a.East, next.North - a.North) < .5 &&
             double.Hypot(a.East, a.North) > double.Hypot(clear.East, clear.North));
         check("Calm profiles produce zero wind", WorldWind.At(2, 3, 3600, 0) == (0, 0));
+        var canopy = WorldWind.SampleCanopy([2, 3, 42, -19], 3600, .17);
+        check("Canopy sampling preserves position order and uses local wind",
+            canopy.SequenceEqual([a.East, a.North, b.East, b.North]));
+        var vectors = WorldWind.SampleRadar(2, 3, 3600, .17);
+        var center = WorldWind.At(0, 0, 3600, .17);
+        check("Wind radar vectors are world anchored and match the simulation",
+            vectors.Length == 9 * 9 * 4 && vectors.AsSpan(40 * 4, 4).SequenceEqual([0, 0, center.East, center.North]) &&
+            vectors.SequenceEqual(WorldWind.SampleRadar(-1, 1, 3600, .17)));
     }
 }

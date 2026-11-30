@@ -291,7 +291,6 @@
             obj[parts[parts.length - 1]].apply(obj, args);
         }
     }
-
     // Diagnóstico com resposta (status/report/get) — Promise no modo worker,
     // valor direto no modo main (scripts de validação esperam qualquer um).
     function query(method, args) {
@@ -718,6 +717,7 @@
             },
             status() { return query('weatherStatus'); }
         },
+        windDebug(enabled) { return query('windDebugMode', enabled === undefined ? [] : [enabled]); },
         syncWorldTime(epoch) { post('syncWorldTime', [epoch]); },
         skyStatus() { return query('skyStatus'); },
         perf: {

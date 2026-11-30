@@ -32,6 +32,28 @@
         paint.putImageData(bitmap, 0, 0);
     }
 
+    // The flat grid carries east and north velocity in m/s. Screen Y points south.
+    function drawWind(ctx, vectors, px, py) {
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 1.15;
+        for (let i = 0; i < vectors.length; i += 4) {
+            const speed = Math.hypot(vectors[i + 2], vectors[i + 3]);
+            if (speed < .1) continue;
+            const x = px(vectors[i]), y = py(vectors[i + 1]);
+            const east = vectors[i + 2] / speed, up = -vectors[i + 3] / speed;
+            const length = 4 + Math.min(10, speed);
+            const headX = x + east * length / 2, headY = y + up * length / 2;
+            ctx.strokeStyle = speed < 4 ? '#a4eee7' : speed < 8 ? '#f2e48d' : '#ffae77';
+            ctx.beginPath();
+            ctx.moveTo(x - east * length / 2, y - up * length / 2);
+            ctx.lineTo(headX, headY);
+            ctx.moveTo(headX - east * 3 - up * 2, headY - up * 3 + east * 2);
+            ctx.lineTo(headX, headY);
+            ctx.lineTo(headX - east * 3 + up * 2, headY - up * 3 - east * 2);
+            ctx.stroke();
+        }
+    }
+
     function drawRadar(state, sample, solarBearing, solarElevation) {
         const { ctx } = state;
         const { x, z, yaw, room } = sample;
@@ -65,6 +87,9 @@
         ctx.moveTo(center - radius, center); ctx.lineTo(center + radius, center);
         ctx.moveTo(center, center - radius); ctx.lineTo(center, center + radius);
         ctx.stroke();
+
+        if (sample.windRadar) drawWind(ctx, sample.windRadar, px, py);
+        state.readings['wind-key'].hidden = !sample.windRadar;
 
         for (const [mx, mz, kind] of sample.markers) {
             if (Math.hypot(mx - x, mz - z) > range) continue;

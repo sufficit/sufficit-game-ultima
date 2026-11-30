@@ -20,6 +20,7 @@
             <SUISelectItem Value="@profile.Id">@profile.Label</SUISelectItem>
         }
     </SUISelect>
+    <SUISwitch Label="Depurar vento do jardim" Value="_windDebug" ValueChanged="SetWindDebugAsync" />
 </SUIStack>
 
 @code {
@@ -32,6 +33,7 @@
 
     private readonly CancellationTokenSource _lifetime = new();
     private string? _zone;
+    private bool _windDebug;
     private string _deviceZone = "UTC", _weather = "clear";
     private string _gmt = "—", _local = "—", _moon = string.Empty;
     private string[] _zones = ["UTC"];
@@ -48,6 +50,7 @@
             _zones = _zones.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
             _zone = saved is not null && _zones.Contains(saved) ? saved : null;
             _weather = WorldWeather.Find(await JS.InvokeAsync<string>("game.weather.get", token)).Id;
+            _windDebug = await JS.InvokeAsync<bool?>("game.windDebug", token) ?? false;
             await RefreshAsync(token);
             _ = RefreshClockAsync(token);
         }
@@ -82,6 +85,12 @@
         _zone = zone is not null && _zones.Contains(zone) ? zone : null;
         await JS.InvokeVoidAsync("game.browser.write", token, ZoneKey, _zone ?? "auto");
         await RefreshAsync(token);
+    }
+
+    private Task SetWindDebugAsync(bool enabled)
+    {
+        _windDebug = enabled;
+        return JS.InvokeVoidAsync("game.windDebug", _lifetime.Token, enabled).AsTask();
     }
 
     private Task SetWeatherAsync(string? mode)

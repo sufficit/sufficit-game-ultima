@@ -93,3 +93,20 @@
     .ultima-world-hud { width: 7.1rem; gap: .24rem; }
     .ultima-world-hud__radar { width: 76%; }
 }
+
+.ultima-world-hud__wind-key {
+    display: flex;
+    gap: .33rem;
+    margin: 0;
+    padding: .18rem .38rem;
+    border-radius: .4rem;
+    background: #101d17f5;
+    color: #edf5e8;
+    font-size: .64rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.ultima-world-hud__wind-key span:nth-child(1) { color: #a4eee7; }
+.ultima-world-hud__wind-key span:nth-child(2) { color: #f2e48d; }
+.ultima-world-hud__wind-key span:nth-child(3) { color: #ffae77; }

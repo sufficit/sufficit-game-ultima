@@ -122,7 +122,7 @@
 
     // Keep the existing cheap whole-plant motion for grass and other garden vegetation.
     function createLegacyWind(grassPrototypes, glbRegistry) {
-        const ids = new Set(['scenery.bush', 'flora.fern', 'flora.flowers', 'scenery.grass2']);
+        const ids = new Set(['scenery.bush', 'flora.flowers', 'scenery.grass2']);
         const instances = [];
         let cursor = 0, frames = 0;
         function update(player, wind, time, bearing) {
@@ -156,6 +156,8 @@
         createLegacyWind,
         create(B, scene, terrain) {
             const entries = new Map();
+            let windInstances = [];
+            let windVectors = [];
             let previous = 0, previousScan = -Infinity, previousDistant = -Infinity, wetness = 0, nearby = [], splashes;
             return {
                 register(prototype) {
@@ -167,10 +169,39 @@
                     entries.set(prototype, entry);
                     prototype.onDisposeObservable.addOnce(() => entries.delete(prototype));
                 },
+                sampleWind(seconds, strength) {
+                    windInstances = [];
+                    const positions = [];
+                    for (const { prototype } of entries.values()) for (const instance of prototype.instances) {
+                        if (!instance.isEnabled()) continue;
+                        windInstances.push(instance);
+                        positions.push(instance.position.x, instance.position.z);
+                    }
+                    windVectors = positions.length
+                        ? terrain.SampleCanopyWind(Float64Array.from(positions), seconds, strength)
+                        : [];
+                },
                 update(camera, wind, rain, now) {
                     if (!entries.size || now - previous < 1 / 30) return;
                     const step = Math.min(now - previous, .1);
                     previous = now;
+                    // Convert world flow to local pitch and roll without changing yaw or the rooted position.
+                    // Exponential damping bridges samples and avoids sharp changes at gust fronts.
+                    const response = 1 - Math.exp(-step * 6);
+                    for (let i = 0; i < windInstances.length; i++) {
+                        const instance = windInstances[i];
+                        if (instance.isDisposed() || !instance.isEnabled()) continue;
+                        const rotation = instance.rotation;
+                        const east = windVectors[i * 2];
+                        const north = windVectors[i * 2 + 1];
+                        const sin = Math.sin(rotation.y), cos = Math.cos(rotation.y);
+                        const speed = Math.hypot(east, north);
+                        const compliance = speed > 0 ? .105 * Math.tanh(speed / 8) / speed : 0;
+                        const pitch = (east * sin + north * cos) * compliance;
+                        const roll = (north * sin - east * cos) * compliance;
+                        rotation.x += (pitch - rotation.x) * response;
+                        rotation.z += (roll - rotation.z) * response;
+                    }
                     if (now - previousScan >= .25) {
                         previousScan = now;
                         const eye = camera.globalPosition;
@@ -185,15 +216,15 @@
 
                     if (rain || wetness) wetness = terrain.FoliageWetness(wetness, rain, step);
                     const breeze = Math.min(1, wind * 7);
-                    const sway = breeze * (.54 * Math.sin(2.2 * now) + .12 * Math.sin(3.8 * now));
+                    const sway = breeze * (.11 * Math.sin(2.2 * now) + .035 * Math.sin(3.8 * now));
                     if (now - previousDistant >= distantInterval) {
                         previousDistant = now;
-                        // Keep a broad wind motion at distance; rain and small movements stay nearby.
+                        // Keep shared leaf flutter subtle so each plant's local lean governs distant motion.
                         for (const entry of entries.values()) entry.updateDistant(sway);
                     }
-                    const a = sway + breeze * .28 * Math.sin(5.8 * now)
+                    const a = sway + breeze * .13 * Math.sin(5.8 * now)
                         + rain * .19 * Math.sin(10.3 * now) * Math.max(0, Math.sin(4.2 * now)) ** 3;
-                    const b = breeze * .68 * Math.cos(4.9 * now)
+                    const b = breeze * .24 * Math.cos(4.9 * now)
                         + rain * .16 * Math.sin(13.1 * now) * Math.max(0, Math.cos(5.3 * now)) ** 3;
                     const visible = nearby.filter(item => !item.instance.isDisposed() && item.instance.isEnabled());
                     const active = new Set(visible.map(item => item.entry));

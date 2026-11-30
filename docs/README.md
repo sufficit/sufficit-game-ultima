@@ -26,6 +26,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
 - [Guardian local tool generalization](PLAN-GUARDIAN-LOCAL-GENERALIZATION.md).
 - [Lantern switch hitch](PLAN-LANTERN-SWITCH-HITCH.md).
+- [Garden wind field](PLAN-GARDEN-WIND-FIELD.md).
 - [Garden light coverage](activities/202611292148-garden-light-coverage.md).
 - [Guardian light power](activities/202611292131-guardian-light-power.md).
 - [Guardian terrain context](activities/202611292116-guardian-terrain-context.md).

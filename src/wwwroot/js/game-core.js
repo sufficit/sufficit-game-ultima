@@ -61,7 +61,7 @@
     let weatherTarget = null;
     let rainLevel = 0, daylight = 1, windLevel = 0.06, localWind = [0, 0, .06], localBearing = 0, naturalLight = 0;
     let skySample = null;
-    let worldTimeAnchor = null, radarX, radarZ, nextRadar = 0;
+    let worldTimeAnchor = null, radarX, radarZ, nextRadar = 0, windDebug = false;
     let rainParticles = null, gardenCanopy;
     let player = null;
     let dialoguePartner = null;
@@ -2307,7 +2307,7 @@
                 updateWeather();
                 const seconds = performance.now() * .001;
                 updateDistantWind(player, localWind[2], seconds, localBearing);
-                gardenCanopy.update(camera, localWind[2], rainLevel, seconds);
+                gardenCanopy.update(camera, windLevel, rainLevel, seconds);
             });
         }
 
@@ -2985,10 +2985,12 @@
             const { x, z } = player.position, yaw = player.rotation.y;
             const epoch = worldTimeAnchor ? worldTimeAnchor.epoch + nowMs - worldTimeAnchor.monotonic : Date.now();
             const markers = Array.from(remotes.values(), ({ avatar, visible }) => visible && Math.hypot(avatar.position.x - x, avatar.position.z - z) <= 36 ? [avatar.position.x, avatar.position.z, 1] : null).filter(Boolean);
-            let radar = null;
+            let radar = null, windRadar = null;
             if (!authored) {
                 localWind = terrain.SampleWind(x, z, epoch / 1000, windLevel);
                 localBearing = Math.atan2(localWind[0], localWind[1]);
+                gardenCanopy.sampleWind(epoch / 1000, windLevel);
+                if (windDebug) windRadar = terrain.SampleWindRadar(x, z, epoch / 1000, windLevel);
                 for (const npc of [guardianRoot, wandererRoot]) if (npc) markers.push([npc.position.x, npc.position.z, 0]);
                 const cx = Math.round(x / 8) * 8, cz = Math.round(z / 8) * 8;
                 if (cx !== radarX || cz !== radarZ || nowMs >= nextRadar) {
@@ -2996,7 +2998,7 @@
                     radar = [cx, cz, terrain.SampleRadar(cx, cz)];
                 }
             }
-            host.postEvent('WorldHud', [{ x, z, yaw, epoch, markers, radar, room: authored?.walk ?? null,
+            host.postEvent('WorldHud', [{ x, z, yaw, epoch, markers, radar, windRadar, room: authored?.walk ?? null,
                 wind: authored ? null : localWind, sun: authored ? null : skySample && [skySample[0], skySample[1], skySample[2]], light: naturalLight }]);
             host.sendPose(x, z, yaw);
         }
@@ -3300,6 +3302,7 @@
         setPlacements(list) { setPlacements(list); },
         applyWorldOp(op) { return applyWorldOp(op); },
         setCollectedResources(entries) { setCollectedResources(entries); },
+        windDebugMode(enabled) { return windDebug = enabled ?? windDebug; },
         setWeather(mode) {
             weatherMode = mode;
             if (terrain) weatherTarget = terrain.WeatherProfile(mode);
