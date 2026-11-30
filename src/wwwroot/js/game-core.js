@@ -282,8 +282,10 @@
     const PALETTE_GUTTER = 4;
     const DETAIL_GUTTER = PALETTE_GUTTER * DETAIL_TEX / CHUNK_TEX;
     const MATERIAL_TILE = DETAIL_TEX / 8;   // uma repetição a cada 4 m, alinhada entre chunks
-    let groundMaterials = [];
+    let groundMaterials = [], lawnSurface;
     async function loadGroundMaterials() {
+        lawnSurface = new BABYLON.Texture(assetUrl('terrain/lawn.webp?v=' + encodeURIComponent(host.build)), scene);
+        lawnSurface.anisotropicFilteringLevel = 8;
         try {
             const tiles = await Promise.all(['grass', 'dirt'].map(async name => {
                 const url = assetUrl('terrain/' + name + '.webp?v=' + encodeURIComponent(host.build));
@@ -323,7 +325,7 @@
     let terrainBlend = null, terrainPalette = null;
 
     // A resolução da imagem é independente da amostragem de paleta e relevo.
-    function paintChunkTexture(tex, cx, cz) {
+    function paintChunkTexture(tex, mat, cx, cz) {
         const ctx = tex.getContext();
         // As bordas usam texels dos dois lados da divisa, na mesma grade mundial.
         const samples = CHUNK_TEX + 2 * PALETTE_GUTTER;
@@ -335,6 +337,7 @@
             new Uint8ClampedArray(pixels.buffer, pixels.byteOffset + plane * planeSize, planeSize), samples, samples);
         const img = image(0);
         if (detailed) {
+            G.UltimaGroundLawn.paint(BABYLON, scene, mat, lawnSurface, pixels.subarray(planeSize, planeSize * 2), samples);
             const palette = terrainPalette.canvas;
             const size = terrainBlend.canvas.width;
             terrainPalette.putImageData(img, 0, 0);
@@ -360,7 +363,7 @@
         const size = center + 2 * gutter;
         const previous = mat.diffuseTexture;
         if (previous && previous.getSize().width === size) {
-            paintChunkTexture(previous, cx, cz);
+            paintChunkTexture(previous, mat, cx, cz);
             return;
         }
         const tex = new BABYLON.DynamicTexture('chunkTex-' + chunkKey(cx, cz), { width: size, height: size }, scene, true);
@@ -368,7 +371,7 @@
         tex.uScale = tex.vScale = center / size;
         tex.uOffset = tex.vOffset = gutter / size;
         tex.anisotropicFilteringLevel = 8;
-        paintChunkTexture(tex, cx, cz);
+        paintChunkTexture(tex, mat, cx, cz);
         mat.diffuseTexture = tex;
         if (previous) { previous.dispose(); }
     }

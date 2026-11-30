@@ -83,3 +83,10 @@ is stored as `glb/flora.lawn-strip.glb` with SHA-256
 `70e4519c416e75b1588684b54c0d3ea823417febafe540e8ef15025732edbdbd`.
 The garden keeps the leaf-blade columns of the atlas and fits overlapping strips to 1.55 × 1.05 m and a seeded tip height of
 0.05–0.10 m, applying the original cutout texture and the world wind field.
+
+## Lawn surface
+
+`src/wwwroot/terrain/lawn.webp` uses the color map from [ambientCG Grass 004](https://ambientcg.com/view?id=Grass004),
+released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+The 1K JPG was resized to 512 × 512 pixels and encoded as WebP.
+The original 1.4 m repeat is preserved in the ground shader.

@@ -18,6 +18,7 @@ importScripts('game-canopy.js' + V);
 importScripts("game-grass-model.js" + V);
 importScripts("game-lawn.js" + V);
 importScripts("game-grass.js" + V);
+importScripts("game-ground-lawn.js" + V);
 importScripts("game-water.js" + V);
 importScripts('graphics-budget.js' + V);
 importScripts('game-core.js' + V);

@@ -44,8 +44,13 @@
             }
 
             getCustomCode(type, language) {
-                if (type !== 'vertex') return null;
                 const wgsl = language === B.ShaderLanguage.WGSL;
+                if (type === 'fragment' && lawn) return {
+                    CUSTOM_FRAGMENT_UPDATE_DIFFUSE: wgsl
+                        ? 'baseColor = vec4f(mix(baseColor.rgb, vec3f(0.34, 0.46, 0.20), 0.76), baseColor.a);'
+                        : 'baseColor.rgb = mix(baseColor.rgb, vec3(0.34, 0.46, 0.20), 0.76);'
+                };
+                if (type !== 'vertex') return null;
                 const variable = wgsl ? (name, value) => 'let ' + name + ' = ' + value + ';'
                     : (name, value, kind = 'float') => kind + ' ' + name + ' = ' + value + ';';
                 const vec3 = wgsl ? 'vec3f' : 'vec3';
@@ -195,7 +200,6 @@
                 registerLawn(source) {
                     lawnMaterial = materialFor(B, scene, view, false, true);
                     lawnMaterial.diffuseTexture = source.texture;
-                    lawnMaterial.useEmissiveAsIllumination = true;
                     lawnMaterial.diffuseTexture.hasAlpha = true;
                     lawnMaterial.transparencyMode = B.Material.MATERIAL_ALPHATEST;
                     lawnMaterial.alphaCutOff = source.cutoff;
@@ -219,7 +223,7 @@
                     }
                     if (lawnMaterial) {
                         lawnMaterial.diffuseColor.copyFrom(material.diffuseColor);
-                        lawnMaterial.emissiveColor.copyFrom(material.emissiveColor).scaleInPlace(.65 - .2 * view.wetness);
+                        lawnMaterial.emissiveColor.copyFrom(material.emissiveColor);
                         lawnMaterial.specularPower = material.specularPower;
                     }
                     nearTiles.update(eye);

@@ -53,9 +53,9 @@
                 roots[at + 2] = z;
                 const tint = shade * (.72 + fraction * .28);
                 const color = vertex * 4;
-                colors[color] = (.30 + hue * .15 + .13 * fraction + .20 * dry) * tint;
-                colors[color + 1] = (.53 + hue * .13 + .11 * fraction - .08 * dry) * tint;
-                colors[color + 2] = (.17 + (1 - hue) * .10 + .025 * fraction) * tint;
+                colors[color] = (.34 + hue * .06 + .04 * fraction + .07 * dry) * tint;
+                colors[color + 1] = (.45 + hue * .08 + .06 * fraction - .03 * dry) * tint;
+                colors[color + 2] = (.18 + (1 - hue) * .06 + .02 * fraction) * tint;
                 colors[color + 3] = 1;
                 vertex++;
             }
