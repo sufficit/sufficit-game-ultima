@@ -43,7 +43,7 @@ internal static partial class CameraViews
 
         await Button("Ambientes").ClickAsync();
         await Button("Escritório").ClickAsync();
-        canvas = page.Locator(".environment__scene canvas");
+        canvas = page.Locator(".environment__scene #game-canvas");
         await VerifyAsync(office: true, view: 0);
         Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "Expected office renderer.");
         await canvas.FocusAsync();

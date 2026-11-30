@@ -631,7 +631,7 @@
 
     // A base sólida acompanha a instância, inclusive quando uma escavação a oculta.
     const obstacles = new Map();
-    let collidersDirty = false;
+    let collidersDirty = false, stepSurfacesDirty = true;
     let colliderLabels = [];
 
     function syncColliders() {
@@ -683,10 +683,10 @@
         mesh.computeWorldMatrix(true);
         const { minimumWorld, maximumWorld } = mesh.getBoundingInfo().boundingBox;
         obstacles.set(mesh, { circles, minY, maxY, minimumWorld, maximumWorld, label });
-        collidersDirty = true;
+        collidersDirty = stepSurfacesDirty = true;
         mesh.onDisposeObservable.addOnce(() => {
             obstacles.delete(mesh);
-            collidersDirty = true;
+            collidersDirty = stepSurfacesDirty = true;
         });
     }
 
@@ -698,7 +698,6 @@
         trackObstacle(mesh, proto, label || 'Objeto plantado', 0, trunk);
     }
 
-    const supportRay = new BABYLON.Ray(BABYLON.Vector3.Zero(), new BABYLON.Vector3(0, -1, 0), 0);
     const cameraRay = new BABYLON.Ray(BABYLON.Vector3.Zero(), BABYLON.Vector3.Zero());
     const orbitEye = BABYLON.Vector3.Zero();
     const cameraClearance = 0.28;
@@ -837,29 +836,31 @@
         perspectiveCamera.layerMask = distance * fraction < .38 ? camera.layerMask & ~PLAYER_LAYER : camera.layerMask;
     }
 
+    // The engine answers support queries from the uploaded obstacle triangles (PlayerStepSurfaces).
     function stepSurfaceAt(x, z, ground, yaw) {
-        let top = ground;
-        // Broaden the downward support query to the shoe footprint. A toe
-        // or heel reaches a ledge before the sole center crosses its edge.
-        const scale = playerBody.height / 1.75;
-        const length = yaw === undefined ? 0 : .19 * scale;
+        if (stepSurfacesDirty) syncStepSurfaces();
+        return terrain.StepSurfaceAt(x, z, ground, yaw ?? NaN);
+    }
+
+    const stepPoint = new BABYLON.Vector3();
+    function syncStepSurfaces() {
+        const values = [];
         for (const [mesh, obstacle] of obstacles) {
+            // Trees and other tall solids cannot be stepped on and would only add triangles.
+            if (!mesh.isEnabled() || obstacle.maxY - obstacle.minY > 1.5) continue;
+            const positions = mesh.getVerticesData(BABYLON.VertexBuffer.PositionKind), indices = mesh.getIndices();
+            if (!positions || !indices) continue;
             const { minimumWorld: min, maximumWorld: max } = obstacle;
-            if (x < min.x - length || x > max.x + length || z < min.z - length || z > max.z + length) continue;
-            if (!terrain.CanStepOn(obstacle.minY, obstacle.maxY, ground) || !mesh.isEnabled()) continue;
-            const sin = Math.sin(yaw ?? 0), cos = Math.cos(yaw ?? 0);
-            for (let i = 0; i < (length > 0 ? 9 : 1); i++) {
-                const along = (i % 3 === 1 ? length : i % 3 === 2 ? -length * .84 : 0);
-                const across = (Math.floor(i / 3) === 1 ? .060 * scale : i > 5 ? -.060 * scale : 0);
-                const px = x + along * sin + across * cos, pz = z + along * cos - across * sin;
-                if (px < min.x || px > max.x || pz < min.z || pz > max.z) continue;
-                supportRay.origin.set(px, ground + supportRay.length, pz);
-                const hit = supportRay.intersectsMesh(mesh);
-                if (hit.pickedPoint) top = Math.max(top, hit.pickedPoint.y);
-                if (top >= max.y - 1e-5) break;
+            values.push(min.x, max.x, min.z, max.z, obstacle.minY, obstacle.maxY, indices.length / 3);
+            const world = mesh.computeWorldMatrix(true);
+            for (const index of indices) {
+                BABYLON.Vector3.TransformCoordinatesFromFloatsToRef(positions[index * 3], positions[index * 3 + 1],
+                    positions[index * 3 + 2], world, stepPoint);
+                values.push(stepPoint.x, stepPoint.y, stepPoint.z);
             }
         }
-        return top;
+        terrain.SetStepSurfaces(new Float64Array(values));
+        stepSurfacesDirty = false;
     }
 
     let nearbyObject = null, lanternInReach = false;
@@ -898,7 +899,7 @@
         const enabled = !cut && !collectedIds.has(resource.id);
         if (mesh.isEnabled(false) !== enabled) {
             mesh.setEnabled(enabled);
-            if (obstacles.has(mesh)) { collidersDirty = true; }
+            if (obstacles.has(mesh)) { collidersDirty = stepSurfacesDirty = true; }
             if (carveRoofs.includes(mesh)) {
                 cameraGeometryRevision++;
                 cameraObstaclesDirty = true;
@@ -2286,6 +2287,7 @@
                 boxes.push(min.x, max.x, min.y, max.y, min.z, max.z);
                 obstacles.set(mesh, { circles: [], minY: min.y, maxY: max.y, minimumWorld: min, maximumWorld: max });
             }
+            stepSurfacesDirty = true;
             const stepSurfaceCount = boxes.length / 6;
             // Collision-only boxes reserve space independently of the decorative meshes.
             for (const { x, y, z, width, height, depth } of authored.colliders ?? []) {
@@ -2533,12 +2535,10 @@
         if (root === player) {
             const ground = frame[24];
             const leftFloor = frame[27], rightFloor = frame[32];
-            const leftSupport = stepSurfaceAt(frame[25], frame[26], leftFloor, root.rotation.y + frame[39]);
-            const rightSupport = stepSurfaceAt(frame[30], frame[31], rightFloor, root.rotation.y + frame[40]);
-            // A câmera segue o piso e apoios estáveis, sem herdar o movimento do quadril.
-            const platform = leftSupport > leftFloor && rightSupport > rightFloor
-                ? Math.min(leftSupport, rightSupport) : ground;
-            cameraFloor = Math.max(ground, platform) + FOOT_GAP;
+            if (stepSurfacesDirty) syncStepSurfaces();
+            // The engine picks each sole's support and the camera floor (SolvePlayerSupport).
+            const [leftSupport, rightSupport, floor] = terrain.SolvePlayerSupport(frame, root.rotation.y, FOOT_GAP);
+            cameraFloor = floor;
             playerPosture = rig.skinPreview
                 ? terrain.AdvancePlayerPosture(root.position.x, root.position.z, cameraFloor, delta, frame[0], frame[1], worldTunnels.length > 0)
                 : null;
@@ -3022,7 +3022,6 @@
             playerBody = body;
             playerAnatomy = anatomy;
             CAM_UP.y = body.height / 2;
-            supportRay.length = body.kneeHeight + .01;
             if (G.game && G.game.assets) {
                 await G.game.assets.init(host.build);
                 if (!authored) await warmTextures();

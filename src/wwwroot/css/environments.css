@@ -43,7 +43,8 @@
     background: #151d24;
 }
 
-.environment__scene canvas {
+/* Only the 3D view fills the scene; the world HUD radar keeps its own size. */
+.environment__scene #game-canvas {
     width: 100%;
     height: 100%;
     display: block;

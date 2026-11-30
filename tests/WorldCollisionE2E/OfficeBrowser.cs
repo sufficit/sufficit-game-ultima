@@ -68,7 +68,7 @@ internal static partial class OfficeBrowser
                 }
                 """), "The main game engine loads office geometry independently of its API.");
         Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "The office uses the requested renderer.");
-        var canvas = page.Locator(".environment__scene canvas");
+        var canvas = page.Locator(".environment__scene #game-canvas");
         await WaitAsync(() => RenderAsync<bool>(page, """
             () => {
                 const avatar = BABYLON.EngineStore.LastCreatedScene.getTransformNodeByName('player');
@@ -180,7 +180,7 @@ internal static partial class OfficeBrowser
 
         Task<bool> FillsViewportAsync() => page.EvaluateAsync<bool>("""
             () => {
-                const canvas = document.querySelector('.environment__scene canvas').getBoundingClientRect();
+                const canvas = document.querySelector('.environment__scene #game-canvas').getBoundingClientRect();
                 return canvas.x === 0 && canvas.y === 0 &&
                     Math.abs(canvas.width - innerWidth) < 1 && Math.abs(canvas.height - innerHeight) < 1;
             }

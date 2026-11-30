@@ -25,7 +25,7 @@ Acceptance criteria:
 | `character-rig.js` `applyPosture` | Crouch, sit, prone, crawl, tuck and arm-swing joint angles | Done: `PlayerPosture.Joints.cs` |
 | `character-rig.js` `applyLeg`, `applyUpperBody`, `applySkinGait` | Leg quaternions, spine twist | Done: `PlayerLegRotations`, `DistributeSpineTwist`; channel copies stay |
 | `character-rest-pose.js` | Supine fit, palm roll, contact offsets | Done: `PlayerRestFit` |
-| `game-core.js` `applyCharacterLegs`, `stepSurfaceAt` | Platform support choice under each foot | C#, with the scene boxes it already has |
+| `game-core.js` `applyCharacterLegs`, `stepSurfaceAt` | Platform support choice under each foot | Done: `PlayerStepSurfaces`, `SolvePlayerSupport` |
 | `game-core.js` `fallbackActions`, `playCharacterAction` | Action durations, bend, reach and markers | Done: `PlayerActions` |
 | `character-skin-preview.js` `fitLegs` (`aim`, `orient`) | Aligning skin bones to solved targets | Keep as scene-graph writes; targets already come from C# |
 | `mouse-look.js` | Pointer lock and movement events | Keep (browser API) |
@@ -78,7 +78,20 @@ moves logic, not drawing.
    lying gaps as the live build (within 1 mm) in worker and main modes, and
    `balance` passed in both modes. An `int[]` export reaches JavaScript as an
    `Int32Array`, whose `map` coerces results to numbers; use `Array.from`.
-5. Pending. Foot support selection in C#.
+5. Done. Foot support. The browser uploads the world-space triangles of each
+   enabled obstacle up to 1.5 m tall whenever obstacles change
+   (`SetStepSurfaces`), and `PlayerStepSurfaces` answers support queries with
+   a vertical ray over the shoe footprint, as the Babylon ray did.
+   `SolvePlayerSupport` returns both soles' supports and the camera floor in
+   one call, replacing the platform choice in `applyCharacterLegs`.
+   RulesSmoke covers a slab top, the toe reaching its edge first and a top
+   too high to step on. `step` (worker and main), `office-table-jump` (worker
+   and main), `office-plant`, `office`, `skin-terrain`, `poses`,
+   `camera-views` and `input-devices` (main) passed.
+   While testing, `camera-views` and the office scenarios failed on the live
+   build too: the world HUD radar added a second canvas inside
+   `.environment__scene`, which the scene canvas style and the test
+   selectors also matched. Both now target `#game-canvas`.
 6. Done. Action timing. `PlayerActions` holds the fallback clips (the same
    values as the villager model package) and resolves each action, preferring
    the model package's clip and applying the dressed avatar's authored
@@ -91,5 +104,6 @@ moves logic, not drawing.
    them. Against that live build `input-devices` and `poses` passed in worker
    and main modes, and `outfit-posture` and `camera-views` passed.
 
-Next action: checkpoint 5, foot support selection (`stepSurfaceAt`).
+Next action: verify the live build (checkpoint 7), then convert this plan
+into an activity.
 Also pending: the 1.90 m head range in `skin-feet`.
