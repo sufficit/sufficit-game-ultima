@@ -57,8 +57,21 @@ internal static partial class PlayerPoses
         await page.Keyboard.UpAsync("w");
         var after = await SettledAsync();
         Check(Math.Abs(after.HeadY - stand.HeadY) < .05, "Walking ends the dance and returns to a standing height.", new { stand, after });
+
+        // H starts the first gesture, folded arms, which brings both hands toward the chest.
+        await page.Keyboard.PressAsync("h");
+        await page.WaitForTimeoutAsync(1000);
+        var folded = await SettledAsync();
+        Check(Math.Abs(folded.LeftHand[0]) < Math.Abs(stand.LeftHand[0]) - .08 &&
+            Math.Abs(folded.RightHand[0]) < Math.Abs(stand.RightHand[0]) - .08 && folded.LeftHand[1] > stand.LeftHand[1] + .15,
+            "Folded arms bring both hands toward the chest.", new { stand, folded });
+        await page.Keyboard.DownAsync("w");
+        await page.WaitForTimeoutAsync(500);
+        await page.Keyboard.UpAsync("w");
+        var released = await SettledAsync();
+        Check(Math.Abs(released.LeftHand[1] - stand.LeftHand[1]) < .06, "Walking ends the gesture.", new { stand, released });
         Check(errors.IsEmpty, "Browser errors in the pose scenario.", errors);
-        Log(new { build, mode = Mode, stand, crouch, handTravel, after });
+        Log(new { build, mode = Mode, stand, crouch, handTravel, after, folded, released });
 
         // Waits until the head stops moving between two samples.
         async Task<Pose> SettledAsync()

@@ -1,11 +1,13 @@
 // Polls the first connected gamepad on the main thread and forwards it through
 // the engine bridge. Axes are sent only when they change. Buttons use the
 // standard mapping: A (0) interacts, B (1) or Start (9) closes a dialog,
-// X (2) jumps as the Space key does, R3 (11) cycles the camera and the
-// directional pad (12-15) walks.
+// R3 (11) cycles the camera and the directional pad (12-15) walks. X (2),
+// Y (3) and LB (4) act as the Space, G and H keys: jump, dance and gesture.
 export function attachGamepad({ deliver, close, editable, inactive }) {
     const padValues = [0, 0, 0, 0, 0, 0];
-    let actionWasDown = false, cancelWasDown = false, viewWasDown = false, jumpWasDown = false;
+    const keyButtons = [[2, 'Space'], [3, 'KeyG'], [4, 'KeyH']];
+    const keysDown = new Set();
+    let actionWasDown = false, cancelWasDown = false, viewWasDown = false;
     let padIndex = null;
 
     function samplePad(x, y, lookX, lookY, dpadX, dpadY) {
@@ -38,15 +40,15 @@ export function attachGamepad({ deliver, close, editable, inactive }) {
                 deliver('padDisconnected', []);
             }
             padIndex = nextIndex;
-            if (jumpWasDown) { deliver('key', ['Space', false]); }
-            actionWasDown = cancelWasDown = viewWasDown = jumpWasDown = false;
+            for (const code of keysDown) { deliver('key', [code, false]); }
+            keysDown.clear();
+            actionWasDown = cancelWasDown = viewWasDown = false;
         }
         if (!pad) { return; }
         const buttons = pad.buttons;
         const action = !!buttons[0]?.pressed;
         const cancel = !!(buttons[1]?.pressed || buttons[9]?.pressed);
         const view = !!buttons[11]?.pressed;
-        const jump = !!buttons[2]?.pressed;
         const playing = !inactive() && !editable(document.activeElement);
         if (!inactive()) {
             if (playing) {
@@ -59,9 +61,12 @@ export function attachGamepad({ deliver, close, editable, inactive }) {
                     deliver('inputMode', ['gamepad']);
                     deliver('action', []);
                 }
-                if (jump !== jumpWasDown) {
-                    if (jump) { deliver('inputMode', ['gamepad']); }
-                    deliver('key', ['Space', jump]);
+                for (const [index, code] of keyButtons) {
+                    const pressed = !!buttons[index]?.pressed;
+                    if (pressed === keysDown.has(code)) { continue; }
+                    if (pressed) { keysDown.add(code); deliver('inputMode', ['gamepad']); }
+                    else { keysDown.delete(code); }
+                    deliver('key', [code, pressed]);
                 }
             }
             if (cancel && !cancelWasDown) {
@@ -70,8 +75,8 @@ export function attachGamepad({ deliver, close, editable, inactive }) {
             }
         }
         viewWasDown = view;
-        // The bridge clears every key when play stops, so a held jump is re-sent on return.
-        jumpWasDown = jump && playing;
+        // The bridge clears every key when play stops, so held buttons are re-sent on return.
+        if (!playing) { keysDown.clear(); }
         actionWasDown = action;
         cancelWasDown = cancel;
     }

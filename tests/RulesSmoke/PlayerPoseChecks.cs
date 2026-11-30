@@ -7,7 +7,8 @@ internal static class PlayerPoseChecks
     {
         Span<double> frame = stackalloc double[PlayerAuthoredPoses.Stride];
         Span<double> next = stackalloc double[PlayerAuthoredPoses.Stride];
-        foreach (var clip in new[] { PlayerAuthoredPoses.CrouchIdle, PlayerAuthoredPoses.Dance })
+        foreach (var clip in new[] { PlayerAuthoredPoses.CrouchIdle, PlayerAuthoredPoses.CrouchFwd, PlayerAuthoredPoses.Dance,
+            PlayerAuthoredPoses.IdleTalking, PlayerAuthoredPoses.IdleFoldArms, PlayerAuthoredPoses.IdleNo, PlayerAuthoredPoses.Yes })
         {
             var unit = true;
             var seam = 0d;
@@ -29,8 +30,10 @@ internal static class PlayerPoseChecks
                 }
             }
             check($"{clip.Name} samples unit rotations for every joint", unit && PlayerAuthoredPoses.Joints.Length == 18);
-            check($"{clip.Name} loops without a jump at the seam",
-                largestStep < .35 && seam < .35 && clip.Frames == (int)Math.Round(clip.Duration * clip.Rate));
+            // Clips named _Loop wrap to their first frame. Yes plays once and is excluded from the seam check.
+            var loops = clip.Name.EndsWith("_Loop", StringComparison.Ordinal) || clip.Name == "Dance_Loop";
+            check($"{clip.Name} moves smoothly and loops without a jump at the seam",
+                largestStep < .35 && (!loops || seam < .35) && clip.Frames == (int)Math.Round(clip.Duration * clip.Rate));
         }
 
         // The rest frame of the crouch keeps the pelvis lower than standing.
@@ -47,8 +50,37 @@ internal static class PlayerPoseChecks
         check("Dancing blends in, keeps movement available and blends out when the player walks",
             dancing && posture.Target == PlayerPosture.Kind.Standing && posture.DanceAmount < .01);
 
+        CheckGestures(check);
+
         posture.Toggle(PlayerPosture.Kind.Crouching);
         for (var i = 0; i < 60; i++) posture.Advance(pose, 0, double.PositiveInfinity, 1d / 60, 0, 0);
         check("Crouching drives the authored crouch weight", posture.CrouchAmount > .99 && posture.DanceAmount < .01);
+    }
+
+    private static void CheckGestures(Action<string, bool> check)
+    {
+        var gestures = new PlayerGestures();
+        var order = new List<string>();
+        for (var press = 0; press < 5; press++)
+        {
+            gestures.Next();
+            order.Add(gestures.Active ? gestures.Shown!.Name : "none");
+        }
+        check("H cycles folded arms, talking, yes and no, then none",
+            order.SequenceEqual(["Idle_FoldArms_Loop", "Idle_Talking_Loop", "Yes", "Idle_No_Loop", "none"]));
+
+        gestures.Reset();
+        gestures.Next();
+        for (var i = 0; i < 60; i++) gestures.Advance(1d / 60, allowed: true);
+        var shown = gestures.Weight > .99;
+        for (var i = 0; i < 60; i++) gestures.Advance(1d / 60, allowed: false);
+        check("A gesture blends in and ends when the player moves", shown && !gestures.Active && gestures.Shown is null);
+
+        gestures.Reset();
+        gestures.Next();
+        gestures.Next();
+        gestures.Next();
+        for (var i = 0; i < 240; i++) gestures.Advance(1d / 60, allowed: true);
+        check("Yes plays once and returns to standing", !gestures.Active && gestures.Weight == 0);
     }
 }

@@ -19,6 +19,26 @@ internal static partial class PlayerAuthoredPoses
     private const double QuaternionScale = 32767, MillimetresPerMetre = 1000;
 
     /// <summary>Samples a looping clip at <paramref name="time"/> seconds into <paramref name="output"/>.</summary>
+    /// <summary>Blends <paramref name="target"/> into <paramref name="frame"/> by <paramref name="amount"/>.</summary>
+    internal static void Blend(Span<double> frame, ReadOnlySpan<double> target, double amount)
+    {
+        for (var joint = 0; joint < Joints.Length; joint++)
+        {
+            var o = joint * 4;
+            var sign = frame[o] * target[o] + frame[o + 1] * target[o + 1] + frame[o + 2] * target[o + 2] +
+                frame[o + 3] * target[o + 3] < 0 ? -1 : 1;
+            double length = 0;
+            for (var c = 0; c < 4; c++)
+            {
+                frame[o + c] += (sign * target[o + c] - frame[o + c]) * amount;
+                length += frame[o + c] * frame[o + c];
+            }
+            length = Math.Sqrt(length);
+            for (var c = 0; c < 4; c++) frame[o + c] = length > 0 ? frame[o + c] / length : c == 3 ? 1 : 0;
+        }
+        for (var c = Stride - 3; c < Stride; c++) frame[c] += (target[c] - frame[c]) * amount;
+    }
+
     internal static void Sample(Clip clip, double time, Span<double> output)
     {
         var frames = clip.Frames;

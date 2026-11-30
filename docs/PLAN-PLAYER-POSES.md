@@ -60,17 +60,21 @@ weight. Feet, knees, hands and pelvis contacts still come from the C# solve.
    existing 0.28 crouch depth. The `poses` scenario measured the head 0.48 m
    lower and 0.44 m further forward, with both feet within 0.1 mm of their
    standing height, in worker and main modes.
-4. Pending. Sit on the ground and on authored seats: `Sitting_Enter`,
-   `Sitting_Idle_Loop`, `Sitting_Exit`.
+4. Blocked on a source. The Quaternius sitting clips are chair sits: the
+   pelvis drops 0.375 m and moves 0.28 m back, which needs a seat, and no
+   environment has seats yet. The F posture keeps the procedural ground sit.
+   Unblock with a CC0 ground-sit clip (KayKit or Human Basics, both need
+   retargeting) or with authored seats.
 5. Pending. Kneel for garden actions: `Fixing_Kneeling`, `Farm_PlantSeed`,
    `Farm_Harvest`.
 6. Pending. Lie and get up: keep the fitted supine pose, add `LayToIdle` for
    standing up, and evaluate a KayKit or Human Basics lying idle.
-7. In progress. Dance: G toggles `Dance_Loop` with its pelvis bob, and
-   walking ends it. The `poses` scenario measured 0.16 to 0.17 m of hand
-   travel within one second and a return to standing height after walking.
-   Pending: `Idle_FoldArms_Loop`, `Idle_Talking_Loop`, `Yes`, `Idle_No_Loop`
-   and a control to choose them, plus a dance control on gamepad and touch.
+7. Done. Dance: G toggles `Dance_Loop` with its pelvis bob. Gestures: H
+   cycles `Idle_FoldArms_Loop`, `Idle_Talking_Loop`, `Yes` (once) and
+   `Idle_No_Loop`, then none. Walking, jumping or leaving the standing
+   posture ends both. The gamepad maps Y to G and LB to H. The `poses`
+   scenario checks the dance hand travel, the folded-arm hand positions and
+   the return to standing in worker and main modes.
 8. Pending. Record licences, validate, publish and convert this plan.
 
 The workflow for movement, input and poses is summarised in the
@@ -79,8 +83,13 @@ The workflow for movement, input and poses is summarised in the
 Delivery so far: commit `ab35182` passed `poses` in worker and main modes
 and `input-devices` against the live build after a successful Pages run.
 
-Known limits of the first poses: the crouch keeps the idle upper body while
-walking crouched (`Crouch_Fwd_Loop` is not used yet), the dance feet stay
-planted by the contact solve, and no person has judged either pose.
+Crouched walking blends toward `Crouch_Fwd_Loop` with travel speed
+(checkpoint 3 extension).
 
-Next action: checkpoint 4, sitting, with the enter and exit clips.
+Known limits: the crouch keeps the 0.28 m leg depth while the clip expects
+about 0.45 m, so the torso leans further than in the source. The folded
+forearms touch the shirt because the Innerscene chest is deeper than the
+source mannequin's. The dance feet stay planted. Touch has no dance or
+gesture button. No person has judged the poses yet.
+
+Next action: checkpoint 5, kneeling for the garden actions.

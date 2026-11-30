@@ -6,29 +6,53 @@ internal static partial class BrowserExports
 {
     // [0] pose weight, [1] pelvis translation weight, then PlayerAuthoredPoses.Stride values:
     // an actor-space rotation delta (x, y, z, w) per joint and the pelvis translation in metres.
-    // The legs keep the gameplay contact solve, so the renderer applies only the joints listed
-    // in AuthoredPoseJointMask.
+    // The renderer applies the upper body and pelvis. The legs keep the gameplay contact solve.
     private static readonly double[] AuthoredPoseFrame = new double[2 + PlayerAuthoredPoses.Stride];
-    private static double _authoredPoseClock;
+    private static readonly double[] AuthoredOverlay = new double[PlayerAuthoredPoses.Stride];
+    private static readonly PlayerGestures Gestures = new();
+    private static double _crouchClock, _danceClock;
 
     [JSExport]
     internal static double[] AdvancePlayerAuthoredPose(double delta)
     {
-        var dance = _posture.DanceAmount;
+        var step = Math.Clamp(delta, 0, .05);
+        Gestures.Advance(step, _posture.Target == PlayerPosture.Kind.Standing && !_posture.Airborne &&
+            !_posture.PreparingJump && _movement.Speed <= .05);
         var crouch = _posture.CrouchAmount;
-        var clip = dance >= crouch ? PlayerAuthoredPoses.Dance : PlayerAuthoredPoses.CrouchIdle;
-        var weight = Math.Max(dance, crouch);
-        if (weight <= 0)
+        var dance = _posture.DanceAmount;
+        var (overlay, overlayWeight, overlayClock) = dance >= Gestures.Weight
+            ? (PlayerAuthoredPoses.Dance, dance, _danceClock)
+            : (Gestures.Shown, Gestures.Weight, Gestures.Clock);
+        var weight = Math.Max(crouch, overlayWeight);
+        _danceClock = dance > 0 ? _danceClock + step : 0;
+        _crouchClock = crouch > 0 ? _crouchClock + step : 0;
+        if (weight <= 0 || overlay is null && crouch <= 0)
         {
-            _authoredPoseClock = 0;
             AuthoredPoseFrame[0] = AuthoredPoseFrame[1] = 0;
             return AuthoredPoseFrame;
         }
-        _authoredPoseClock += Math.Clamp(delta, 0, .05);
-        PlayerAuthoredPoses.Sample(clip, _authoredPoseClock, AuthoredPoseFrame.AsSpan(2));
+
+        var frame = AuthoredPoseFrame.AsSpan(2);
+        if (crouch > 0)
+        {
+            // Walking crouched blends from the idle crouch toward the forward cycle.
+            PlayerAuthoredPoses.Sample(PlayerAuthoredPoses.CrouchIdle, _crouchClock, frame);
+            var moving = PlayerPose.SmoothStep(.15, .8, _movement.Speed);
+            if (moving > 0)
+            {
+                PlayerAuthoredPoses.Sample(PlayerAuthoredPoses.CrouchFwd, _crouchClock, AuthoredOverlay);
+                PlayerAuthoredPoses.Blend(frame, AuthoredOverlay, moving);
+            }
+        }
+        if (overlay is not null && overlayWeight > 0)
+        {
+            PlayerAuthoredPoses.Sample(overlay, overlayClock, AuthoredOverlay);
+            if (crouch > 0) PlayerAuthoredPoses.Blend(frame, AuthoredOverlay, overlayWeight / (overlayWeight + crouch));
+            else AuthoredOverlay.CopyTo(frame);
+        }
         AuthoredPoseFrame[0] = weight;
-        // The crouch depth comes from the posture and the leg solve. A dance bobs the pelvis.
-        AuthoredPoseFrame[1] = clip == PlayerAuthoredPoses.Dance ? weight : 0;
+        // The crouch depth comes from the posture and the leg solve. Only the dance bobs the pelvis.
+        AuthoredPoseFrame[1] = overlay == PlayerAuthoredPoses.Dance ? dance : 0;
         return AuthoredPoseFrame;
     }
 

@@ -11,6 +11,7 @@ internal static partial class BrowserExports
     internal static void ResetPlayerPosture()
     {
         _posture = new();
+        Gestures.Reset();
         _outfit = new();
         Balance.ResetDynamics();
         LimbPendulums.Reset();
@@ -34,8 +35,14 @@ internal static partial class BrowserExports
 
     private static bool HandlePostureKey(string code, bool down)
     {
-        if (code is not ("Space" or "KeyC" or "KeyX" or "KeyZ" or "KeyF" or "KeyG")) return false;
+        if (code is not ("Space" or "KeyC" or "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH")) return false;
         if (!down || !_movement.NaturalGait) return true;
+        if (code == "KeyH")
+        {
+            _posture.StopDancing();
+            Gestures.Next();
+            return true;
+        }
         if (code == "Space")
         {
             var fallen = _posture.Target == PlayerPosture.Kind.Fallen;

@@ -23,7 +23,7 @@
    do jogo e nunca podem ser renderizados condicionalmente. *@
 <div class="game-shell ultima-theme@((_menuOpen ? " ultima-menu-open" : "") + (_view is not null ? " ultima-dialog-open" : "") + (WindowOpen ? " ultima-window-open" : ""))">
     <main class="viewport">
-        <canvas @ref="_canvas" id="game-canvas" tabindex="@(WindowOpen ? -1 : 0)" aria-label="Mundo 3D. WASD anda, setas controlam a câmera, Shift corre, Espaço salta, C agacha, X rasteja, Z deita, F senta, G dança e E conversa."></canvas>
+        <canvas @ref="_canvas" id="game-canvas" tabindex="@(WindowOpen ? -1 : 0)" aria-label="Mundo 3D. WASD anda, setas controlam a câmera, Shift corre, Espaço salta, C agacha, X rasteja, Z deita, F senta, G dança, H faz um gesto e E conversa."></canvas>
 
         @if (_newBuild is not null)
         {
@@ -862,7 +862,7 @@
         try { _gfxStyle = await JS.InvokeAsync<string>("game.graphics.get"); }
         catch (JSException) { _gfxStyle = "padrao"; }
         // Dica de controles como mensagem transitória (snackbar SUI), não bloco fixo na tela.
-        Snackbar.Info("WASD anda · Espaço salta · C agacha · X rasteja · Z deita · F senta · G dança · E conversa");
+        Snackbar.Info("WASD anda · Espaço salta · C agacha · X rasteja · Z deita · F senta · G dança · H gesto · E conversa");
         StateHasChanged();
         _ = LoadRemoteContentAsync();
     }
