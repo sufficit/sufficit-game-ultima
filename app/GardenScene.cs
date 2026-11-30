@@ -52,6 +52,7 @@ sealed partial class GameWorld
             ["center"] = new JsonObject { ["x"] = x, ["z"] = z, ["radius"] = radius },
             ["scope"] = new JsonObject { ["x"] = NpcX, ["z"] = NpcZ, ["radius"] = GardenRadius },
             ["revision"] = _revision, ["instances"] = instances, ["models"] = models,
+            ["terrain"] = ObserveGardenTerrain(x, z, radius),
             ["more"] = matches.Length > instances.Count,
         });
 

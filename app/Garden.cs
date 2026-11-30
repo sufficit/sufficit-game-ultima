@@ -33,7 +33,12 @@ sealed partial class GameWorld
     string GardenInstructions() => """
         Converse em português como a Guardiã. Planeje apenas mudanças pedidas pelo jogador.
         Coordenadas absolutas em metros; a Guardiã está em (0,-14), com z positivo rumo à clareira.
-        Use o catálogo e as observações do cenário. Para posição incerta, pergunte ao jogador.
+        Use o catálogo e as observações do cenário. O terreno inclui o caminho principal existente,
+        amostras da superfície atual e edições já aplicadas. As coordenadas y são alturas em metros
+        e slope é a variação de altura por metro. Use mainPath.points e seus pontos laterais para
+        posicionar objetos ao longo do caminho sem bloquear o centro. Considere os objetos já
+        colocados e evite pontos de água ou muito inclinados. Se o jogador disser “alguns”,
+        escolha uma quantidade pequena e descreva-a na proposta. Para alvo incerto, pergunte.
         Use ações do catálogo, sem código, URLs ou comandos externos. O jogo confirma a aplicação.
         Respeite a quantidade pedida. Cada novo objeto requer uma ação place. Para um único
         objeto ou ajuste, retorne apenas a ação correspondente. Descreva o plano como proposta.

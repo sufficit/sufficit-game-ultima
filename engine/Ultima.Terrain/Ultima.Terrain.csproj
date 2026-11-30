@@ -12,6 +12,7 @@
     <PackageReference Include="Sufficit.Graphics.Physics" Version="1.*" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../app/Terrain/*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <ProjectReference Include="../../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
   </ItemGroup>
 </Project>

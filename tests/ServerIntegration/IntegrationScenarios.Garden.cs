@@ -167,6 +167,8 @@ internal static partial class IntegrationScenarios
             var variant = Arr(Owned(final)["placements"]).Select(Obj).First(p => Same(p["uid"], trunkUid));
             Check(Num(variant["scale"]) == 1.25 && Same(variant["parameters"], new JsonObject { ["scaleX"] = 0.8, ["scaleY"] = 2.25, ["scaleZ"] = 1.6 }),
                 "variante do modelo importado", variant);
+            await GardenTerrainIntegration.VerifyAsync(h, url, token);
+            final = await h.Json(url, "/v1/game/map");
         }
 
         using (var s = await h.Boot(dir, new Dictionary<string, string?> { ["NPC_SERVER_AI"] = "off" }))

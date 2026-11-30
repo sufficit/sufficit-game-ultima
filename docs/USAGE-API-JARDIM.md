@@ -92,6 +92,11 @@ and an object containing `name` and `arguments`.
   exact model ID. The response includes player pose (yaw in radians), search
   center, garden bounds, map revision, instance UIDs, distances, effective
   model parameters, model contracts, and a truncation flag.
+  The scene reports `terrain.mainPath.points` along the procedural main trail
+  with sampled positions on either side. Samples include surface height in
+  metres, dominant material and slope. `terrain.surfaceEdits` lists recent
+  nearby committed terrain operations without authors or ownership IDs. The
+  hosted Guardian receives this observation with the current object properties.
 - `customize_model` accepts an optional `uid` to edit one specific placement.
   The UID must belong to the given `asset` in the garden. Supply `count` only
   for nearest-instance selection. The player's local AI can inspect the scene

@@ -72,6 +72,22 @@ sealed class Provider : IDisposable
                 },
                 new JsonObject { ["action"] = "place", ["asset"] = "prop.lantern", ["x"] = 2, ["z"] = -12 },
                 new JsonObject { ["action"] = "place", ["asset"] = "flora.flowers", ["x"] = -2, ["z"] = -12 });
+            if (said == GardenTerrainIntegration.LightingRequest)
+            {
+                const string marker = "\nObservação do cenário: ";
+                var prompt = Str(messages[0]?["content"]);
+                var scene = JsonNode.Parse(prompt[(prompt.LastIndexOf(marker, StringComparison.Ordinal) + marker.Length)..]);
+                var points = Arr(scene?["terrain"]?["mainPath"]?["points"]);
+                Require(points.Count >= 5 && Arr(scene?["instances"]).Any(instance =>
+                    Str(instance?["asset"]) == "prop.lantern" && Num(instance?["parameters"]?["poleHeight"]) > 0),
+                    "The hosted model receives the trail and effective lamp properties.");
+                actions = new JsonArray(points.Take(2).Select(point =>
+                {
+                    var side = Arr(point?["sides"])[0];
+                    return (JsonNode)new JsonObject { ["action"] = "place", ["asset"] = "prop.lantern",
+                        ["x"] = side?["x"]?.DeepClone(), ["z"] = side?["z"]?.DeepClone() };
+                }).ToArray());
+            }
             if (said == "e o que eu pedi?")
             {
                 Require(messages.Any(message => Str(message?["content"]) == "Luminária, flores e trilha"), "histórico sem o pedido anterior");
