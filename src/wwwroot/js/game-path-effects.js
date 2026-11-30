@@ -10,7 +10,7 @@
         return texture;
     }
 
-    function makeTracks(B, scene, groundAt, capacity) {
+    function makeTracks(B, scene, terrain, groundAt, capacity) {
         const texture = makeTexture(B, scene, 'garden-boot-tread', 32, 64, ctx => {
             // Raised clods catch light around the compressed sole and in its tread channels.
             ctx.beginPath();
@@ -81,6 +81,7 @@
         const fade = new Float32Array(capacity);
         const corners = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
         let cursor = 0, nextUpload = 0, previous = 0, dirty = false;
+        let [moisture, fadePerSecond] = terrain.AdvanceDirtTrackWeather(0, 0, 0);
         return {
             stamp(x, z, east, north, opacity) {
                 const slot = cursor++ % capacity;
@@ -99,11 +100,14 @@
                 const elapsed = Math.min(.25, time - previous);
                 previous = time;
                 nextUpload = time + .07;
+                if (rain > 0 || moisture > 0) {
+                    [moisture, fadePerSecond] = terrain.AdvanceDirtTrackWeather(moisture, rain, elapsed);
+                }
                 let active = false;
                 for (let i = 0; i < capacity; i++) {
                     if (fade[i] === 0) continue;
                     active = true;
-                    fade[i] = Math.max(0, fade[i] - elapsed * (.042 + rain * .075));
+                    fade[i] = Math.max(0, fade[i] - elapsed * fadePerSecond);
                     for (let k = 0; k < 4; k++) colors[i * 16 + k * 4 + 3] = impressions[i] * Math.sqrt(fade[i]);
                 }
                 if (dirty) mesh.updateVerticesData(B.VertexBuffer.PositionKind, positions);
@@ -171,7 +175,7 @@
     }
 
     function create(B, scene, terrain, groundAt, capped) {
-        const tracks = makeTracks(B, scene, groundAt, capped ? 48 : 96);
+        const tracks = makeTracks(B, scene, terrain, groundAt, capped ? 48 : 96);
         const dust = makeDust(B, scene, capped ? 64 : 144);
         const planted = new WeakMap();
         let epoch = 0, wind = 0, rain = 0;

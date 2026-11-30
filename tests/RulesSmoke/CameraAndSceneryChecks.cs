@@ -96,6 +96,8 @@ internal static class CameraAndSceneryChecks
         Check("retomar ação cruza a marca de impacto uma vez",
             Ultima.AnimationTimeline.Crossed(resumedAction.Previous, resumedAction.Progress, false, [0.5]).SequenceEqual(new[] { 0 }));
 
+        DirtTrackWeatherChecks.Run(Check);
+
         var paletteSurface = new TerrainSurface();
         var palette = new TerrainPalette(paletteSurface);
         var raster = palette.Rasterize(0, 0, 128, 4, detailed: false);
