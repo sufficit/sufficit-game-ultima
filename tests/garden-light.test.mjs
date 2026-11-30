@@ -5,6 +5,39 @@ import test from 'node:test';
 
 const source = await readFile(new URL('../src/wwwroot/js/game-placements.js', import.meta.url), 'utf8');
 
+// Mirror of the engine's WorldLanterns rules (checked in RulesSmoke WorldLanternChecks), so these tests cover the
+// JavaScript that measures meshes, flattens positions and applies the engine's answers.
+const lanternEngine = {
+    LanternSettings(pole, rgb, intensity, lumens, activation, enabled) {
+        const read = (value, min, max, fallback) => (Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback);
+        return [read(pole, .5, 5, 1.4), read(rgb, 0, 0xffffff, 0xffab4d), read(intensity, 0, 3, 1.05),
+            Number.isFinite(lumens) ? Math.min(5000, Math.max(0, lumens)) : NaN, read(activation, 0, 40, 0), read(enabled, 0, 1, 1)];
+    },
+    LanternIntensity(lumens, intensity) {
+        if (!Number.isFinite(lumens)) return intensity;
+        const nominal = 1.05, nominalLumens = nominal * 4 * Math.PI;
+        if (lumens <= nominalLumens) return lumens * nominal / nominalLumens;
+        return nominal + (3 - nominal) * Math.log(lumens / nominalLumens) / Math.log(5000 / nominalLumens);
+    },
+    LanternActive(enabled, lumens, intensity, activation, x, z, avatars) {
+        if (enabled !== 1 || this.LanternIntensity(lumens, intensity) <= 0) return false;
+        if (activation === 0) return true;
+        for (let i = 0; i + 1 < avatars.length; i += 2)
+            if ((avatars[i] - x) ** 2 + (avatars[i + 1] - z) ** 2 <= activation ** 2) return true;
+        return false;
+    },
+    NearestLantern(x, y, z, lanterns) {
+        let best = -1, nearest = 4, order = 0;
+        for (let i = 0; i + 3 < lanterns.length; i += 4) {
+            if (Math.abs(lanterns[i + 1] - y) > 2) continue;
+            const distance = (lanterns[i] - x) ** 2 + (lanterns[i + 2] - z) ** 2;
+            if (distance > nearest || (distance === nearest && best >= 0 && lanterns[i + 3] >= order)) continue;
+            [best, nearest, order] = [i / 4, distance, lanterns[i + 3]];
+        }
+        return best;
+    }
+};
+
 function createFixture() {
     const lights = [];
     const meshes = [];
@@ -51,7 +84,8 @@ function createFixture() {
     const player = { position: avatars[0] };
     const controller = context.createWorldPlacements({
         getScene: () => ({ meshes }), lookupAsset() {}, getAvatarPositions: () => avatars,
-        getShadows() {}, terrainHeight: () => 0, trackGlbObstacle() {}, trackGatherable() {}
+        getShadows() {}, terrainHeight: () => 0, trackGlbObstacle() {}, trackGatherable() {},
+        getEngine: () => lanternEngine
     });
     function receiver(name, minX, maxX) {
         const item = {
