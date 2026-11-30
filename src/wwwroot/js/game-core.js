@@ -1861,7 +1861,7 @@
         if (!meshes.length) { throw new Error('nenhuma malha utilizável no GLB'); }
         for (const m of meshes) {
             m.setParent(null);   // preserva a transformada mundial nos valores locais
-            if (!usePbr || !envOk) { m.material = glbMaterialToStandard(m.material); }
+            if (scaleM !== null && (!usePbr || !envOk)) { m.material = glbMaterialToStandard(m.material); }
         }
         const merged = meshes.length === 1 ? meshes[0] : BABYLON.Mesh.MergeMeshes(meshes, true, true, undefined, false, true);
         if (!merged) { throw new Error('falha ao mesclar malhas'); }
@@ -1871,6 +1871,7 @@
         // Normaliza: escala uniforme até a maior dimensão = scaleM metros e origem no
         // centro da base (min.y = 0) — o colocador só posiciona/rotaciona/escala.
         merged.refreshBoundingInfo();
+        if (scaleM === null) { merged.setEnabled(false); return merged; }
         const { minimum: min, maximum: max } = merged.getBoundingInfo().boundingBox;
         const maxDim = Math.max(max.x - min.x, max.y - min.y, max.z - min.z) || 1;
         const k = scaleM / maxDim;
@@ -1911,6 +1912,13 @@
         const cfg = glbPlacements[entry.id];
         const alt = glbAltPlacements[entry.id];
         const bytes = await fetchVerifiedGlb(entry);
+        if (entry.id === 'flora.lawn-strip') {
+            const mesh = await importGlbProto(entry.id, bytes, null);
+            try { gardenGrass.registerLawn(G.UltimaLawn.template(BABYLON, mesh)); }
+            finally { mesh.dispose(); }
+            glbStatus.loaded.push(entry.id);
+            return;
+        }
         const proto = await importGlbProto(entry.id, bytes, (alt || cfg) ? (alt || cfg).scaleM : 1);
         glbRegistry.set(entry.id, { proto: proto, entry: entry });
         glbStatus.loaded.push(entry.id);

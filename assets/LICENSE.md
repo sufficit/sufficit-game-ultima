@@ -73,3 +73,13 @@ GLBs are development inputs and are absent from the web build.
 | Universal Animation Library 2 Standard, `Farm_PlantSeed` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.FarmPlantSeed.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.FarmPlantSeed.cs), played for the dig action, legs included. |
 | Universal Animation Library 2 Standard, `LayToIdle` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Opening supine pose layout, refit to contact points on the dressed Innerscene mesh. |
 | Universal Animation Library 2 Standard, `LayToIdle` (clip) | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Exported by `export-poses` into [PlayerAuthoredPoses.LayToIdle.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.LayToIdle.cs) and played when standing up from lying on the back. |
+
+## Cattail Shoreline Strip
+
+[tevy Cattail Shoreline Strip v1](https://tevy.dev/models/cattail-shoreline-strip)
+is released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+The original [LOD2 GLB](https://tevy.dev/models/cattail-shoreline-strip/v1/lod2.glb)
+is stored as `glb/flora.lawn-strip.glb` with SHA-256
+`70e4519c416e75b1588684b54c0d3ea823417febafe540e8ef15025732edbdbd`.
+The garden keeps the leaf-blade columns of the atlas and fits overlapping strips to 1.55 × 1.05 m and a seeded tip height of
+0.05–0.10 m, applying the original cutout texture and the world wind field.

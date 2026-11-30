@@ -3,7 +3,7 @@
     'use strict';
     const keyOf = (x, z) => x + ':' + z;
 
-    function materialFor(B, scene, view, distant) {
+    function materialFor(B, scene, view, distant, lawn = false) {
         const material = new B.StandardMaterial(distant ? 'garden-grass-distant' : 'garden-grass', scene);
         material.backFaceCulling = false;
         material.maxSimultaneousLights = distant ? 1 : 2;
@@ -23,7 +23,7 @@
             getAttributes(attributes) { attributes.push('grassRoot'); }
 
             getUniforms(language) {
-                const names = ['grassView', 'grassPatch', ...(!distant ? ['grassEast', 'grassNorth'] : [])];
+                const names = ['grassView', 'grassPatch', 'grassBlend', ...(!distant ? ['grassEast', 'grassNorth'] : [])];
                 return {
                     ubo: names.map(name => ({ name, size: 4, type: 'vec4' })),
                     vertex: language === B.ShaderLanguage.WGSL ? '' : names.map(name => 'uniform vec4 ' + name + ';').join('\n')
@@ -34,6 +34,8 @@
                 const tile = subMesh.getMesh().metadata;
                 buffer.updateFloat4('grassView', view.x, view.z, view.range, view.far);
                 buffer.updateFloat4('grassPatch', tile.minX, tile.minZ, tile.inverseSize, view.wetness);
+                const end = view.lawnRange;
+                buffer.updateFloat4('grassBlend', end ? end * .72 : -2, end || -1, 0, 0);
                 if (!distant) {
                     const wind = tile.wind;
                     buffer.updateFloat4('grassEast', wind[0], wind[2], wind[4], wind[6]);
@@ -57,9 +59,13 @@
                         variable('eye', uniform + 'grassView', 'vec4'),
                         variable('tileData', uniform + 'grassPatch', 'vec4'),
                         variable('distanceToEye', 'length(base.xz - eye.xy)'),
-                        variable('fade', distant
+                        variable('band', uniform + 'grassBlend', 'vec4'),
+                        variable('rangeFade', distant
                             ? 'smoothstep(eye.z * 0.64, eye.z, distanceToEye) * (1.0 - smoothstep(eye.w * 0.76, eye.w, distanceToEye))'
                             : '1.0 - smoothstep(eye.z * 0.64, eye.z, distanceToEye)'),
+                        variable('lawnFade', 'smoothstep(band.x, band.y, distanceToEye)'),
+                        variable('fade', distant ? 'rangeFade' : lawn ? 'rangeFade * (1.0 - lawnFade)'
+                            : 'rangeFade * mix(0.76, 1.0, lawnFade)'),
                         variable('height', 'positionUpdated.y - base.y'),
                         'positionUpdated = base + (positionUpdated - base) * fade;',
                         ...(distant ? ['positionUpdated.y -= height * tileData.w * 0.12 * fade;'] : [
@@ -68,7 +74,7 @@
                             variable('north', uniform + 'grassNorth', 'vec4'),
                             variable('flow', vec2 + '(mix(mix(east.x, east.y, cell.x), mix(east.z, east.w, cell.x), cell.y), ' +
                                 'mix(mix(north.x, north.y, cell.x), mix(north.z, north.w, cell.x), cell.y))', 'vec2'),
-                            variable('flexScale', 'height * height * 0.28 / (1.0 + 0.07 * length(flow))'),
+                            variable('flexScale', 'height * height * 0.88 / (1.0 + 0.07 * length(flow))'),
                             'positionUpdated += ' + vec3 + '(flow.x * flexScale, -height * tileData.w * 0.22, flow.y * flexScale) * fade;'
                         ]),
                         '}'
@@ -79,9 +85,9 @@
         return material;
     }
 
-    function makeTile(B, scene, material, samples, tx, tz, size, distant, quality) {
-        const { roots, ...geometry } = root.UltimaGrassModel.build(samples, distant ? 'far' : quality);
-        const mesh = new B.Mesh((distant ? 'grass-distant:' : 'grass-tile:') + keyOf(tx, tz), scene);
+    function makeTile(B, scene, material, samples, tx, tz, size, distant, quality, source, terrain) {
+        const { roots, ...geometry } = source ? root.UltimaLawn.build(source, samples, (x, z) => terrain.Height(x, z)) : root.UltimaGrassModel.build(samples, distant ? 'far' : quality);
+        const mesh = new B.Mesh((source ? 'lawn-tile:' : distant ? 'grass-distant:' : 'grass-tile:') + keyOf(tx, tz), scene);
         const vertices = new B.VertexData();
         Object.assign(vertices, geometry);
         vertices.applyToMesh(mesh);
@@ -96,9 +102,9 @@
         return mesh;
     }
 
-    function streamTiles(B, scene, terrain, worldHalf, material, size, subdivisions, range, inner, syncPalette, quality) {
+    function streamTiles(B, scene, terrain, worldHalf, material, size, subdivisions, range, inner, syncPalette, quality, source) {
         const tiles = new Map();
-        const distant = inner > 0;
+        const distant = !source && inner > 0;
         let queue = [], lastKey = '';
         const spacing = 4;
         return {
@@ -136,7 +142,7 @@
                 if (!next) return false;
                 syncPalette();
                 const samples = terrain.BuildGrassTile(next.x, next.z, subdivisions, worldHalf, size);
-                const mesh = samples.length ? makeTile(B, scene, material, samples, next.x, next.z, size, distant, quality) : null;
+                const mesh = samples.length ? makeTile(B, scene, material, samples, next.x, next.z, size, distant, quality, source, terrain) : null;
                 if (mesh && !distant) {
                     mesh.metadata.wind = Float64Array.from(wind);
                     mesh.metadata.targetWind = Float64Array.from(wind);
@@ -176,14 +182,28 @@
         },
         create(B, scene, terrain, worldHalf, capped, syncPalette, species, density) {
             const [range, far] = terrain.VisionDetailRanges(species, capped);
-            const view = { x: 0, z: 0, range, far, wetness: 0 };
+            const view = { x: 0, z: 0, range, far, wetness: 0, lawnRange: 0 };
             const material = materialFor(B, scene, view, false);
             const horizon = materialFor(B, scene, view, true);
             const divisions = (capped ? [15, 17, 19] : [20, 22, 24])[levels.indexOf(normalize(density))];
             const nearTiles = streamTiles(B, scene, terrain, worldHalf, material, 8, divisions, range, 0, syncPalette, capped ? 'compact' : 'full');
             const farTiles = streamTiles(B, scene, terrain, worldHalf, horizon, 24, capped ? 12 : 15, far, range * .64, syncPalette);
+            let lawnTiles, lawnMaterial;
+            const animatedMeshes = () => [...nearTiles.meshes(), ...(lawnTiles?.meshes() ?? [])];
             let previous = 0, lastWind = new Float64Array(8), frame = 0;
             return {
+                registerLawn(source) {
+                    lawnMaterial = materialFor(B, scene, view, false, true);
+                    lawnMaterial.diffuseTexture = source.texture;
+                    lawnMaterial.useEmissiveAsIllumination = true;
+                    lawnMaterial.diffuseTexture.hasAlpha = true;
+                    lawnMaterial.transparencyMode = B.Material.MATERIAL_ALPHATEST;
+                    lawnMaterial.alphaCutOff = source.cutoff;
+                    const densityIndex = levels.indexOf(normalize(density));
+                    view.lawnRange = capped ? 5.5 : 8;
+                    lawnTiles = streamTiles(B, scene, terrain, worldHalf, lawnMaterial, 4,
+                        (capped ? 4 : 5) + densityIndex, view.lawnRange, 0, syncPalette, null, source);
+                },
                 update(eye, rain, time, daylight) {
                     view.x = eye.x;
                     view.z = eye.z;
@@ -197,20 +217,28 @@
                         material.specularPower = 18 + 48 * w;
                         horizon.diffuseColor.set(.86 - .16 * w, .93 - .17 * w, .82 - .12 * w);
                     }
+                    if (lawnMaterial) {
+                        lawnMaterial.diffuseColor.copyFrom(material.diffuseColor);
+                        lawnMaterial.emissiveColor.copyFrom(material.emissiveColor).scaleInPlace(.65 - .2 * view.wetness);
+                        lawnMaterial.specularPower = material.specularPower;
+                    }
                     nearTiles.update(eye);
+                    lawnTiles?.update(eye);
                     farTiles.update(eye);
                     const blend = 1 - Math.exp(-elapsed * 3.5);
-                    for (const mesh of nearTiles.meshes()) {
+                    for (const mesh of animatedMeshes()) {
                         const { wind, targetWind } = mesh.metadata;
                         for (let i = 0; i < wind.length; i++) wind[i] += (targetWind[i] - wind[i]) * blend;
                     }
                     // Alternate uploads after initial near coverage. Never upload more than one tile per draw.
-                    if (++frame > 12 && frame % 3 === 0 && farTiles.buildOne()) return;
+                    ++frame;
+                    if (frame % 4 === 1 && lawnTiles?.buildOne(lastWind)) return;
+                    if (frame > 12 && frame % 3 === 0 && farTiles.buildOne()) return;
                     if (!nearTiles.buildOne(lastWind)) farTiles.buildOne();
                 },
                 sampleWind(seconds, strength, localWind) {
                     for (let i = 0; i < lastWind.length; i++) lastWind[i] = localWind[i % 2];
-                    const meshes = nearTiles.meshes();
+                    const meshes = animatedMeshes();
                     if (!meshes.length) return;
                     // Neighbouring tiles sample the same world-space corners. The shader
                     // interpolates at each blade root, so the flow crosses tile boundaries.
@@ -227,6 +255,7 @@
                 invalidate(cx, cz, chunkSize) {
                     nearTiles.invalidate(cx, cz, chunkSize);
                     farTiles.invalidate(cx, cz, chunkSize);
+                    lawnTiles?.invalidate(cx, cz, chunkSize);
                 }
             };
         }

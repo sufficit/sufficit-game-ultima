@@ -39,7 +39,7 @@
                 const edge = width * (1 - fraction * .82) * side;
                 const horizontal = length * spread * fraction * fraction;
                 positions[at] = x + forwardX * horizontal + rightX * edge;
-                positions[at + 1] = y + length * fraction * (1 - spread * fraction * fraction * .18);
+                positions[at + 1] = y + Math.min(length, .10) * fraction * (1 - spread * fraction * fraction * .18);
                 positions[at + 2] = z + forwardZ * horizontal + rightZ * edge;
                 // Smooth upward-facing normals retain illumination on very narrow ribbons.
                 const normalRise = .91 + fraction * .32;
@@ -80,7 +80,7 @@
             const seed = Math.imul(Math.round(x * 4096), 4181) ^ Math.imul(Math.round(z * 4096), 7283);
             const tint = random(seed, 1);
             if (tier === 'far') {
-                leaf(x, y, z, height * .72, yaw, .35, height * .47, tint, shade, farStrip, 0);
+                leaf(x, y + .025, z, height * .72, yaw, .35, height * .47, tint, shade, farStrip, 0);
                 continue;
             }
             for (let j = 0; j < profile.leaves; j++) {
@@ -90,7 +90,7 @@
                 const spread = .31 + .79 * random(seed, j + 31);
                 const dry = j > 1 && random(seed, j + 42) > .91 ? 1 : 0;
                 const strip = j === 0 ? fineStrip : j === 4 ? farStrip : shortStrip;
-                leaf(x - Math.sin(azimuth) * start, y - .023, z + Math.cos(azimuth) * start,
+                leaf(x - Math.sin(azimuth) * start, y + .025, z + Math.cos(azimuth) * start,
                     length, azimuth, spread, length * (.051 + random(seed, j + 51) * .034), tint,
                     shade * (.88 + random(seed, j + 63) * .16), strip, dry);
             }
