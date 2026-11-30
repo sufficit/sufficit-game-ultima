@@ -54,19 +54,6 @@ public partial class GraphicsGame
         return (forward.X, -forward.Z);
     }
 
-    // The orbit target follows the player; the view's own drag and wheel turn and zoom around it.
-    private void FollowPlayer(bool reset)
-    {
-        if (_renderer is null) return;
-        var camera = _renderer.Camera;
-        camera.Target = ToGraphics(_x, BrowserExports.Height(_x, _z) + 1.2, _z);
-        if (!reset) return;
-        camera.Radius = 6;
-        camera.Alpha = MathF.PI / 2;
-        camera.Beta = 1.25f;
-        camera.Far = 400;
-    }
-
     private bool Held(string code) => _keys.Contains(code);
 
     private void KeyDown(KeyboardEventArgs e) => _keys.Add(e.Code);

@@ -24,7 +24,6 @@ public partial class GraphicsGame
     private int _triangles;
     private double _buildMs;
     private double _lastFrame;
-    private int _placedFrames;
     private string? _unavailable;
 
     protected override void OnInitialized()
@@ -52,7 +51,7 @@ public partial class GraphicsGame
         if (_lastFrame > 0 && _frameTimes.Count < 600) _frameTimes.Add(now - _lastFrame);
         _lastFrame = now;
         MovePlayer(delta);
-        FollowPlayer(_placedFrames++ < 60);
+        AdvanceCamera(delta);
         ApplyLighting(now);
         return ValueTask.CompletedTask;
     }

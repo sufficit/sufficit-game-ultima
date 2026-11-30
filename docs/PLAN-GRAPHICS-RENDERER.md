@@ -78,10 +78,13 @@ until the maintainer says otherwise:
      light pass maps the lighting frame with fixed scales (sun 2.4,
      hemisphere 0.55, environment 0.35) and a sky and ground tint; the
      picture is readable but darker than the Babylon.js garden.
-   Remaining for this checkpoint: the game camera rules from
-   `AdvanceCamera` (the view's own orbit handles drag and wheel today), the
-   light calibration against Babylon.js captures and a GPU-timed
-   comparison.
+   - The camera now follows the engine's rules: page drag and wheel feed
+     `AdvanceCamera` (same start as the game: behind the player, pitch 1.12,
+     7.5 m, zoom to 40 m) and `TraceCameraGround` limits the distance. The
+     orbit angle is negated when mirroring Z. Mesh hits are not traced yet
+     because the scene has no obstacles.
+   Remaining for this checkpoint: the light calibration against Babylon.js
+   captures and a GPU-timed comparison.
 2. Pending. Hosting decision: worker or main thread, with measurements.
 3. Pending. Terrain: chunk streaming, ground textures and paints, carves and
    tunnels, the visible-ground registry (`TerrainVisibleGround`).

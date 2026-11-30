@@ -3,7 +3,8 @@
 
 <PageTitle>Ultima com Sufficit Graphics</PageTitle>
 
-<main class="graphics-game" style="position:fixed;inset:0;" tabindex="0" @onkeydown="KeyDown" @onkeyup="KeyUp">
+<main class="graphics-game" style="position:fixed;inset:0;" tabindex="0" @onkeydown="KeyDown" @onkeyup="KeyUp"
+      @onpointerdown="PointerDown" @onpointerup="PointerUp" @onpointermove="PointerMove" @onwheel="Wheel">
     @if (_unavailable is not null)
     {
         <p data-graphics-game="unavailable">WebGPU indisponível neste navegador: @_unavailable</p>
