@@ -117,6 +117,11 @@ until the maintainer says otherwise:
    kept `collision`, `balance`, `poses` and `model-preview` passing; the
    latter needed to wait for either the WebGPU adapter or the WebGL fallback,
    because the availability probe now settles after the model facts.
+   Delivered in `6e2254b`, deployed with `3135fce`: against the live build
+   the worker mode became ready in 2.1 to 3.3 s and the main-thread mode in
+   2.3 s on the real GPU. The first worker load right after the deploy failed
+   on a 503 and a stale integrity digest for `Ultima.wasm` while the CDN
+   caught up, and passed on the next two loads.
    Measurements, including GPU timing (`WebGpuViewOptions.GpuTiming`)
    against Babylon.js, are still to do.
 3. Pending. Terrain: chunk streaming, ground textures and paints, carves and

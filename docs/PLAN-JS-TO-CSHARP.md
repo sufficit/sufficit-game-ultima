@@ -154,6 +154,11 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    other run of each mode, as it did intermittently before this change.
    `garden`, the scenario that edits lanterns in the browser, needs a
    Guardian provider fixture that is not available here and did not run.
+   Delivered in `c6d40d9`; its Pages build failed because the JavaScript
+   lantern tests built `createWorldPlacements` without the engine, fixed in
+   `3135fce` with a stub mirroring `WorldLanterns`. Against the live build
+   `3135fce`, `collision` passed in worker and main modes, and `office` and
+   `model-preview` passed.
 5. Pending. Build mode and scatter (#7, #13).
 6. Pending. Character facing, proximity, collection and posture blend
    (#6, #8, #9, #11, #12, #17).
