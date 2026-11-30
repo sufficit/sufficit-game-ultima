@@ -80,6 +80,8 @@ jobs:
           cp publish/wwwroot/index.html publish/wwwroot/environments/index.html
           mkdir -p publish/wwwroot/graphics
           cp publish/wwwroot/index.html publish/wwwroot/graphics/index.html
+          mkdir -p publish/wwwroot/graphics-game
+          cp publish/wwwroot/index.html publish/wwwroot/graphics-game/index.html
           echo "{\"build\":\"${GITHUB_SHA}\"}" > publish/wwwroot/build.json
 
       - uses: actions/configure-pages@v5

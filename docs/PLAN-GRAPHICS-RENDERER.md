@@ -46,11 +46,34 @@ until the maintainer says otherwise:
 
 ## Checkpoints
 
-1. Pending. Spike: draw the terrain chunks from `Build` and the player's
-   position marker with Sufficit.Graphics under `?renderer=graphics` on the
-   main thread, with the camera from `AdvanceCamera` and the light from
-   `AdvanceLighting`. Measure frame time against Babylon.js on the same
-   scene (software and real GPU).
+1. In progress. Spike: draw the engine's terrain with Sufficit.Graphics.
+   The `/graphics-game` page (`src/Pages/GraphicsGame*.cs`) builds the 5 by 5
+   chunk window with `TerrainMesh.Build` (25 meshes, 204,800 triangles,
+   85 to 124 ms on an interpreted local build) and lights it from
+   `WorldLighting`. Findings:
+   - The engine and Babylon.js are left-handed; the library follows glTF.
+     Mirroring Z converts the scene, and the index order must be kept:
+     Babylon.js front faces are clockwise and the mirror makes them
+     counter-clockwise. Reversing the winding culled the whole terrain.
+   - `WebGpuView` frames the whole scene after loading, so a game camera
+     must be applied after the first frames; the game needs a way to turn
+     framing off.
+   - The lighting frame's intensities are calibrated for Babylon.js and wash
+     out the PBR renderer (sun ×2.3 and hemisphere ×1.6 are guesses); the
+     exposure and intensity mapping needs a calibration pass against
+     captures of the Babylon.js scene.
+   - Headless Chromium has no WebGPU adapter by default. It needs
+     `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader
+     --use-webgpu-adapter=swiftshader` for software rendering, or the Vulkan
+     flags for the real GPU.
+   - Frame interval with the real GPU (integrated AMD): 16.7 ms, vsync bound,
+     as Babylon.js. With SwiftShader the Graphics page took 133 ms per frame
+     (shadows, ambient occlusion and bloom on); Babylon.js reported 16.7 ms
+     there but draws only on activity, so the numbers do not compare.
+     The Chromium scenarios will need reduced renderer options under
+     software rendering.
+   Remaining for this checkpoint: the player marker and the game camera
+   from `AdvanceCamera`, the light calibration and a GPU-timed comparison.
 2. Pending. Hosting decision: worker or main thread, with measurements.
 3. Pending. Terrain: chunk streaming, ground textures and paints, carves and
    tunnels, the visible-ground registry (`TerrainVisibleGround`).

@@ -1,0 +1,19 @@
+@page "/graphics-game"
+@using Sufficit.Graphics.WebGpu
+
+<PageTitle>Ultima com Sufficit Graphics</PageTitle>
+
+<main class="graphics-game" style="position:fixed;inset:0;">
+    @if (_unavailable is not null)
+    {
+        <p data-graphics-game="unavailable">WebGPU indisponível neste navegador: @_unavailable</p>
+    }
+    else if (_scene is not null)
+    {
+        <WebGpuView Scene="_scene" Options="Options" FrameCamera="false" OnReady="ReadyAsync" OnFrame="UpdateFrame"
+                    OnUnavailable="Unavailable" />
+    }
+    <output data-graphics-game="stats" hidden
+            data-triangles="@_triangles" data-build-ms="@_buildMs.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+            data-ready="@(_renderer is not null)"></output>
+</main>
