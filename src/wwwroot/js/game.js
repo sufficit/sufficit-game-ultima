@@ -360,7 +360,7 @@
         });
 
         gamepad = inputModules.attachGamepad({
-            deliver, close: () => postEventToDotnet('OnClose', []), editable,
+            deliver, editable,
             inactive: () => blurred || document.hidden
         });
 

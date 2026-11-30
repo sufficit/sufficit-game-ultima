@@ -2423,27 +2423,18 @@
         if (frozen || preview || !player) { return 0; }
         const [ix, iz, analogX, analogZ] = pad;
         const { x, y, z } = player.position;
-        let fx = 0, fz = 0;
-        if (ix || iz || analogX || analogZ) {
-            if (cameraView === 2) {
-                fx = Math.sin(cameraFrame[10]);
-                fz = Math.cos(cameraFrame[10]);
-            } else {
-                ({ x: fx, z: fz } = camera.getForwardRay().direction);
-            }
-        }
-        const [nextX, nextZ, yaw, travelled, pivot] = terrain.MovePlayer(x, y, z, player.rotation.y, fx, fz, ix, iz, analogX, analogZ,
+        // The engine replaces this direction with the aim yaw in the close view.
+        const { x: fx, z: fz } = ix || iz || analogX || analogZ ? camera.getForwardRay().direction : { x: 0, z: 0 };
+        const [nextX, nextZ, yaw, travelled] = terrain.MovePlayer(x, y, z, player.rotation.y, fx, fz, ix, iz, analogX, analogZ,
             !!pad[6], delta, worldTunnels.length > 0);
         player.position.x = nextX;
         player.position.z = nextZ;
-        if (pivot || cameraView === 2) { player.rotation.y = yaw; }
-        else if (Number.isFinite(yaw)) { turnCharacter(player, yaw, delta, 16); }
+        player.rotation.y = yaw;
         return travelled;
     }
 
     function turnCharacter(root, yaw, delta, rate) {
-        const difference = yaw - root.rotation.y;
-        root.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * (1 - Math.exp(-rate * delta));
+        root.rotation.y = terrain.TurnCharacterYaw(root.rotation.y, yaw, delta, rate);
     }
 
     const fallbackActions = {
@@ -3148,6 +3139,15 @@
             if (state & 2) { setActiveInput('gamepad'); }
         },
         padDisconnected() { if (activeInput === 'gamepad') { setActiveInput('keyboard'); } },
+        // Flags from PlayerGamepadButtons.Events: 1 interact, 2 close, 4 camera, 8 pressed, 16 keys changed.
+        padButtons(mask) {
+            const events = terrain?.SetPlayerInputButtons(mask) ?? 0;
+            if (events & 16) { inputDirty = true; }
+            if (events & 8) { setActiveInput('gamepad'); }
+            if (events & 1) { interact(); }
+            if (events & 4) { input.cycleCameraView(false); }
+            if (events & 2) { dotnet.invokeMethodAsync('OnClose'); }
+        },
         camera(dx, dy, wheel, deltaMode) { camPending.dx += dx || 0; camPending.dy += dy || 0; camPending.wheel += (wheel || 0) * (deltaMode === 1 ? 40 : 1); },
         cycleCameraView(capture = true) {
             if (!camera || !perspectiveCamera || frozen || preview) return;

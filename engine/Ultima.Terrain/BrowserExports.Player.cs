@@ -189,9 +189,12 @@ internal static partial class BrowserExports
     internal static double[] MovePlayer(double x, double y, double z, double facing, double forwardX, double forwardZ,
         double keyX, double keyZ, double analogX, double analogZ, bool sprint, double delta, bool hasTunnels)
     {
+        (forwardX, forwardZ) = PlayerForward(forwardX, forwardZ);
         (MovementResult[0], MovementResult[1], MovementResult[2], MovementResult[3]) = _movement.Advance(
             x, _posture.FeetAt(y), z, facing, forwardX, forwardZ, keyX, keyZ, analogX, analogZ, sprint, delta, _surface, _volumes, hasTunnels, aimYaw: Camera.AimYaw);
         MovementResult[4] = _movement.PivotProgress >= 0 ? 1 : 0;
+        // [2] is the body yaw to apply this frame.
+        MovementResult[2] = PlayerBodyYaw(facing, MovementResult[2], MovementResult[4] == 1, delta);
         return MovementResult;
     }
 

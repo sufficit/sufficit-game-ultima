@@ -1,14 +1,12 @@
-// Polls the first connected gamepad on the main thread and forwards it through
-// the engine bridge. Axes are sent only when they change. Buttons use the
-// standard mapping: A (0) interacts, B (1) or Start (9) closes a dialog,
-// R3 (11) cycles the camera and the directional pad (12-15) walks. X (2),
-// Y (3) and LB (4) act as the Space, G and H keys: jump, dance and gesture.
-export function attachGamepad({ deliver, close, editable, inactive }) {
+// Polls the first connected gamepad on the main thread and forwards it through the
+// engine bridge. The engine maps the standard buttons to game actions
+// (PlayerGamepadButtons in C#); this module only reads the Gamepad API.
+// Axes and the button mask are sent only when they change.
+const CLOSE_BUTTONS = (1 << 1) | (1 << 9);
+
+export function attachGamepad({ deliver, editable, inactive }) {
     const padValues = [0, 0, 0, 0, 0, 0];
-    const keyButtons = [[2, 'Space'], [3, 'KeyG'], [4, 'KeyH']];
-    const keysDown = new Set();
-    let actionWasDown = false, cancelWasDown = false, viewWasDown = false;
-    let padIndex = null;
+    let padIndex = null, buttonMask = 0;
 
     function samplePad(x, y, lookX, lookY, dpadX, dpadY) {
         if (x === padValues[0] && y === padValues[1] && lookX === padValues[2] &&
@@ -20,6 +18,12 @@ export function attachGamepad({ deliver, close, editable, inactive }) {
         padValues[4] = dpadX;
         padValues[5] = dpadY;
         deliver('pad', padValues);
+    }
+
+    function sendButtons(mask) {
+        if (mask === buttonMask) { return; }
+        buttonMask = mask;
+        deliver('padButtons', [mask]);
     }
 
     function pollPad() {
@@ -37,53 +41,28 @@ export function attachGamepad({ deliver, close, editable, inactive }) {
         if (nextIndex !== padIndex) {
             if (padIndex !== null) {
                 samplePad(0, 0, 0, 0, 0, 0);
+                sendButtons(0);
                 deliver('padDisconnected', []);
             }
             padIndex = nextIndex;
-            for (const code of keysDown) { deliver('key', [code, false]); }
-            keysDown.clear();
-            actionWasDown = cancelWasDown = viewWasDown = false;
         }
         if (!pad) { return; }
         const buttons = pad.buttons;
-        const action = !!buttons[0]?.pressed;
-        const cancel = !!(buttons[1]?.pressed || buttons[9]?.pressed);
-        const view = !!buttons[11]?.pressed;
-        const playing = !inactive() && !editable(document.activeElement);
-        if (!inactive()) {
-            if (playing) {
-                const axes = pad.axes;
-                samplePad(axes[0] || 0, axes[1] || 0, axes[2] || 0, axes[3] || 0,
-                    Number(!!buttons[15]?.pressed) - Number(!!buttons[14]?.pressed),
-                    Number(!!buttons[12]?.pressed) - Number(!!buttons[13]?.pressed));
-                if (view && !viewWasDown) { deliver('cycleCameraView', [false]); }
-                if (action && !actionWasDown) {
-                    deliver('inputMode', ['gamepad']);
-                    deliver('action', []);
-                }
-                for (const [index, code] of keyButtons) {
-                    const pressed = !!buttons[index]?.pressed;
-                    if (pressed === keysDown.has(code)) { continue; }
-                    if (pressed) { keysDown.add(code); deliver('inputMode', ['gamepad']); }
-                    else { keysDown.delete(code); }
-                    deliver('key', [code, pressed]);
-                }
-            }
-            if (cancel && !cancelWasDown) {
-                deliver('inputMode', ['gamepad']);
-                close();
-            }
+        let mask = 0;
+        for (let i = 0; i < Math.min(buttons.length, 16); i++) {
+            if (buttons[i]?.pressed) { mask |= 1 << i; }
         }
-        viewWasDown = view;
-        // The bridge clears every key when play stops, so held buttons are re-sent on return.
-        if (!playing) { keysDown.clear(); }
-        actionWasDown = action;
-        cancelWasDown = cancel;
+        if (inactive()) { sendButtons(0); return; }
+        if (editable(document.activeElement)) { sendButtons(mask & CLOSE_BUTTONS); return; }
+        samplePad(pad.axes[0] || 0, pad.axes[1] || 0, pad.axes[2] || 0, pad.axes[3] || 0,
+            Number(!!buttons[15]?.pressed) - Number(!!buttons[14]?.pressed),
+            Number(!!buttons[12]?.pressed) - Number(!!buttons[13]?.pressed));
+        sendButtons(mask);
     }
     window.requestAnimationFrame(pollPad);
 
     return {
-        // Forget the last axes so the next poll re-sends them after the bridge clears input.
-        reset() { padValues.fill(0); }
+        // Forget the last axes and buttons so the next poll re-sends them after the bridge clears input.
+        reset() { padValues.fill(0); buttonMask = 0; }
     };
 }

@@ -27,9 +27,10 @@ and radians. +Z is forward, +Y is up, and yaw 0 faces +Z.
   and landing flexion), 3 prone, 4 sit, 6 leg tuck, 7 crawl, 10 arm swing.
   `src/wwwroot/js/character-rig.js` (`applyPosture`) and
   `character-skin-preview.js` read the same channels.
-- Input: `PlayerInput.cs` maps keys. `src/wwwroot/js/gamepad-input.js` polls
-  the standard gamepad: A interacts, B or Start closes, X jumps, Y dances,
-  LB gestures, R3 cycles the camera. The touch `Pular` button and the X button send `Space`
+- Input: `PlayerInput.cs` maps keys and `PlayerGamepadButtons.cs` maps the
+  standard gamepad buttons: A interacts, B or Start closes, X jumps, Y dances,
+  LB gestures, R3 cycles the camera. `src/wwwroot/js/gamepad-input.js` only
+  reads the Gamepad API and forwards the axes and the button mask. The touch `Pular` button and the X button send `Space`
   through the same bridge as the keyboard.
 - Authored curves: `PlayerAuthoredWalk.cs` samples the CC0 Quaternius
   `Walk_Loop`. Record every new source clip and its file hash in
@@ -46,6 +47,10 @@ and radians. +Z is forward, +Y is up, and yaw 0 faces +Z.
   marker at the clip's contact moment when choosing a clip.
   The Quaternius rig and the Innerscene skin share bone names but not bind
   orientations, so the data are actor-space deltas, never local rotations.
+
+Put new motion logic in C#. JavaScript only reads browser APIs and writes
+the values C# returns to the scene graph. The remaining migration is tracked
+in `docs/PLAN-CHARACTER-MOTION-CSHARP.md` while that plan is open.
 
 ## Choosing pose sources
 
