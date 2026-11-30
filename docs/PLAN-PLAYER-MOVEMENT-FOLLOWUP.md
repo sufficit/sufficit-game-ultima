@@ -97,6 +97,10 @@ the office. At a load average of 65 it failed there on the local build and on
 production `dac8932`, while a direct trace walked the same route in about
 1.6 s. The zoom checks now allow 15 s and passed twice locally.
 
+Also pending: `skin-feet` fails the 1.90 m profile's head range (2.2 to
+3.4 cm against 2.5 cm) since the walking stride grew to 1.10. Tune the tall
+profile's stride or revisit the threshold with evidence.
+
 Next action: decide the two pending `collision` checks with their owners,
 then convert this plan into an activity. Poses continue in
 [Player poses](PLAN-PLAYER-POSES.md).

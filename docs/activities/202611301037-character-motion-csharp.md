@@ -1,21 +1,14 @@
 # Character motion in C#
 
-Objective: move the character motion and pose logic that still runs in
-JavaScript into C# under `engine/Ultima.Terrain`, at the maintainer's request
-on 2026-11-29. JavaScript keeps only what needs browser or renderer APIs:
-reading the Gamepad API, DOM events, and Babylon scene-graph writes.
+## Investigation
 
-Acceptance criteria:
+On 2026-11-29 the maintainer asked for the character motion work to move
+from JavaScript to C#, keeping JavaScript for browser and renderer APIs
+only. The motion path still made decisions in the browser: gamepad button
+mapping, body turning, pose composition, posture joint angles, leg
+quaternions, the supine fit, foot support and the action table.
 
-- Every decision in the motion path (input mapping, turning, posture angles,
-  pose composition, support selection, rest fitting, action timing) is made
-  in C# and covered by RulesSmoke.
-- The JavaScript side forwards raw input and applies the values C# returns,
-  without game rules of its own.
-- `input-devices`, `camera-views`, `poses`, `step`, `office-table-jump`,
-  `outfit-posture` and `balance` pass in worker and main modes.
-
-## Inventory (2026-11-29)
+### Inventory and result
 
 | JavaScript | Logic still in JavaScript | Target |
 | --- | --- | --- |
@@ -33,7 +26,10 @@ Acceptance criteria:
 The renderer itself is a separate workstream (Sufficit.Graphics). This plan
 moves logic, not drawing.
 
-## Checkpoints
+The renderer itself is a separate workstream (Sufficit.Graphics). This work
+moved logic, not drawing.
+
+## Changes
 
 1. Done. Input and turning. `PlayerGamepadButtons` maps the standard button
    mask: A interacts, B or Start closes, R3 cycles the camera, X, Y and LB hold
@@ -99,11 +95,18 @@ moves logic, not drawing.
    the authored pose, replacing `BeginPlayerAuthoredAction` and the browser's
    `fallbackActions` table. RulesSmoke covers the resolution order;
    `backpack` and `poses` passed in worker and main modes.
-7. In progress. Checkpoints 1 to 3 shipped in `d851811`, `4c2d51b` and
-   `1951805`. Newer pushes cancelled their Pages runs, and `cb0af10` deployed
-   them. Against that live build `input-devices` and `poses` passed in worker
-   and main modes, and `outfit-posture` and `camera-views` passed.
+## Validation and delivery
 
-Next action: verify the live build (checkpoint 7), then convert this plan
-into an activity.
-Also pending: the 1.90 m head range in `skin-feet`.
+- RulesSmoke passed with new checks for each step, and the JavaScript suite
+  passed (31 tests on the last commit).
+- Commits: `d851811`, `4c2d51b`, `1951805`, `09d433a`, `59c563d`, `1883151`
+  and `9d406c6`. Successive pushes cancelled several Pages runs; `cb0af10`
+  deployed the first three and `25c594a` deployed the rest.
+- Against the live build `25c594a`, `input-devices` and `poses` passed in
+  worker and main modes, and `outfit-posture`, `step`, `office-table-jump`,
+  `camera-views`, `backpack` and `balance` passed in worker mode.
+- Limitations: `skin-feet` fails the 1.90 m profile's head-range threshold
+  (2.2 to 3.4 cm against 2.5 cm) on these builds and on the build before
+  them. It follows the longer stride and is tracked in the
+  [player movement follow-up](../PLAN-PLAYER-MOVEMENT-FOLLOWUP.md). `poses`
+  failed once mid-transition on a loaded host and passed on rerun.

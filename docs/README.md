@@ -31,7 +31,6 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Guardian on Sufficit AI](activities/202611292105-guardian-sufficit-ai.md).
 - [Player movement follow-up](PLAN-PLAYER-MOVEMENT-FOLLOWUP.md).
 - [Player poses](PLAN-PLAYER-POSES.md).
-- [Character motion in C#](PLAN-CHARACTER-MOTION-CSHARP.md).
 
 As quatro frentes históricas estão registradas nas atividades de entrega.
 
@@ -52,6 +51,7 @@ as medições de cada entrega.
 
 ## Atividades (`activities/`)
 
+- [Character motion in C#](activities/202611301037-character-motion-csharp.md).
 - [Lantern render response](activities/202611301034-lantern-render-response.md).
 \n- [Garden wind field](activities/202611301027-garden-wind-field.md).
 

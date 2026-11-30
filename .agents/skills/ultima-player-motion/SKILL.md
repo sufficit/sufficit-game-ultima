@@ -50,8 +50,8 @@ and radians. +Z is forward, +Y is up, and yaw 0 faces +Z.
 
 Put new motion logic in C#. JavaScript only reads browser APIs and writes
 the values C# returns to the scene graph. An `int[]` export arrives as an
-`Int32Array`; convert it with `Array.from` before mapping it to objects. The remaining migration is tracked
-in `docs/PLAN-CHARACTER-MOTION-CSHARP.md` while that plan is open.
+`Int32Array`; convert it with `Array.from` before mapping it to objects. The migration record is
+`docs/activities/202611301037-character-motion-csharp.md`.
 
 ## Choosing pose sources
 
