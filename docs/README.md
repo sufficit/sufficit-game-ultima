@@ -29,7 +29,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Visible boot prints](activities/202611301610-dirt-print-visibility.md).
 - [Boot impressions in mud](activities/202611301618-mud-tracks.md).
 - [Subtle dirt impressions](activities/202611301705-dirt-track-relief.md).
-- [Lighter, configurable footstep dust](PLAN-DUST-PARAMETERS.md).
+- [Lighter, configurable footstep dust](activities/202611301722-dust-parameters.md).
 - [Garden light coverage](activities/202611292148-garden-light-coverage.md).
 - [Guardian light power](activities/202611292131-guardian-light-power.md).
 - [Guardian terrain context](activities/202611292116-guardian-terrain-context.md).
