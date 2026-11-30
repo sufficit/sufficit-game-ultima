@@ -88,6 +88,26 @@ sealed class Provider : IDisposable
                         ["x"] = side?["x"]?.DeepClone(), ["z"] = side?["z"]?.DeepClone() };
                 }).ToArray());
             }
+            if (said == GardenTerrainIntegration.PowerRequest)
+            {
+                const string sceneMarker = "\nObservação do cenário: ";
+                const string repairMarker = "\nO jogo rejeitou a proposta anterior: ";
+                var prompt = Str(messages[0]?["content"]);
+                var scene = prompt[(prompt.LastIndexOf(sceneMarker, StringComparison.Ordinal) + sceneMarker.Length)..];
+                var repair = scene.IndexOf(repairMarker, StringComparison.Ordinal);
+                var observation = JsonNode.Parse(repair < 0 ? scene : scene[..repair]);
+                var asset = repair < 0 ? "flora.flowers" : "prop.lantern";
+                if (repair >= 0)
+                    Require(scene[repair..].Contains("invalid_model_parameters", StringComparison.Ordinal) &&
+                        scene[repair..].Contains("flora.flowers", StringComparison.Ordinal),
+                        "The model receives the rejected target and reason.");
+                var uid = Str(Arr(observation?["instances"]).First(item => Str(item?["asset"]) == asset)?["uid"]);
+                actions = new JsonArray(new JsonObject
+                {
+                    ["action"] = "customize", ["uid"] = uid,
+                    ["parameters"] = new JsonObject { ["lightLumens"] = 1000 },
+                });
+            }
             if (said == "e o que eu pedi?")
             {
                 Require(messages.Any(message => Str(message?["content"]) == "Luminária, flores e trilha"), "histórico sem o pedido anterior");

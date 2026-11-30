@@ -3,6 +3,7 @@ using static Kit;
 
 internal static class GardenTerrainIntegration
 {
+    internal const string PowerRequest = "aumente a potência das luzes dos postes";
     internal const string LightingRequest = "preciso que vc crie alguns postes de iluminação ao longo do caminho";
 
     internal static async Task VerifyAsync(Harness harness, Uri url, string token)
@@ -27,6 +28,17 @@ internal static class GardenTerrainIntegration
         Check(Arr(preview["actions"]).Count == 2 &&
             Same(before["revision"], (await harness.Json(url, "/v1/game/map"))["revision"]),
             "The hosted model receives the trail and proposes lighting without applying it.", preview);
+
+        var power = await harness.Json(url, garden + "/dialog", new JsonObject
+        {
+            ["message"] = PowerRequest, ["preview"] = true,
+        }, token);
+        var adjustment = Obj(Arr(power["actions"]).Single());
+        Check(Str(adjustment["uid"]) == Str(Arr(before["instances"]).First(item =>
+            Str(item?["asset"]) == "prop.lantern")?["uid"]) &&
+            Num(adjustment["parameters"]?["lightLumens"]) == 1000 &&
+            Same(before["revision"], (await harness.Json(url, "/v1/game/map"))["revision"]),
+            "An invalid flower target is repaired before the lamp power preview.", power);
 
         await harness.Json(url, garden + "/terrain", new JsonObject { ["actions"] = new JsonArray(
             new JsonObject { ["action"] = "paint", ["mat"] = "sand", ["x"] = 0, ["z"] = -12, ["r"] = 1 },

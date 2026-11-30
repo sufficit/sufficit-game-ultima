@@ -89,33 +89,41 @@ sealed partial class GameWorld
             id = ch.Id;
         }
         var externalHistory = data["externalHistory"] is JsonValue owner && owner.TryGetValue<bool>(out var external) && external;
+        var preview = data["preview"] is JsonValue previewValue &&
+            previewValue.TryGetValue<bool>(out var requested) && requested;
         var (status, plan) = await _chat.GardenReplyAsync(id, ip, prompt, text, cancellation, externalHistory);
-        if (status != 200 || plan is null) return (status, plan ?? J.Err("ai_unavailable"));
-        cancellation.ThrowIfCancellationRequested();
-        var reply = J.Clean(plan["reply"], 340);
-        if (plan["actions"] is not JsonArray actions || reply.Length == 0) return (422, J.Err("invalid_ai_response"));
-        if (actions.Count == 0)
+        for (var attempt = 0; ; attempt++)
         {
-            if (!externalHistory) _chat.RememberGardenReply(id, text, reply);
-            return (200, new JsonObject { ["reply"] = reply, ["source"] = "llm", ["applied"] = 0 });
-        }
-        if (data["preview"] is JsonValue preview && preview.TryGetValue<bool>(out var requested) && requested)
-        {
-            if (!externalHistory) _chat.RememberGardenReply(id, text, "Proposta aguardando confirmação: " + reply);
-            return (200, new JsonObject { ["reply"] = reply, ["source"] = "llm", ["actions"] = actions.DeepClone() });
-        }
+            if (status != 200 || plan is null) return (status, plan ?? J.Err("ai_unavailable"));
+            cancellation.ThrowIfCancellationRequested();
+            var reply = J.Clean(plan["reply"], 340);
+            if (plan["actions"] is not JsonArray actions || reply.Length == 0) return (422, J.Err("invalid_ai_response"));
+            if (actions.Count == 0)
+            {
+                if (!externalHistory) _chat.RememberGardenReply(id, text, reply);
+                return (200, new JsonObject { ["reply"] = reply, ["source"] = "llm", ["applied"] = 0 });
+            }
 
-        var (appliedStatus, result) = GardenEdit(token, actions, requireGuardian: true);
-        if (appliedStatus == 200)
-        {
-            if (!externalHistory) _chat.RememberGardenReply(id, text, "Aplicado: " + reply);
+            var (editStatus, result) = GardenEdit(token, actions, requireGuardian: true, previewOnly: preview);
+            if (preview && editStatus == 400)
+            {
+                if (attempt != 0) return (422, J.Err("invalid_ai_response"));
+                var repair = "\nO jogo rejeitou a proposta anterior: " + result.ToJsonString(J.Opts) +
+                    ". Refaça o pedido original. Use apenas instâncias do tipo solicitado e parâmetros do contrato de cada modelo.";
+                (status, plan) = await _chat.GardenReplyAsync(id, ip, prompt + repair, text, cancellation, externalHistory);
+                continue;
+            }
+            if (editStatus != 200) return (editStatus, result);
+            if (!externalHistory)
+                _chat.RememberGardenReply(id, text, (preview ? "Proposta aguardando confirmação: " : "Aplicado: ") + reply);
             result["reply"] = reply;
             result["source"] = "llm";
+            return (200, result);
         }
-        return (appliedStatus, result);
     }
 
-    public (int, JsonObject) GardenEdit(string? token, JsonNode? body, bool requireGuardian = false, string? family = null)
+    public (int, JsonObject) GardenEdit(string? token, JsonNode? body, bool requireGuardian = false,
+        string? family = null, bool previewOnly = false)
     {
         lock (_lock)
         {
@@ -123,8 +131,11 @@ sealed partial class GameWorld
             if (ch is null) return (401, J.Err("invalid_token"));
             if (requireGuardian && Dist(ch, NpcX, NpcZ) > TalkRadius) return (409, J.Err("guardian_out_of_reach"));
             var now = J.Now;
-            if (!CmdAllowed(ch, now)) return (429, J.Err("rate_limited"));
-            ch.Last = now;
+            if (!previewOnly)
+            {
+                if (!CmdAllowed(ch, now)) return (429, J.Err("rate_limited"));
+                ch.Last = now;
+            }
             if (body is not JsonArray input || input.Count is 0 or > GardenActions) return (400, J.Err("invalid_actions"));
             List<JsonObject> changes = [];
             var touched = new HashSet<string>(StringComparer.Ordinal);
@@ -133,12 +144,22 @@ sealed partial class GameWorld
                 if (node is not JsonObject action) return (400, J.Err("invalid_action"));
                 var error = PlanGardenAction(action, changes, touched, family);
                 if (error is not null)
-                    return (400, new JsonObject { ["error"] = error, ["action"] = J.Str(action["action"]) });
+                {
+                    var rejection = new JsonObject { ["error"] = error, ["action"] = J.Str(action["action"]) };
+                    if (previewOnly && _placements.FirstOrDefault(p => p.Uid == J.Str(action["uid"])) is { } placement)
+                    {
+                        rejection["asset"] = placement.AssetId;
+                        rejection["uid"] = placement.Uid;
+                    }
+                    return (400, rejection);
+                }
                 if (changes.Count > GardenChanges) return (400, J.Err("too_many_garden_changes"));
             }
             if (_edits.Count + changes.Count(IsGardenSurface) > MaxSurfaceEdits) return (507, J.Err("too_many_surface_edits"));
             if (_placements.Count + changes.Count(op => J.Str(op["kind"]) == "place") - changes.Count(op => J.Str(op["kind"]) == "remove") > MaxPlacements)
                 return (507, J.Err("too_many_placements"));
+
+            if (previewOnly) return (200, new JsonObject { ["actions"] = input.DeepClone() });
 
             var edit = "e" + J.Hex(12);
             var rev = _revision;

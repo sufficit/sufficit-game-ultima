@@ -12,3 +12,9 @@ Chromium confirmed the renderer sent raw intensity 2,000 to both active
 lamps. The new rendering test reproduced the mismatch and passed after
 the fix. Release client and backend, RulesSmoke, Node tests and all seven
 server integration scenarios passed, including mixed power fields.
+
+The first live provider probe also targeted an existing flower with lamp
+power. The preview now runs the same edit validation as approval and gives
+the model the rejected asset and reason for one repair attempt. Integration
+coverage reproduces the invalid flower target and verifies the repaired
+preview leaves the revision unchanged.
