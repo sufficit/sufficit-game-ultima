@@ -662,7 +662,7 @@
         setMapJobs(jobs) { post('setMapJobs', [jobs]); },
         setWorldEdits(edits, revision) { post('setWorldEdits', [edits, revision]); },
         setPlacements(list) { post('setPlacements', [list]); },
-        applyWorldOp(op) { post('applyWorldOp', [op]); },
+        applyWorldOp(op) { return query('applyWorldOp', [op]); },
         setCollectedResources(entries) { post('setCollectedResources', [entries]); },
         build: {
             mode(m, opts) { return query('build.mode', [m, opts]); },

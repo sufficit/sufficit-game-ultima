@@ -129,12 +129,8 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js)
         return CommandAsync(new { Action = "say", Text = text[..Math.Min(text.Length, 300)] }, 10);
     }
 
-    public async Task<bool> ToggleLanternAsync(string uid)
-    {
-        if (await CommandAsync(new { Action = "interact", Uid = uid }, 8) is null) return false;
-        _ = RefreshMapAsync();
-        return true;
-    }
+    public async Task<bool> ToggleLanternAsync(string uid) =>
+        await CommandAsync(new { Action = "interact", Uid = uid }, 8) is not null;
 
     private async Task<JsonElement?> CommandAsync(object command, int seconds)
     {
@@ -166,6 +162,11 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js)
                 break;
             case "npc" when string.IsNullOrEmpty(message.To) || message.To == _id:
                 Chat?.Invoke(message.Name ?? "Guardiã", message.Text ?? "");
+                break;
+            case "world_edited" when message.Op is { ValueKind: JsonValueKind.Object } op &&
+                op.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.String && kind.ValueEquals("customize"):
+                if (!await js.InvokeAsync<bool>("game.live.paintPlacementUpdate", _lifetime, op))
+                    _ = RefreshMapAsync();
                 break;
             case "job_started" or "job_done" or "job_cancelled" or "map_edited" or "world_edited":
                 _ = RefreshMapAsync();

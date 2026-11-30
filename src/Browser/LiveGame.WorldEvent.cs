@@ -9,5 +9,5 @@ namespace Ultima.Browser;
 public sealed partial class LiveGame
 {
     private sealed record WorldEvent(string Type, long Seq, Character[]? Characters, Character? Character, string? From, string? To,
-        string? Name, string? Text);
+        string? Name, string? Text, JsonElement? Op);
 }
