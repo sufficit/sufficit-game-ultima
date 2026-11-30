@@ -94,9 +94,14 @@ public abstract class DialogBrain
 
     private NpcDecision OnReply(ReplyArrived reply)
     {
-        if (_line < 0 || !_thinking) { return NpcDecision.Empty; }
+        if (_line < 0 || (!_thinking && !reply.Restored)) { return NpcDecision.Empty; }
         var text = reply.Reply.Length > 500 ? reply.Reply[..500] : reply.Reply;
-        _lines[_line] = new DialogLine(_speaker, text);
+        if (_thinking) _lines[_line] = new DialogLine(_speaker, text);
+        else
+        {
+            _lines.Add(new DialogLine(_speaker, text));
+            _line = _lines.Count - 1;
+        }
         _thinking = false;
         _replySource = reply.Source;
         return View([new SetReply(_line, text, reply.Source)]);

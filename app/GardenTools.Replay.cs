@@ -20,6 +20,21 @@ sealed partial class GameWorld
         }
     }
 
+    internal (int, JsonObject) ReadGardenReceipt(string? token, string operation)
+    {
+        lock (_lock)
+        {
+            if (Session(token) is not { } character) return (401, J.Err("invalid_token"));
+            if (!Guid.TryParse(operation, out var id) || id == Guid.Empty)
+                return (400, J.Err("invalid_garden_operation_id"));
+            if (!_gardenToolReceipts.TryGetValue((character.EditOwner, id), out var receipt))
+                return (404, J.Err("garden_receipt_not_found"));
+            var result = (JsonObject)receipt.Result.DeepClone();
+            result["map"] = MapPublic();
+            return (200, result);
+        }
+    }
+
     private static bool ReadGardenOperationId(JsonObject request, out Guid id) =>
         Guid.TryParse(J.Str(request["operationId"]), out id) && id != Guid.Empty;
 

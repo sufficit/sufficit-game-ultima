@@ -182,6 +182,7 @@ sealed class Api(ContentStore content, GameWorld game, Signaling net, NpcChat ch
             case GameWorld.GardenRoute: await Json(ctx, game.GardenCatalog()); return;
             case GameWorld.GardenRoute + "/tools": await Json(ctx, game.GardenToolContext(Token(ctx))); return;
             case GameWorld.GardenRoute + "/context": await Json(ctx, game.GardenContext(Token(ctx))); return;
+            case GameWorld.GardenRoute + "/receipt": await Json(ctx, game.ReadGardenReceipt(Token(ctx), ctx.Request.Query["operationId"].ToString())); return;
             case "/v1/game/map": await Json(ctx, game.Map(), 200, NoStore); return;
             case "/v1/game/events":
             {

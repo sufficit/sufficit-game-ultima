@@ -8,4 +8,5 @@ namespace Ultima.Browser;
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(InferenceRequest))]
 [JsonSerializable(typeof(ConversationSnapshot))]
+[JsonSerializable(typeof(GardenTurnRecovery))]
 internal sealed partial class GuardianGeniusJson : JsonSerializerContext;

@@ -14,10 +14,11 @@ public partial class Index
     private GuardianRuntime CpuRuntime() =>
         new("cpu", _activeGuardianCpuModel is "lfm350" or "qwen05tools" ? _activeGuardianCpuModel : "unknown");
 
-    private void DiscardGuardianProposal()
+    private async Task DiscardGuardianProposalAsync()
     {
-        if (_guardianProposal is null) return;
+        if (_guardianProposal is not { } proposal) return;
         _guardianProposal = null;
         _ = QualityTelemetry.RecordAsync(_proposalRuntime.Engine, _proposalRuntime.Model, "dismissed");
+        await WorkshopService.DismissGardenProposalAsync(proposal, _browserLifetime.Token);
     }
 }

@@ -13,7 +13,7 @@ public partial class Index
 
     private void UpdateDialogueDraft(string value)
     {
-        if (GuardianBusy || ConversationDraft == value) return;
+        if ((GuardianBusy && !_restoringGuardianProposal) || ConversationDraft == value) return;
         if (GuardianOpen) _dialogDraft = value;
         else _wandererDraft = value;
     }

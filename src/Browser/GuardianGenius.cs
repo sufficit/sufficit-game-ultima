@@ -14,12 +14,13 @@ public sealed partial class GuardianGenius(IJSRuntime js) : IAsyncDisposable
     private Task<IJSObjectReference>? _module;
 
     internal async Task<ConversationTurnResult> ReplyAsync(Guid turnId, string prompt, string text, string engine, CancellationToken token, Func<string, string>? interpret = null, string? toolsJson = null,
-        Func<InferenceRequest, string, CancellationToken, Task<(InferenceRequest Request, string Tools)?>>? observe = null)
+        Func<InferenceRequest, string, CancellationToken, Task<(InferenceRequest Request, string Tools)?>>? observe = null,
+        Func<GardenTurnRecovery?>? recovery = null)
     {
         var module = await ModuleAsync();
         var id = await module.InvokeAsync<string>("npcConversationId", token, Ultima.Npc.NpcScheduler.GuardianId);
-        var runtime = new ConversationRuntime(new IndexedConversationStorage(module));
-        var requestId = turnId.ToString("N");
+        var runtime = new ConversationRuntime(new IndexedConversationStorage(module, recovery));
+        var requestId = Guid.NewGuid().ToString("N");
         try
         {
             return await runtime.StreamEventsTurnAsync(id, turnId, prompt, text, InferAsync,

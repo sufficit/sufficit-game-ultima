@@ -44,10 +44,13 @@ public partial class Index
                 case OpenDialog:
                     _menuOpen = false;   // the phone menu sheet must not cover the conversation
                     _conversationState.ArchivedTurns = [];
+                    _restoringGuardianProposal = false;
                     _ = LoadConversationHistoryAsync(decision.View!.NpcId, ++_conversationOpening);
                     _ = SetFrozen(true);
                     if (GuardianOpen && _guardianTurnText is { } pending)
                         _npc.Submit(new PlayerSpoke(NowMs(), pending));
+                    else if (GuardianOpen && _guardianProposal is null)
+                        _ = RestoreGuardianProposalAsync(_conversationOpening);
                     break;
                 case Ultima.Npc.CloseDialog:
                     _view = null;
@@ -131,7 +134,7 @@ public partial class Index
     private bool _testingGuardianAi;
     private string _guardianAiTest = "";
     private bool GuardianOpen => _view?.NpcId == NpcScheduler.GuardianId;
-    private bool GuardianBusy => _view?.Thinking == true || (GuardianOpen && (_testingGuardianAi || _guardianTurnText is not null));
+    private bool GuardianBusy => _view?.Thinking == true || (GuardianOpen && (_testingGuardianAi || _restoringGuardianProposal || _guardianTurnText is not null));
     private static bool AiLoading(string state) => state is "checking" or "downloading" or "compiling" or "loading" or "thinking";
 
     private async Task LoadLocalAiAsync(string engine, string action)
@@ -281,7 +284,7 @@ public partial class Index
             case "garden-tool-apply" when _guardianProposal is { } proposal && GuardianOpen && !GuardianBusy:
                 await SubmitDialogAsync(confirmedProposal: proposal); return;
             case "garden-tool-cancel" when !GuardianBusy:
-                DiscardGuardianProposal();
+                await DiscardGuardianProposalAsync();
                 break;
             case "close":
                 if (_view is not null) CloseDialog();

@@ -80,6 +80,7 @@ public sealed partial class Workshop
             var tools = BuildGardenTools(properties, inspect);
             instructions += PropertyInstructions(profile, properties.Values);
             failure = "generation_failed";
+            var scope = GardenRecoveryScope(endpoint);
             GardenModelProposal? proposal = null;
             var needsClarification = false;
             string? decodedInput = null;
@@ -105,13 +106,20 @@ public sealed partial class Workshop
                 failure = "turn_failed";
                 if (proposal is not null)
                 {
-                    proposal = proposal with { CallId = CallId(response.Calls[0], turnId), OperationId = turnId };
+                    proposal = proposal with { CallId = CallId(response.Calls[0], turnId), OperationId = turnId, RecoveryScope = scope };
                     return proposal.Preview;
                 }
                 if (!awaitingClarification) return ReadToolReply(response.Text);
                 needsClarification = true;
                 return "Ainda não tenho uma proposta válida. Nenhuma alteração foi aplicada.";
-            }, tools, RefineAsync);
+            }, tools, RefineAsync, () => proposal is null ? null :
+                new(turnId, scope, engine, proposal.Arguments, proposal.Preview, proposal.IsPlan, proposal.CallId, proposal.Property));
+            if (turn.WasReplayed)
+            {
+                var entry = await _genius.ReadGardenRecoveryAsync(scope, turnId, token);
+                if (entry is not null) return await RestoreGardenTurnAsync(endpoint, entry, token);
+                return new(turn.Reply!, source, HistoryStatus: turn.Status);
+            }
             if (turn.Status is ConversationTurnStatus.Completed)
                 return new(turn.Reply!, source, KeepDraft: proposal is not null || needsClarification, Proposal: proposal,
                     QualityOutcome: needsClarification ? "no_change" : null, HistoryStatus: turn.Status)
@@ -275,6 +283,12 @@ public sealed partial class Workshop
         {
             var endpoint = await EndpointAsync(token);
             if (string.IsNullOrEmpty(endpoint.Token)) return GuardianTurnResult.Retry(OfflineGarden, source);
+            if (proposal.RecoveryScope is { } scope && proposal.OperationId is { } turnId)
+            {
+                if (scope != GardenRecoveryScope(endpoint) ||
+                    !await _genius.ChangeGardenRecoveryAsync(scope, turnId, "pending", "confirmed", token))
+                    return GuardianTurnResult.Retry("Essa proposta já foi confirmada ou não está mais disponível.", source);
+            }
             var command = new JsonObject();
             if (proposal.IsPlan)
                 command["actions"] = JsonNode.Parse(proposal.Arguments.GetProperty("actions").GetRawText());
@@ -288,12 +302,14 @@ public sealed partial class Workshop
             using var request = JsonContent.Create(command);
             var result = await SendAsync<JsonElement>(endpoint, HttpMethod.Post,
                 GardenRoute + (proposal.IsPlan ? "/edits" : "/tools"), request, 12, token);
-            var reply = proposal.CallId is { } callId && proposal.Property is { } property
-                ? GardenReceiptReply(GardenEditReceipt(callId, result), property) : ReadReply(result);
-            return await GardenReplyAsync(result, reply, source, token);
+            var outcome = await ReadGardenReceiptAsync(proposal, result, source, token);
+            if (!outcome.KeepDraft)
+                await TryUpdateGardenRecoveryAsync(proposal, "confirmed", "received", token);
+            return outcome;
         }
         catch (WorkshopException ex) when (!token.IsCancellationRequested && ex.Code == "model_parameter_out_of_range")
         {
+            await TryUpdateGardenRecoveryAsync(proposal, "confirmed", "dismissed", token);
             const string rejected = "A alteração ultrapassaria os limites do modelo. Nenhuma instância foi alterada.";
             var reply = proposal.CallId is { } callId && proposal.Property is { } property
                 ? GardenReceiptReply(new ModelToolResult(callId, ModelToolOutcome.Rejected,

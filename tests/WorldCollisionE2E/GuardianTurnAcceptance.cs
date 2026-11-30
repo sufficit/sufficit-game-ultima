@@ -37,6 +37,13 @@ internal static class GuardianTurnAcceptance
             await using var context = await browser.NewContextAsync();
             var page = await context.NewPageAsync();
             var errors = TrackErrors(page);
+            await page.RouteAsync("**/js/guardian-genius.mjs", async route =>
+            {
+                var response = await route.FetchAsync();
+                var module = (await response.TextAsync()).Replace("export async function save(", "async function saveOriginal(",
+                    StringComparison.Ordinal);
+                await route.FulfillAsync(new() { Response = response, Body = module + ConcurrentSaveFixture });
+            });
             await page.AddInitScriptAsync(InitScript(api, client.DefaultRequestHeaders.GetValues("X-Game-Token").Single(), uid));
             await page.GotoAsync(GameUrl(forceWebGl: true) + "&guardian=local",
                 new() { WaitUntil = WaitUntilState.DOMContentLoaded });
@@ -51,6 +58,7 @@ internal static class GuardianTurnAcceptance
             var line = dialog.Locator(".ultima-dialog__line");
             var reply = reject.GetProperty("reply").GetString()!;
 
+            await Assertions.Expect(send).ToBeEnabledAsync();
             var beforeTruncated = await ReadStateAsync(uid);
             await page.EvaluateAsync("""
                 ({ amount, partial }) => { window.guardianAmount = amount; window.guardianPartial = partial; }
@@ -78,21 +86,34 @@ internal static class GuardianTurnAcceptance
 
             string? request = null;
             string? firstReceipt = null;
+            var mutations = 0;
             await page.RouteAsync("**/v1/game/garden/tools", async route =>
             {
-                if (route.Request.Method != "POST")
+                var body = route.Request.PostData;
+                if (route.Request.Method != "POST" || body is null)
                 {
                     await route.ContinueAsync();
                     return;
                 }
-                request = route.Request.PostData;
+                using var command = JsonDocument.Parse(body);
+                if (!command.RootElement.TryGetProperty("operationId", out _))
+                {
+                    await route.ContinueAsync();
+                    return;
+                }
+                mutations++;
+                request = body;
                 var response = await route.FetchAsync();
                 Check(response.Ok, "The server accepted the edit before the response was lost.", response.Status);
                 firstReceipt = await response.TextAsync();
                 await route.AbortAsync();
             });
 
-            await AskAsync(replay);
+            await page.EvaluateAsync("() => window.guardianConcurrent = true");
+            await AskAsync(replay, amount: 33);
+            await line.GetByText("Prévia vencedora: aumentar em 50 lm.", new() { Exact = true }).WaitForAsync();
+            await ReopenAsync();
+            await line.GetByText("Prévia vencedora: aumentar em 50 lm.", new() { Exact = true }).WaitForAsync();
             await confirm.ClickAsync();
             await line.GetByText("Não consegui confirmar o ajuste.", new() { Exact = false }).WaitForAsync();
             var changed = await ReadStateAsync(uid);
@@ -103,6 +124,18 @@ internal static class GuardianTurnAcceptance
             Check(originalReceipt.RootElement.GetProperty("applied").GetInt32() == 1,
                 "The lost receipt confirms only one placement operation.");
             using var replayRequest = JsonDocument.Parse(request!);
+            var operationId = replayRequest.RootElement.GetProperty("operationId").GetString();
+            using var receipt = JsonDocument.Parse(await client.GetByteArrayAsync("/v1/game/garden/receipt?operationId=" + operationId));
+            Check(JsonElement.DeepEquals(originalReceipt.RootElement.GetProperty("operations"), receipt.RootElement.GetProperty("operations")),
+                "The read-only receipt matches the original operations.");
+            using var unauthenticated = new HttpClient { BaseAddress = api, Timeout = TimeSpan.FromSeconds(15) };
+            using var denied = await unauthenticated.GetAsync("/v1/game/garden/receipt?operationId=" + operationId);
+            Check((int)denied.StatusCode == 401, "A garden receipt requires the owning game session.");
+            await ReopenAsync();
+            await line.GetByText("Apliquei as mudanças no jardim.", new() { Exact = false }).WaitForAsync();
+            var recovered = await ReadStateAsync(uid);
+            Check(mutations == 1 && recovered == changed,
+                "Reopening recovers the receipt without reposting the edit.", new { mutations, changed, recovered });
             using var replayed = await CommandAsync(Tools, replayRequest.RootElement);
             Check(replayed.RootElement.GetProperty("revision").GetInt64() ==
                 originalReceipt.RootElement.GetProperty("revision").GetInt64() &&
@@ -113,9 +146,18 @@ internal static class GuardianTurnAcceptance
             Log(new { scenario = "guardian-turn-acceptance", initial = original.Value, final = changed.Value,
                 originalRevision = original.Revision, finalRevision = changed.Revision, replayed = true });
 
-            async Task AskAsync(JsonElement scenario)
+            async Task ReopenAsync()
             {
-                await page.EvaluateAsync("value => window.guardianAmount = value", scenario.GetProperty("amount").GetInt32());
+                await page.ReloadAsync(new() { WaitUntil = WaitUntilState.DOMContentLoaded });
+                await WaitAsync(() => page.EvaluateAsync<bool>("() => game.teleportToGuardian()"), "The Guardian is reachable after reload.");
+                await page.Locator("#game-canvas").FocusAsync();
+                await page.Locator(".ultima-hint").GetByText("para conversar").WaitForAsync();
+                await page.Keyboard.PressAsync("e");
+            }
+
+            async Task AskAsync(JsonElement scenario, int? amount = null)
+            {
+                await page.EvaluateAsync("value => window.guardianAmount = value", amount ?? scenario.GetProperty("amount").GetInt32());
                 await draft.FillAsync(scenario.GetProperty("input").GetString()!);
                 await send.ClickAsync();
                 await confirm.WaitForAsync();
@@ -144,6 +186,23 @@ internal static class GuardianTurnAcceptance
             return (root.GetProperty("revision").GetInt64(), item.GetProperty("parameters").GetProperty("lightLumens").GetInt32());
         }
     }
+
+    private const string ConcurrentSaveFixture = """
+
+        export async function save(id, revision, json, metadata) {
+            if (metadata !== null && window.guardianConcurrent) {
+                window.guardianConcurrent = false;
+                const proposal = JSON.parse(metadata);
+                proposal.arguments.value = 50;
+                proposal.preview = 'Prévia vencedora: aumentar em 50 lm.';
+                const snapshot = JSON.parse(json);
+                snapshot.turns.at(-1).assistant = proposal.preview;
+                if (!await saveOriginal(id, revision, JSON.stringify(snapshot), JSON.stringify(proposal)))
+                    throw new Error('The fixture could not commit the competing result.');
+            }
+            return await saveOriginal(id, revision, json, metadata);
+        }
+        """;
 
     private static Uri LocalEndpoint(string key) =>
         Uri.TryCreate(Environment.GetEnvironmentVariable(key), UriKind.Absolute, out var uri) && uri.IsLoopback &&

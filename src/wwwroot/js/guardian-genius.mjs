@@ -63,7 +63,7 @@ export async function load(id) {
     });
 }
 
-export async function save(id, revision, json) {
+export async function save(id, revision, json, metadata = null) {
     const db = await open();
     return new Promise((resolve, reject) => {
         const tx = db.transaction(sessions, 'readwrite');
@@ -72,12 +72,54 @@ export async function save(id, revision, json) {
         let saved = false;
         read.onsuccess = () => {
             if ((read.result?.revision ?? 0) !== revision - 1) return;
-            store.put({ revision, json }, id);
+            const record = read.result;
+            const retained = new Set(JSON.parse(json).turns.map(turn => turn.id));
+            const recovery = (record?.recovery ?? []).filter(entry => retained.has(entry.turnId));
+            if (metadata !== null) {
+                const next = JSON.parse(metadata);
+                for (const entry of recovery)
+                    if (entry.scope === next.scope && entry.state === 'pending') entry.state = 'dismissed';
+                recovery.push(next);
+            }
+            store.put({ revision, json, recovery }, id);
             saved = true;
         };
         tx.oncomplete = () => resolve(saved);
         tx.onabort = () => reject(tx.error || new Error('A gravação do diálogo foi interrompida.'));
     });
+}
+
+// State updates share the same IndexedDB transaction boundary as commits.
+async function recoveryEntry(id, scope, turnId, update) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(sessions, update ? 'readwrite' : 'readonly');
+        const store = tx.objectStore(sessions);
+        const request = store.get(id);
+        let result = null;
+        request.onsuccess = () => {
+            const record = request.result;
+            const matches = (record?.recovery ?? []).filter(entry => entry.scope === scope);
+            const entry = turnId === null ? matches.at(-1) : matches.find(entry => entry.turnId === turnId);
+            if (!entry) return;
+            if (update) {
+                if (entry.state !== update.from) return;
+                entry.state = update.to;
+                store.put(record, id);
+            }
+            result = JSON.stringify(entry);
+        };
+        tx.oncomplete = () => resolve(result);
+        tx.onabort = () => reject(tx.error);
+    });
+}
+
+export function readRecovery(scope, turnId) {
+    return recoveryEntry(guardianConversationId(), scope, turnId, null);
+}
+
+export function changeRecovery(scope, turnId, from, to) {
+    return recoveryEntry(guardianConversationId(), scope, turnId, { from, to });
 }
 
 // Optional notes use the existing plugin scope and are independent of conversation turns.

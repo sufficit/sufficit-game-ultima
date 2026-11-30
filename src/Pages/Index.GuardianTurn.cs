@@ -31,7 +31,7 @@ public partial class Index
         if (typedConfirmation) confirmedProposal = pending;
         var runtime = confirmedProposal is not null ? _proposalRuntime
             : new("local", "none");
-        // Consume the confirmed proposal before sending a write. A lost receipt cannot safely be retried.
+        // Consume the proposal. A missing response is reconciled by reading its receipt.
         if (confirmedProposal is not null) _guardianProposal = null;
         if (text.Length > 300) text = text[..300];
         _speechError = string.Empty;
@@ -71,10 +71,10 @@ public partial class Index
 
         if (!result.KeepDraft) _dialogDraft = string.Empty;
         _guardianNeedsClarification = result.NeedsClarification;
-        if (_guardianNeedsClarification) DiscardGuardianProposal();
+        if (_guardianNeedsClarification) await DiscardGuardianProposalAsync();
         if (result.Proposal is { } proposal)
         {
-            DiscardGuardianProposal();
+            await DiscardGuardianProposalAsync();
             _guardianProposal = proposal;
             _proposalRuntime = runtime;
         }
