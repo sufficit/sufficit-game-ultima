@@ -46,6 +46,14 @@ and the flowers with seven.
   Leaves_Pine)` at 15.84 m, the mushroom replaced the facts (2 parts, 138
   triangles, 2 materials) and cleared the selection, with no errors. A
   screenshot showed only the pine's leaves highlighted, the trunk unchanged.
+- Another work stream changed the same page meanwhile (light-direction
+  indicator, wind, water and rain); both are kept: the details card and picking
+  work with them, and the facts describe the asset before the preview adds its
+  water surface. The scenario passed again on the merged tree.
+- [GitHub Pages](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46328166777)
+  served build `0c8d343548cb5090913c8795d5a2c02c07ae7be2`, which contains
+  `88dbbac`. `model-preview` passed against the production site with the same
+  results.
 - In headless Chrome, `--use-vulkan=native` makes page screenshots of the
   WebGPU canvas black on this desktop as well, while the scene renders. The
   scenario reads page state, so it is not affected.
