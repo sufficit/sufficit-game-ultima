@@ -32,7 +32,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Lighter, configurable footstep dust](activities/202611301722-dust-parameters.md).
 - [Airborne player momentum](activities/202611301743-airborne-momentum.md).
 - [Input and vitality calibrated jump power](activities/202611301805-jump-power.md).
-- [Moving jumps and terrain grade](PLAN-JUMP-APPROACH.md).
+- [Moving jumps and terrain grade](activities/202611301841-jump-approach.md).
 - [Garden light coverage](activities/202611292148-garden-light-coverage.md).
 - [Guardian light power](activities/202611292131-guardian-light-power.md).
 - [Guardian terrain context](activities/202611292116-guardian-terrain-context.md).
