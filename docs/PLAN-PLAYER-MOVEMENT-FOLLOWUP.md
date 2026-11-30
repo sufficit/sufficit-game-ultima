@@ -131,8 +131,26 @@ short of its target and slid (5.6 cm on the hill without this gate).
   its wrist-lag and ankle-pitch thresholds still fail intermittently on both
   this and the live build.
 
+Planted-foot drift, fixed on 2026-11-30. `skin-terrain` reported 8 to 14 mm
+of dressed ankle drift. Logging each support episode showed the procedural
+ankle target moving by the same amount, so the dressed rig followed
+faithfully. The slide happened in the first and last frames of a swing:
+the natural gait lifts the sole with the square of its arc, so it stays
+within 2 mm of the ground for the first 5 % of the swing while the
+horizontal blend had already started. A 5 % hold removed the slide but left
+the lifted foot 3.8 cm behind the body, which `collision` rejects. The soft
+swing in `PlayerFootContacts.SwingBlend` now waits 1 % of the swing, eases
+its travel in over 16 % instead of 12 % and finishes 2.5 % before touchdown.
+RulesSmoke checks that a natural-gait sole within 2 mm of the ground moves
+less than 7 mm (17 mm before, 6.3 mm after; part of it is the ankle rolling
+as the pitch settles). The quadratic lift onset stays: RulesSmoke requires a
+soft vertical onset. On a local build, `skin-terrain` measured the dressed drift at
+5.2 mm at most (8 to 14 mm before) in worker and main modes; `collision`
+passed in both modes with the lifted foot at most 1.8 cm behind the body
+(2.5 cm limit; 0.5 to 1.5 cm on the live build before), and `step` and
+`poses` passed.
+
 Next action: the maintainer judges the feel of the walk, turn and jump
 (checkpoint 4); then convert this plan into an activity. Open technical
-follow-ups: the 1 to 2 cm planted-foot drift on the garden hill and the
-intermittent `skin-feet` wrist and ankle thresholds. Poses continue in
+follow-up: the intermittent `skin-feet` wrist and ankle thresholds. Poses continue in
 [Player poses](PLAN-PLAYER-POSES.md).

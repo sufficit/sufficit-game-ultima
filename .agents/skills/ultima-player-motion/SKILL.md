@@ -20,6 +20,12 @@ and radians. +Z is forward, +Y is up, and yaw 0 faces +Z.
 - Stride and cadence: `PlayerFootContacts.StrideMultiplierAt`. Keep the
   cadence near 1.37 cycles per second when changing pace. Raise the stride
   with the pace, then check the head range in `skin-feet`.
+- Swing travel: `PlayerFootContacts.SwingBlend`. The natural lift starts
+  quadratically, so its horizontal travel waits (`SoftTakeoffHold`), eases in
+  over 16 % of the swing and ends before touchdown (`SoftTouchdownHold`).
+  Three checks bound it: a sole within 2 mm of the ground must not slide
+  (RulesSmoke, `skin-terrain`), the lift onset stays soft (RulesSmoke) and
+  the lifted foot must not fall behind the body (`collision`).
 - Jump and postures: `PlayerPosture.cs` and `PlayerPosture.Jump.cs`.
   Takeoff loads for `TakeoffDelay` (0.10 s) and leaves at `TakeoffSpeed`
   (3.5 m/s, apex about 0.62 m). Landing flexion scales with impact speed.

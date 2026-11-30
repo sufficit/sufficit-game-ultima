@@ -212,9 +212,16 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
         return double.Hypot(0.086 * cos, 0.163 * sin);
     }
 
+    // The natural swing lifts with the square of its arc, so its sole stays within 2 mm of the
+    // ground for about 5 % of the swing at each end. Its travel waits briefly, accelerates over
+    // a longer window and ends just before touchdown, so that sole does not slide.
+    private const double SoftTakeoffHold = .01, SoftTouchdownHold = .025;
+
     private static double SwingBlend(double progress, bool softSwing)
     {
-        var takeoff = softSwing ? .12 : .05;
+        if (softSwing)
+            progress = Math.Clamp((progress - SoftTakeoffHold) / (1 - SoftTakeoffHold - SoftTouchdownHold), 0, 1);
+        var takeoff = softSwing ? .16 : .05;
         var touchdown = softSwing ? .22 : .15;
         var area = 1 - (takeoff + touchdown) / 2;
         if (progress < takeoff) return progress * progress / (2 * takeoff * area);

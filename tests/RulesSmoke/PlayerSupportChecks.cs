@@ -146,6 +146,8 @@ internal static class PlayerSupportChecks
         var supportStill = true;
         var wasPlanted = false;
         var supportZ = 0d;
+        var groundRunZ = double.NaN;
+        var groundSlide = 0d;
         for (var frame = 0; frame < 140; frame++)
         {
             const double step = 1d / 120, pace = 1.65, spacing = .091, shoe = .06;
@@ -165,10 +167,16 @@ internal static class PlayerSupportChecks
             if (planted) supportStill &= feet[8] == 0 && (!wasPlanted || Math.Abs(worldZ - supportZ) < 1e-9);
             wasPlanted = planted;
             supportZ = worldZ;
+            // A sole within 2 mm of the ground has not left it: its ankle may roll a few
+            // millimetres as the pitch settles, but it must not slide (17 mm before the takeoff hold).
+            if (feet[1] >= .002) groundRunZ = double.NaN;
+            else if (double.IsNaN(groundRunZ)) groundRunZ = worldZ;
+            else groundSlide = Math.Max(groundSlide, Math.Abs(worldZ - groundRunZ));
         }
         check("Swing pitch lags the step and reverses before touchdown", lagged && highestPitch > .08 && lowestPitch < -.08);
         check("A planted foot keeps its position and pitch during the ankle swing", supportStill);
         check("The natural walk lifts the ankle about nine centimetres", highestLift is > .088 and < .095);
+        check("A natural-gait sole still at ground level does not slide at takeoff or touchdown", groundSlide < .007);
         check("Both directions of foot pitch preserve the available sole clearance", shoeClear);
 
         var ankle = new PlayerAnkleSwing();
