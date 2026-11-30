@@ -8,10 +8,10 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    // Inputs and results use the renderer prototype's local axes and metres. The result contains
-    // two full XYZ displacement buffers followed by XYZ rain contacts. No work is repeated per instance.
+    // The result contains one nonnegative flex distance (local metres) per vertex,
+    // followed by XYZ rain contacts. The renderer supplies each instance's direction.
     [JSExport]
-    internal static double[] BuildFoliage(double[] positions, int[] triangles)
+    internal static double[] BuildFoliage(double[] positions, int[] triangles, bool continuousCrown)
     {
         var vertices = new Vector3[positions.Length / 3];
         for (var i = 0; i < vertices.Length; i++)
@@ -23,20 +23,38 @@ internal static partial class BrowserExports
             Indices = Array.ConvertAll(triangles, index => (uint)index),
             Material = new Material { DoubleSided = true }
         };
-        var (a, b) = FoliageResponse.BuildShapes(primitive);
         var mesh = new Mesh();
         mesh.Primitives.Add(primitive);
         var scene = new Scene();
         scene.Add(new Node { Mesh = mesh });
         var contacts = FoliageResponse.SampleRainContacts(scene, scene.ComputeBounds(), new HashSet<MeshPrimitive> { primitive });
-        var result = new double[(a.Length + b.Length + contacts.Length) * 3];
-        var offset = 0;
-        foreach (var buffer in new[] { a, b, contacts })
-        foreach (var vector in buffer)
+        var result = new double[vertices.Length + contacts.Length * 3];
+        if (continuousCrown)
         {
-            result[offset++] = vector.X;
-            result[offset++] = vector.Y;
-            result[offset++] = vector.Z;
+            // The procedural crown is a solid mesh. Fix its lower edge and scale
+            // deflection quadratically with height to keep the trunk join intact.
+            var bottom = primitive.Bounds.Min.Y;
+            var height = Math.Max(.001f, primitive.Bounds.Max.Y - bottom);
+            foreach (var index in triangles)
+            {
+                var fraction = (vertices[index].Y - bottom) / height;
+                result[index] = .09f * height * fraction * fraction;
+            }
+        }
+        else
+        {
+            // Retain the leaf-card hinge weights from Sufficit Graphics. Removing
+            // the signed axes and phase leaves only how freely each vertex can flex.
+            var (a, b) = FoliageResponse.BuildShapes(primitive);
+            foreach (var index in triangles)
+                result[index] = .85f * MathF.Sqrt(a[index].LengthSquared() + b[index].LengthSquared());
+        }
+        var offset = vertices.Length;
+        foreach (var contact in contacts)
+        {
+            result[offset++] = contact.X;
+            result[offset++] = contact.Y;
+            result[offset++] = contact.Z;
         }
         return result;
     }

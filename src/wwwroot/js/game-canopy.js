@@ -2,7 +2,6 @@
 (function () {
     'use strict';
     const nearDistance = 14;
-    const distantInterval = 1 / 15;
     const models = new Map([["model-tree.pine-crown", "tree.pine"], ["glb-flora.pine", "flora.pine"], ["glb-flora.fern", "flora.fern"]]);
     const rainPlants = 4;
     const contactsPerPlant = 4;
@@ -12,6 +11,36 @@
         return asset === 'tree.pine' || name === (asset === 'flora.pine' ? 'Leaves_Pine' : 'Leaves');
     }
 
+    // One scalar per vertex gives the free edge more travel. Two coordinates
+    // per instance send that flex downstream in the mesh's local axes.
+    function windMaterial(B, material) {
+        return new class extends B.MaterialPluginBase {
+            constructor() {
+                super(material, 'GardenFoliageWind', 190, {}, true, true);
+            }
+
+            isCompatible() { return true; }
+
+            getAttributes(attributes) {
+                attributes.push('gardenWindFlex', 'gardenWindBend');
+            }
+
+            getCustomCode(shaderType, language) {
+                if (shaderType !== 'vertex') return null;
+                const wgsl = language === B.ShaderLanguage.WGSL;
+                const instanced = code => '#ifdef INSTANCES\n' + code + '\n#endif';
+                return {
+                    CUSTOM_VERTEX_DEFINITIONS: instanced(wgsl
+                        ? 'attribute gardenWindFlex: f32;\nattribute gardenWindBend: vec2f;'
+                        : 'attribute float gardenWindFlex;\nattribute vec2 gardenWindBend;'),
+                    CUSTOM_VERTEX_UPDATE_POSITION: instanced(wgsl
+                        ? 'positionUpdated += vec3f(vertexInputs.gardenWindBend.x, 0.0, vertexInputs.gardenWindBend.y) * vertexInputs.gardenWindFlex;'
+                        : 'positionUpdated.xz += gardenWindBend * gardenWindFlex;')
+                };
+            }
+        }();
+    }
+
     function prepare(B, terrain, prototype, asset) {
         const rest = Float32Array.from(prototype.getVerticesData(B.VertexBuffer.PositionKind) ?? []);
         if (!rest.length) return;
@@ -19,28 +48,26 @@
         const foliage = prototype.subMeshes.filter(part => foliageMaterial(part.getMaterial(), asset));
         const triangles = foliage.flatMap(part => Array.from(indices.slice(part.indexStart, part.indexStart + part.indexCount)));
         if (!triangles.length) return;
-        const response = terrain.BuildFoliage(Float64Array.from(rest), Int32Array.from(triangles));
+        const vertexCount = rest.length / 3;
+        const response = terrain.BuildFoliage(Float64Array.from(rest), Int32Array.from(triangles), asset === 'tree.pine');
         const contacts = [];
-        for (let i = rest.length * 2; i < response.length; i += 3) {
+        for (let i = vertexCount; i < response.length; i += 3) {
             contacts.push(new B.Vector3(response[i], response[i + 1], response[i + 2]));
         }
 
-        // Instances keep their source and interaction identity. Each distance tier shares
-        // one vertex buffer per model, regardless of how many plants occupy it.
-        const far = prototype.clone(prototype.name + '-canopy-distant', null, true);
-        far.isVisible = false;
-        far.isPickable = false;
-        prototype.addLODLevel(nearDistance, far);
-        prototype.makeGeometryUnique();
-        const current = rest.slice();
-        prototype.setVerticesData(B.VertexBuffer.PositionKind, current, true);
-        const distant = rest.slice();
-        far.setVerticesData(B.VertexBuffer.PositionKind, distant, true);
+        // The geometry is shared at every distance. Only the small instanced buffer
+        // changes at runtime, with no position-buffer upload per tree or model.
+        prototype.setVerticesData('gardenWindFlex', Float32Array.from(response.slice(0, vertexCount)), false, 1);
+        prototype.registerInstancedBuffer('gardenWindBend', 2);
+        prototype.instancedBuffers.gardenWindBend = new B.Vector2(0, 0);
 
         const wetMaterials = new Map();
         const wetCopy = material => {
             if (!wetMaterials.has(material)) {
-                const copy = material.clone(material.name + '-canopy-near');
+                // The procedural crown owns its material. Keep its generated
+                // textures attached because Babylon cannot reload them by URL.
+                const copy = asset === 'tree.pine' ? material : material.clone(material.name + '-wind');
+                windMaterial(B, copy);
                 const color = copy.albedoColor ?? copy.diffuseColor;
                 wetMaterials.set(material, {
                     copy, color, dry: color.clone(), roughness: copy.roughness,
@@ -50,35 +77,22 @@
             return wetMaterials.get(material).copy;
         };
         const material = prototype.material;
-        let nearMaterial;
+        let windMultiMaterial;
         if (material?.subMaterials) {
-            nearMaterial = material.clone(material.name + '-canopy-near', false);
-            nearMaterial.subMaterials = material.subMaterials.map(part => foliageMaterial(part, asset) ? wetCopy(part) : part);
-            prototype.material = nearMaterial;
+            windMultiMaterial = material.clone(material.name + '-wind', false);
+            windMultiMaterial.subMaterials = material.subMaterials.map(part => foliageMaterial(part, asset) ? wetCopy(part) : part);
+            prototype.material = windMultiMaterial;
         } else if (material && foliageMaterial(material, asset)) {
             prototype.material = wetCopy(material);
         }
         prototype.onDisposeObservable.addOnce(() => {
-            prototype.removeLODLevel(far);
-            far.dispose();
-            nearMaterial?.dispose();
-            for (const { copy } of wetMaterials.values()) copy.dispose();
+            windMultiMaterial?.dispose();
+            for (const [original, { copy }] of wetMaterials) if (copy !== original) copy.dispose();
         });
 
         let lastWetness = 0;
-        let moved = false, distantWeight = 0;
         const height = prototype.getBoundingInfo().boundingBox.extendSize.y * 2;
-        return { prototype, contacts, height, updateDistant(weight) {
-            if (weight === distantWeight) return;
-            distantWeight = weight;
-            for (let i = 0; i < distant.length; i++) distant[i] = rest[i] + weight * response[i];
-            far.updateVerticesData(B.VertexBuffer.PositionKind, distant);
-        }, update(a, b, wetness) {
-            if (a || b || moved) {
-                for (let i = 0; i < current.length; i++) current[i] = rest[i] + a * response[i] + b * response[i + rest.length];
-                prototype.updateVerticesData(B.VertexBuffer.PositionKind, current);
-                moved = Boolean(a || b);
-            }
+        return { prototype, contacts, height, updateWetness(wetness) {
             if (wetness === lastWetness) return;
             lastWetness = wetness;
             for (const { copy, color, dry, roughness, power } of wetMaterials.values()) {
@@ -156,9 +170,10 @@
         createLegacyWind,
         create(B, scene, terrain) {
             const entries = new Map();
+            const instanceBends = new WeakMap();
             let windInstances = [];
             let windVectors = [];
-            let previous = 0, previousScan = -Infinity, previousDistant = -Infinity, wetness = 0, nearby = [], splashes;
+            let previous = 0, previousScan = -Infinity, wetness = 0, nearby = [], splashes;
             return {
                 register(prototype) {
                     const asset = models.get(prototype.name);
@@ -181,7 +196,7 @@
                         ? terrain.SampleCanopyWind(Float64Array.from(positions), seconds, strength)
                         : [];
                 },
-                update(camera, wind, rain, now) {
+                update(camera, rain, now) {
                     if (!entries.size || now - previous < 1 / 30) return;
                     const step = Math.min(now - previous, .1);
                     previous = now;
@@ -196,11 +211,20 @@
                         const north = windVectors[i * 2 + 1];
                         const sin = Math.sin(rotation.y), cos = Math.cos(rotation.y);
                         const speed = Math.hypot(east, north);
-                        const compliance = speed > 0 ? .105 * Math.tanh(speed / 8) / speed : 0;
-                        const pitch = (east * sin + north * cos) * compliance;
-                        const roll = (north * sin - east * cos) * compliance;
-                        rotation.x += (pitch - rotation.x) * response;
-                        rotation.z += (roll - rotation.z) * response;
+                        const drag = speed > 0 ? Math.tanh(speed / 5) / speed : 0;
+                        const localX = (east * cos - north * sin) * drag;
+                        const localZ = (east * sin + north * cos) * drag;
+                        rotation.x += (localZ * .048 - rotation.x) * response;
+                        rotation.z += (-localX * .048 - rotation.z) * response;
+                        let bend = instanceBends.get(instance);
+                        if (!bend) {
+                            // Babylon copies the prototype buffer value by reference on instantiation.
+                            bend = new B.Vector2(0, 0);
+                            instanceBends.set(instance, bend);
+                            instance.instancedBuffers.gardenWindBend = bend;
+                        }
+                        bend.x += (localX - bend.x) * response;
+                        bend.y += (localZ - bend.y) * response;
                     }
                     if (now - previousScan >= .25) {
                         previousScan = now;
@@ -215,20 +239,8 @@
                     }
 
                     if (rain || wetness) wetness = terrain.FoliageWetness(wetness, rain, step);
-                    const breeze = Math.min(1, wind * 7);
-                    const sway = breeze * (.11 * Math.sin(2.2 * now) + .035 * Math.sin(3.8 * now));
-                    if (now - previousDistant >= distantInterval) {
-                        previousDistant = now;
-                        // Keep shared leaf flutter subtle so each plant's local lean governs distant motion.
-                        for (const entry of entries.values()) entry.updateDistant(sway);
-                    }
-                    const a = sway + breeze * .13 * Math.sin(5.8 * now)
-                        + rain * .19 * Math.sin(10.3 * now) * Math.max(0, Math.sin(4.2 * now)) ** 3;
-                    const b = breeze * .24 * Math.cos(4.9 * now)
-                        + rain * .16 * Math.sin(13.1 * now) * Math.max(0, Math.cos(5.3 * now)) ** 3;
                     const visible = nearby.filter(item => !item.instance.isDisposed() && item.instance.isEnabled());
-                    const active = new Set(visible.map(item => item.entry));
-                    for (const entry of entries.values()) entry.update(active.has(entry) ? a : 0, active.has(entry) ? b : 0, wetness);
+                    for (const entry of entries.values()) entry.updateWetness(wetness);
                     if (rain > .12 && visible.length) splashes ??= createSplashes(B, scene);
                     splashes?.(visible.slice(0, rainPlants), now, rain);
                 }

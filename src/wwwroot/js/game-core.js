@@ -2309,7 +2309,7 @@
                 updateWeather();
                 const seconds = performance.now() * .001;
                 updateDistantWind(player, localWind[2], seconds, localBearing);
-                gardenCanopy.update(camera, windLevel, rainLevel, seconds);
+                gardenCanopy.update(camera, rainLevel, seconds);
             });
         }
 
