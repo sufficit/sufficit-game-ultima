@@ -9,11 +9,13 @@ internal static class PlayerJumpChecks
     internal static void Run(Action<string, bool> check)
     {
         PlayerAirborneChecks.Run(check);
+        PlayerJumpPowerChecks.Run(check);
 
-        var posture = new PlayerPosture();
+        var posture = new PlayerPosture(new Random(42));
         Span<double> pose = stackalloc double[PlayerPosture.ChannelCount];
         posture.Advance(pose, 0, double.PositiveInfinity, Step, 0, 0);
-        posture.Jump();
+        posture.SetJumpInput(true);
+        posture.SetJumpInput(false);
 
         var loadedDip = 0d;
         var loadedArms = 0d;
@@ -59,8 +61,9 @@ internal static class PlayerJumpChecks
             landingDip > .12 && settle * Step < 1.2 && pose[1] == 0 && pose[6] == 0 && posture.SpeedScale == 1);
 
         // Land on a 10 cm platform, let it settle, then walk off its edge.
-        var ledge = new PlayerPosture();
-        ledge.Jump();
+        var ledge = new PlayerPosture(new Random(42));
+        ledge.SetJumpInput(true);
+        ledge.SetJumpInput(false);
         for (var i = 0; i < 360; i++) ledge.Advance(pose, 0, double.PositiveInfinity, Step, 0, 0, .10);
         var onPlatform = !ledge.Airborne && ledge.HasElevatedFeet && pose[2] == 0;
         var stepDown = 0d;

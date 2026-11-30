@@ -31,6 +31,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Subtle dirt impressions](activities/202611301705-dirt-track-relief.md).
 - [Lighter, configurable footstep dust](activities/202611301722-dust-parameters.md).
 - [Airborne player momentum](activities/202611301743-airborne-momentum.md).
+- [Input and vitality calibrated jump power](PLAN-JUMP-POWER.md).
 - [Garden light coverage](activities/202611292148-garden-light-coverage.md).
 - [Guardian light power](activities/202611292131-guardian-light-power.md).
 - [Guardian terrain context](activities/202611292116-guardian-terrain-context.md).

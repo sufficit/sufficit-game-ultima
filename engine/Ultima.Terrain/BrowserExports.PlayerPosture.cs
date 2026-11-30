@@ -35,10 +35,17 @@ internal static partial class BrowserExports
         return PostureFrame;
     }
 
+    [JSExport]
+    internal static void ClearPlayerInput(bool keepPad)
+    {
+        Input.Clear(keepPad);
+        _posture.CancelJumpInput();
+    }
+
     private static bool HandlePostureKey(string code, bool down)
     {
         if (code is not ("Space" or "KeyC" or "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH")) return false;
-        if (!down || !_movement.NaturalGait) return true;
+        if (!_movement.NaturalGait || (!down && code != "Space")) return true;
         if (code == "KeyH")
         {
             _posture.StopDancing();
@@ -48,7 +55,7 @@ internal static partial class BrowserExports
         if (code == "Space")
         {
             var fallen = _posture.Target == PlayerPosture.Kind.Fallen;
-            _posture.Jump();
+            _posture.SetJumpInput(down);
             if (fallen && _posture.Target == PlayerPosture.Kind.Standing)
             {
                 Balance.ResetDynamics();

@@ -178,9 +178,6 @@ internal static partial class BrowserExports
         => Input.SetGamepad(x, y, lookX, lookY, dpadX, dpadY);
 
     [JSExport]
-    internal static void ClearPlayerInput(bool keepPad) => Input.Clear(keepPad);
-
-    [JSExport]
     internal static double[] ReadPlayerInput()
     {
         Input.Read(InputResult);

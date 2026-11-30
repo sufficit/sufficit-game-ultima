@@ -4,8 +4,8 @@ namespace Ultima.Terrain;
 // the limbs follow the flight, and the knees absorb the landing.
 internal sealed partial class PlayerPosture
 {
-    // Seconds between the jump command and the feet leaving the ground.
-    internal const double TakeoffDelay = 0.10;
+    // Seconds of grounded preparation for a tap or a fully held jump.
+    internal const double TakeoffDelay = 0.10, MaxChargeTime = 0.28;
     // Metres per second at takeoff. The apex is about 0.62 m.
     internal const double TakeoffSpeed = 3.5;
     // Crouch fractions, on the same scale as the crouching posture.
@@ -14,9 +14,44 @@ internal sealed partial class PlayerPosture
     // time constant of the recovery that follows.
     private const double LandingAttack = 0.06, LandingRecovery = 0.14;
 
-    private double _takeoff, _dip, _arms, _landing = -1, _landingStrength;
+    private const double VigorRecovery = .05;
+    private double _takeoff = -1, _heldTime, _dip, _arms, _landing = -1, _landingStrength;
+    private bool _jumpHeld, _jumpReleased;
 
-    internal bool PreparingJump => _takeoff > 0;
+    internal bool PreparingJump => _takeoff >= 0;
+    internal double JumpVigor { get; private set; } = 1;
+
+    internal void SetJumpInput(bool down)
+    {
+        if (_jumpHeld == down) return;
+        _jumpHeld = down;
+        if (down) Jump();
+        else if (_jumpRequested || PreparingJump) _jumpReleased = true;
+    }
+
+    internal void CancelJumpInput()
+    {
+        _jumpRequested = _jumpHeld = _jumpReleased = false;
+        _takeoff = -1;
+        _heldTime = 0;
+    }
+
+    // Vigor reduces the available impulse and makes tired jumps less consistent.
+    internal static double LaunchSpeed(double charge, double vigor, double sample)
+        => (TakeoffSpeed + .65 * charge) * (.72 + .28 * vigor)
+            * (1 + (sample * 2 - 1) * (.018 + .052 * (1 - vigor)));
+
+    private void LaunchJump()
+    {
+        var charge = Math.Clamp((_heldTime - TakeoffDelay) / (MaxChargeTime - TakeoffDelay), 0, 1);
+        _verticalSpeed = LaunchSpeed(charge, JumpVigor, (jumpRandom ?? Random.Shared).NextDouble());
+        JumpVigor = Math.Max(0, JumpVigor - (.11 + .07 * charge));
+        _takeoff = -1;
+        _heldTime = 0;
+        _airborne = true;
+        _elevated = false;
+        _feet = _cameraSupport;
+    }
 
     private void Land(double impactSpeed)
     {
@@ -28,9 +63,9 @@ internal sealed partial class PlayerPosture
     private void AdvanceJumpMotion(double step)
     {
         double armTarget;
-        if (_takeoff > 0)
+        if (PreparingJump)
         {
-            var progress = 1 - _takeoff / TakeoffDelay;
+            var progress = Math.Min(1, _takeoff / TakeoffDelay);
             _dip = TakeoffDip * progress * progress * (3 - 2 * progress);
             // Positive values swing the arms back. Negative values raise them forward.
             armTarget = 0.55;

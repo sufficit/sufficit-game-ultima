@@ -42,9 +42,10 @@ internal static class SceneCollisionChecks
             Math.Abs(movement.LandingSurface(-.12, 1, top) - top) < 1e-9 &&
             Math.Abs(movement.JumpCeiling(1, 1, floor) - .87) < 1e-9);
 
-        var posture = new PlayerPosture();
+        var posture = new PlayerPosture(new Random(42));
         Span<double> packet = stackalloc double[PlayerPosture.ChannelCount];
-        posture.Jump();
+        posture.SetJumpInput(true);
+        posture.SetJumpInput(false);
         for (var i = 0; i < 120; i++)
         {
             var landing = movement.LandingSurface(i < 52 ? -.4 : i < 80 ? -.12 : 1, 1, posture.FeetAt(floor));
@@ -53,7 +54,8 @@ internal static class SceneCollisionChecks
         check("A jump retains the tabletop as support after landing",
             !posture.Airborne && posture.HasElevatedFeet && Math.Abs(packet[1] - (top - floor)) < 1e-9);
 
-        posture.Jump();
+        posture.SetJumpInput(true);
+        posture.SetJumpInput(false);
         var landingTop = movement.LandingSurface(1, 1, posture.FeetAt(floor));
         // The legs load for the takeoff delay before the feet leave the surface.
         for (var i = 0; i <= (int)Math.Ceiling(PlayerPosture.TakeoffDelay / step); i++)

@@ -108,19 +108,21 @@ internal static partial class InputDevices
         // The jump belongs to the dressed avatar's natural gait.
         await WaitAsync(async () => await page.EvaluateAsync<string?>(
             "async () => (await game.models.status())?.skinPreview") == "ready", "o avatar vestido não carregou", timeout);
-        await JumpedAsync(async () =>
+        var tapApex = await JumpedAsync(async () =>
         {
             await page.Locator("#touch-jump").DispatchEventAsync("pointerdown", new { pointerId = 3, pointerType = "touch", bubbles = true });
             await page.Locator("#touch-jump").DispatchEventAsync("pointerup", new { pointerId = 3, pointerType = "touch", bubbles = true });
         }, "o botão Pular do toque não fez o personagem pular");
 
         await page.EvaluateAsync("() => { testInput.pad.axes.fill(0); testInput.pad.connected = true; }");
-        await JumpedAsync(async () =>
+        double heldApex;
+        try
         {
-            await ButtonAsync(2, true);
-            await SampleAsync(page);
-            await ButtonAsync(2, false);
-        }, "o botão X do controle não fez o personagem pular");
+            heldApex = await JumpedAsync(() => ButtonAsync(2, true), "o botão X mantido não fez o personagem pular");
+        }
+        finally { await ButtonAsync(2, false); }
+        Check(tapApex > .48 && heldApex > tapApex + .12,
+            "Manter o botão de salto aumenta a altura alcançada.", new { tapApex, heldApex });
         Check(await InputModeAsync() == "gamepad", "dicas do controle após pular");
         Check(await page.EvaluateAsync<bool>("() => game.teleportToGuardian()"), "o jogador chegou à Guardiã");
         await page.Locator(".ultima-hint").WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = timeout });
@@ -141,7 +143,7 @@ internal static partial class InputDevices
         await ButtonAsync(1, false);
 
         Check(errors.IsEmpty, "erros no navegador", errors);
-        Log(new { build, mode = Mode, heldControl = held, keyboard = true, touch = true, gamepad = true });
+        Log(new { build, mode = Mode, heldControl = held, keyboard = true, touch = true, gamepad = true, tapApex, heldApex });
         await page.CloseAsync();
 
         Task<string> InputModeAsync() => page.EvaluateAsync<string>("() => document.body.dataset.input || 'keyboard'");
@@ -157,8 +159,8 @@ internal static partial class InputDevices
             }
             """, new { type, pointerId });
 
-        // Waits until the player rests, presses the control and expects the feet to rise 20 cm.
-        async Task JumpedAsync(Func<Task> press, string message)
+        // Measures the peak of a complete jump from a stable support.
+        async Task<double> JumpedAsync(Func<Task> press, string message)
         {
             Position? ground = null;
             await WaitAsync(async () =>
@@ -169,7 +171,14 @@ internal static partial class InputDevices
                 return Math.Abs(ground!.Y - before!.Y) < .001;
             }, "o personagem não assentou antes do pulo", timeout);
             await press();
-            await WaitAsync(async () => (await PositionAsync())!.Y > ground!.Y + .2, message, timeout, 20);
+            var apex = 0d;
+            await WaitAsync(async () =>
+            {
+                var height = (await PositionAsync())!.Y - ground!.Y;
+                apex = Math.Max(apex, height);
+                return apex > .2 && height <= .04;
+            }, message, timeout, 20);
+            return apex;
         }
 
         Task MovedAsync(Position origin, string message) =>

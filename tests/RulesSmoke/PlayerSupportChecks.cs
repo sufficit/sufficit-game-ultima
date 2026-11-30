@@ -90,9 +90,10 @@ internal static class PlayerSupportChecks
         check("Reversing and strafing drive independent cloth directions", fabric[1] > .30 && fabric[2] > .30);
         CheckGarmentReactions(check);
 
-        var posture = new PlayerPosture();
+        var posture = new PlayerPosture(new Random(42));
         Span<double> pose = stackalloc double[PlayerPosture.ChannelCount];
-        posture.Jump();
+        posture.SetJumpInput(true);
+        posture.SetJumpInput(false);
         var apex = 0d;
         for (var i = 0; i < 70; i++)
         {
@@ -112,9 +113,10 @@ internal static class PlayerSupportChecks
     {
         var cloth = new PlayerOutfit();
         Span<double> motion = stackalloc double[PlayerOutfit.MotionChannels];
-        var posture = new PlayerPosture();
+        var posture = new PlayerPosture(new Random(42));
         Span<double> pose = stackalloc double[PlayerPosture.ChannelCount];
-        posture.Jump();
+        posture.SetJumpInput(true);
+        posture.SetJumpInput(false);
         double shirtTakeoff = 0, shirtDescent = 0, landing = 0, largestLayerDifference = 0;
         for (var i = 0; i < 135; i++)
         {

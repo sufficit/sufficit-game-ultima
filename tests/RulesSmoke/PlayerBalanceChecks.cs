@@ -44,14 +44,16 @@ internal static class PlayerBalanceChecks
         check("A sustained support loss leads to a fall, while an airborne pose has no support check",
             falling.Fell && !airborne.Fell);
 
-        var posture = new PlayerPosture();
+        var posture = new PlayerPosture(new Random(42));
         Span<double> packet = stackalloc double[PlayerPosture.ChannelCount];
         posture.Fall(.6);
-        posture.Jump();
+        posture.SetJumpInput(true);
+        posture.SetJumpInput(false);
         var locked = posture.Target == PlayerPosture.Kind.Fallen && posture.SpeedScale == 0;
         for (var frame = 0; frame < 80; frame++) posture.Advance(packet, 0, 2, 1d / 120, 0, 0);
         locked &= packet[3] == 1 && packet[8] == .6;
-        posture.Jump();
+        posture.SetJumpInput(true);
+        posture.SetJumpInput(false);
         check("Falling locks movement and recovery waits for ground contact",
             locked && posture.Target == PlayerPosture.Kind.Standing && posture.SpeedScale == 0);
         PhysicsPackageChecks.Run(check);

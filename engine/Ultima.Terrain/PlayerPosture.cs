@@ -1,6 +1,6 @@
 namespace Ultima.Terrain;
 
-internal sealed partial class PlayerPosture
+internal sealed partial class PlayerPosture(Random? jumpRandom = null)
 {
     internal enum Kind { Standing, Crouching, Crawling, Lying, Sitting, Fallen, Dancing }
     internal Kind Target { get; private set; }
@@ -20,7 +20,7 @@ internal sealed partial class PlayerPosture
     // Smaller support changes stay within normal stepping. Larger drops need gravity.
     private const double UnsupportedDrop = .18;
     internal bool HasElevatedFeet => _airborne || _elevated;
-    internal bool NeedsJumpCeiling => _jumpRequested || _takeoff > 0 || _airborne;
+    internal bool NeedsJumpCeiling => _jumpRequested || PreparingJump || _airborne;
     internal double FeetAt(double support) => HasElevatedFeet ? _feet : support;
     private double _crouch, _prone, _sit, _crawl, _dance, _fallTime, _fallYaw;
     // Blend weights of the authored crouch and dance poses, from 0 to 1.
@@ -39,8 +39,7 @@ internal sealed partial class PlayerPosture
     internal void Fall(double yaw)
     {
         if (Target == Kind.Fallen) return;
-        _jumpRequested = false;
-        _takeoff = 0;
+        CancelJumpInput();
         Target = Kind.Fallen;
         _fallTime = 0;
         _fallYaw = yaw;
@@ -54,9 +53,14 @@ internal sealed partial class PlayerPosture
         if (lying && Target == Kind.Standing) BeginGetUp();
     }
 
-    internal void Jump()
+    private void Jump()
     {
-        if (Target == Kind.Standing) _jumpRequested = true;
+        if (_airborne || PreparingJump || _jumpRequested) return;
+        if (Target == Kind.Standing)
+        {
+            _jumpRequested = true;
+            _jumpReleased = false;
+        }
         else if (Target != Kind.Fallen || _prone >= .98)
         {
             _recovering = Target == Kind.Fallen;
@@ -71,6 +75,8 @@ internal sealed partial class PlayerPosture
     {
         var step = Math.Clamp(dt, 0, .05);
         AdvanceHeight(support, ceiling, landingSurface, step);
+        if (!_airborne && !PreparingJump && Target != Kind.Fallen)
+            JumpVigor = Math.Min(1, JumpVigor + VigorRecovery * step);
         AdvanceJumpMotion(step);
         AdvanceGetUp(step);
 
@@ -121,18 +127,17 @@ internal sealed partial class PlayerPosture
 
         if (!_airborne) _cameraSupport = _elevated ? _feet : support;
         var canJump = Target == Kind.Standing && !_airborne && ceiling - _cameraSupport > .035;
-        if (_jumpRequested && canJump && _takeoff == 0 && _prone + _sit + _crouch < .1) _takeoff = TakeoffDelay;
+        if (_jumpRequested && canJump && !PreparingJump && _prone + _sit + _crouch < .1) (_takeoff, _heldTime) = (0, 0);
         _jumpRequested = false;
-        if (_takeoff > 0)
+        if (PreparingJump)
         {
-            // The legs load before the feet leave the ground.
-            _takeoff = canJump ? Math.Max(0, _takeoff - step) : 0;
-            if (canJump && _takeoff == 0)
+            if (!canJump) _takeoff = -1;
+            else
             {
-                _airborne = true;
-                _elevated = false;
-                _feet = _cameraSupport;
-                _verticalSpeed = TakeoffSpeed;
+                _takeoff += step;
+                if (_jumpHeld && !_jumpReleased) _heldTime += step;
+                if (_takeoff >= TakeoffDelay && (_jumpReleased || !_jumpHeld || _takeoff >= MaxChargeTime))
+                    LaunchJump();
             }
         }
         if (!_airborne) return;
