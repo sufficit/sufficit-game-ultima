@@ -3,8 +3,6 @@ using static BrowserTest;
 
 internal sealed partial class WorldClock
 {
-    private sealed record HudReadings(string Sun, string Wind, string Range, bool Hidden, int Painted);
-
     // The engine (WorldHud) produces the HUD readings and the radar tile; the page only draws them.
     private static async Task CheckHudAsync(IPage page)
     {
