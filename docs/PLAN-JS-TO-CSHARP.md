@@ -159,11 +159,28 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    `3135fce` with a stub mirroring `WorldLanterns`. Against the live build
    `3135fce`, `collision` passed in worker and main modes, and `office` and
    `model-preview` passed.
-5. Pending. Build mode and scatter (#7, #13).
+5. Done. Build mode and scatter (#7, #13). `WorldBuildTool` keeps the
+   terrain tool's mode and settings (radius 0.5 to 8 m, height 0.1 to 2 m,
+   material, asset), the first click of a passage and the tunnel points, and
+   turns each ground click into the world operation (sculpt, paint,
+   passage 1.5 m deep, cave one metre wider up to 6 m and 3 m down, tunnel
+   of three points with a radius up to 3 m, place), rounded half up to the
+   millimetre as before. `game.build.mode` and `game.build.state` keep their
+   shape; the renderer only picks the ground, draws the tunnel guide and
+   sends the operation with its client id. `TerrainScatterPlan` owns the
+   FNV-1a seed every client derives (checked against the former JavaScript
+   values), the attempt budgets and the limits of pines, workshop items and
+   generic instances; the grass texture seed stays with the grass module.
+   RulesSmoke covers both. On a local build `browser-services`,
+   `local-preferences`, `tunnel` (worker and main) and `terrain-cache`
+   passed; `collision` passed in worker and main modes on the second run
+   (the first failed its intermittent character-avoidance check);
+   `world-undo` needs a disposable backend and did not run.
 6. Pending. Character facing, proximity, collection and posture blend
    (#6, #8, #9, #11, #12, #17).
 7. Pending. Sampling, pacing, persistence, HUD, spawn and dialogue policy
    (#10, #14 to #16, #18 to #20 and the smaller items).
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 5, build mode and scatter.
+Next action: checkpoint 6, character facing, proximity, collection and
+posture blend.

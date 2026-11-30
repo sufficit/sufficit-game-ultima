@@ -1035,7 +1035,7 @@
     }
 
     function setCollectionPointer(point) {
-        collectionPointer = buildState.mode === 'collect' ? point : null;
+        collectionPointer = buildMode === 'collect' ? point : null;
         if (!collectionPointer) {
             clearGroundPreview();
             clearObjectPreview();
@@ -1080,26 +1080,19 @@
     }
 
     // ---------- Modo construção: cliques no terreno viram ops (F4/F6) ----------
-    const buildState = { mode: 'off', asset: '', r: 5, dh: 1.2, mat: 'sand', p1: null };
+    // The engine (WorldBuildTool) keeps the mode, its settings and the pending clicks; buildMode mirrors its mode.
+    let buildMode = 'off';
 
-    const tunnelPoints = [];
     let tunnelGuide = null;
     function clearTunnelGuide() {
-        tunnelPoints.length = 0;
         tunnelGuide?.dispose();
         tunnelGuide = null;
     }
 
-    function recordTunnelPoint(point, cid) {
-        tunnelPoints.push(point);
-        if (tunnelPoints.length === 3) {
-            host.worldOp({ action: 'tunnel', points: tunnelPoints.map(p => ({ x: p.x, y: p.y, z: p.z })),
-                r: Math.min(3, buildState.r), cid });
-            clearTunnelGuide();
-            return;
-        }
-        tunnelGuide?.dispose();
-        const path = tunnelPoints.map(p => new BABYLON.Vector3(p.x, p.y + 0.2, p.z));
+    function drawTunnelGuide(points) {
+        clearTunnelGuide();
+        if (!points.length) return;
+        const path = points.map(p => new BABYLON.Vector3(p.x, p.y + 0.2, p.z));
         if (path.length === 1) path.push(path[0].add(new BABYLON.Vector3(0, 0.35, 0)));
         tunnelGuide = BABYLON.MeshBuilder.CreateLines('tunnel-guide', { points: path }, scene);
         tunnelGuide.color.set(1, 0.8, 0.33);
@@ -1107,10 +1100,10 @@
     }
 
     function terrainClickImpl(sx, sy) {
-        if (buildState.mode === 'off' || !scene || typeof host.worldOp !== 'function') { return; }
-        if (buildState.mode === 'collect') { collectAt(sx, sy); return; }
+        if (buildMode === 'off' || !scene || typeof host.worldOp !== 'function') { return; }
+        if (buildMode === 'collect') { collectAt(sx, sy); return; }
         const cid = 'c' + Math.random().toString(36).slice(2, 8);
-        if (buildState.mode === 'remove') {
+        if (buildMode === 'remove') {
             const pick = scene.pick(sx, sy, function (m) { return !!(m && m.name && m.name.indexOf('place-') === 0); });
             const uid = pick && pick.hit ? pick.pickedMesh.name.slice(6) : null;
             if (uid) { host.worldOp({ action: 'remove', uid: uid, cid: cid }); }
@@ -1119,30 +1112,12 @@
         const pick = scene.pick(sx, sy, function (m) { return !!(m && m.name && m.name.indexOf('ground-') === 0); });
         if (!pick || !pick.hit) { return; }
         const p = pick.pickedPoint;
-        const r3 = function (v) { return Math.round(v * 1000) / 1000; };
-        if (buildState.mode === 'tunnel') {
-            recordTunnelPoint(p, cid);
-            return;
-        }
-        if (buildState.mode === 'passage') {
-            if (!buildState.p1) {
-                buildState.p1 = { x: r3(p.x), z: r3(p.z) };
-                if (host.onBuildMode) { host.onBuildMode('passage-b'); }   // segundo clique
-                return;
-            }
-            host.worldOp({ action: 'passage', x1: buildState.p1.x, z1: buildState.p1.z, x2: r3(p.x), z2: r3(p.z), r: buildState.r, dh: -1.5, cid: cid });
-            buildState.p1 = null;
-            if (host.onBuildMode) { host.onBuildMode('passage'); }
-        } else if (buildState.mode === 'raise' || buildState.mode === 'dig') {
-            host.worldOp({ action: 'sculpt', x: r3(p.x), z: r3(p.z), r: buildState.r, dh: r3(buildState.mode === 'raise' ? buildState.dh : -buildState.dh), cid: cid });
-        } else if (buildState.mode === 'paint') {
-            host.worldOp({ action: 'paint', x: r3(p.x), z: r3(p.z), r: buildState.r, mat: buildState.mat, cid: cid });
-        } else if (buildState.mode === 'cave') {
-            host.worldOp({ action: 'carve', x: r3(p.x), z: r3(p.z), r: Math.min(6, buildState.r + 1), y0: r3(p.y - 3), depth: 3, cid: cid });
-        } else if (buildState.mode === 'place') {
-            if (!buildState.asset) { return; }
-            host.worldOp({ action: 'place', asset: buildState.asset, x: r3(p.x), y: r3(p.y), z: r3(p.z), rot: 0, scale: 1, cid: cid });
-        }
+        const answer = terrain.BuildClick(p.x, p.y, p.z);
+        if (!answer) { return; }
+        const { op, buildMode: label, guide } = JSON.parse(answer);
+        if (guide) drawTunnelGuide(guide);
+        if (op) host.worldOp({ ...op, cid });
+        if (label && host.onBuildMode) host.onBuildMode(label);
     }
 
     function texturePixels(pixels, size, hasHeight = false) {
@@ -1257,13 +1232,19 @@
     // entre tronco e copa garantido pelo Ultima.Models.Core se mantém em qualquer tamanho.
     // Resumível: cada chamada coloca até "n" árvores e devolve true ao terminar, para a fila
     // de modelos espalhar em lotes sem estourar o orçamento do frame.
-    function makeScatterPlacer(seed, count, opts, place, tree = false, workshop = false) {
-        const total = Math.ceil(count);
-        let state = seed, remaining = tree ? 2400 : Math.ceil(count * 40), placed = 0;
+    // The engine (TerrainScatterPlan) sets the seed, budget and limits; opts fields left out become NaN (unset).
+    function scatterPlan(kind, seedId, count, opts = {}) {
+        const n = value => (value === undefined || value === null ? NaN : Number(value));
+        return Array.from(terrain.ScatterPlan(kind, seedId, n(count), n(opts.minR), n(opts.maxAlt), n(opts.maxSlope),
+            n(opts.minScale), n(opts.maxScale), n(opts.sink)));
+    }
+
+    function makeScatterPlacer(plan, place) {
+        const [seed, total, budget, minR, maxAlt, maxSlope, minScale, maxScale, sink, tree, workshop] = plan;
+        let state = seed, remaining = budget, placed = 0;
         return function (batch) {
-            const values = terrain.ScatterBatch(state, Math.min(batch, total - placed), remaining, tree, workshop,
-                NPC_POSITION.x, NPC_POSITION.z, opts.minR || 5, opts.maxAlt ?? Infinity, opts.maxSlope || 0.6,
-                opts.minScale, opts.maxScale || opts.minScale, opts.sink || 0);
+            const values = terrain.ScatterBatch(state, Math.min(batch, total - placed), remaining, tree === 1, workshop === 1,
+                NPC_POSITION.x, NPC_POSITION.z, minR, maxAlt, maxSlope, minScale, maxScale, sink);
             state = values[0];
             remaining = values[1];
             const last = 3 + values[2] * 6;
@@ -1282,8 +1263,7 @@
 
     function makeTreePlacer(protos, sink, count, radius) {
         for (const proto of protos) gardenCanopy?.register(proto);
-        return makeScatterPlacer(seedHash('tree.pine'), count,
-            { minR: 6.5, maxAlt: 17, maxSlope: 0.5, minScale: 0.75, sink },
+        return makeScatterPlacer(scatterPlan('tree', 'tree.pine', count, { sink }),
             (values, i, placed) => {
                 for (const proto of protos) {
                     const inst = proto.createInstance(proto.name.replace('model-', 'tree-') + '-' + placed);
@@ -1291,7 +1271,7 @@
                     trackGatherable(inst, 'pine:' + placed, 'tree.pine', true);
                     if (proto === protos[0]) { trackObstacle(inst, proto, 'Pinheiro', radius * values[i + 3]); }
                 }
-            }, true);
+            });
     }
 
     // ---------- Renderizador genérico de modelos (descritores do Ultima.Models.Core) ----------
@@ -1616,7 +1596,7 @@
         const asset = proto.name.startsWith('glb-') ? proto.name.slice(4)
             : proto.name.startsWith('model-rock.boulder-') ? 'rock.boulder' : 'scenery.grass';
         const solid = opts.radius > 0 || terrain.IsSolidAsset(asset);
-        return makeScatterPlacer(seedHash(proto.name), count, opts, (values, i, placed) => {
+        return makeScatterPlacer(scatterPlan('instances', proto.name, count, opts), (values, i, placed) => {
             const inst = proto.createInstance(proto.name + '-i' + placed);
             if (asset === "scenery.grass" || asset === "scenery.grass2") {
                 // Keep the existing resource ID and pick shape for collection mode.
@@ -1900,12 +1880,6 @@
     // ---------- Espalhamento determinístico (ativos do mundo compartilhado, fase 4) ----------
     // Posições derivadas do hash do id do asset: todos os clientes que veem o mesmo
     // catálogo do servidor veem o mesmo mundo — sem precisar de posições no servidor.
-    function seedHash(str) {
-        let h = 2166136261;
-        for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-        return h >>> 0;
-    }
-
     function mulberry32(a) {
         return function () {
             a |= 0; a = (a + 0x6D2B79F5) | 0;
@@ -1915,14 +1889,14 @@
         };
     }
 
-    function seededScatterWork(proto, count, opts, seed) {
+    function seededScatterWork(proto, plan) {
         const asset = proto.name.slice(4);
-        const place = makeScatterPlacer(seed, count, opts, (values, i, placed) => {
+        const place = makeScatterPlacer(plan, (values, i, placed) => {
             const inst = proto.createInstance(proto.name + '-w' + placed);
             applyScatterTransform(inst, values, i);
             trackGatherable(inst, 'catalog:' + proto.name + ':' + placed, asset, true);
             trackGlbObstacle(inst, proto, asset, true);
-        }, false, true);
+        });
         return batchedSteps('oficina ' + proto.name, place);
     }
 
@@ -1933,12 +1907,7 @@
         if (opts && opts.shadows && sceneShadows) { sceneShadows.addShadowCaster(g.proto); }
         modelQueue.push({
             timing: { id: id + ':espalhar', queuedAt: Math.round(performance.now()), cpuMs: 0, steps: 0, maxStepMs: 0 },
-            work: seededScatterWork(g.proto, (opts && opts.count) || 3,
-                {
-                    minScale: (opts && opts.minScale) || 0.85, maxScale: (opts && opts.maxScale) || 1.25,
-                    maxAlt: 16, maxSlope: 0.55, sink: (opts && opts.sink) !== undefined ? opts.sink : 0.02, minR: 6
-                },
-                seedHash(id))
+            work: seededScatterWork(g.proto, scatterPlan('workshop', id, opts?.count, opts ?? {}))
         });
         modelStatus.queue = modelQueue.length;
         return true;
@@ -3290,21 +3259,17 @@
         },
         build: {
             mode(m, opts) {
-                const nextMode = m || 'off';
-                if (nextMode !== buildState.mode) clearTunnelGuide();
-                buildState.mode = nextMode;
-                if (buildState.mode !== 'collect') { setCollectionPointer(null); }
-                buildState.p1 = null;
-                if (host.onBuildMode) { host.onBuildMode(buildState.mode); }
-                if (opts) {
-                    if (opts.asset) { buildState.asset = String(opts.asset); }
-                    if (opts.r) { buildState.r = Math.min(8, Math.max(0.5, Number(opts.r) || 5)); }
-                    if (opts.dh) { buildState.dh = Math.min(2, Math.max(0.1, Number(opts.dh) || 1.2)); }
-                    if (opts.mat) { buildState.mat = String(opts.mat); }
-                }
-                return buildState.mode;
+                // The engine (WorldBuildTool) validates the settings; zero or empty keeps the current value.
+                const number = value => (value ? Number(value) : 0);
+                const changed = terrain.SelectBuildMode(m || 'off', opts?.asset ? String(opts.asset) : '',
+                    number(opts?.r), number(opts?.dh), opts?.mat ? String(opts.mat) : '');
+                if (changed) clearTunnelGuide();
+                buildMode = terrain.BuildMode();
+                if (buildMode !== 'collect') { setCollectionPointer(null); }
+                if (host.onBuildMode) { host.onBuildMode(buildMode); }
+                return buildMode;
             },
-            state() { var st = JSON.parse(JSON.stringify(buildState)); st.chunks = chunkMap.size; return st; }
+            state() { const st = JSON.parse(terrain.BuildState()); st.chunks = chunkMap.size; return st; }
         },
         models: {
             // Chamado pelo ModelLoader (C#) com o descritor JSON de cada modelo. O trabalho

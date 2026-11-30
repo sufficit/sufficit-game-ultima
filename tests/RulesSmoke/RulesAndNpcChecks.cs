@@ -10,6 +10,8 @@ internal static class RulesAndNpcChecks
         WorldLightingChecks.Run(Check);
         WorldObstacleRulesChecks.Run(Check);
         WorldLanternChecks.Run(Check);
+        WorldBuildToolChecks.Run(Check);
+        TerrainScatterPlanChecks.Run(Check);
         bool Throws<T>(Action action) where T : Exception
         {
             try { action(); return false; }

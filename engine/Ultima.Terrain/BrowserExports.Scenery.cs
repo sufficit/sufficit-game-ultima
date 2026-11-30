@@ -17,6 +17,20 @@ internal static partial class BrowserExports
         return ScatterResult;
     }
 
+    private static readonly double[] ScatterPlanResult = new double[TerrainScatterPlan.PlanSize];
+
+    /// <summary>
+    /// Scatter settings for <paramref name="kind"/> (tree, workshop or instances) seeded by <paramref name="seedId"/>;
+    /// see <see cref="TerrainScatterPlan"/> for the layout. Pass NaN for options the caller did not set.
+    /// </summary>
+    [JSExport]
+    internal static double[] ScatterPlan(string kind, string seedId, double count, double minRadius, double maxAltitude,
+        double maxSlope, double minScale, double maxScale, double sink)
+    {
+        TerrainScatterPlan.Fill(ScatterPlanResult, kind, seedId, count, minRadius, maxAltitude, maxSlope, minScale, maxScale, sink);
+        return ScatterPlanResult;
+    }
+
     [JSExport]
     internal static byte[] RasterizeBark(int size) => TerrainSceneryTextures.Bark(size);
 
