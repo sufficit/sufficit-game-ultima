@@ -46,8 +46,10 @@ sealed partial class GameWorld
         Formatos de ações e campos:
         - place: asset, x, z; opcionais scale, rot, parameters.
         - customize: uid, parameters. Omitir preserva as outras propriedades.
-        - turn_on e turn_off: uid da luminária, sem parameters.
-        - remove: uid do objeto colocado. Plantas nativas não têm uid.
+        - turn_on e turn_off: uid da luminária, sem parameters. Acender, ligar,
+          apagar ou desligar uma luminária opera o interruptor e preserva a instalação.
+        - remove: uid do objeto colocado. Reserve para pedidos explícitos de retirar
+          o objeto do jardim ou desfazer sua instalação. Plantas nativas não têm uid.
         - paint: mat, x, z, r. sculpt: x, z, r, dh. path: mat, r, points (objetos com x e z).
         Use os parâmetros declarados pelo modelo e respeite suas unidades e limites.
         Para a potência de uma luminária use só lightLumens, em lúmens. lightIntensity é

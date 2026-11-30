@@ -12,7 +12,7 @@ sealed partial class NpcChat
           "items": {
             "type": "object",
             "properties": {
-              "action": { "type": "string", "enum": ["place","customize","remove","turn_on","turn_off","paint","sculpt","path"] },
+              "action": { "type": "string", "description": "Use turn_on or turn_off to switch a lantern. Reserve remove for explicit physical removal.", "enum": ["place","customize","remove","turn_on","turn_off","paint","sculpt","path"] },
               "asset": { "type": "string", "description": "Catalog asset ID for place." },
               "uid": { "type": "string", "description": "Scene object ID for customize, remove, turn_on or turn_off." },
               "parameters": { "type": "object", "description": "Only the requested model properties from the catalog." },
