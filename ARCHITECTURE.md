@@ -287,11 +287,18 @@ grava um registro no journal antes de compartilhar a nova revisão. O navegador
 aplica o mapa confirmado no mesmo turno. Falhas do provedor e planos inválidos
 preservam o mundo. [Contratos e exemplos](docs/USAGE-API-JARDIM.md)
 
-Local model turns use the `Sufficit.AI.Harness` library. The game owns the
-IndexedDB history, keyed by player and NPC. WebLLM and wllama receive the recent
-conversation window through browser interop. The Journal keeps these turns
-local, and the world API authorizes and persists garden edits.
+Local model turns use `Sufficit.AI.Harness`. Ultima supplies the IndexedDB
+history, keyed by player and NPC, and the WebLLM or wllama adapter. The
+hosted path uses the Sufficit AI preset configured by the game server.
+
+Ultima owns the Guardiã's instructions, tool schemas and confirmation flow.
+The Harness provides conversation mechanisms and the contract that pairs a
+tool call with its observed result. The world API applies permissions,
+validates edits, records world state and returns the authoritative receipt.
+The server bounds receipt replay to 256 successful operations per running
+world and scopes receipts to the authenticated game session.
 [Sufficit AI Harness](https://github.com/sufficit/sufficit-ai-harness)
+· [Garden tool receipts](docs/activities/202611301442-guardian-tool-receipts.md)
 
 ## Relógio e clima
 
