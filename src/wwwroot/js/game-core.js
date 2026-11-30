@@ -2650,7 +2650,8 @@
             }
         }
         function addIfNear(id, root) {
-            if (root && (root.position.x - p.x) ** 2 + (root.position.z - p.z) ** 2 <= 16) add(id, root);
+            // The engine (PlayerCharacterSpace) sets the contact range.
+            if (root && terrain.InContactRange(p.x, p.z, root.position.x, root.position.z)) add(id, root);
         }
         function gather() {
             count = 0;

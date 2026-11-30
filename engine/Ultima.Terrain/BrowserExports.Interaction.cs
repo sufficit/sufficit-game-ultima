@@ -37,6 +37,11 @@ internal static partial class BrowserExports
         return PostureBlendResult;
     }
 
+    /// <summary>Whether a character at (x, z) takes part in limb contacts with the player at (playerX, playerZ).</summary>
+    [JSExport]
+    internal static bool InContactRange(double playerX, double playerZ, double x, double z) =>
+        PlayerCharacterSpace.InContactRange(playerX, playerZ, x, z);
+
     /// <summary>Whether (x, z) is within talking distance of (otherX, otherZ).</summary>
     [JSExport]
     internal static bool IsNear(double x, double z, double otherX, double otherZ) => WorldInteraction.Near(x, z, otherX, otherZ);

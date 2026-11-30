@@ -176,7 +176,7 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    passed; `collision` passed in worker and main modes on the second run
    (the first failed its intermittent character-avoidance check);
    `world-undo` needs a disposable backend and did not run.
-6. In progress. Character facing, proximity, collection and posture blend
+6. Done. Character facing, proximity, collection and posture blend
    (#6, #8, #9, #11, #12, #17). Done: `PlayerFacing` turns a listening
    character towards its partner (rate 7) and any character towards its
    action point once slower than 0.4 m/s (rate 13); `WorldInteraction` owns
@@ -196,10 +196,14 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    hood. RulesSmoke covers both; `poses` (worker and main),
    `outfit-posture` (worker and main), `office-table-jump`, `skin-terrain`,
    `skin-feet` and `balance` passed on a local build.
-   Remaining: the hitbox orchestration (#6).
+   Hitbox orchestration (#6): the 4 m contact range moved to
+   `PlayerCharacterSpace`; the rest of `syncCharacterHitboxes` reads mesh
+   bounds, asks the engine for contacts, retractions and corrections and
+   applies them, so it stays as renderer glue. `collision` (worker and
+   main) and `step` passed on a local build.
 7. Pending. Sampling, pacing, persistence, HUD, spawn and dialogue policy
    (#10, #14 to #16, #18 to #20 and the smaller items).
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 6, character facing, proximity, collection and
-posture blend.
+Next action: checkpoint 7, sampling, pacing, persistence, HUD, spawn and
+dialogue policy.

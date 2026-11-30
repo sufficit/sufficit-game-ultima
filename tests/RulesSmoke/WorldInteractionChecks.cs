@@ -4,6 +4,8 @@ internal static class WorldInteractionChecks
 {
     internal static void Run(Action<string, bool> check)
     {
+        check("Limb contacts consider characters within 4 m of the player",
+            PlayerCharacterSpace.InContactRange(0, 0, 4, 0) && !PlayerCharacterSpace.InContactRange(0, 0, 3, 3));
         check("Talking distance is 3.2 m on the horizontal plane",
             WorldInteraction.Near(0, 0, 3.1, 0) && !WorldInteraction.Near(0, 0, 3.2, 0) && WorldInteraction.Near(1, 1, 3, 2));
         check("The action button inspects a lantern, or an object when no NPC is near, and never while frozen",

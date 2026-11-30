@@ -6,6 +6,16 @@ namespace Ultima.Terrain;
 internal sealed partial class PlayerCharacterSpace
 {
     internal const int Player = -1, Guardian = -2, Wanderer = -3;
+
+    /// <summary>Characters within this horizontal distance of the player, in metres, take part in limb contacts.</summary>
+    internal const double ContactRange = 4;
+
+    /// <summary>Whether a character at (x, z) is close enough to the player at (playerX, playerZ) for limb contacts.</summary>
+    internal static bool InContactRange(double playerX, double playerZ, double x, double z)
+    {
+        double dx = x - playerX, dz = z - playerZ;
+        return dx * dx + dz * dz <= ContactRange * ContactRange;
+    }
     internal const float TorsoDepth = 0.17f;
     private const double WorldHalf = 400;
     private const float Skin = 0.002f;
