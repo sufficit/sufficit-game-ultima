@@ -93,8 +93,18 @@ until the maintainer says otherwise:
    hosting measurements.
    Delivered in `1d31ab4`, `ca85cab` and `aec2b72`; the live page walks
    with the engine camera.
-2. Pending. Hosting decision: worker or main thread, with measurements,
-   including GPU timing (`WebGpuViewOptions.GpuTiming`) against Babylon.js.
+2. In progress. Hosting. Decided by the maintainer on 2026-11-30: the game
+   renders in a dedicated worker by default, with a parameter to render on
+   the main thread instead (as `?render=main` does today). Sufficit.Graphics
+   creates its renderer through Blazor (`IJSRuntime`, an `ElementReference`
+   canvas and `DotNetObjectReference` callbacks), so the library needs a
+   worker host: an executor transport without Blazor (JSImport/JSExport over
+   an `OffscreenCanvas`), sizes and input supplied by the host instead of
+   DOM events, and `globalThis` instead of `window`. The library work is
+   planned in the Sufficit.Graphics repository
+   (`docs/PLAN-WORKER-HOSTING.md`). Measurements, including GPU timing
+   (`WebGpuViewOptions.GpuTiming`) against Babylon.js, follow once the
+   worker path draws.
 3. Pending. Terrain: chunk streaming, ground textures and paints, carves and
    tunnels, the visible-ground registry (`TerrainVisibleGround`).
 4. Pending. Placements and props: catalog glTF assets, instancing, lanterns
@@ -113,4 +123,4 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 2.
+Next action: checkpoint 2, the worker host in Sufficit.Graphics.
