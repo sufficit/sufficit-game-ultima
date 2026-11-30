@@ -78,7 +78,27 @@ water scroll (`game-water.js`), message limits and offer retries
    `hud-status` passed, locally and against the live build; `collision`
    passed locally. No browser scenario switches the weather, so the rain
    blend is covered by RulesSmoke only.
-3. Pending. Camera trace, eye height and visible ground height (#2, #3).
+3. In progress. Camera trace, eye height and visible ground height (#2, #3).
+   `TerrainVisibleGround` keeps the drawn mesh of every chunk: `Build`
+   registers its own output, the renderer registers meshes loaded from its
+   cache with `RememberChunkMesh` and calls `ForgetChunkMesh` on disposal,
+   and `Reset` drops them with the surface. `VisibleGroundHeight`
+   interpolates the drawn triangles (tunnel chunks report the floor or the
+   height field). `PlayerCameraTrace` marches the ground and tunnel samples
+   from the nearest mesh hit and owns the clearance, the sample step, the
+   minimum distance, the first-person eye height and yaw and the distance
+   that hides the player's body. The renderer still finds mesh hits with
+   Babylon rays and keeps its per-geometry trace cache; the
+   `camera-performance` anchors stay in `traceWorld`.
+   Cost: the engine runs interpreted in the browser (no AOT). The
+   `camera-performance` A/B measured 7.4 to 7.6 ms per 1,800 rays against
+   4.4 to 4.9 ms before (14 ms before caching the last chunk lookup), about
+   4 microseconds per ray; the camera traces at most twice per frame. The
+   grass callback now crosses into the engine per sample; a batch export
+   for the grass module is left to its owner.
+   Local limitation: `camera-views` fails at the switch to the office with
+   `game is not defined` on any local build, including `origin/main`
+   without this change; it passes against the live build.
 4. Pending. Obstacle rules and lanterns (#4, #5).
 5. Pending. Build mode and scatter (#7, #13).
 6. Pending. Character facing, proximity, collection and posture blend
@@ -87,5 +107,4 @@ water scroll (`game-water.js`), message limits and offer retries
    (#10, #14 to #16, #18 to #20 and the smaller items).
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 3, camera trace, eye height and visible ground
-height.
+Next action: finish checkpoint 3 (publish, live check).

@@ -18,6 +18,7 @@ internal static partial class BrowserExports
     internal static void Reset(bool authored)
     {
         _surface = authored ? new TerrainSurface(flatHeight: 0) : new TerrainSurface();
+        _visibleGround = null;
         _volumes = new(_surface);
         _palette = new(_surface);
         _grassFootprints = new();
@@ -36,8 +37,14 @@ internal static partial class BrowserExports
     internal static byte[] Build(int cx, int cz)
     {
         var tunnels = _volumes.InChunk(cx, cz);
-        return tunnels.Length == 0 ? TerrainMesh.Build(_surface, cx, cz)
-            : TerrainVolumeMesh.Build(_surface, _volumes, tunnels, cx, cz);
+        if (tunnels.Length != 0)
+        {
+            VisibleGround.Forget(cx, cz);
+            return TerrainVolumeMesh.Build(_surface, _volumes, tunnels, cx, cz);
+        }
+        var mesh = TerrainMesh.Build(_surface, cx, cz);
+        VisibleGround.Remember(cx, cz, mesh);
+        return mesh;
     }
 
     [JSExport]

@@ -203,7 +203,6 @@
     // e cache OPFS por chunk do TERRENO BASE. As ops sculpt/paint do servidor (journal)
     // são reaplicadas em memória a cada visita, depois do mapa chegar.
     const CHUNK = 32, CHUNK_SUB = 64;
-    const CHUNK_STEP = CHUNK / CHUNK_SUB;
     const CHUNK_VIEW = 2;                  // janela 5×5 ao redor do jogador (streaming F3)
     const chunkMap = new Map();            // "cx,cz" -> { mesh, cx, cz }
     let hasSoilCuts = false;
@@ -403,6 +402,8 @@
         const base = usesBaseMesh();
         const fromCache = base && cached;
         const bytes = fromCache || terrain.Build(cx, cz);
+        // Build registers its own mesh; a cached mesh is registered so the engine knows the drawn ground.
+        if (fromCache) terrain.RememberChunkMesh(cx, cz, bytes);
         const words = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4);
         const values = new Float32Array(bytes.buffer, bytes.byteOffset, words.length);
         const [vertices, count, cellCount] = words;
@@ -496,6 +497,7 @@
             if (Math.abs(ch.cx - ccx) > CHUNK_VIEW + 1 || Math.abs(ch.cz - ccz) > CHUNK_VIEW + 1) {
                 ch.mesh.dispose(false, true);
                 chunkMap.delete(k);
+                terrain.ForgetChunkMesh(ch.cx, ch.cz);
                 cameraGeometryRevision++;
             }
         }
@@ -671,7 +673,7 @@
 
     const cameraRay = new BABYLON.Ray(BABYLON.Vector3.Zero(), BABYLON.Vector3.Zero());
     const orbitEye = BABYLON.Vector3.Zero();
-    const cameraClearance = 0.28;
+    let cameraClearance = 0.28; // Replaced by the engine's PlayerCameraTrace.Clearance at startup.
     // Colisores são estáticos entre edições, construção/remoção de chunks e trocas de visibilidade.
     const cameraTrace = { from: BABYLON.Vector3.Zero(), to: BABYLON.Vector3.Zero(), revision: -1, limit: 0 };
 
@@ -739,26 +741,13 @@
         }
 
         let distance = cameraRay.length;
-        // A altura interpolada é a mesma superfície visível, inclusive em escavações.
-        const volumes = worldTunnels.length > 0
-            ? terrain.TraceVolumeCamera(from.x, from.y, from.z, direction.x, direction.y, direction.z, distance, cameraClearance)
-            : null;
-        const intervals = Math.ceil(distance / 0.25);
-        for (let interval = 1; interval <= intervals; interval++) {
-            const t = Math.min(interval * 0.25, distance);
-            const x = from.x + direction.x * t, z = from.z + direction.z * t;
-            const y = from.y + direction.y * t;
-            const volume = volumes?.[interval - 1] ?? 0;
-            const blocked = volume ? volume === 2 : y < visibleGroundHeight(x, z) + cameraClearance;
-            if (blocked) {
-                distance = t;
-                break;
-            }
-        }
+        // The engine (PlayerCameraTrace) marches the drawn ground and tunnels from the nearest mesh hit.
+        const limit = terrain.TraceCameraGround(from.x, from.y, from.z, direction.x, direction.y, direction.z,
+            length, distance, worldTunnels.length > 0, player ? player.position.y : NaN);
         cameraTrace.from.copyFrom(from);
         cameraTrace.to.copyFrom(to);
         cameraTrace.revision = cameraGeometryRevision;
-        cameraTrace.limit = distance < length ? Math.max(0.12, distance - cameraClearance) : length;
+        cameraTrace.limit = limit;
         return cameraTrace.limit;
     }
 
@@ -790,9 +779,7 @@
         }
 
         if (cameraView === 1) {
-            const yaw = Math.atan2(-Math.cos(camera.alpha), -Math.sin(camera.alpha));
-            const eye = position.y + Math.max(.23, playerBody.eyeHeight -
-                (playerPosture?.[3] ?? 0) * 1.35 - (playerPosture?.[4] ?? 0) * .6);
+            const [eye, yaw] = terrain.FirstPersonView(position.y, camera.alpha, playerPosture?.[3] ?? 0, playerPosture?.[4] ?? 0);
             perspectiveCamera.position.set(position.x, eye, position.z);
             perspectiveCamera.rotation.set(cameraFrame[9], yaw, 0);
             return;
@@ -804,7 +791,7 @@
         const fraction = Math.min(1, traceWorld(viewTarget, orbitEye) / Math.max(distance, .001));
         BABYLON.Vector3.LerpToRef(viewTarget, orbitEye, fraction, perspectiveCamera.position);
         perspectiveCamera.setTarget(viewTarget);
-        perspectiveCamera.layerMask = distance * fraction < .38 ? camera.layerMask & ~PLAYER_LAYER : camera.layerMask;
+        perspectiveCamera.layerMask = terrain.HidesPlayerBody(distance * fraction) ? camera.layerMask & ~PLAYER_LAYER : camera.layerMask;
     }
 
     // The engine answers support queries from the uploaded obstacle triangles (PlayerStepSurfaces).
@@ -1009,49 +996,9 @@
         }
     }
 
+    // The engine (TerrainVisibleGround) interpolates the drawn chunk triangles.
     function visibleGroundHeight(x, z, exterior = false) {
-        const cx = Math.floor(x / CHUNK + 0.5), cz = Math.floor(z / CHUNK + 0.5);
-        const chunk = chunkMap.get(chunkKey(cx, cz));
-        const data = chunk?.mesh.metadata;
-        const vertices = data?.terrainPositions;
-        if (!vertices) { return terrainHeight(x, z); }
-        if (data.volume) { return exterior ? terrainHeight(x, z) : playerFloor(x, z); }
-        const gx = Math.max(0, Math.min(CHUNK_SUB, (x - (cx * CHUNK - CHUNK / 2)) / CHUNK_STEP));
-        const gz = Math.max(0, Math.min(CHUNK_SUB, (z - (cz * CHUNK - CHUNK / 2)) / CHUNK_STEP));
-        const i = Math.min(Math.floor(gx), CHUNK_SUB - 1);
-        const j = Math.min(Math.floor(gz), CHUNK_SUB - 1);
-        const starts = data.terrainCells;
-        if (starts) {
-            const cell = j * CHUNK_SUB + i;
-            const indices = data.terrainIndices;
-            for (let index = starts[cell]; index < starts[cell + 1]; index += 3) {
-                const a = indices[index] * 3, b = indices[index + 1] * 3, c = indices[index + 2] * 3;
-                const bx = vertices[b] - vertices[c], bz = vertices[b + 2] - vertices[c + 2];
-                const ax = vertices[a] - vertices[c], az = vertices[a + 2] - vertices[c + 2];
-                const px = x - vertices[c], pz = z - vertices[c + 2];
-                const determinant = bz * ax - bx * az;
-                const u = (bz * px - bx * pz) / determinant;
-                const v = (ax * pz - az * px) / determinant;
-                const w = 1 - u - v;
-                if (Math.min(u, v, w) >= -0.00001) {
-                    return u * vertices[a + 1] + v * vertices[b + 1] + w * vertices[c + 1];
-                }
-            }
-            return terrainHeight(x, z);
-        }
-        const u = gx - i, v = gz - j;
-        const stride = (CHUNK_SUB + 1) * 3;
-        const a = j * stride + i * 3 + 1;
-        const d = a + stride + 3;
-        // As duas diagonais de buildChunkMesh. O anel acompanha a malha visível.
-        if ((i + j) % 2 !== 0) {
-            return u + v <= 1
-                ? vertices[a] * (1 - u - v) + vertices[a + 3] * u + vertices[a + stride] * v
-                : vertices[d] * (u + v - 1) + vertices[a + 3] * (1 - v) + vertices[a + stride] * (1 - u);
-        }
-        return u >= v
-            ? vertices[a] * (1 - u) + vertices[a + 3] * (u - v) + vertices[d] * v
-            : vertices[a] * (1 - v) + vertices[a + stride] * (v - u) + vertices[d] * u;
+        return terrain.VisibleGroundHeight(x, z, exterior, worldTunnels.length && player ? player.position.y : NaN);
     }
 
     function highlightCollectionGround(point) {
@@ -2997,6 +2944,7 @@
             terrain.Reset(!!authored);
             const { body, anatomy } = JSON.parse(terrain.ConfigurePlayer(JSON.stringify(host.bodyProfile ?? null)));
             playerBody = body;
+            cameraClearance = terrain.CameraClearance();
             playerAnatomy = anatomy;
             CAM_UP.y = body.height / 2;
             if (G.game && G.game.assets) {
