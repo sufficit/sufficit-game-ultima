@@ -78,7 +78,7 @@ water scroll (`game-water.js`), message limits and offer retries
    `hud-status` passed, locally and against the live build; `collision`
    passed locally. No browser scenario switches the weather, so the rain
    blend is covered by RulesSmoke only.
-3. In progress. Camera trace, eye height and visible ground height (#2, #3).
+3. Done. Camera trace, eye height and visible ground height (#2, #3).
    `TerrainVisibleGround` keeps the drawn mesh of every chunk: `Build`
    registers its own output, the renderer registers meshes loaded from its
    cache with `RememberChunkMesh` and calls `ForgetChunkMesh` on disposal,
@@ -98,7 +98,10 @@ water scroll (`game-water.js`), message limits and offer retries
    for the grass module is left to its owner.
    Local limitation: `camera-views` fails at the switch to the office with
    `game is not defined` on any local build, including `origin/main`
-   without this change; it passes against the live build.
+   without this change; it passes against the live build. Delivered in `6e3a755`: `camera-views` passed in worker and main modes,
+   `tunnel` and `terrain-cache` passed against the live build; locally
+   `tunnel`, `terrain-cache` and `camera-streaming` passed in both modes and
+   `terrain-seams` and `collision` passed.
 4. Pending. Obstacle rules and lanterns (#4, #5).
 5. Pending. Build mode and scatter (#7, #13).
 6. Pending. Character facing, proximity, collection and posture blend
@@ -107,4 +110,4 @@ water scroll (`game-water.js`), message limits and offer retries
    (#10, #14 to #16, #18 to #20 and the smaller items).
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: finish checkpoint 3 (publish, live check).
+Next action: checkpoint 4, obstacle rules and lanterns.
