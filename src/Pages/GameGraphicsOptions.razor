@@ -30,7 +30,7 @@
     private static readonly (string Style, string Label)[] Options =
         [("padrao", "Padrão (leve)"), ("economico", "Econômico"), ("pbr", "PBR + IBL"), ("cinema", "Cinemático")];
 
-    private string _grassDensity = "normal", _initialDensity = "normal";
+    private string _grassDensity = "dense", _initialDensity = "dense";
     private bool _grassDirty;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

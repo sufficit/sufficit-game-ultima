@@ -337,7 +337,7 @@
             new Uint8ClampedArray(pixels.buffer, pixels.byteOffset + plane * planeSize, planeSize), samples, samples);
         const img = image(0);
         if (detailed) {
-            G.UltimaGroundLawn.paint(BABYLON, scene, mat, lawnSurface, pixels.subarray(planeSize, planeSize * 2), samples);
+            G.UltimaGroundLawn.paint(BABYLON, scene, mat, lawnSurface, pixels.subarray(planeSize, planeSize * 2), samples, gardenGrass.footprints);
             const palette = terrainPalette.canvas;
             const size = terrainBlend.canvas.width;
             terrainPalette.putImageData(img, 0, 0);
@@ -2297,7 +2297,7 @@
                 const seconds = performance.now() * .001;
                 updateDistantWind(player, localWind[2], seconds, localBearing);
                 gardenCanopy.update(camera, rainLevel, seconds);
-                gardenGrass.update(scene.activeCamera.globalPosition, rainLevel, seconds, daylight);
+                gardenGrass.update(scene.activeCamera.globalPosition, rainLevel, seconds, daylight, player, characterRigs);
             });
         }
 

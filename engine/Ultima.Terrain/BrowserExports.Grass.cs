@@ -4,6 +4,12 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
+    private static GrassFootprints _grassFootprints = new();
+
+    [JSExport]
+    internal static byte[] UpdateGrassFootprints(int x, int z, double elapsed, double wetness, double[] feet)
+        => _grassFootprints.Update(x, z, elapsed, wetness, feet, Height);
+
     [JSExport]
     internal static double[] BuildGrassTile(int tileX, int tileZ, int subdivisions, double worldHalf, int tileSize)
         => _palette.BuildGrassTile(tileX, tileZ, subdivisions, worldHalf, tileSize);

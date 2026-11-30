@@ -4,6 +4,7 @@ internal static class GrassTileChecks
 {
     internal static void Run(Action<string, bool> check)
     {
+        GrassFootprintChecks.Run(check);
         var human = WorldVision.DetailRanges("homo-sapiens", false);
         var elf = WorldVision.DetailRanges("elf", false);
         check("Elf vision extends all scenery detail bands", elf.Zip(human).All(pair => pair.First > pair.Second));

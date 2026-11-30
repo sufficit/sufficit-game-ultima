@@ -20,6 +20,7 @@ internal static partial class BrowserExports
         _surface = authored ? new TerrainSurface(flatHeight: 0) : new TerrainSurface();
         _volumes = new(_surface);
         _palette = new(_surface);
+        _grassFootprints = new();
     }
 
     [JSExport]

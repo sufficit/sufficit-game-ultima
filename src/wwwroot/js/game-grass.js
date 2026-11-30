@@ -21,12 +21,15 @@
             isCompatible() { return true; }
             prepareDefines(defines) { defines.GRASS_HORIZON = distant; }
             getAttributes(attributes) { attributes.push('grassRoot'); }
+            getSamplers(samplers) { if (!distant) samplers.push('lawnPressure'); }
 
             getUniforms(language) {
                 const names = ['grassView', 'grassPatch', 'grassBlend', ...(!distant ? ['grassEast', 'grassNorth'] : [])];
                 return {
-                    ubo: names.map(name => ({ name, size: 4, type: 'vec4' })),
-                    vertex: language === B.ShaderLanguage.WGSL ? '' : names.map(name => 'uniform vec4 ' + name + ';').join('\n')
+                    ubo: [...names.map(name => ({ name, size: 4, type: 'vec4' })),
+                        ...(!distant ? [root.UltimaGrassContacts.uniform] : [])],
+                    vertex: language === B.ShaderLanguage.WGSL ? '' :
+                        [...names, ...(!distant ? ['pressureArea'] : [])].map(name => 'uniform vec4 ' + name + ';').join('\n')
                 };
             }
 
@@ -37,6 +40,7 @@
                 const end = view.lawnRange;
                 buffer.updateFloat4('grassBlend', end ? end * .72 : -2, end || -1, 0, 0);
                 if (!distant) {
+                    view.footprints.bind(buffer);
                     const wind = tile.wind;
                     buffer.updateFloat4('grassEast', wind[0], wind[2], wind[4], wind[6]);
                     buffer.updateFloat4('grassNorth', wind[1], wind[3], wind[5], wind[7]);
@@ -57,7 +61,10 @@
                 const vec2 = wgsl ? 'vec2f' : 'vec2';
                 const uniform = wgsl ? 'uniforms.' : '';
                 return {
-                    CUSTOM_VERTEX_DEFINITIONS: wgsl ? 'attribute grassRoot: vec3f;' : 'attribute vec3 grassRoot;',
+                    CUSTOM_VERTEX_DEFINITIONS: [
+                        wgsl ? 'attribute grassRoot: vec3f;' : 'attribute vec3 grassRoot;',
+                        !distant ? root.UltimaGrassContacts.shader(wgsl) : ''
+                    ].join('\n'),
                     CUSTOM_VERTEX_UPDATE_POSITION: [
                         '{',
                         variable('base', wgsl ? 'vertexInputs.grassRoot' : 'grassRoot', 'vec3'),
@@ -80,7 +87,9 @@
                             variable('flow', vec2 + '(mix(mix(east.x, east.y, cell.x), mix(east.z, east.w, cell.x), cell.y), ' +
                                 'mix(mix(north.x, north.y, cell.x), mix(north.z, north.w, cell.x), cell.y))', 'vec2'),
                             variable('flexScale', 'height * height * 0.88 / (1.0 + 0.07 * length(flow))'),
-                            'positionUpdated += ' + vec3 + '(flow.x * flexScale, -height * tileData.w * 0.22, flow.y * flexScale) * fade;'
+                            variable('compression', 'lawnCompression(base.xz)'),
+                            'positionUpdated += ' + vec3 + '(flow.x * flexScale * (1.0 - compression), ' +
+                                '-height * max(tileData.w * 0.22, compression * 0.88), flow.y * flexScale * (1.0 - compression)) * fade;'
                         ]),
                         '}'
                     ].join('\n')
@@ -170,10 +179,11 @@
 
     const densityKey = 'ultima.grass-density';
     const levels = ['normal', 'dense', 'very-dense'];
-    const normalize = value => levels.includes(value) ? value : levels[0];
+    const defaultDensity = 'dense';
+    const normalize = value => levels.includes(value) ? value : defaultDensity;
     function readDensity() {
         try { return normalize(root.localStorage?.getItem(densityKey)); }
-        catch { return levels[0]; }
+        catch { return defaultDensity; }
     }
 
     const bootDensity = readDensity();
@@ -187,7 +197,8 @@
         },
         create(B, scene, terrain, worldHalf, capped, syncPalette, species, density) {
             const [range, far] = terrain.VisionDetailRanges(species, capped);
-            const view = { x: 0, z: 0, range, far, wetness: 0, lawnRange: 0 };
+            const footprints = root.UltimaGrassContacts.create(B, scene, terrain);
+            const view = { x: 0, z: 0, range, far, wetness: 0, lawnRange: 0, footprints };
             const material = materialFor(B, scene, view, false);
             const horizon = materialFor(B, scene, view, true);
             const divisions = (capped ? [15, 17, 19] : [20, 22, 24])[levels.indexOf(normalize(density))];
@@ -197,6 +208,7 @@
             const animatedMeshes = () => [...nearTiles.meshes(), ...(lawnTiles?.meshes() ?? [])];
             let previous = 0, lastWind = new Float64Array(8), frame = 0;
             return {
+                footprints,
                 registerLawn(source) {
                     lawnMaterial = materialFor(B, scene, view, false, true);
                     lawnMaterial.diffuseTexture = source.texture;
@@ -208,7 +220,7 @@
                     lawnTiles = streamTiles(B, scene, terrain, worldHalf, lawnMaterial, 4,
                         (capped ? 4 : 5) + densityIndex, view.lawnRange, 0, syncPalette, null, source);
                 },
-                update(eye, rain, time, daylight) {
+                update(eye, rain, time, daylight, player, rigs) {
                     view.x = eye.x;
                     view.z = eye.z;
                     const elapsed = Math.min(.1, time - previous);
@@ -221,6 +233,7 @@
                         material.specularPower = 18 + 48 * w;
                         horizon.diffuseColor.set(.86 - .16 * w, .93 - .17 * w, .82 - .12 * w);
                     }
+                    footprints.update(player, rigs, time, view.wetness);
                     if (lawnMaterial) {
                         lawnMaterial.diffuseColor.copyFrom(material.diffuseColor);
                         lawnMaterial.emissiveColor.copyFrom(material.emissiveColor);
