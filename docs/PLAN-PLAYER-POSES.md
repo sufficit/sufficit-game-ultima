@@ -95,6 +95,8 @@ weight. Feet, knees, hands and pelvis contacts still come from the C# solve.
    final standing height in worker and main modes. Lying down itself keeps the
    fitted supine pose; a lying-idle clip from KayKit or Human Basics remains
    optional.
+   Delivered in `4d12943`; `poses` (worker and main), `outfit-posture` and
+   `balance` passed against that live build.
 7. Done. Dance: G toggles `Dance_Loop` with its pelvis bob. Gestures: H
    cycles `Idle_FoldArms_Loop`, `Idle_Talking_Loop`, `Yes` (once) and
    `Idle_No_Loop`, then none. Walking, jumping or leaving the standing
