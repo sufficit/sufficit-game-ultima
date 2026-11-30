@@ -8,6 +8,10 @@
     <RootNamespace>Ultima</RootNamespace>
     <AssemblyName>Ultima</AssemblyName>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- Ahead-of-time compile when published with -p:UltimaAot=true: the per-frame C# (movement, poses,
+         camera, lighting) runs as compiled WebAssembly instead of the IL interpreter. Opt-in, so plain builds
+         and RulesSmoke do not need the wasm-tools workload. -->
+    <RunAOTCompilation Condition="'$(UltimaAot)' == 'true'">true</RunAOTCompilation>
   </PropertyGroup>
 
   <ItemGroup>

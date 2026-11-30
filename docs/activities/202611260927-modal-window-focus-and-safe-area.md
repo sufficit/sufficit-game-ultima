@@ -63,7 +63,7 @@ The design rules and the measurements are recorded in the
 All scenarios ran in headless Chromium with software rendering, one browser
 at a time. The bench is this revision published without `wasm-tools`; the
 control is `main` `5e65e96` published the same way; published is the live
-GitHub Pages build (AOT). There were two rounds: the change alone on `main`
+GitHub Pages build (published with `wasm-tools`, but interpreted: no AOT; corrected on 2026-11-30). There were two rounds: the change alone on `main`
 `5e65e96`, and the change merged with `main` `f053af8` (humanoid proportions
 and the line limit), which is the published revision.
 
@@ -92,7 +92,7 @@ fails on the bench also fails on the control build of `main`. The message is
 the same, except for `collision`: the control stops at "chega junto ao corpo de
 lado", a marginal check that the bench failed in one run and passed in another,
 where it then stopped at the step over the log (see below). On the published
-build (AOT), `collision` and `office` fail with a different message.
+build, `collision` and `office` fail with a different message.
 
 | Scenario | Bench | Control (`main`) | Published (`main`) |
 |---|---|---|---|
@@ -182,7 +182,7 @@ in 69 s, and `input-devices` failed twice on the worker: "cancelar o toque
 deixou o analógico ativo" (53 s) and "desconectar o controle deixou o
 analógico ativo" (45 s).
 
-The `input-devices` failure was therefore not limited to non-AOT builds, as
+The `input-devices` failure was therefore not limited to the local bench builds, as
 this record said before: it came at random on the published build too. The
 cause is in the stability check, not in the game: the check read the
 position, waited twelve gamepad polls (`requestAnimationFrame` on the main

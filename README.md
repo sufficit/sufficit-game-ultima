@@ -42,7 +42,7 @@ Passos:
 dotnet workload install wasm-tools
 bash scripts/build-models.sh
 bash scripts/build-assets.sh
-bash scripts/build-terrain.sh
+bash scripts/build-terrain.sh   # "" -p:UltimaAot=true compila o motor com AOT, como no Pages
 cd src
 dotnet run
 ```

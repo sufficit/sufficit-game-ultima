@@ -53,6 +53,31 @@ Smaller items: crowd yaw step and culling interval (`game-crowd.js`),
 water scroll (`game-water.js`), message limits and offer retries
 (`net.js`), dig and gather sound noise (`game.js`), grass texture seed.
 
+## Compilation
+
+Until 2026-11-30 the engine ran interpreted in the browser: the published
+`dotnet.native.wasm` matched the stock .NET 10 runtime, so every C#
+migration traded JavaScript JIT speed for the IL interpreter. Both projects
+now take `-p:UltimaAot=true` (as the Sufficit.Graphics viewer does) and the
+Pages workflow publishes the worker engine and the Blazor app with it.
+Measured on local builds of the same revision:
+
+| Measure | Interpreted | AOT |
+| --- | --- | --- |
+| `camera-performance`, 1,800 rays, worker | 7.7 ms | 4.8 ms |
+| `camera-performance`, 1,800 rays, main | 10.0 ms | 3.2 ms |
+| Cold load to a ready player, worker (loopback) | 3.9 s | 2.7 s |
+| Cold load to a ready player, main (loopback) | 3.0 s | 2.3 s |
+| Framework download, gzip (app + worker) | 6.0 MB | 15.5 MB |
+| Local publish time (engine + app) | 29 s | 137 s |
+
+The JavaScript camera trace before checkpoint 3 took 4.4 to 4.9 ms per
+batch. `collision`, `poses` (worker and main), `step`, `skin-terrain`,
+`clock`, `input-devices`, `tunnel`, `terrain-cache` and `model-preview`
+passed on the AOT build. `remote-performance` could not run: its
+instrumentation anchors no longer match `game-core.js` (an older
+refactoring changed the indentation), on both builds.
+
 ## Checkpoints
 
 1. Done. Limb collision retraction. `PlayerLimbRetraction` holds the

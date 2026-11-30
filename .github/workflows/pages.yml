@@ -61,10 +61,11 @@ jobs:
       - name: Compilar motor do terreno em WebAssembly
         run: |
           dotnet workload install wasm-tools
-          bash scripts/build-terrain.sh
+          # Compila o motor do worker antecipadamente (AOT), como o Blazor abaixo.
+          bash scripts/build-terrain.sh "" -p:UltimaAot=true
 
       - name: Publicar Blazor WebAssembly
-        run: dotnet publish src/Ultima.csproj -c Release -o publish
+        run: dotnet publish src/Ultima.csproj -c Release -o publish -p:UltimaAot=true
 
       - name: Verify Guardian tool acceptance against an isolated world
         run: bash scripts/test-guardian-turn-acceptance.sh publish/wwwroot

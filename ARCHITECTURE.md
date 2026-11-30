@@ -68,6 +68,12 @@ agent uses Chromium for browser WebRTC and shares the game protocol.
   Blazor. Mudanças de terreno, movimento e interação precisam preservar o
   comportamento nos dois modos.
   [Inicialização do cliente](src/wwwroot/js/game.js) · [Projeto Blazor](src/Ultima.csproj)
+- **Compilação.** O GitHub Pages publica o motor do worker e o projeto Blazor
+  com AOT (`-p:UltimaAot=true`), como o visualizador do Sufficit.Graphics: a
+  lógica por quadro da thread principal, do worker e da prévia `/graphics/` roda
+  como WebAssembly compilado, não no interpretador de IL. Custo medido em
+  30/11/2026: o download comprimido em gzip passa de 6,0 MB para 15,5 MB na
+  primeira visita.
 - **Mundo compartilhado.** O cliente busca o mapa em `/v1/game/map` e envia
   comandos a `/v1/game/command`. O servidor valida ações e persiste as edições
   com log e snapshot. A implantação monta o volume `world-data` em `/data`.
