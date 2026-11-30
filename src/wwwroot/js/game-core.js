@@ -62,7 +62,7 @@
     let rainLevel = 0, daylight = 1, windLevel = 0.06, localWind = [0, 0, .06], localBearing = 0, naturalLight = 0;
     let skySample = null;
     let worldTimeAnchor = null, radarX, radarZ, nextRadar = 0, windDebug = false;
-    let rainParticles = null, gardenCanopy;
+    let rainParticles = null, gardenCanopy, gardenGrass;
     let player = null;
     let dialoguePartner = null;
     let camera = null;
@@ -536,6 +536,7 @@
     const queuedVolumeRefreshes = new Map();
 
     function refreshChunk(ch, geometryChanged) {
+        gardenGrass?.invalidate(ch.cx, ch.cz, CHUNK);
         if (geometryChanged && (ch.mesh.metadata?.volume ||
             (worldTunnels.length > 0 && terrain.HasVolume(ch.cx, ch.cz)))) {
             const key = chunkKey(ch.cx, ch.cz);
@@ -603,7 +604,7 @@
     }
 
     const updateDistantWind = G.UltimaCanopy.createLegacyWind(
-        () => modelRegistry.get('scenery.grass')?.protos ?? [], () => glbRegistry);
+        () => [], () => glbRegistry);
 
     // A malha do terreno forma o poço. Só salas abaixo de todo o entorno recebem teto.
     const carveRoofs = [];
@@ -1717,6 +1718,7 @@
         const solid = opts.radius > 0 || solidAssets.has(asset);
         return makeScatterPlacer(seedHash(proto.name), count, opts, (values, i, placed) => {
             const inst = proto.createInstance(proto.name + '-i' + placed);
+            if (asset === "scenery.grass" || asset === "scenery.grass2") inst.visibility = 0;
             applyScatterTransform(inst, values, i);
             trackGatherable(inst, 'scenery:' + proto.name + ':' + placed, asset, true);
             if (opts.radius) { trackObstacle(inst, proto, opts.label, opts.radius * values[i + 3]); }
@@ -2304,12 +2306,14 @@
             void loadGroundMaterials();
             const updateWeather = weatherUpdate(sun, hemi, sky, horizon, cappedRendering() ? 240 : 520);
             gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain);
+            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette);
             scene.registerBeforeRender(function () {
                 if (waterTex) { waterTex.uOffset += drawDeltaMs * 0.00003; }
                 updateWeather();
                 const seconds = performance.now() * .001;
                 updateDistantWind(player, localWind[2], seconds, localBearing);
                 gardenCanopy.update(camera, rainLevel, seconds);
+                gardenGrass.update(scene.activeCamera.globalPosition, rainLevel, seconds);
             });
         }
 
@@ -2990,6 +2994,7 @@
                 localWind = terrain.SampleWind(x, z, epoch / 1000, windLevel);
                 localBearing = Math.atan2(localWind[0], localWind[1]);
                 gardenCanopy.sampleWind(epoch / 1000, windLevel);
+                gardenGrass.sampleWind(epoch / 1000, windLevel, localWind);
                 if (windDebug) windRadar = terrain.SampleWindRadar(x, z, epoch / 1000, windLevel);
                 for (const npc of [guardianRoot, wandererRoot]) if (npc) markers.push([npc.position.x, npc.position.z, 0]);
                 const cx = Math.round(x / 8) * 8, cz = Math.round(z / 8) * 8;

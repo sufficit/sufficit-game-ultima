@@ -393,6 +393,7 @@ Check("cruzamento de pernas levanta o pé e separa o apoio",
     contacts.Apply(feet, alignment, 0, .091, .06, .016) && feet[5] > 0.05 && alignment[1] - alignment[0] + 0.182 >= 0.17);
 
 CameraAndSceneryChecks.Run(Check);
+GrassTileChecks.Run(Check);
 
 Console.WriteLine(failures == 0 ? "\nTODOS OS TESTES PASSARAM" : $"\n{failures} FALHA(S)");
 return failures == 0 ? 0 : 1;

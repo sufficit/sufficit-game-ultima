@@ -150,7 +150,7 @@
 
     // Keep the existing cheap whole-plant motion for grass and other garden vegetation.
     function createLegacyWind(grassPrototypes, glbRegistry) {
-        const ids = new Set(['scenery.bush', 'flora.flowers', 'scenery.grass2']);
+        const ids = new Set(['scenery.bush', 'flora.flowers']);
         const instances = [];
         let cursor = 0, frames = 0;
         function update(player, wind, time, bearing) {

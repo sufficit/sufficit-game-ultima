@@ -2,7 +2,7 @@ using static Ultima.Terrain.TerrainNoise;
 
 namespace Ultima.Terrain;
 
-internal sealed class TerrainPalette(TerrainSurface surface)
+internal sealed partial class TerrainPalette(TerrainSurface surface)
 {
     private enum Soil { Grass, Dirt, Sand, Rock, Snow, Water }
     private readonly record struct Paint(double X, double Z, double Radius, Soil Material);
