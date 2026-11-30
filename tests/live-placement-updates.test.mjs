@@ -49,3 +49,17 @@ test('a pending worker update rejects older snapshots and allows fallback on fai
     live.paintMap({ revision: 11 });
     assert.deepEqual(calls, [['operation', 11], ['tiles'], ['jobs'], ['terrain', 11], ['placements']]);
 });
+
+
+test('periodic snapshots update jobs without reloading a current map', async () => {
+    const { live, calls } = fixture();
+    assert.equal(live.needsMapForSnapshot(10, []), true);
+    live.paintMap({ revision: 10 });
+    calls.length = 0;
+    assert.equal(await live.paintPlacementUpdate({ rev: 11 }), true);
+    assert.equal(live.needsMapForSnapshot(10, []), false);
+    assert.equal(live.needsMapForSnapshot(11, []), false);
+    assert.equal(live.needsMapForSnapshot(13, []), true);
+    assert.equal(live.needsMapForSnapshot(null, []), true);
+    assert.deepEqual(calls, [['operation', 11], ['jobs']]);
+});

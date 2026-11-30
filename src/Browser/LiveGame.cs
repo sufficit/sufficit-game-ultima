@@ -149,7 +149,8 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js)
         {
             case "snapshot":
                 await ApplyCharactersAsync(message.Characters);
-                _ = RefreshMapAsync();
+                if (await js.InvokeAsync<bool>("game.live.needsMapForSnapshot", _lifetime, message.MapRevision, message.Jobs))
+                    _ = RefreshMapAsync();
                 break;
             case "join" when message.Character?.Id is { } id && id != _id:
                 await js.InvokeVoidAsync("game.addRemote", _lifetime, id, message.Character.Name);

@@ -50,6 +50,11 @@
                 game.updateRemote(ch.id, ch.x, ch.z, ch.yaw);
             }
         },
+        needsMapForSnapshot(revision, jobs) {
+            if (!Number.isSafeInteger(revision) || mapRevision < 0 || revision > mapRevision) return true;
+            if (revision === mapRevision && Array.isArray(jobs)) game.setMapJobs(jobs);
+            return false;
+        },
         async paintPlacementUpdate(op) {
             if (!Number.isSafeInteger(op?.rev) || op.rev < 0 || mapRevision < 0) return false;
             if (op.rev <= mapRevision) return true;

@@ -8,4 +8,4 @@ authoritative map recovery when revisions are missing.
 2. Completed. Fix the switch path and add regression coverage.
 3. In progress. Publish and compare the resulting behavior in Chromium.
 
-Next action: publish the client and verify consecutive switches and map recovery.
+Next action: publish and verify local and remote switches through periodic snapshots.
