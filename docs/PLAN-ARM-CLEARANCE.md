@@ -7,4 +7,4 @@ correction on the rendered avatar in the garden.
 2. Complete. Correct the motion and validate poses and transitions.
 3. In progress. Publish and verify the correction in the garden.
 
-Next action: repeat the pose checks against the published garden.
+Next action: repeat the arm clearance regression against the new Pages build.

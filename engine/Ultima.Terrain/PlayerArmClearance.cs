@@ -7,7 +7,7 @@ internal static class PlayerArmClearance
 {
     internal const int InputLength = 46;
     internal const int OutputLength = 16;
-    private const int Choices = 10;
+    private const int Choices = 22;
 
     // A compact representation of the rendered shoulder, elbow, wrist, and palm joints.
     private readonly record struct Arm(Vector3 Shoulder, Vector3 Elbow, Vector3 Wrist, Vector3 Palm)
@@ -53,6 +53,7 @@ internal static class PlayerArmClearance
         foreach (var l in leftOptions)
         foreach (var r in rightOptions)
         {
+            if (l.Cost + r.Cost >= best) continue;
             var score = l.Cost + r.Cost + 12 * ArmsContact(l.Arm, r.Arm, torso.Radius);
             if (!(score < best)) continue;
             best = score;
@@ -94,14 +95,19 @@ internal static class PlayerArmClearance
             if (pole.LengthSquared() < 1e-8f) pole = Vector3.Cross(axis, Vector3.UnitY);
             pole = Vector3.Normalize(pole);
             var tangent = Vector3.Cross(axis, pole);
+            // Keep the best elbow for each wrist target so the pair search can choose
+            // distinct depths even when many elbow angles favor the original wrist.
+            var goalBest = new Candidate(arm, float.PositiveInfinity);
             foreach (var angle in turns)
             {
                 var (sin, cos) = MathF.SinCos(angle);
                 var elbow = center + radius * (pole * cos + tangent * sin);
                 var candidate = arm.With(elbow, wrist);
                 var deviation = .30f * Vector3.Distance(elbow, arm.Elbow) + .45f * Vector3.Distance(wrist, arm.Wrist);
-                AddChoice(choices, new(candidate, deviation + 12 * TorsoContact(candidate, torso)));
+                var cost = deviation + 12 * TorsoContact(candidate, torso);
+                if (cost < goalBest.Cost) goalBest = new(candidate, cost);
             }
+            AddChoice(choices, goalBest);
         }
     }
 
