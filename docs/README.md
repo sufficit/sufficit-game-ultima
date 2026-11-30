@@ -330,4 +330,4 @@ escopo inteiro de um plano é concluído.
 
 [Arm clearance in player poses](activities/202611292228-arm-clearance.md).
 
-[World radar and conditions HUD](PLAN-WORLD-HUD.md).
+[World radar and conditions HUD](activities/202611301010-world-hud.md).
