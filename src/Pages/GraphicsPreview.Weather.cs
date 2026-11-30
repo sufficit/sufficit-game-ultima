@@ -10,6 +10,8 @@ public partial class GraphicsPreview
     private bool _wind, _water, _rain;
     private WaterSurface? _previewWater;
     private float _previewScale;
+    private static bool HasWindResponse(string? id) =>
+        id is "flora.pine" or "flora.fern" or "flora.flowers" or "scenery.bush" or "scenery.grass2";
 
     private void PrepareWeatherScene(Scene scene, string id)
     {
@@ -30,7 +32,7 @@ public partial class GraphicsPreview
             scene.Water.Add(_previewWater);
         }
 
-        if (id is "flora.pine" or "flora.fern")
+        if (HasWindResponse(id))
         {
             foreach (var material in scene.Materials)
                 material.WindResponse = material.DoubleSided ? .8f : .3f;

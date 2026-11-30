@@ -7,4 +7,4 @@ selection and camera controls usable in WebGPU and in the WebGL fallback.
 2. Complete. Verify Release, repository checks, and mixed effects in Chromium.
 3. In progress. Publish and verify the running preview.
 
-Next action: repeat the mixed-effect browser checks against GitHub Pages.
+Next action: repeat the catalog and mixed-effect checks against GitHub Pages.

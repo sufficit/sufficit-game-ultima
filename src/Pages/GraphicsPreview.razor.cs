@@ -91,10 +91,10 @@ public partial class GraphicsPreview : IAsyncDisposable
         try
         {
             // Version the module when the arguments passed to the fallback change.
-            _webGlModule ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-preview-webgl.mjs?v=weather").AsTask();
+            _webGlModule ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-preview-webgl.mjs?v=weather-catalog").AsTask();
             var module = await _webGlModule;
             cancellation.ThrowIfCancellationRequested();
-            await module.InvokeVoidAsync("show", cancellation, _canvas, bytes, _lightIndicator, _selected, _wind, _water, _rain);
+            await module.InvokeVoidAsync("show", cancellation, _canvas, bytes, _lightIndicator, HasWindResponse(_selected), _wind, _water, _rain);
             if (ReferenceEquals(bytes, _submittedBytes) && _webGlError)
             {
                 _webGlError = false;

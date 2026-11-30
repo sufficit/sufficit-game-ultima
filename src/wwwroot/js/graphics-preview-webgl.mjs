@@ -54,7 +54,7 @@ function create(canvas, B, indicator) {
     return { engine, scene, camera, resize };
 }
 
-export async function show(canvas, bytes, indicator, id, wind, water, rain) {
+export async function show(canvas, bytes, indicator, vegetation, wind, water, rain) {
     let state = previews.get(canvas);
     if (!state) {
         state = { request: 0 };
@@ -92,7 +92,7 @@ export async function show(canvas, bytes, indicator, id, wind, water, rain) {
     camera.lowerRadiusLimit = radius * .55;
     camera.upperRadiusLimit = radius * 5;
     camera.minZ = radius * .01;
-    state.weather = createWeather(B, scene, model, bounds, id === "flora.pine" || id === "flora.fern");
+    state.weather = createWeather(B, scene, model, bounds, vegetation);
 }
 
 export function setEffects(canvas, wind, water, rain) {
