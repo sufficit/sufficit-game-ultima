@@ -37,31 +37,22 @@
 
     let dotnet = null, presence;
     let localStream = null;
-    let stopped = false;
+    let stopped = false, started = false;
     const conns = new Map(); // pid -> conexão
-
     const remoteAudio = document.createElement('audio');
     remoteAudio.autoplay = true;
-
     function status(state) {
-        if (dotnet) { dotnet.invokeMethodAsync('OnNetStatus', state, conns.size); }
+        if (dotnet) { dotnet.invokeMethodAsync('OnNetStatus', state, conns.size).catch(() => {}); }
     }
-
     // Nome: texto simples, sem controles, até 40 caracteres; vazio volta ao padrão.
     function cleanName(v) {
         return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
     }
-
     function playerName() {
         let saved = null;
         try { saved = localStorage.getItem('ultima-nome'); } catch (e) { /* sem storage */ }
         return cleanName(saved) || 'Jogador ' + myId.slice(0, 4);
     }
-
-    function getName() {
-        return playerName();
-    }
-
     let nameTimer = 0;
     function setName(value) {
         const clean = cleanName(value);
@@ -99,7 +90,6 @@
             clearTimeout(timer);
         }
     }
-
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     const sendSignal = (pid, kind, data) =>
@@ -110,7 +100,6 @@
         if (typeof desc.toJSON === 'function') { return desc.toJSON(); }
         return { type: desc.type, sdp: desc.sdp };
     }
-
     function sendPos(x, z, ry) {
         if (!presence || !conns.size) return;
         const packet = presence.pose(x, z, ry);
@@ -120,7 +109,6 @@
             }
         }
     }
-
     function sendChat(text) {
         const clean = String(text || '').slice(0, 300);
         if (!clean) { return; }
@@ -291,7 +279,6 @@
         presence.remove(pid);
         status(conns.size ? 'Sala: ' + room : 'Sala: ' + room + ' (sozinho)');
     }
-
     function syncPeers(list) {
         const ids = Array.isArray(list) ? list.filter((x) => typeof x === 'string' && x !== myId) : [];
         for (const pid of ids) { if (!conns.has(pid)) { connect(pid); } }
@@ -328,7 +315,6 @@
             }
         }
     }
-
     function attachStream(stream) {
         localStream = stream;
         for (const c of conns.values()) {
@@ -339,7 +325,6 @@
             }
         }
     }
-
     function detachStream() {
         localStream = null;
         for (const c of conns.values()) {
@@ -350,29 +335,45 @@
             }
         }
     }
-
+    async function startPresence(environment) {
+        const url = './room-presence.mjs?v=' + encodeURIComponent(game.buildStamp());
+        for (let attempt = 0; !stopped; attempt++) {
+            try {
+                // Browsers can cache a failed module load for the document's lifetime.
+                const { createRoomPresence } = await import(attempt ? url + '&retry=' + attempt : url);
+                if (stopped) return;
+                presence = createRoomPresence(environment, game);
+                break;
+            } catch {
+                status('Multiplayer offline. Tentando reconectar…');
+                await sleep(Math.min(8000, 400 * 2 ** attempt));
+            }
+        }
+        if (stopped) return;
+        status('Conectando à sala ' + room + '…');
+        join();
+        pollLoop();
+        setInterval(() => { if (!stopped) join(); }, 8000);
+    }
     window.game.net = {
-        async init(dotnetRef, environment) {
+        init(dotnetRef, environment) {
             dotnet = dotnetRef;
             if (!enabled) {
                 status('P2P desligado (?rede=0)');
                 return;
             }
-            const { createRoomPresence } = await import('./room-presence.mjs?v=' + encodeURIComponent(game.buildStamp()));
-            presence = createRoomPresence(environment, game);
-            status('Conectando à sala ' + room + '…');
-            join();
-            pollLoop();
-            setInterval(() => { if (!stopped) { join(); } }, 8000); // batimento/presença
+            if (started) return;
+            started = true;
+            void startPresence(environment);
             window.addEventListener('pagehide', () => {
                 stopped = true;
                 for (const { channel } of conns.values()) {
                     try { if (channel?.readyState === 'open') channel.send('{"t":"bye"}'); } catch { /* Channel already closed. */ }
                 }
-                api('/v1/net/' + room + '/leave', { peer: myId }, 3000).catch(() => { /* saída silenciosa */ });
+                if (presence) api('/v1/net/' + room + '/leave', { peer: myId }, 3000).catch(() => { /* saída silenciosa */ });
             });
         },
-        getName,
+        getName: playerName,
         setName,
         sendChat,
         sendPos,

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -16,6 +17,7 @@ namespace Ultima.Models;
 public sealed class ModelLoader(HttpClient http, IJSRuntime js)
 {
     public const string PlayerModelId = "character.villager";
+    private static readonly int[] RetryPauses = [250, 750, 1500];
 
     /// <summary>Modelos que o mundo atual espera encontrar no catálogo.</summary>
     private static readonly string[] Expected = ["tree.pine", "rock.boulder", "scenery.grass", PlayerModelId, "character.wanderer", "character.guardian"];
@@ -33,28 +35,30 @@ public sealed class ModelLoader(HttpClient http, IJSRuntime js)
         ? new ModelParams { Body = _playerBody }
         : ModelParams.Default;
 
-    public async Task LoadAllAsync()
+    public async Task LoadAllAsync(CancellationToken token = default)
     {
         var registered = new HashSet<string>(StringComparer.Ordinal);
         try
         {
-            var catalog = await ReadCatalogAsync();
+            var catalog = await ReadCatalogAsync(token);
             foreach (var pkg in catalog.Packages)
             {
-                await LoadPackageAsync(pkg, registered);
+                await LoadPackageAsync(pkg, registered, token: token);
             }
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+        catch (Exception ex) when (!token.IsCancellationRequested)
         {
             Note($"catálogo indisponível: {ex.Message}");
         }
 
         foreach (var id in Expected.Where(id => !registered.Contains(id)))
         {
+            if (token.IsCancellationRequested) return;
             Note($"{id}: usando marcador provisório");
             await RegisterAsync(new PlaceholderModel(id).Build(ModelParams.Default), placeholder: true);
         }
-        await js.InvokeVoidAsync("game.models.loaderDone", Log);
+        if (!token.IsCancellationRequested) await js.InvokeVoidAsync("game.models.loaderDone", Log);
     }
 
     public async Task<string> DescribeAsync(string id)
@@ -80,18 +84,35 @@ public sealed class ModelLoader(HttpClient http, IJSRuntime js)
         return ModelJsonContext.Serialize(model.Build(ParametersFor(id)));
     }
 
-    private async Task<ModelCatalog> ReadCatalogAsync() =>
-        await http.GetFromJsonAsync("models/models.json?v=" + DateTime.UtcNow.Ticks, ModelJsonContext.Default.ModelCatalog)
+    // Browser Fetch reports a broken connection without an HTTP status. Retry only
+    // transient transport or service failures and keep the existing safe fallback.
+    private static async Task<T> RetryDownloadAsync<T>(Func<CancellationToken, Task<T>> download, CancellationToken token)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try { return await download(token); }
+            catch (HttpRequestException ex) when (attempt < RetryPauses.Length &&
+                (ex.StatusCode is null or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int?)ex.StatusCode >= 500))
+            {
+                await Task.Delay(RetryPauses[attempt], token);
+            }
+        }
+    }
+
+    private async Task<ModelCatalog> ReadCatalogAsync(CancellationToken token = default) =>
+        await RetryDownloadAsync(ct => http.GetFromJsonAsync("models/models.json?v=" + DateTime.UtcNow.Ticks,
+            ModelJsonContext.Default.ModelCatalog, ct), token)
         ?? new ModelCatalog();
 
-    private async Task LoadPackageAsync(ModelPackageEntry pkg, HashSet<string> registered, string? onlyId = null)
+    private async Task LoadPackageAsync(ModelPackageEntry pkg, HashSet<string> registered, string? onlyId = null, CancellationToken token = default)
     {
         try
         {
+            token.ThrowIfCancellationRequested();
             if (pkg.CoreApi != ModelCore.ApiVersion) { Note($"{pkg.File}: Core v{pkg.CoreApi} incompatível (jogo v{ModelCore.ApiVersion})"); return; }
             if (!IsSafeRelative(pkg.File)) { Note($"{pkg.File}: caminho recusado"); return; }
 
-            var bytes = await http.GetByteArrayAsync(pkg.File + "?h=" + pkg.Sha256);
+            var bytes = await RetryDownloadAsync(ct => http.GetByteArrayAsync(pkg.File + "?h=" + pkg.Sha256, ct), token);
             var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
             if (!string.Equals(hash, pkg.Sha256, StringComparison.Ordinal)) { Note($"{pkg.File}: SHA-256 não confere"); return; }
 
@@ -103,19 +124,20 @@ public sealed class ModelLoader(HttpClient http, IJSRuntime js)
                     var model = (IModel)Activator.CreateInstance(type)!;
                     if (onlyId is not null && model.Id != onlyId) continue;
                     if (model.RequiredCoreApi != ModelCore.ApiVersion) { Note($"{model.Id}: pede Core v{model.RequiredCoreApi}"); continue; }
+                    token.ThrowIfCancellationRequested();
                     if (registered.Contains(model.Id)) { Note($"{model.Id}: duplicado, ignorado"); continue; }
                     if (onlyId is null) await RegisterAsync(model.Build(ParametersFor(model.Id)), placeholder: false);
                     _models[model.Id] = model;
                     registered.Add(model.Id);
                     Note($"{model.Id} v{model.Version} carregado de {pkg.File}");
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (!token.IsCancellationRequested)
                 {
                     Note($"{type.Name}: falhou ({ex.Message})");
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!token.IsCancellationRequested)
         {
             Note($"{pkg.File}: falhou ({ex.Message})");
         }

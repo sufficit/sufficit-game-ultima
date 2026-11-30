@@ -223,6 +223,8 @@
             visual.parent = rig.root;
             visual.scaling.setAll(rig.body.height / 1.6803);
             visual.position.y = -rig.body.floorOffset;
+            // Babylon validates the container hierarchy before the external rig adopts the root.
+            container.addAllToScene();
             importedRoot.parent = visual;
             rig.root.computeWorldMatrix(true).invertToRef(actorInverse);
             for (const binding of targets) {
@@ -261,7 +263,6 @@
                     slot: fabricSlots[mesh.material.name],
                     targets: Array.from({ length: 7 }, (_, index) => mesh.morphTargetManager.getTarget(index))
                 }));
-            container.addAllToScene();
             const scarf = dress(BABYLON, container, visual, rig,
                 targets.find(binding => binding.name === 'spine_03').target, outfit, layer);
             for (const mesh of rig.shadowMeshes) {

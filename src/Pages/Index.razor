@@ -836,8 +836,9 @@
         await BuildModeAsync(null, new { r = _brushRadius, mat = _paintMaterial });
         await JS.InvokeVoidAsync("game.backpack.init", _bridge);
         await BackpackState.SynchronizeAsync();
-        _ = Models.LoadAllAsync();   // modelos 3D (DLLs C#) chegam em paralelo e entram na cena
-        await JS.InvokeVoidAsync("game.net.init", _bridge, sceneId);
+        _ = Models.LoadAllAsync(_browserLifetime.Token);   // modelos 3D (DLLs C#) chegam em paralelo e entram na cena
+        try { await JS.InvokeVoidAsync("game.net.init", _bridge, sceneId); }
+        catch (JSException) { _netStatus = "Multiplayer indisponível"; }
         await JS.InvokeVoidAsync("game.live.init", _bridge);
         _ = Live.RunAsync(_browserLifetime.Token);
         _ = WorldTime.RunAsync(_browserLifetime.Token);
