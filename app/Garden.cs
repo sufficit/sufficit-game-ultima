@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Ultima.Models.Core;
 
 namespace Ultima.Server;
 
@@ -21,7 +22,7 @@ sealed partial class GameWorld
         {
             ["terrain"] = new JsonObject { ["route"] = GardenRoute + "/terrain", ["actions"] = J.StrArr(["paint", "sculpt", "path"]), ["materials"] = J.StrArr(PaintMaterials) },
             ["plants"] = new JsonObject { ["route"] = GardenRoute + "/plants", ["actions"] = J.StrArr(["place", "remove", "customize"]), ["assets"] = J.StrArr(Plants) },
-            ["decor"] = new JsonObject { ["route"] = GardenRoute + "/decor", ["actions"] = J.StrArr(["place", "remove", "customize"]), ["assets"] = J.StrArr(Decorations) },
+            ["decor"] = new JsonObject { ["route"] = GardenRoute + "/decor", ["actions"] = J.StrArr(["place", "remove", "customize", .. LanternPlacementModel.PowerActions]), ["assets"] = J.StrArr(Decorations) },
         },
         ["models"] = ModelCatalog(),
         ["assetCatalog"] = "/v1/assets",
@@ -45,12 +46,17 @@ sealed partial class GameWorld
         Formatos de ações e campos:
         - place: asset, x, z; opcionais scale, rot, parameters.
         - customize: uid, parameters. Omitir preserva as outras propriedades.
+        - turn_on e turn_off: uid da luminária, sem parameters.
         - remove: uid do objeto colocado. Plantas nativas não têm uid.
         - paint: mat, x, z, r. sculpt: x, z, r, dh. path: mat, r, points (objetos com x e z).
         Use os parâmetros declarados pelo modelo e respeite suas unidades e limites.
         Para a potência de uma luminária use só lightLumens, em lúmens. lightIntensity é
         legado, não é um segundo ajuste de potência. Para aumento sem valor definido,
         proponha um pequeno aumento sobre o valor observado. Preserve cor, altura e escala.
+        activationDistance é a distância horizontal em metros. Zero deixa a luminária em modo
+        manual. Acima de zero, turn_on habilita o sensor, que acende quando um jogador entra
+        no raio e apaga quando todos saem. turn_off apaga e desabilita o sensor nos dois modos.
+        Para mudar a distância use customize. Para acender ou apagar use turn_on ou turn_off.
         Catálogo:
         """ + "\n" + GardenCatalog().ToJsonString(J.Opts)
         + "\nModelos recentes da Oficina: " + J.StrArr(ImportedAssetIds?.Invoke().TakeLast(16) ?? []).ToJsonString(J.Opts);
@@ -195,16 +201,24 @@ sealed partial class GameWorld
     {
         var kind = J.Str(action["action"]);
         var asset = J.Str(action["asset"]);
-        if (kind is "remove" or "customize")
+        var powerAction = kind is LanternPlacementModel.TurnOn or LanternPlacementModel.TurnOff;
+        if (powerAction || kind is "remove" or "customize")
         {
             var uid = J.Str(action["uid"]);
             var placement = _placements.FirstOrDefault(p => p.Uid == uid);
             if (placement is null || !InGarden(placement.X, placement.Z) || !touched.Add(uid)) return "invalid_placement";
             if (family is not null && family != GardenFamily(placement.AssetId)) return "wrong_family";
-            var change = new JsonObject { ["kind"] = kind, ["uid"] = uid };
-            if (kind == "customize")
+            var input = action["parameters"];
+            if (powerAction)
             {
-                if (ReadGardenParameters(placement.AssetId, action["parameters"], placement.Parameters) is not { } parameters)
+                if (PlacementContract(placement.AssetId) is not LanternPlacementModel || action.ContainsKey("parameters"))
+                    return "invalid_model_action";
+                input = new JsonObject { [LanternPlacementModel.LightEnabled.Key] = kind == LanternPlacementModel.TurnOn ? 1d : 0d };
+            }
+            var change = new JsonObject { ["kind"] = powerAction ? "customize" : kind, ["uid"] = uid };
+            if (powerAction || kind == "customize")
+            {
+                if (ReadGardenParameters(placement.AssetId, input, placement.Parameters) is not { } parameters)
                     return "invalid_model_parameters";
                 change["parameters"] = parameters;
             }

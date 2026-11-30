@@ -24,6 +24,7 @@ public sealed partial class Workshop
             "customize" => Text("uid") && action.TryGetProperty("parameters", out var parameters) &&
                 parameters.ValueKind == JsonValueKind.Object && parameters.EnumerateObject().Any(),
             "remove" => Text("uid"),
+            "turn_on" or "turn_off" => Text("uid") && !action.TryGetProperty("parameters", out _),
             "paint" => Text("mat") && Position(),
             "sculpt" => Position() && Number("dh"),
             "path" => Text("mat") && action.TryGetProperty("points", out var points) &&

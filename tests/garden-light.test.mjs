@@ -8,6 +8,7 @@ const source = await readFile(new URL('../src/wwwroot/js/game-placements.js', im
 function createFixture() {
     const lights = [];
     const meshes = [];
+    const avatars = [{ x: 0, z: 0 }];
     const vector = () => ({
         set(x, y, z) { Object.assign(this, { x, y, z }); },
         copyFrom(point) { Object.assign(this, point); }
@@ -16,12 +17,20 @@ function createFixture() {
         return { position: vector(), scaling: vector(), rotation: {}, onDisposeObservable: { addOnce() {} } };
     }
 
+    const instancedMesh = () => ({
+        ...mesh(),
+        createInstance(name) {
+            const instance = { ...mesh(), name };
+            meshes.push(instance);
+            return instance;
+        }
+    });
     const context = {
         BABYLON: {
             StandardMaterial: class {},
             Color3: class { static FromInts(...rgb) { return rgb; } },
             Vector3: { Zero: vector },
-            MeshBuilder: { CreateBox: mesh, CreateCylinder: mesh },
+            MeshBuilder: { CreateBox: instancedMesh, CreateCylinder: mesh },
             Mesh: { MergeMeshes: () => ({ createInstance: mesh }) },
             Light: { INTENSITYMODE_AUTOMATIC: 0, INTENSITYMODE_LUMINOUSPOWER: 1 },
             PointLight: class {
@@ -34,9 +43,9 @@ function createFixture() {
         }
     };
     runInNewContext(source, context);
-    const player = { position: { x: 0, z: 0 } };
+    const player = { position: avatars[0] };
     const controller = context.createWorldPlacements({
-        getScene: () => ({ meshes }), lookupAsset() {}, getPlayer: () => player,
+        getScene: () => ({ meshes }), lookupAsset() {}, getAvatarPositions: () => avatars,
         getShadows() {}, terrainHeight: () => 0, trackGlbObstacle() {}, trackGatherable() {}
     });
     function receiver(name, minX, maxX) {
@@ -48,7 +57,7 @@ function createFixture() {
         meshes.push(item);
         return item;
     }
-    return { controller, lights, player, receiver };
+    return { controller, lights, player, avatars, meshes, receiver };
 }
 
 test('saved lumen values increase lantern power within the garden exposure budget', () => {
@@ -88,4 +97,44 @@ test('six lamps light both chunks independently of the player position', () => {
     player.position.x = 31;
     controller.updateGardenLights();
     assert.deepEqual(lights.map(light => ({ name: light.name, position: { ...light.position } })), original);
+});
+
+
+test('manual switching ignores avatar distance and extinguishes the glass', () => {
+    const { controller, lights, avatars, meshes, receiver } = createFixture();
+    receiver('ground-0,0', -16, 16);
+    avatars.length = 0;
+    const lamp = { asset: 'prop.lantern', uid: 'manual', x: 1, z: 1 };
+    controller.setPlacements([{ ...lamp, parameters: { activationDistance: 0 } }]);
+    controller.updateGardenLights();
+    const lit = meshes.find(mesh => mesh.name === 'place-glass-manual-1');
+    const unlit = meshes.find(mesh => mesh.name === 'place-glass-manual-0');
+    assert.deepEqual([lights[0].enabled, lit.isVisible, unlit.isVisible], [true, true, false]);
+    controller.applyPlacementOp({ kind: 'customize', uid: lamp.uid, parameters: { lightEnabled: 0 } });
+    controller.updateGardenLights();
+    assert.deepEqual([lights[0].enabled, lit.isVisible, unlit.isVisible], [false, false, true]);
+});
+
+test('a nearby avatar activates the sensor up to its boundary unless switched off', () => {
+    const { controller, lights, player, avatars, receiver } = createFixture();
+    receiver('ground-0,0', -16, 16);
+    player.position.x = 4.01;
+    const uid = 'sensor';
+    const parameters = { activationDistance: 4 };
+    controller.setPlacements([{ asset: 'prop.lantern', uid, x: 0, z: 0, parameters }]);
+    controller.updateGardenLights();
+    assert.equal(lights.length, 0);
+    avatars.push({ x: 4, y: 80, z: 0 });
+    controller.updateGardenLights();
+    assert.equal(lights[0].enabled, true);
+    avatars.pop();
+    controller.updateGardenLights();
+    assert.equal(lights[0].enabled, false);
+    player.position.x = 0;
+    controller.applyPlacementOp({ kind: 'customize', uid, parameters: { ...parameters, lightEnabled: 0 } });
+    controller.updateGardenLights();
+    assert.equal(lights[0].enabled, false);
+    controller.applyPlacementOp({ kind: 'customize', uid, parameters: { ...parameters, lightEnabled: 1 } });
+    controller.updateGardenLights();
+    assert.equal(lights[0].enabled, true);
 });

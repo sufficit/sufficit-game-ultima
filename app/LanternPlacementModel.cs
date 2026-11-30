@@ -4,13 +4,21 @@ namespace Ultima.Models.Core;
 public sealed class LanternPlacementModel : PlacementModel
 {
     public const string AssetId = "prop.lantern";
+    public const string TurnOn = "turn_on";
+    public const string TurnOff = "turn_off";
+    public static IReadOnlyList<string> PowerActions { get; } = Array.AsReadOnly(new[] { TurnOn, TurnOff });
+
     public override string DisplayName => "Luminária";
     public static PlacementParameter PoleHeight { get; } = new("poleHeight", "Altura da haste", "m", 0.5, 5, 1.4);
     public static PlacementParameter LightIntensity { get; } = new("lightIntensity", "Intensidade da luz", "intensidade", 0, 3, 1.05);
     public static PlacementParameter LightLumens { get; } = new("lightLumens", "Fluxo luminoso", "lm", 0, 5000, 1.05 * 4 * Math.PI);
     public static PlacementParameter LightColor { get; } = new("lightRgb", "Cor da luz", "sRGB24", 0, 0xffffff, 0xffab4d, Integral: true);
+    // Zero disables the sensor. Positive values use horizontal avatar distance in metres.
+    public static PlacementParameter ActivationDistance { get; } = new("activationDistance", "Distância de acionamento", "m", 0, 40, 0);
+    // A disabled lamp stays off even when an avatar enters the sensor radius.
+    public static PlacementParameter LightEnabled { get; } = new("lightEnabled", "Luz habilitada", "0/1", 0, 1, 1, Integral: true);
     public override IReadOnlyList<PlacementParameter> Parameters { get; } =
-        Array.AsReadOnly<PlacementParameter>([.. CommonParameters, PoleHeight, LightLumens, LightColor, LightIntensity]);
+        Array.AsReadOnly<PlacementParameter>([.. CommonParameters, PoleHeight, LightLumens, LightColor, LightIntensity, ActivationDistance, LightEnabled]);
 
     public override double Read(PlacementParameter parameter, IReadOnlyDictionary<string, double> values, double scale, double rotation) =>
         parameter == LightLumens && !values.ContainsKey(LightLumens.Key)

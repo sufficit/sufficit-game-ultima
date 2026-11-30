@@ -25,7 +25,9 @@ sealed partial class GameWorld
             if (parameter.Inherits is not null) definition["inherits"] = parameter.Inherits;
             parameters[parameter.Key] = definition;
         }
-        return new JsonObject { ["label"] = model.DisplayName, ["parameters"] = parameters };
+        var description = new JsonObject { ["label"] = model.DisplayName, ["parameters"] = parameters };
+        if (model is LanternPlacementModel) description["actions"] = J.StrArr(LanternPlacementModel.PowerActions);
+        return description;
     }
 
     static JsonObject ModelCatalog()

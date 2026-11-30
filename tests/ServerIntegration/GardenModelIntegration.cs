@@ -53,6 +53,7 @@ internal static class GardenModelIntegration
                 new JsonObject { ["action"] = "place", ["asset"] = "flora.pine", ["x"] = 3, ["z"] = -9, ["scale"] = 2 },
                 new JsonObject { ["action"] = "place", ["asset"] = "flora.flowers", ["x"] = 5, ["z"] = -9 })
         }, token);
+        await VerifyActivationAsync(harness, url, token, lamps[0]);
         var discovery = Obj((await harness.Json(url, Tools, token: token))["models"]);
         Check(Str(discovery["flora.pine"]?["parameters"]?["heightM"]?["unit"]) == "m" &&
             Str(discovery["flora.flowers"]?["parameters"]?["tintRgb"]?["unit"]) == "sRGB24",
@@ -99,6 +100,40 @@ internal static class GardenModelIntegration
         arguments = (JsonObject)arguments.DeepClone();
         arguments["uid"] = "missing";
         await harness.Json(url, Tools, new JsonObject { ["name"] = "customize_model", ["arguments"] = arguments }, token, 404);
+    }
+
+    private static async Task VerifyActivationAsync(Harness harness, Uri url, string token, JsonObject lamp)
+    {
+        var models = Obj((await harness.Json(url, Tools, token: token))["models"]);
+        var model = Obj(models["prop.lantern"]);
+        Check(Arr(model["actions"]).Select(Str).SequenceEqual(["turn_on", "turn_off"]) &&
+            Num(model["parameters"]?["activationDistance"]?["default"]) == 0 &&
+            Num(model["parameters"]?["lightEnabled"]?["default"]) == 1, "The lantern advertises its controls.", model);
+
+        var uid = Str(lamp["uid"]);
+        var request = "/v1/game/garden/decor";
+        Task<JsonObject> Apply(JsonObject action, int status = 200) => harness.Json(url, request,
+            new JsonObject { ["actions"] = new JsonArray(action) }, token, status);
+        JsonNode? ReadLamp(JsonObject reply) => Placements(reply).Single(p => Str(p["uid"]) == uid)["parameters"];
+
+        await Apply(new JsonObject { ["action"] = "customize", ["uid"] = uid,
+            ["parameters"] = new JsonObject { ["activationDistance"] = 40.1 } }, 400);
+        var configured = await Apply(new JsonObject { ["action"] = "customize", ["uid"] = uid,
+            ["parameters"] = new JsonObject { ["activationDistance"] = 5.5 } });
+        var expected = (JsonObject)ReadLamp(configured)!.DeepClone();
+        Check(Num(expected["activationDistance"]) == 5.5, "The sensor distance is persisted.", configured);
+
+        var off = await Apply(new JsonObject { ["action"] = "turn_off", ["uid"] = uid });
+        expected["lightEnabled"] = 0;
+        Check(Same(ReadLamp(off), expected), "Turning the lamp off preserves its other settings.", off);
+        var on = await Apply(new JsonObject { ["action"] = "turn_on", ["uid"] = uid });
+        expected["lightEnabled"] = 1;
+        Check(Same(ReadLamp(on), expected), "Turning the lamp on re-arms the same sensor.", on);
+
+        var tree = Placements(on).Single(p => Str(p["asset"]) == "flora.pine");
+        await harness.Json(url, "/v1/game/garden/edits", new JsonObject { ["actions"] = new JsonArray(
+            new JsonObject { ["action"] = "turn_off", ["uid"] = Str(tree["uid"]) }) }, token, 400);
+        await Apply(new JsonObject { ["action"] = "turn_off", ["uid"] = uid, ["parameters"] = new JsonObject() }, 400);
     }
 
     private static IEnumerable<JsonObject> Placements(JsonObject reply) => Arr(Obj(reply["map"])["placements"]).Select(Obj);

@@ -1163,6 +1163,7 @@
     const { applyPlacementOp, setPlacements, updateGardenLights, flushPendingPlacements } =
         globalThis.createWorldPlacements({
             getScene: () => scene, lookupAsset: asset => glbRegistry.get(asset),
+            getAvatarPositions: () => [player.position, ...Array.from(remotes.values(), entry => entry.avatar.position)],
             getShadows: () => sceneShadows, terrainHeight, trackGlbObstacle, trackGatherable
         });
 

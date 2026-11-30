@@ -9,7 +9,7 @@ o jardim pelo `GET /v1/game/garden`. O mapa compartilhado está em
 | --- | --- | --- |
 | Terreno | `POST /v1/game/garden/terrain` | `paint`, `sculpt`, `path` |
 | Plantas | `POST /v1/game/garden/plants` | `place`, `remove`, `customize` |
-| Decoração | `POST /v1/game/garden/decor` | `place`, `remove`, `customize` |
+| Decoração | `POST /v1/game/garden/decor` | `place`, `remove`, `customize`, `turn_on`, `turn_off` |
 | Composição | `POST /v1/game/garden/edits` | Lote que combina as famílias |
 | Guardiã | `POST /v1/game/garden/dialog` | Diálogo com IA e aplicação no mesmo turno |
 
@@ -119,14 +119,24 @@ current map before resubmitting a relative edit if the receipt was lost.
 
 | Model | Properties beyond the common transform |
 | --- | --- |
-| Lantern | `poleHeight` in metres before placement scaling, `lightLumens` in lm, and `lightRgb` for the emitted light and glass tint. Legacy `lightIntensity` remains readable and writable. |
+| Lantern | `poleHeight` in metres before placement scaling, `lightLumens` in lm, `lightRgb` for the emitted light and glass tint, `activationDistance` in metres (0–40), and `lightEnabled` (0 or 1). Legacy `lightIntensity` remains readable and writable. |
 | Pine | `heightM` in metres and `tintRgb` for the placed model. Setting `heightM` overrides vertical scale, while setting `scaleY` restores multiplier-based sizing. |
 | Flower model | `tintRgb` tints the placed textured model. |
 
 Use `#RRGGBB` or a packed sRGB integer for colors. Explicit lumen values are
 stored as provided. The game maps them into the garden's exposure range,
 with increasing but slower visual steps at higher power. When a patch
-includes both power fields, `lightLumens` takes precedence. Natural procedural vegetation
+includes both power fields, `lightLumens` takes precedence.
+
+Lantern actions `turn_on` and `turn_off` accept the placed object's `uid`. They
+only change `lightEnabled`, so the lantern retains its power, color and radius.
+At `activationDistance: 0` (default), the saved switch state controls the light.
+A positive distance turns an enabled lantern on when any avatar is within the
+horizontal radius and off when all avatars leave. The renderer evaluates the
+sensor against known avatar positions. An explicitly disabled lamp stays off.
+Existing placements default to manual mode with the light enabled.
+
+Natural procedural vegetation
 currently has no editable placement UID. The CPU pilot uses **Qwen2.5 0.5B ·
 ferramentas**, shows one proposed change per turn and submits it after
 **Aplicar alteração**. Free-form planners also receive the model catalog.

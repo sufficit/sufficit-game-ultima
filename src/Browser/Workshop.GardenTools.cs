@@ -16,7 +16,7 @@ public sealed partial class Workshop
         "description":"Propose placement, landscape work or a batch of edits from the garden catalog.",
         "parameters":{"type":"object","properties":{"reply":{"type":"string"},
         "actions":{"type":"array","items":{"type":"object","properties":{
-          "action":{"type":"string","enum":["place","customize","remove","paint","sculpt","path"]}},
+          "action":{"type":"string","enum":["place","customize","remove","turn_on","turn_off","paint","sculpt","path"]}},
           "required":["action"]}}},
         "required":["reply","actions"],"additionalProperties":false}}}
         """;

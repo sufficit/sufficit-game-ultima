@@ -2,7 +2,7 @@
     'use strict';
 
     scope.createWorldPlacements = function ({
-        getScene, lookupAsset, getShadows, terrainHeight, trackGlbObstacle, trackGatherable
+        getScene, getAvatarPositions, lookupAsset, getShadows, terrainHeight, trackGlbObstacle, trackGatherable
     }) {
         const placements = new Map();
         const pendingPlacements = new Map();
@@ -16,7 +16,7 @@
         let lightBounds;
         const lanternPrototypes = new Map();
         const tintedPrototypes = new Map();
-        let lanternMetal, lanternGlass;
+        let lanternMetal, lanternGlass, unlitGlass;
 
         function placementParameter(p, name, fallback, min, max) {
             const value = p.parameters?.[name];
@@ -51,7 +51,7 @@
             return variant;
         }
 
-        function gardenLantern(p, poleHeight, lightIntensity, lumens, rgb) {
+        function gardenLantern(p, { poleHeight, rgb, ...power }) {
             const scene = getScene();
             if (!lanternMetal) {
                 lanternMetal = new BABYLON.StandardMaterial('garden-lantern-metal', scene);
@@ -59,33 +59,50 @@
                 lanternGlass = new BABYLON.StandardMaterial('garden-lantern-glass', scene);
                 lanternGlass.diffuseColor = new BABYLON.Color3(1, 0.77, 0.36);
                 lanternGlass.emissiveColor = new BABYLON.Color3(1, 0.58, 0.17);
+                unlitGlass = new BABYLON.StandardMaterial('garden-lantern-unlit-glass', scene);
+                unlitGlass.diffuseColor = new BABYLON.Color3(0.30, 0.27, 0.21);
             }
             const key = poleHeight + ':' + rgb;
             let variant = lanternPrototypes.get(key);
             if (!variant) {
                 const base = BABYLON.MeshBuilder.CreateCylinder('lantern-base', { height: 0.14, diameter: 0.34, tessellation: 8 }, scene);
                 const post = BABYLON.MeshBuilder.CreateCylinder('lantern-post', { height: poleHeight, diameter: 0.10, tessellation: 8 }, scene);
-                const globe = BABYLON.MeshBuilder.CreateBox('lantern-glass', { width: 0.26, height: 0.32, depth: 0.26 }, scene);
+                const glassBox = { width: 0.26, height: 0.32, depth: 0.26 };
+                const lit = BABYLON.MeshBuilder.CreateBox('lantern-glass-lit', glassBox, scene);
+                const unlit = BABYLON.MeshBuilder.CreateBox('lantern-glass-unlit', glassBox, scene);
                 const roof = BABYLON.MeshBuilder.CreateCylinder('lantern-roof', { height: 0.13, diameterTop: 0.10, diameterBottom: 0.42, tessellation: 4 }, scene);
                 base.position.y = 0.07;
                 post.position.y = 0.07 + poleHeight / 2;
-                globe.position.y = poleHeight + 0.17;
                 roof.position.y = poleHeight + 0.39;
                 base.material = post.material = roof.material = lanternMetal;
                 const glass = rgb === 0xffab4d ? lanternGlass : lanternGlass.clone('garden-glass-' + rgb);
                 if (glass !== lanternGlass) glass.diffuseColor = glass.emissiveColor = rgbColor(rgb);
-                globe.material = glass;
-                const proto = BABYLON.Mesh.MergeMeshes([base, post, globe, roof], true, true, undefined, false, true);
+                lit.material = glass;
+                unlit.material = unlitGlass;
+                const proto = BABYLON.Mesh.MergeMeshes([base, post, roof], true, true);
+                // Keep the glass separate so proximity can change its emission without rebuilding the fixture.
+                for (const globe of [lit, unlit]) {
+                    globe.isVisible = false;
+                    globe.isPickable = false;
+                }
                 proto.name = 'garden-lantern-prototype-' + key;
                 proto.isVisible = false;
                 proto.isPickable = false;
-                variant = { proto, instances: 0, materials: glass === lanternGlass ? [] : [glass], key, cache: lanternPrototypes };
+                variant = { proto, lit, unlit, instances: 0, materials: glass === lanternGlass ? [] : [glass], key, cache: lanternPrototypes };
                 lanternPrototypes.set(key, variant);
             }
             const mesh = variant.proto.createInstance('place-' + p.uid);
             mesh.isVisible = true;
             mesh.isPickable = true;
-            const settings = { uid: p.uid, poleHeight, lightIntensity, lumens, rgb, light: null };
+            const globes = [variant.unlit, variant.lit].map((prototype, index) => {
+                const globe = prototype.createInstance('place-glass-' + p.uid + '-' + index);
+                globe.parent = mesh;
+                globe.position.y = poleHeight + 0.17;
+                globe.isPickable = false;
+                globe.isVisible = false;
+                return globe;
+            });
+            const settings = { uid: p.uid, poleHeight, rgb, ...power, globes, light: null, active: null };
             gardenLanterns.set(mesh, settings);
             lightLayoutDirty = true;
             mesh.onDisposeObservable.addOnce(() => {
@@ -115,15 +132,30 @@
             }
         }
 
+        function updateLanternActivation() {
+            let avatars;
+            for (const [mesh, settings] of gardenLanterns) {
+                const radius = settings.activationDistance;
+                // The sensor uses avatar positions on the horizontal plane, independently of light range.
+                const active = settings.lightEnabled === 1 && sceneLightIntensity(settings) > 0 &&
+                    (radius === 0 || (avatars ??= getAvatarPositions()).some(avatar =>
+                        (avatar.x - mesh.position.x) ** 2 + (avatar.z - mesh.position.z) ** 2 <= radius ** 2));
+                if (active === settings.active) continue;
+                settings.active = active;
+                settings.globes[0].isVisible = !active;
+                settings.globes[1].isVisible = active;
+                lightLayoutDirty = true;
+            }
+        }
+
         function rebuildLightCells() {
             lightLayoutDirty = false;
             lightCells.clear();
             lightBounds = { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
             for (const [mesh, settings] of gardenLanterns) {
-                const intensity = sceneLightIntensity(settings);
                 settings.receivers = [];
                 settings.position = null;
-                if (intensity <= 0) continue;
+                if (!settings.active) continue;
                 const { x, y, z } = mesh.position;
                 settings.position = { x, y: y + (settings.poleHeight + 0.17) * mesh.scaling.y, z };
                 lightBounds.minX = Math.min(lightBounds.minX, x - lampRange);
@@ -174,6 +206,7 @@
         function updateGardenLights() {
             const scene = getScene();
             if (!scene || !gardenLanterns.size) return;
+            updateLanternActivation();
             if (lightLayoutDirty) rebuildLightCells();
             for (const settings of gardenLanterns.values()) settings.receivers.length = 0;
             if (lightCells.size)
@@ -222,10 +255,14 @@
             const tint = placementParameter(p, 'tintRgb', 0xffffff, 0, 0xffffff);
             const sz = placementParameter(p, 'scaleZ', scale, 0.05, 8);
             const yaw = placementParameter(p, 'rotationY', p.rot || 0, -2 * Math.PI, 2 * Math.PI);
-            const poleHeight = lamp ? placementParameter(p, 'poleHeight', 1.4, 0.5, 5) : null;
-            const intensity = lamp ? placementParameter(p, 'lightIntensity', 1.05, 0, 3) : null;
-            const lumens = lamp ? placementParameter(p, 'lightLumens', null, 0, 5000) : null;
-            const rgb = lamp ? placementParameter(p, 'lightRgb', 0xffab4d, 0, 0xffffff) : null;
+            const lampSettings = lamp ? {
+                poleHeight: placementParameter(p, 'poleHeight', 1.4, 0.5, 5),
+                rgb: placementParameter(p, 'lightRgb', 0xffab4d, 0, 0xffffff),
+                lightIntensity: placementParameter(p, 'lightIntensity', 1.05, 0, 3),
+                lumens: placementParameter(p, 'lightLumens', null, 0, 5000),
+                activationDistance: placementParameter(p, 'activationDistance', 0, 0, 40),
+                lightEnabled: placementParameter(p, 'lightEnabled', 1, 0, 1)
+            } : null;
             const existing = placements.get(p.uid);
             const sameAnchor = existing && existing.data.x === p.x && existing.data.y === p.y && existing.data.z === p.z;
             const y = sameAnchor ? existing.mesh.position.y : (p.y || terrainHeight(p.x, p.z)) - 0.02;
@@ -233,18 +270,15 @@
                 const mesh = existing.mesh;
                 const previous = gardenLanterns.get(mesh);
                 if (existing.data.asset === p.asset && existing.tint === tint &&
-                    (!lamp || (previous?.poleHeight === poleHeight && previous.rgb === rgb)) &&
+                    (!lamp || (previous?.poleHeight === lampSettings.poleHeight && previous.rgb === lampSettings.rgb)) &&
                     sameAnchor && mesh.rotation.y === yaw && mesh.scaling.x === sx && mesh.scaling.y === sy && mesh.scaling.z === sz) {
-                    if (previous && (previous.lightIntensity !== intensity || previous.lumens !== lumens)) {
-                        Object.assign(previous, { lightIntensity: intensity, lumens });
-                        lightLayoutDirty = true;
-                    }
+                    if (previous) Object.assign(previous, lampSettings);
                     existing.data = p;
                     return;
                 }
                 removePlacement(p.uid);
             }
-            const lantern = lamp ? gardenLantern(p, poleHeight, intensity, lumens, rgb) : null;
+            const lantern = lamp ? gardenLantern(p, lampSettings) : null;
             const variant = lantern?.variant ?? tintedPrototype(asset.proto, tint);
             const proto = variant?.proto ?? asset.proto;
             const inst = lantern?.mesh ?? proto.createInstance('place-' + p.uid);
@@ -274,6 +308,8 @@
                 if (variant && --variant.instances === 0) {
                     variant.cache.delete(variant.key);
                     variant.proto.dispose();
+                    variant.lit?.dispose();
+                    variant.unlit?.dispose();
                     for (const material of variant.materials) material.dispose();
                 }
             }
