@@ -103,7 +103,11 @@ public sealed partial class Workshop
                 }
                 proposal = ReadModelProposal(response.Calls, properties);
                 failure = "turn_failed";
-                if (proposal is not null) return proposal.Preview;
+                if (proposal is not null)
+                {
+                    proposal = proposal with { CallId = CallId(response.Calls[0], turnId), OperationId = turnId };
+                    return proposal.Preview;
+                }
                 if (!awaitingClarification) return ReadToolReply(response.Text);
                 needsClarification = true;
                 return "Ainda não tenho uma proposta válida. Nenhuma alteração foi aplicada.";
@@ -121,14 +125,16 @@ public sealed partial class Workshop
                 try
                 {
                     response = Decode(output);
-                    if (inspect && TryReadSceneRequest(response.Calls, out var arguments))
+                    if (inspect && ReadSceneCall(response.Calls) is { } call)
                     {
+                        var arguments = GardenModelOutput.ReadObjectArguments(call);
                         failure = "context_failed";
-                        var scene = await ReadSceneAsync(arguments, ct);
+                        var observation = await ObserveGardenAsync(CallId(call, turnId), arguments, ReadSceneAsync, ct);
                         failure = "generation_failed";
                         var next = request with
                         {
-                            Instructions = GardenRefinementInstructions(profile, properties.Values, scene, baseInstructions, "sceneObservation")
+                            Instructions = baseInstructions + PropertyInstructions(profile, properties.Values) + "\n" +
+                                ProfileText(profile, "sceneObservation") + ToolResultJson(observation)
                         };
                         return (next, BuildGardenTools(properties, inspect: false));
                     }
@@ -233,7 +239,7 @@ public sealed partial class Workshop
         };
         if (uid is not null) arguments["uid"] = uid;
         var scope = uid is null ? $"até duas instâncias de {property.Model}" : $"{property.Model} ({uid})";
-        return new(JsonSerializer.SerializeToElement(arguments), $"{verb} {display} em {property.Label} de {scope}. Quer aplicar?");
+        return new(JsonSerializer.SerializeToElement(arguments), $"{verb} {display} em {property.Label} de {scope}. Quer aplicar?") { Property = property };
     }
 
     private static string DisplayValue(JsonElement value, string? unit, string operation)
@@ -265,16 +271,31 @@ public sealed partial class Workshop
         {
             var endpoint = await EndpointAsync(token);
             if (string.IsNullOrEmpty(endpoint.Token)) return GuardianTurnResult.Retry(OfflineGarden, source);
-            using var request = proposal.IsPlan
-                ? JsonContent.Create(new { actions = proposal.Arguments.GetProperty("actions") })
-                : JsonContent.Create(new { name = CustomizeModelTool, arguments = proposal.Arguments });
+            var command = new JsonObject();
+            if (proposal.IsPlan)
+                command["actions"] = JsonNode.Parse(proposal.Arguments.GetProperty("actions").GetRawText());
+            else
+            {
+                command["name"] = CustomizeModelTool;
+                command["arguments"] = JsonNode.Parse(proposal.Arguments.GetRawText());
+            }
+            if (proposal.OperationId is { } operationId)
+                command["operationId"] = operationId.ToString("D");
+            using var request = JsonContent.Create(command);
             var result = await SendAsync<JsonElement>(endpoint, HttpMethod.Post,
                 GardenRoute + (proposal.IsPlan ? "/edits" : "/tools"), request, 12, token);
-            return await GardenReplyAsync(result, ReadReply(result), source, token);
+            var reply = proposal.CallId is { } callId && proposal.Property is { } property
+                ? GardenReceiptReply(GardenEditReceipt(callId, result), property) : ReadReply(result);
+            return await GardenReplyAsync(result, reply, source, token);
         }
         catch (WorkshopException ex) when (!token.IsCancellationRequested && ex.Code == "model_parameter_out_of_range")
         {
-            return GuardianTurnResult.Retry("A alteração ultrapassaria os limites do modelo. Nenhuma instância foi alterada.", source);
+            const string rejected = "A alteração ultrapassaria os limites do modelo. Nenhuma instância foi alterada.";
+            var reply = proposal.CallId is { } callId && proposal.Property is { } property
+                ? GardenReceiptReply(new ModelToolResult(callId, ModelToolOutcome.Rejected,
+                    JsonSerializer.SerializeToElement(new { error = ex.Code })), property)
+                : null;
+            return GuardianTurnResult.Retry(reply ?? rejected, source);
         }
         catch (Exception ex) when (!token.IsCancellationRequested && ex is HttpRequestException or JSException or JsonException or OperationCanceledException)
         {

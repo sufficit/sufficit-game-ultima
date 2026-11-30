@@ -41,7 +41,11 @@ public sealed partial class Workshop
             if (turn.TryGetProperty("actions", out var actions) && actions.ValueKind == JsonValueKind.Array && actions.GetArrayLength() > 0)
             {
                 var proposal = new GardenModelProposal(turn.Clone(),
-                    $"Proponho {actions.GetArrayLength()} alterações no jardim. Quer aplicar?", IsPlan: true);
+                    $"Proponho {actions.GetArrayLength()} alterações no jardim. Quer aplicar?", IsPlan: true)
+                {
+                    CallId = turnId.ToString("N"),
+                    OperationId = turnId,
+                };
                 return new(proposal.Preview, source, KeepDraft: true, Proposal: proposal);
             }
             return new(serverReply, source);

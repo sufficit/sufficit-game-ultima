@@ -50,11 +50,6 @@ public sealed partial class Workshop
         }
     }
 
-    private static bool TryReadSceneRequest(IReadOnlyList<ModelToolCall> calls, out JsonElement arguments)
-    {
-        arguments = default;
-        if (calls is not [{ Name: InspectSceneTool } call]) return false;
-        arguments = GardenModelOutput.ReadObjectArguments(call);
-        return true;
-    }
+    private static ModelToolCall? ReadSceneCall(IReadOnlyList<ModelToolCall> calls) =>
+        calls is [{ Name: InspectSceneTool } call] ? call : null;
 }

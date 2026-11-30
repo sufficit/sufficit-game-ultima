@@ -53,6 +53,7 @@ internal static class GardenModelIntegration
                 new JsonObject { ["action"] = "place", ["asset"] = "flora.pine", ["x"] = 3, ["z"] = -9, ["scale"] = 2 },
                 new JsonObject { ["action"] = "place", ["asset"] = "flora.flowers", ["x"] = 5, ["z"] = -9 })
         }, token);
+        await GardenToolReceiptIntegration.VerifyAsync(harness, url, token, Str(lamps[0]["uid"]));
         await VerifyActivationAsync(harness, url, token, lamps[0]);
         var discovery = Obj((await harness.Json(url, Tools, token: token))["models"]);
         Check(Str(discovery["flora.pine"]?["parameters"]?["heightM"]?["unit"]) == "m" &&

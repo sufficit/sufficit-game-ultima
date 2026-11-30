@@ -78,7 +78,7 @@ sealed partial class GameWorld
         {
             if (Session(token) is not { } player) return (401, J.Err("invalid_token"));
             return (200, new JsonObject { ["prompt"] = GardenPrompt(player), ["toolInstructions"] = GardenInstructions(),
-                ["toolCallsRequired"] = true, ["toolProposalsSupported"] = true });
+                ["toolCallsRequired"] = true, ["toolProposalsSupported"] = true, ["toolOperationReceiptsSupported"] = true });
         }
     }
 
