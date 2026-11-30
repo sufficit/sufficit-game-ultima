@@ -46,7 +46,7 @@ until the maintainer says otherwise:
 
 ## Checkpoints
 
-1. In progress. Spike: draw the engine's terrain with Sufficit.Graphics.
+1. Done. Spike: draw the engine's terrain with Sufficit.Graphics.
    The `/graphics-game` page (`src/Pages/GraphicsGame*.cs`) builds the 5 by 5
    chunk window with `TerrainMesh.Build` (25 meshes, 204,800 triangles,
    85 to 124 ms on an interpreted local build) and lights it from
@@ -83,9 +83,18 @@ until the maintainer says otherwise:
      7.5 m, zoom to 40 m) and `TraceCameraGround` limits the distance. The
      orbit angle is negated when mirroring Z. Mesh hits are not traced yet
      because the scene has no obstacles.
-   Remaining for this checkpoint: the light calibration against Babylon.js
-   captures and a GPU-timed comparison.
-2. Pending. Hosting decision: worker or main thread, with measurements.
+   - Light check: a Babylon.js capture at the same world-clock instant
+     (sun at +5°) needs software WebGL, `page.clock.setFixedTime` and an
+     unreachable `api` so the game keeps the browser clock; ANGLE over
+     Vulkan captures a black canvas. Overall brightness is close; Babylon.js
+     adds ground textures, paints and vegetation that the spike lacks, so
+     colour matching continues in checkpoints 3 and 6.
+   Moved to checkpoint 2: the GPU-timed comparison, together with the
+   hosting measurements.
+   Delivered in `1d31ab4`, `ca85cab` and `aec2b72`; the live page walks
+   with the engine camera.
+2. Pending. Hosting decision: worker or main thread, with measurements,
+   including GPU timing (`WebGpuViewOptions.GpuTiming`) against Babylon.js.
 3. Pending. Terrain: chunk streaming, ground textures and paints, carves and
    tunnels, the visible-ground registry (`TerrainVisibleGround`).
 4. Pending. Placements and props: catalog glTF assets, instancing, lanterns
@@ -104,4 +113,4 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 1.
+Next action: checkpoint 2.
