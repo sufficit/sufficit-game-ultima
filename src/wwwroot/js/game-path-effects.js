@@ -125,7 +125,34 @@
         };
     }
 
-    function makeDust(B, scene, capacity) {
+    const defaultDust = Object.freeze({ intensity: .42, spread: .38, variation: .65 });
+    const dustKey = 'ultima.dirt-dust.v1';
+
+    function dustSettings(input, previous = defaultDust) {
+        const read = (key, limit) => Number.isFinite(input?.[key])
+            ? Math.min(limit, Math.max(0, input[key])) : previous[key];
+        return { intensity: read('intensity', 1), spread: read('spread', 1.5), variation: read('variation', 1) };
+    }
+
+    function dustControls(post) {
+        let settings = { ...defaultDust };
+        try { settings = dustSettings(JSON.parse(root.localStorage.getItem(dustKey))); }
+        catch { /* Storage is optional. */ }
+        function apply(next) {
+            settings = next;
+            try { root.localStorage.setItem(dustKey, JSON.stringify(settings)); }
+            catch { /* Storage is optional. */ }
+            post('setDustSettings', [settings]);
+            return { ...settings };
+        }
+        return {
+            get() { return { ...settings }; },
+            set(options) { return apply(dustSettings(options, settings)); },
+            reset() { return apply({ ...defaultDust }); }
+        };
+    }
+
+    function makeDust(B, scene, groundAt, capacity, initialSettings) {
         const texture = makeTexture(B, scene, 'garden-dust-sprite', 32, 32, ctx => {
             for (const [x, y, radius] of [[15, 16, 14], [11, 12, 9], [21, 18, 9]]) {
                 const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
@@ -143,14 +170,18 @@
         dust.updateSpeed = 1 / 60;
         dust.blendMode = B.ParticleSystem.BLENDMODE_STANDARD;
         dust.minEmitPower = dust.maxEmitPower = 1;
-        dust.minLifeTime = .52;
-        dust.maxLifeTime = 1.03;
-        dust.addSizeGradient(0, .12, .19);
-        dust.addSizeGradient(1, .30, .50);
+        dust.addSizeGradient(0, .15, .22);
+        dust.addSizeGradient(1, .30, .48);
         dust.colorDead = new B.Color4(.45, .35, .26, 0);
         dust.gravity.set(0, -.10, 0);
         const pending = [];
-        let emissions = [], cursor = 0;
+        let emissions = [], cursor = 0, settings;
+        function configure(options) {
+            settings = dustSettings(options);
+            dust.minLifeTime = .70 - .27 * settings.variation;
+            dust.maxLifeTime = .70 + .42 * settings.variation;
+        }
+        configure(initialSettings);
         dust.startPositionFunction = (_, position) => {
             position.copyFromFloats(...emissions[cursor].position);
         };
@@ -160,13 +191,21 @@
         dust.start();
         // WorldWind returns east/north in m/s. Ground drag carries dust at a fraction of that.
         return {
-            kick(x, y, z, east, north, dryness) {
-                const count = Math.ceil(5 * dryness);
+            configure,
+            kick(x, z, east, north, dryness) {
+                const { intensity, spread, variation } = settings;
+                if (!intensity) return;
+                const quantity = 3 * dryness * (1 + (Math.random() * 2 - 1) * variation);
+                const count = Math.round(quantity);
+                const rotation = variation ? Math.random() * Math.PI * 2 : 0;
                 for (let i = 0; i < count && pending.length < capacity; i++) {
-                    const dx = Math.random() - .5, dz = Math.random() - .5;
+                    const angle = rotation + i * 2.39996323;
+                    const distance = spread * Math.sqrt((i + .5 + (Math.random() - .5) * variation) / count);
+                    const dx = Math.cos(angle) * distance, dz = Math.sin(angle) * distance;
+                    const px = x + dx, pz = z + dz;
                     pending.push({
-                        position: [x + dx * .14, y + .045, z + dz * .14],
-                        direction: [east * .44 + dx * .11, .12 + Math.random() * .21, north * .44 + dz * .11]
+                        position: [px, groundAt(px, pz) + .045, pz],
+                        direction: [east * .44 + dx * .55, .20 + (Math.random() - .5) * .22 * variation, north * .44 + dz * .55]
                     });
                 }
             },
@@ -175,18 +214,21 @@
                 emissions = pending.splice(0);
                 dust.manualEmitCount = emissions.length;
                 const light = .38 + .62 * daylight;
-                dust.color1.copyFromFloats(.63 * light, .52 * light, .38 * light, .31);
-                dust.color2.copyFromFloats(.73 * light, .61 * light, .46 * light, .42);
+                const alpha = .36 * settings.intensity;
+                const variation = .40 * settings.variation;
+                dust.color1.copyFromFloats(.63 * light, .52 * light, .38 * light, alpha * (1 - variation));
+                dust.color2.copyFromFloats(.73 * light, .61 * light, .46 * light, alpha * (1 + variation));
             }
         };
     }
 
-    function create(B, scene, terrain, groundAt, capped) {
+    function create(B, scene, terrain, groundAt, capped, initialDust) {
         const tracks = makeTracks(B, scene, terrain, groundAt, capped ? 48 : 96);
-        const dust = makeDust(B, scene, capped ? 64 : 144);
+        const dust = makeDust(B, scene, groundAt, capped ? 64 : 144, initialDust);
         const planted = new WeakMap();
         let epoch = 0, wind = 0, rain = 0;
         return {
+            configureDust: dust.configure,
             touch(shoe, feet, offset, wetness) {
                 const x = feet[offset], y = feet[offset + 1], z = feet[offset + 2];
                 const previous = planted.get(shoe);
@@ -209,7 +251,7 @@
                 const dryness = 1 - Math.max(rain, wetness);
                 if (dryness < .32) return;
                 const [east, north] = terrain.SampleWind(x, z, epoch, wind);
-                dust.kick(x, ground, z, east, north, dryness * coverage);
+                dust.kick(x, z, east, north, dryness * coverage);
             },
             update(time, worldSeconds, rainLevel, windLevel, daylight) {
                 epoch = worldSeconds;
@@ -221,5 +263,5 @@
         };
     }
 
-    root.UltimaPathEffects = { create };
+    root.UltimaPathEffects = { create, dustControls };
 })(globalThis);

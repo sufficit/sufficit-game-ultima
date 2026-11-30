@@ -71,6 +71,26 @@ O painel permite escolher céu limpo, nublado, neblina, chuva e
 chuva forte. Durante esta etapa, o clima selecionado vale para a
 cena do jogador e fica salvo no mesmo navegador.
 
+## Garden footstep dust
+
+The browser console controls dust on exposed garden dirt through
+`game.dust.get()`, `game.dust.set(options)`, and `game.dust.reset()`.
+Changes apply to the next emissions and persist in the same browser.
+
+| Parameter | Default | Range | Meaning |
+| --- | ---: | ---: | --- |
+| `intensity` | 0.42 | 0–1 | Opacity multiplier. Zero stops new dust emissions. |
+| `spread` | 0.38 | 0–1.5 m | Scatter radius around the contact. Wider scatter also increases lateral drift. |
+| `variation` | 0.65 | 0–1 | Variation in emission count, placement, lift, opacity and lifetime. |
+
+```js
+game.dust.set({ intensity: 0.3, spread: 0.55, variation: 0.8 });
+```
+
+The setter merges supplied parameters into the current settings. Out-of-range
+numbers are clamped and invalid values are ignored. The local wind field
+carries the dust, and wet ground continues to suppress it.
+
 ## Validação
 
 Com o servidor em Release, execute

@@ -73,7 +73,6 @@
         try { return graphicsStyle(qs2.get('gfx') || localStorage.getItem(GRAPHICS_PREF_KEY)); }
         catch (e) { return graphicsStyle(qs2.get('gfx')); }
     }
-
     const WEATHER_PREF_KEY = 'ultima.clima';
     const weatherModes = ['clear', 'cloudy', 'fog', 'rain', 'heavy-rain'];
     function weatherMode(value) { return weatherModes.includes(value) ? value : 'clear'; }
@@ -190,7 +189,7 @@
                     scenery: sceneryPref(),
                     graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity,
                     gpuOff: GPU_OFF,
-                    weather: weatherPref(),
+                    weather: weatherPref(), dustSettings: window.game.dust.get(),
                     spawn,
                     terrainSettings,
                     authoredScene,
@@ -236,7 +235,7 @@
                 reject(new Error('worker: ' + (e && e.message || 'erro')));
             };
             worker.postMessage(
-                { type: 'init', canvas: off, pageVisible: !document.hidden, size: canvasMetrics(canvas), build: buildStamp(), pageBase: location.href, scenery: sceneryPref(), graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity, gpuOff: GPU_OFF, weather: weatherPref(), spawn, terrainSettings, authoredScene, bodyProfile, playerUuid: window.game.player.uuid(), baseUrl: document.baseURI },
+                { type: 'init', canvas: off, pageVisible: !document.hidden, size: canvasMetrics(canvas), build: buildStamp(), pageBase: location.href, scenery: sceneryPref(), graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity, gpuOff: GPU_OFF, weather: weatherPref(), dustSettings: window.game.dust.get(), spawn, terrainSettings, authoredScene, bodyProfile, playerUuid: window.game.player.uuid(), baseUrl: document.baseURI },
                 [off]);
         });
     }
@@ -707,6 +706,7 @@
                 return value;
             }
         },
+        dust: UltimaPathEffects.dustControls(post),
         weather: {
             get() { return weatherPref(); },
             set(mode) {

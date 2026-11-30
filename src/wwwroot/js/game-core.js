@@ -62,7 +62,8 @@
     let rainLevel = 0, daylight = 1, windLevel = 0.06, localWind = [0, 0, .06], localBearing = 0, naturalLight = 0;
     let skySample = null;
     let worldTimeAnchor = null, radarX, radarZ, nextRadar = 0, windDebug = false;
-    let rainParticles = null, gardenCanopy, gardenGrass;
+    let rainParticles = null, gardenCanopy, gardenGrass, pathEffects;
+    let dustSettings = host.dustSettings;
     let player = null;
     let dialoguePartner = null;
     let camera = null;
@@ -2225,7 +2226,7 @@
             gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain, terrain.VisionDetailRanges(playerBody.species, cappedRendering())[2]);
             gardenWater = G.UltimaWater.create(BABYLON, scene, terrain, surfaceResourceId, trackGatherable);
             const groundAt = (x, z) => visibleGroundHeight(x, z, true);
-            const pathEffects = G.UltimaPathEffects.create(BABYLON, scene, terrain, groundAt, cappedRendering());
+            pathEffects = G.UltimaPathEffects.create(BABYLON, scene, terrain, groundAt, cappedRendering(), dustSettings);
             gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity, groundAt, pathEffects.touch);
             scene.registerBeforeRender(function () {
                 gardenWater.update(drawDeltaMs / 1000);
@@ -3227,6 +3228,10 @@
         applyWorldOp(op) { return applyWorldOp(op); },
         setCollectedResources(entries) { setCollectedResources(entries); },
         windDebugMode(enabled) { return windDebug = enabled ?? windDebug; },
+        setDustSettings(options) {
+            dustSettings = options;
+            pathEffects?.configureDust(options);
+        },
         setWeather(mode) {
             weatherMode = mode;
             if (terrain) terrain.SetWeather(mode, false);
