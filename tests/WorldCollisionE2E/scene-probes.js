@@ -186,11 +186,21 @@
                 await new Promise(resolve => scene.onAfterRenderObservable.addOnce(() =>
                     scene.onAfterRenderObservable.addOnce(resolve)));
                 const feet = shoes.map(shoe => {
-                    const {centerWorld, minimumWorld} = box(shoe);
+                    const {centerWorld, minimumWorld, maximumWorld} = box(shoe);
                     const ray = new BABYLON.Ray(new BABYLON.Vector3(centerWorld.x, 3, centerWorld.z), down);
-                    const bark = ray.intersectsMesh(log).pickedPoint;
                     const floor = scene.pickWithRay(ray, m => m.name.startsWith('ground-')).pickedPoint;
-                    return {sole: minimumWorld.y, floor: floor.y, log: bark?.y ?? null};
+                    // The engine supports the sole under its whole footprint (PlayerStepSurfaces): 0.19 m
+                    // ahead, 0.16 m behind and 0.06 m to each side of the sole at the default body, so a
+                    // toe or heel on the log carries the shoe. Report the highest bark in that footprint.
+                    let bark = null;
+                    for (const along of [0, .19, -.16]) {
+                        for (const across of [0, .06, -.06]) {
+                            const origin = new BABYLON.Vector3(centerWorld.x + across, 3, centerWorld.z + along);
+                            const hit = new BABYLON.Ray(origin, down).intersectsMesh(log).pickedPoint;
+                            if (hit && (bark === null || hit.y > bark)) bark = hit.y;
+                        }
+                    }
+                    return {sole: minimumWorld.y, floor: floor.y, log: bark};
                 });
                 result.push({z, feet});
             }
@@ -214,10 +224,11 @@
                 actorEnabled: remote?.isEnabled() ?? null, labelEnabled: label?.isEnabled() ?? null,
                 arm: node('remote-gesture-test-shoulder-right')?.rotation.x ?? 0};
         },
+        // Null when the renderer runs without shadows, as it does under software rendering.
         remoteShadow() {
             const sun = scene.getLightByName('sun');
             const generator = sun.getShadowGenerator(scene.activeCamera) ?? sun.getShadowGenerator();
-            return generator.getShadowMap().renderList.some(m => m.name.includes('remote-gesture-test'));
+            return generator ? generator.getShadowMap().renderList.some(m => m.name.includes('remote-gesture-test')) : null;
         },
         camera() {
             const camera = scene.activeCamera;

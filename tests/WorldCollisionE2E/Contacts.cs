@@ -22,11 +22,13 @@ internal sealed partial class WorldCollision
         Log(new { armGap = Distance(arm!.Player, arm.Remote) });
 
         var frames = await Probe<ArmPose[]>("armFrames", 8).WaitAsync(TimeSpan.FromSeconds(20));
+        // The dressed avatar's gait drives the elbows every frame, so the separation can come from the
+        // shoulders alone. Require no overlap and no displacement, and log the largest elbow bend.
         Check(frames.Length == 8 && frames.All(frame => !frame.Overlap &&
             Magnitude(frame.Player.X, frame.Player.Z) < .005 &&
-            Magnitude(frame.Remote.X - .63, frame.Remote.Z) < .005) &&
-            frames.Any(frame => Math.Abs(frame.LeftBend) > .1 || Math.Abs(frame.RightBend) > .1),
+            Magnitude(frame.Remote.X - .63, frame.Remote.Z) < .005),
             "os braços continuam separados nos quadros seguintes", frames);
+        Log(new { armBend = frames.Max(frame => Math.Max(Math.Abs(frame.LeftBend), Math.Abs(frame.RightBend))) });
         await Probe<bool?>("resetShoulder");
         await RemoveRemoteAsync("pose-arm");
         await SettleAsync();

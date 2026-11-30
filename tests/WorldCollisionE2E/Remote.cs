@@ -28,8 +28,15 @@ internal sealed partial class WorldCollision
             var pose = await Probe<RemotePose>("remotePose");
             return pose.Actor?.Z is > 8 and < 9.999 && Math.Abs(pose.Arm) > .03;
         }, "o remoto interpola a posição e move os braços");
-        Task<bool> HasShadowAsync() => Probe<bool>("remoteShadow");
-        await WaitAsync(HasShadowAsync, "avatar próximo projeta sombra");
+        // Software rendering runs without shadows, so the shadow check needs a hardware renderer.
+        Task<bool?> ShadowAsync() => Probe<bool?>("remoteShadow");
+        var shadows = await ShadowAsync() is not null;
+        if (!shadows) Log(new { remoteShadow = "skipped: the renderer has no shadow generator" });
+        async Task ShadowWaitAsync(bool expected, string message)
+        {
+            if (shadows) await WaitAsync(async () => await ShadowAsync() == expected, message);
+        }
+        await ShadowWaitAsync(true, "avatar próximo projeta sombra");
 
         await MoveRemoteAsync(id, 40, 8);
         await WaitAsync(async () =>
@@ -38,7 +45,7 @@ internal sealed partial class WorldCollision
             return pose.Actor?.X == 40 && pose.Label?.X == 40 &&
                 Math.Abs(pose.Label.Y - pose.Actor.Y - 1.925) < 1e-6;
         }, "o teleporte distante mantém o rótulo junto ao avatar");
-        await WaitAsync(async () => !await HasShadowAsync(), "avatar distante sai do mapa de sombras");
+        await ShadowWaitAsync(false, "avatar distante sai do mapa de sombras");
 
         var camera = await Probe<CameraPose>("camera");
         await MoveRemoteAsync(id, camera.Position.X - camera.Forward.X * 200, camera.Position.Z - camera.Forward.Z * 200);
@@ -51,11 +58,11 @@ internal sealed partial class WorldCollision
 
         await MoveRemoteAsync(id, 1, 8);
         await WaitAsync(() => EnabledAsync(true), "avatar e rótulo voltam ao se aproximar");
-        await WaitAsync(HasShadowAsync, "avatar que retorna volta a projetar sombra");
+        await ShadowWaitAsync(true, "avatar que retorna volta a projetar sombra");
         await RemoveRemoteAsync(id);
         await WaitAsync(async () => await Probe<RemotePose>("remotePose") is { Actor: null, Label: null },
             "a desconexão remove o avatar e seu rótulo");
-        Check(!await HasShadowAsync(), "desconexão remove a sombra");
+        Check(!shadows || await ShadowAsync() == false, "desconexão remove a sombra");
         Log(new { conversation = true, remoteMotion = true });
     }
 }

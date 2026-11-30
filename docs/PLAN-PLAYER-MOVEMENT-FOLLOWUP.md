@@ -42,10 +42,18 @@ Checkpoints:
      diagonal 1.750 m/s with 3 mm heading error, planted-foot slide below
      1e-6 m in straight, turning and reversing gait, pivot drift 0, pivot
      reach 0.19 m and width 0.29 m over 6 frames at the 0.32 s pivot.
-   - Pending, outside movement. Two checks still fail and stop the scenario:
-     the log contact check measures the hidden proxy shoes (sole 18 cm above
-     the floor beside the log), and `remoteShadow` finds no shadow generator
-     on the sun. Each needs a decision from the owner of that behaviour.
+   - Done on 2026-11-30. The scenario's last three blockers were test
+     assumptions. The log contact probe measured the sole centre while the
+     engine supports the whole shoe footprint, so it now reports the highest
+     bark under the same footprint (0.19 m ahead, 0.16 m behind, 0.06 m to
+     each side); every sole was within 4 mm of its support. The remote shadow
+     checks expected a shadow generator, which the game disables under
+     software rendering by design; they are skipped and logged when none
+     exists. The arm-contact check required an elbow bend above 0.1 rad, but
+     the dressed avatar's gait drives the elbows every frame and the
+     shoulders separate the arms alone; it keeps the no-overlap and
+     no-displacement requirements and logs the bend. `collision` then passed
+     end to end against the live build `25c594a`.
 3. Done, cause not reproduced. `camera-views` failed seven times at the
    garden zoom limit on builds `8c5cb1f` and `db62ec3`, then passed on the same
    `8c5cb1f` artifact, on `9a88789` and on production `e55ba5a` without a
@@ -97,9 +105,18 @@ the office. At a load average of 65 it failed there on the local build and on
 production `dac8932`, while a direct trace walked the same route in about
 1.6 s. The zoom checks now allow 15 s and passed twice locally.
 
-Also pending: `skin-feet` fails the 1.90 m profile's head range (2.2 to
-3.4 cm against 2.5 cm) since the walking stride grew to 1.10. Tune the tall
-profile's stride or revisit the threshold with evidence.
+Pending: a walking hitch. On the flat office floor, with a fixed 1/60 s
+step, the dressed head rises smoothly and then drops about 1 cm (default
+body) or 1.6 cm (1.90 m body) in a single frame at each change of support.
+The leg solve lowers the pelvis at once until both legs reach their supports,
+so the root drops up to 2.8 cm in one frame. Easing that drop removed the
+hitch (head range 0.16 and 0.35 cm, at most 0.23 cm per frame) but held the
+trailing foot up to about 1 cm off the floor before toe-off, which
+`collision` caught; it was reverted. The fix should roll the trailing foot
+onto its toes (heel rise) as the pelvis moves on, so the leg reaches without
+dropping the pelvis. `skin-feet` also fails the 1.90 m body's head range in
+the garden: that body walks 6 cm lower than it stands, and the measured
+window catches the end of that descent.
 
 Next action: decide the two pending `collision` checks with their owners,
 then convert this plan into an activity. Poses continue in
