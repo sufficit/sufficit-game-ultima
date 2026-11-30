@@ -4,7 +4,7 @@
 
     // These match GrassFootprints in the terrain assembly. UVs address world X/Z.
     const side = 128, cell = .16, span = side * cell;
-    function create(B, scene, terrain) {
+    function create(B, scene, terrain, contact) {
         const texture = B.RawTexture.CreateRTexture(new Uint8Array(side * side), side, side, scene, false, false,
             B.Texture.BILINEAR_SAMPLINGMODE, B.Constants.TEXTURETYPE_UNSIGNED_BYTE);
         texture.name = 'garden-foot-pressure';
@@ -33,6 +33,7 @@
                         feet[count++] = m[14] - (m[2] * m[1] + m[6] * m[5] + m[10] * m[9]) * scale;
                         feet[count++] = heading > .01 ? m[8] / heading : Math.sin(actor.rotation.y);
                         feet[count++] = heading > .01 ? m[10] / heading : Math.cos(actor.rotation.y);
+                        contact?.(shoe, feet, count - 5, wetness);
                     }
                 }
                 const pixels = terrain.UpdateGrassFootprints(originX, originZ, Number.isFinite(previous) ? time - previous : 0,

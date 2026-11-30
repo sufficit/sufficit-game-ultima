@@ -22,6 +22,7 @@ importScripts("game-lawn.js" + V);
 importScripts("game-grass-contacts.js" + V);
 importScripts("game-grass.js" + V);
 importScripts("game-ground-lawn.js" + V);
+importScripts("game-path-effects.js" + V);
 importScripts("game-water.js" + V);
 importScripts('graphics-budget.js' + V);
 importScripts('game-core.js' + V);

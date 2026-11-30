@@ -31,6 +31,10 @@ internal sealed partial class TerrainPalette(TerrainSurface surface)
     internal string MaterialLabel(double x, double y, double z)
         => Labels[(int)Color(x, y, z, TerrainSurface.PathOffset(z), surface.Depth(x, z), _paints).Material];
 
+    // Use the same soil coverage for contact effects and the rasterized material.
+    internal double DirtCoverage(double x, double y, double z)
+        => Color(x, y, z, TerrainSurface.PathOffset(z), surface.Depth(x, z), _paints).Dirt;
+
     // Os planos RGBA podem ser copiados em bloco para o ImageData. As duas máscaras usam apenas alfa.
     internal byte[] Rasterize(int cx, int cz, int samples, int gutter, bool detailed)
     {

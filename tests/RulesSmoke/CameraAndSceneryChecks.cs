@@ -116,10 +116,14 @@ internal static class CameraAndSceneryChecks
         }
         Check("os três planos compartilham os texels da divisa", edgeMatches);
 
+        Check("Dirt path contacts use the same coverage as the garden palette",
+            palette.DirtCoverage(TerrainSurface.PathOffset(0), 0, 0) > .9 && palette.DirtCoverage(5, 0, 0) < .1);
+
         palette.SetPaints([75, 75, 5, 3]);
         Check("pintura distante não altera a paleta do chunk", palette.Rasterize(0, 0, 128, 4, false).SequenceEqual(raster));
         palette.SetPaints([5, 0, 4, 3, 5, 0, 4, 5]);
         Check("a última pintura decide o material da coleta", palette.MaterialLabel(5, 0, 0) == "Água");
+        Check("Water paint suppresses dirt contacts", palette.DirtCoverage(5, 0, 0) == 0);
         palette.SetPaints([5, 0, 4, 3]);
         Check("ao retirar água, a coleta usa a pintura anterior", palette.MaterialLabel(5, 0, 0) == "Rocha");
         palette.SetPaints([]);

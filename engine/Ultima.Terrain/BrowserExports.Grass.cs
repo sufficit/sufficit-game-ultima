@@ -11,6 +11,9 @@ internal static partial class BrowserExports
         => _grassFootprints.Update(x, z, elapsed, wetness, feet, Height);
 
     [JSExport]
+    internal static double DirtCoverage(double x, double y, double z) => _palette.DirtCoverage(x, y, z);
+
+    [JSExport]
     internal static double[] BuildGrassTile(int tileX, int tileZ, int subdivisions, double worldHalf, int tileSize)
         => _palette.BuildGrassTile(tileX, tileZ, subdivisions, worldHalf, tileSize);
 }

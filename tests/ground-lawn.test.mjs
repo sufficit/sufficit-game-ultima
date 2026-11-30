@@ -7,7 +7,7 @@ const browser = {};
 runInNewContext(readFileSync(new URL('../src/wwwroot/js/game-ground-lawn.js', import.meta.url), 'utf8'), browser);
 const { paint } = browser.UltimaGroundLawn;
 
-test('the lawn uses the chunk grass alpha mask and updates it in place after terrain edits', () => {
+test('the ground shares the lawn and dirt alpha masks and updates it in place after terrain edits', () => {
     const uploads = [];
     const mask = { update: pixels => uploads.push(Array.from(pixels)), dispose: () => uploads.push('disposed') };
     const plugins = new Map();
@@ -16,7 +16,7 @@ test('the lawn uses the chunk grass alpha mask and updates it in place after ter
         Texture: { CLAMP_ADDRESSMODE: 0, BILINEAR_SAMPLINGMODE: 2 },
         Constants: { TEXTURETYPE_UNSIGNED_BYTE: 0 },
         RawTexture: {
-            CreateRTexture(pixels, width, height, _scene, mipMaps, invertY, sampling, type) {
+            CreateRGBATexture(pixels, width, height, _scene, mipMaps, invertY, sampling, type) {
                 assert.deepEqual([width, height, mipMaps, invertY, sampling, type], [2, 2, false, false, 2, 0]);
                 mask.update(pixels);
                 return mask;
@@ -28,9 +28,12 @@ test('the lawn uses the chunk grass alpha mask and updates it in place after ter
         }
     };
     const plane = new Uint8Array([0, 0, 0, 196, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 96]);
-    paint(B, {}, material, {}, plane, 2);
+    const dirt = new Uint8Array([0, 0, 0, 0, 0, 0, 0, 104, 0, 0, 0, 184, 0, 0, 0, 48]);
+    paint(B, {}, material, {}, {}, plane, dirt, 2);
     plane[3] = 0;
-    paint(B, {}, material, {}, plane, 2);
+    dirt[3] = 184;
+    paint(B, {}, material, {}, {}, plane, dirt, 2);
     plugins.get('GardenLawnSurface').dispose();
-    assert.deepEqual(uploads, [[196, 80, 0, 96], [0, 80, 0, 96], 'disposed']);
+    assert.deepEqual(uploads, [[196, 0, 0, 255, 80, 104, 0, 255, 0, 184, 0, 255, 96, 48, 0, 255],
+        [0, 184, 0, 255, 80, 104, 0, 255, 0, 184, 0, 255, 96, 48, 0, 255], 'disposed']);
 });

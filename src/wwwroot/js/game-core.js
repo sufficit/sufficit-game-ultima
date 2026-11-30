@@ -282,10 +282,11 @@
     const PALETTE_GUTTER = 4;
     const DETAIL_GUTTER = PALETTE_GUTTER * DETAIL_TEX / CHUNK_TEX;
     const MATERIAL_TILE = DETAIL_TEX / 8;   // uma repetição a cada 4 m, alinhada entre chunks
-    let groundMaterials = [], lawnSurface;
+    let groundMaterials = [], lawnSurface, dirtSurface;
     async function loadGroundMaterials() {
         lawnSurface = new BABYLON.Texture(assetUrl('terrain/lawn.webp?v=' + encodeURIComponent(host.build)), scene);
-        lawnSurface.anisotropicFilteringLevel = 8;
+        dirtSurface = new BABYLON.Texture(assetUrl('terrain/path-stony.webp?v=' + encodeURIComponent(host.build)), scene);
+        lawnSurface.anisotropicFilteringLevel = dirtSurface.anisotropicFilteringLevel = 8;
         try {
             const tiles = await Promise.all(['grass', 'dirt'].map(async name => {
                 const url = assetUrl('terrain/' + name + '.webp?v=' + encodeURIComponent(host.build));
@@ -337,7 +338,8 @@
             new Uint8ClampedArray(pixels.buffer, pixels.byteOffset + plane * planeSize, planeSize), samples, samples);
         const img = image(0);
         if (detailed) {
-            G.UltimaGroundLawn.paint(BABYLON, scene, mat, lawnSurface, pixels.subarray(planeSize, planeSize * 2), samples, gardenGrass.footprints);
+            G.UltimaGroundLawn.paint(BABYLON, scene, mat, lawnSurface, dirtSurface, pixels.subarray(planeSize, planeSize * 2),
+                pixels.subarray(planeSize * 2), samples, gardenGrass.footprints);
             const palette = terrainPalette.canvas;
             const size = terrainBlend.canvas.width;
             terrainPalette.putImageData(img, 0, 0);
@@ -2275,11 +2277,16 @@
             const updateWeather = weatherUpdate(sun, hemi, sky, cappedRendering() ? 240 : 520);
             gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain, terrain.VisionDetailRanges(playerBody.species, cappedRendering())[2]);
             gardenWater = G.UltimaWater.create(BABYLON, scene, terrain, surfaceResourceId, trackGatherable);
-            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity, (x, z) => visibleGroundHeight(x, z, true));
+            const groundAt = (x, z) => visibleGroundHeight(x, z, true);
+            const pathEffects = G.UltimaPathEffects.create(BABYLON, scene, terrain, groundAt, cappedRendering());
+            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity, groundAt, pathEffects.touch);
             scene.registerBeforeRender(function () {
                 gardenWater.update(drawDeltaMs / 1000);
                 updateWeather();
-                const seconds = performance.now() * .001;
+                const now = performance.now();
+                const seconds = now * .001;
+                const epoch = worldTimeAnchor ? worldTimeAnchor.epoch + now - worldTimeAnchor.monotonic : Date.now();
+                pathEffects.update(seconds, epoch / 1000, rainLevel, windLevel, daylight);
                 updateDistantWind(player, localWind[2], seconds, localBearing);
                 gardenCanopy.update(camera, rainLevel, seconds, characterRigs.keys());
                 gardenGrass.update(scene.activeCamera.globalPosition, rainLevel, seconds, daylight, player, characterRigs);

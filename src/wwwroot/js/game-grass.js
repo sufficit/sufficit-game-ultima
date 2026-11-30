@@ -195,9 +195,9 @@
             try { root.localStorage?.setItem(densityKey, density); } catch { /* Private storage. */ }
             return density;
         },
-        create(B, scene, terrain, worldHalf, capped, syncPalette, species, density, groundAt) {
+        create(B, scene, terrain, worldHalf, capped, syncPalette, species, density, groundAt, contact) {
             const [range, far] = terrain.VisionDetailRanges(species, capped);
-            const footprints = root.UltimaGrassContacts.create(B, scene, terrain);
+            const footprints = root.UltimaGrassContacts.create(B, scene, terrain, contact);
             const view = { x: 0, z: 0, range, far, wetness: 0, lawnRange: 0, footprints };
             const material = materialFor(B, scene, view, false);
             const horizon = materialFor(B, scene, view, true);
