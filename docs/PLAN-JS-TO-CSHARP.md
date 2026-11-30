@@ -65,7 +65,7 @@ water scroll (`game-water.js`), message limits and offer retries
    Delivered in `a4a9022` (deployed with `9238e5f`). RulesSmoke checks the
    attempts and the sole position; `collision` and `step` passed in worker
    and main modes locally and against the live build.
-2. In progress. Weather and light (#1). `WorldLighting` owns the weather
+2. Done. Weather and light (#1). `WorldLighting` owns the weather
    blend toward the selected profile, the ten-second sky sampling and every
    derived value: sun intensity and colour, hemisphere light, natural light,
    shadow switch, environment and sky levels, sun and moon discs, fog
@@ -74,7 +74,10 @@ water scroll (`game-water.js`), message limits and offer retries
    the frame from `AdvanceLighting` and `GroundLight`; `setWeather` and
    `syncWorldTime` call `SetWeather` and `ResetSky`. RulesSmoke
    `WorldLightingChecks` covers noon, midnight, the rain blend and a clock
-   reset.
+   reset. Delivered in `ed8c532`: `clock` passed in worker and main modes and
+   `hud-status` passed, locally and against the live build; `collision`
+   passed locally. No browser scenario switches the weather, so the rain
+   blend is covered by RulesSmoke only.
 3. Pending. Camera trace, eye height and visible ground height (#2, #3).
 4. Pending. Obstacle rules and lanterns (#4, #5).
 5. Pending. Build mode and scatter (#7, #13).
@@ -84,4 +87,5 @@ water scroll (`game-water.js`), message limits and offer retries
    (#10, #14 to #16, #18 to #20 and the smaller items).
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: finish checkpoint 2 (browser scenarios, publish, live check).
+Next action: checkpoint 3, camera trace, eye height and visible ground
+height.
