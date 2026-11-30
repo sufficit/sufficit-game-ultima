@@ -55,7 +55,10 @@ internal static partial class PlayerPoses
         await page.Keyboard.PressAsync("c");
         await SettledAsync();
 
-        await page.Keyboard.PressAsync("g");
+        // The touch Dançar button sends the same G key as the keyboard.
+        var dance = page.Locator(".touch-key[data-key=KeyG]");
+        await dance.DispatchEventAsync("pointerdown", new { pointerId = 7, pointerType = "touch", bubbles = true });
+        await dance.DispatchEventAsync("pointerup", new { pointerId = 7, pointerType = "touch", bubbles = true });
         await page.WaitForTimeoutAsync(1200);
         var first = await RenderAsync<Pose>(page, Sample);
         var handTravel = 0d;

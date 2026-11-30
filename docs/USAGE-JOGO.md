@@ -12,8 +12,8 @@ aproxima de um personagem ou objeto.
 | Correr | Shift enquanto anda | Analógico esquerdo até o fim | Analógico esquerdo até o fim |
 | Pular | Espaço | X / □ | Botão Pular |
 | Agachar, rastejar, deitar ou sentar | C, X, Z ou F | | |
-| Dançar | G | Y / △ | |
-| Fazer um gesto | H | LB / L1 | |
+| Dançar | G | Y / △ | Botão Dançar |
+| Fazer um gesto | H | LB / L1 | Botão Gesto |
 | Ajustar a câmera | Setas direcionais ou arrastar com o mouse | Analógico direito | Analógico direito na tela |
 | Aproximar ou afastar | Roda do mouse | | |
 | Conversar ou examinar | E | A / ✕ | Botão A |

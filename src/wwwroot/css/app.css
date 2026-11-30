@@ -157,7 +157,7 @@ form.ultima-dialog__compose > :first-child { flex: 1 1 200px; min-width: 0; }
 /* Visible focus: the game's own controls use the SUI ring (distinct from hover). The window
    receives the focus on open; the ring only shows when the focus came from the keyboard or gamepad. */
 .ultima-menu-fab:focus-visible, .ultima-menu__close:focus-visible,
-#touch-action:focus-visible, #touch-cancel:focus-visible, #touch-jump:focus-visible {
+#touch-action:focus-visible, #touch-cancel:focus-visible, #touch-jump:focus-visible, .touch-pose:focus-visible {
     outline: var(--sui-focus-ring); outline-offset: var(--sui-focus-offset);
 }
 .ultima-window:focus { outline: none; }
@@ -187,9 +187,9 @@ form.ultima-dialog__compose > :first-child { flex: 1 1 200px; min-width: 0; }
         position: absolute; left: 0; right: 0; bottom: 3.2rem; padding: 0 1rem;
         pointer-events: none; z-index: 4;
     }
-    .touch-stick, #touch-action, #touch-cancel, #touch-jump { pointer-events: auto; }
+    .touch-stick, #touch-action, #touch-cancel, #touch-jump, .touch-pose { pointer-events: auto; }
     /* nada de encolher controles: em telas estreitas o flex shrinkava o stick (87px) */
-    .touch-stick, #touch-action, #touch-cancel, #touch-jump, .touch-right-controls { flex: none; }
+    .touch-stick, #touch-action, #touch-cancel, #touch-jump, .touch-right-controls, .touch-left-controls { flex: none; }
     .touch-controls { gap: .5rem; padding: 0 .5rem; }
 }
 /* Retrato estreito: A/B empilham à direita do look-stick em vez de espremer a linha */
@@ -198,6 +198,15 @@ form.ultima-dialog__compose > :first-child { flex: 1 1 200px; min-width: 0; }
     .touch-right-controls .touch-stick { align-self: flex-end; }
 }
 .touch-right-controls { display: flex; align-items: flex-end; gap: .8rem; }
+.touch-left-controls { display: flex; flex-direction: column; align-items: flex-start; gap: .9rem; }
+.touch-poses { display: flex; gap: .4rem; }
+.touch-pose {
+    min-width: 64px; height: 48px; padding: 0 .8rem; border-radius: 24px;
+    font-size: .72rem; font-weight: 700; letter-spacing: .02em; touch-action: none; cursor: pointer;
+    border: 2px solid var(--ultima-glass-border, rgba(61, 81, 66, .7));
+    background: color-mix(in srgb, var(--sui-surface-2, #18241c) 70%, transparent);
+    color: var(--sui-text-primary, #e9f1e7);
+}
 .touch-stick {
     position: relative; width: 112px; height: 112px; border-radius: 50%;
     background: color-mix(in srgb, var(--sui-surface-2, #18241c) 55%, transparent);
@@ -301,7 +310,7 @@ form.ultima-dialog__compose > :first-child { flex: 1 1 200px; min-width: 0; }
     #touch-action { width: 68px; height: 68px; font-size: 1.3rem; }
     #touch-cancel { width: 56px; height: 56px; font-size: 1.15rem; }
     #touch-jump { width: 62px; height: 62px; }
-    .ultima-menu-fab, .ultima-menu__close, #touch-action, #touch-cancel, #touch-jump, .touch-stick {
+    .ultima-menu-fab, .ultima-menu__close, #touch-action, #touch-cancel, #touch-jump, .touch-pose, .touch-stick {
         -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
     }
 
@@ -316,7 +325,8 @@ form.ultima-dialog__compose > :first-child { flex: 1 1 200px; min-width: 0; }
     }
     .ultima-dialog__compose .sui-field input, .ultima-dialog input { font-size: 16px; }
     /* sticks fora do caminho enquanto a conversa está aberta (A/B continuam) */
-    .game-shell.ultima-dialog-open .touch-stick, .game-shell.ultima-dialog-open #touch-jump { display: none; }
+    .game-shell.ultima-dialog-open .touch-stick, .game-shell.ultima-dialog-open #touch-jump,
+    .game-shell.ultima-dialog-open .touch-poses { display: none; }
 }
 /* Paisagem de celular (altura útil curta): controles encolhem ao mínimo e ficam nos cantos */
 @media (pointer: coarse) and (max-height: 480px) {
@@ -332,6 +342,8 @@ form.ultima-dialog__compose > :first-child { flex: 1 1 200px; min-width: 0; }
     #touch-action { width: 64px; height: 64px; }
     #touch-cancel { width: 52px; height: 52px; }
     #touch-jump { width: 52px; height: 52px; }
+    .touch-left-controls { gap: .4rem; }
+    .touch-pose { height: 48px; }
     .ultima-dialog { max-height: calc(100% - 4.2rem); }
     .ultima-dialog__line { font-size: .88rem; }
 }

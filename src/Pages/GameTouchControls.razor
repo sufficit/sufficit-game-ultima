@@ -1,8 +1,15 @@
 <div class="touch-controls" aria-label="Controles táteis">
-    <div id="move-stick" class="touch-stick" aria-label="Analógico para andar"><span id="move-thumb"></span><small>ANDAR</small></div>
+    <div class="touch-left-controls">
+        @* data-key buttons press and release the same keys as the keyboard: G dances, H cycles gestures. *@
+        <div class="touch-poses">
+            <button class="touch-key touch-pose" type="button" data-key="KeyG" aria-label="Dançar">Dançar</button>
+            <button class="touch-key touch-pose" type="button" data-key="KeyH" aria-label="Fazer um gesto">Gesto</button>
+        </div>
+        <div id="move-stick" class="touch-stick" aria-label="Analógico para andar"><span id="move-thumb"></span><small>ANDAR</small></div>
+    </div>
     <div class="touch-right-controls">
         <div id="look-stick" class="touch-stick look-stick" aria-label="Analógico para câmera"><span id="look-thumb"></span><small>CÂMERA</small></div>
-        <button id="touch-jump" type="button" aria-label="Pular">Pular</button>
+        <button id="touch-jump" class="touch-key" type="button" data-key="Space" aria-label="Pular">Pular</button>
         @if (ShowActions)
         {
             <button id="touch-cancel" type="button" aria-label="Fechar diálogo">B</button>

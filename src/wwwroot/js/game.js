@@ -372,15 +372,15 @@
         if (action) {
             action.addEventListener('pointerdown', function (e) { e.preventDefault(); deliver('inputMode', ['touch']); deliver('action', []); });
         }
-        const jumpBtn = document.getElementById('touch-jump');
-        if (jumpBtn) {
-            jumpBtn.addEventListener('pointerdown', function (e) {
+        // Touch buttons with data-key hold the matching keyboard key (jump, dance, gesture).
+        for (const button of document.querySelectorAll('.touch-key[data-key]')) {
+            button.addEventListener('pointerdown', function (e) {
                 e.preventDefault();
                 deliver('inputMode', ['touch']);
-                deliver('key', ['Space', true]);
+                deliver('key', [button.dataset.key, true]);
             });
             for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
-                jumpBtn.addEventListener(type, function () { deliver('key', ['Space', false]); });
+                button.addEventListener(type, function () { deliver('key', [button.dataset.key, false]); });
             }
         }
         const cancelBtn = document.getElementById('touch-cancel');

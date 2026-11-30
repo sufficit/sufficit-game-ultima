@@ -30,8 +30,11 @@ and radians. +Z is forward, +Y is up, and yaw 0 faces +Z.
 - Input: `PlayerInput.cs` maps keys and `PlayerGamepadButtons.cs` maps the
   standard gamepad buttons: A interacts, B or Start closes, X jumps, Y dances,
   LB gestures, R3 cycles the camera. `src/wwwroot/js/gamepad-input.js` only
-  reads the Gamepad API and forwards the axes and the button mask. The touch `Pular` button and the X button send `Space`
-  through the same bridge as the keyboard.
+  reads the Gamepad API and forwards the axes and the button mask. Touch buttons declare
+  `class="touch-key" data-key="..."` in `GameTouchControls.razor`;
+  one loop in `game.js` sends the key down and up through the keyboard
+  bridge (`Pular` sends `Space`, `Dançar` sends `KeyG`, `Gesto` sends
+  `KeyH`). Touch targets must stay at least 48 px (`mobile-layout`).
 - Authored curves: `PlayerAuthoredWalk.cs` samples the CC0 Quaternius
   `Walk_Loop`. Record every new source clip and its file hash in
   `assets/LICENSE.md`. Pose sources and the selection rationale are in

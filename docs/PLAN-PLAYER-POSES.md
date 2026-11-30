@@ -100,7 +100,9 @@ weight. Feet, knees, hands and pelvis contacts still come from the C# solve.
 7. Done. Dance: G toggles `Dance_Loop` with its pelvis bob. Gestures: H
    cycles `Idle_FoldArms_Loop`, `Idle_Talking_Loop`, `Yes` (once) and
    `Idle_No_Loop`, then none. Walking, jumping or leaving the standing
-   posture ends both. The gamepad maps Y to G and LB to H. The `poses`
+   posture ends both. The gamepad maps Y to G and LB to H. Touch shows
+   `Dançar` and `Gesto` buttons above the left stick (48 px targets) that
+   send G and H through the keyboard bridge. The `poses`
    scenario checks the dance hand travel, the folded-arm hand positions and
    the return to standing in worker and main modes.
 8. Pending. Record licences, validate, publish and convert this plan.
@@ -134,8 +136,7 @@ live build, with the crouched head at 1.01 to 1.02 m.
 Known limits: with the softened torso the crouched hands rest at the hips
 instead of near the knees. The folded
 forearms touch the shirt because the Innerscene chest is deeper than the
-source mannequin's. The dance feet stay planted. Touch has no dance or
-gesture button. No person has judged the poses yet.
+source mannequin's. The dance feet stay planted. No person has judged the poses yet.
 
 Next action: checkpoint 6, lying and getting up, or a ground-sit source for
 checkpoint 4.
