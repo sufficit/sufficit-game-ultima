@@ -23,7 +23,7 @@ Acceptance criteria:
 | `game-core.js` `movePlayer`, `turnCharacter` | Close-view forward direction, body yaw smoothing | Done: `BrowserExports.PlayerTurn.cs`, `PlayerTurn` |
 | `character-skin-preview.js` `blendPose`, leg pose loop | Composing bind rotation and authored delta, weights | Done: `PlayerAuthoredLayers.Bind.cs`; JavaScript slerps and writes |
 | `character-rig.js` `applyPosture` | Crouch, sit, prone, crawl, tuck and arm-swing joint angles | Done: `PlayerPosture.Joints.cs` |
-| `character-rig.js` `applyLeg`, `applyUpperBody`, `applySkinGait` | Mapping frame channels to joint rotations | C#: per-joint rotation packet |
+| `character-rig.js` `applyLeg`, `applyUpperBody`, `applySkinGait` | Leg quaternions, spine twist | Done: `PlayerLegRotations`, `DistributeSpineTwist`; channel copies stay |
 | `character-rest-pose.js` | Supine fit, palm roll, contact offsets | C# |
 | `game-core.js` `applyCharacterLegs`, `stepSurfaceAt` | Platform support choice under each foot | C#, with the scene boxes it already has |
 | `game-core.js` `fallbackActions`, `playCharacterAction` | Action durations, bend, reach and markers | C#: villager actions from the model package, authored durations |
@@ -52,13 +52,22 @@ moves logic, not drawing.
    product the renderer used. `poses` in worker and main modes gave the same
    crouched head height as before (1.015 m), and `outfit-posture`, `balance`
    and `input-devices` (main) passed.
-3. In progress. Posture joint targets: done. `PlayerPosture.Joints.cs` writes
-   the upper-body pitch, the prone, sit, arm-swing and leg weights and six
-   targets per side after the posture channels, and `applyPosture` only
-   blends them into the rig. RulesSmoke checks the seat targets;
-   `outfit-posture` (worker and main), `poses`, `balance` and
-   `office-table-jump` passed. Pending: the gait mapping in `applyLeg`,
-   `applyUpperBody` and `applySkinGait`.
+3. Done. Posture joint targets: `PlayerPosture.Joints.cs` writes the
+   upper-body pitch, the prone, sit, arm-swing and leg weights and six
+   targets per side, and `applyPosture` only blends them into the rig.
+   Leg rotations: `PlayerLegRotations` solves the hip quaternion (pitch with
+   the swivel twist) and the ankle quaternion (sole at its contact heading)
+   for both legs in one `LegRotations` call; `applyLeg` and `applyLegs` only
+   write them. Spine twist: `PlayerGaitPose.DistributeSpineTwist` shares the
+   pelvis yaw between the lower spine and the chest, so `applySkinGait` only
+   copies channels. RulesSmoke checks the seat targets and that the whole leg
+   chain leaves the sole at its contact heading for any roll and swivel.
+   `step` (worker and main), `skin-terrain`, `poses` (worker and main),
+   `outfit-posture`, `camera-views` and `office-table-jump` passed locally.
+   `poses` failed once mid-transition on a loaded host and passed on rerun
+   with the live build's values. `skin-feet` fails the 1.90 m profile's head
+   range (2.2 to 3.4 cm against 2.5 cm) on this build and on the live build
+   alike; it predates this checkpoint and follows the longer stride.
 4. Pending. Rest-pose fitting in C#.
 5. Pending. Foot support selection in C#.
 6. Pending. Action timing in C#.
@@ -67,5 +76,5 @@ moves logic, not drawing.
    them. Against that live build `input-devices` and `poses` passed in worker
    and main modes, and `outfit-posture` and `camera-views` passed.
 
-Next action: the gait mapping in `applyLeg`, `applyUpperBody` and
-`applySkinGait` (checkpoint 3).
+Next action: checkpoint 4, rest-pose fitting (`character-rest-pose.js`).
+Also pending: the 1.90 m head range in `skin-feet`.

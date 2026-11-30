@@ -387,6 +387,7 @@ internal static partial class BrowserExports
             LimbPendulums.Apply(_body, result, gait, Balance.Lean.Y, delta);
             AdvancePlayerBalance(result, gait, speed, delta);
         }
+        if (naturalGait) PlayerGaitPose.DistributeSpineTwist(result, gait);
     }
 
     private static double Floor(double x, double z, double y, bool useVolume)

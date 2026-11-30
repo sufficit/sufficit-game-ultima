@@ -2192,7 +2192,8 @@
         scene = new BABYLON.Scene(engine);
         // The shared browser input bridge owns pointer gestures on the canvas.
         scene.preventDefaultOnPointerDown = false;
-        rigRenderer = globalThis.UltimaCharacterRig.createRenderer(BABYLON, scene, trackCharacterShadow);
+        rigRenderer = globalThis.UltimaCharacterRig.createRenderer(BABYLON, scene, trackCharacterShadow,
+            (input, count) => terrain.LegRotations(input, count));
         const horizon = new BABYLON.Color3(0.60, 0.69, 0.78);   // mais escuro que o céu baixo
         scene.clearColor = new BABYLON.Color4(horizon.r, horizon.g, horizon.b, 1);
         scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;

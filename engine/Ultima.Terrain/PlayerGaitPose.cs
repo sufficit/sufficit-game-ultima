@@ -31,6 +31,16 @@ internal static class PlayerGaitPose
         pose[9] = -elbowBend + elbowSwing;
     }
 
+    // Share of the pelvis yaw carried by the lower spine. The chest counterrotates by the same amount
+    // so the shoulders keep their own yaw. Writes the final torso yaw (frame 45) and chest yaw (gait 3).
+    private const double LowerSpineTwist = .30;
+
+    internal static void DistributeSpineTwist(Span<double> frame, Span<double> gait)
+    {
+        frame[45] += gait[0] * LowerSpineTwist;
+        gait[3] -= gait[0] * LowerSpineTwist;
+    }
+
     internal static void ApplyAuthoredWalk(Span<double> pose, Span<double> gait, double weight,
         double speed, double height, double walkSpeed, double runSpeed)
     {

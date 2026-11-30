@@ -12,7 +12,8 @@
     const LEG_SPACING = PLAYER_HEIGHT * .052;
     const SHOE_OFFSET = .9 * LEG_RADIUS;
 
-    function createRenderer(BABYLON, scene, track) {
+    // solveLegs(input, count) returns hip and ankle quaternions from the engine (PlayerLegRotations).
+    function createRenderer(BABYLON, scene, track, solveLegs) {
         function createCharacterJoint(root, name, parent, x, y, z = 0) {
             const node = new BABYLON.TransformNode(root.name + '-' + name, scene);
             node.parent = parent;
@@ -170,43 +171,33 @@
             });
         }
 
-        const undoLegPitch = new BABYLON.Quaternion(), undoHipRoll = new BABYLON.Quaternion();
-        const soleRotation = new BABYLON.Quaternion(), ankleBase = new BABYLON.Quaternion();
+        // Hip and ankle quaternions come from the engine (PlayerLegRotations in C#).
+        // Input per leg: hip, knee, ankle, roll, yaw, swivel, femur, tibia. Output: hip and ankle (x, y, z, w).
+        const legInput = new Float64Array(16);
 
-        const hipPitch = new BABYLON.Quaternion(), kneeTwist = new BABYLON.Quaternion();
-        const undoKneeTwist = new BABYLON.Quaternion(), undoLegAxes = new BABYLON.Quaternion();
-        const legAxis = new BABYLON.Vector3();
+        function writeLegInput(leg, angles, i, roll, yaw, swivel, slot) {
+            legInput.set([angles[i], angles[i + 1], angles[i + 2], roll, yaw, swivel || 0, leg.femur, leg.tibia], slot * 8);
+        }
+
+        function setLegRotations(legs, angles) {
+            const rotations = solveLegs(legInput, legs.length);
+            for (let slot = 0; slot < legs.length; slot++) {
+                const { leg, i, roll } = legs[slot], o = slot * 8;
+                leg.knee.rotation.x = angles[i + 1];
+                if (!leg.hipRoll) {
+                    leg.hip.rotation.x = angles[i];
+                    leg.ankle.rotation.x = angles[i + 2];
+                    continue;
+                }
+                leg.hipRoll.rotation.z = roll;
+                leg.hip.rotationQuaternion.set(rotations[o], rotations[o + 1], rotations[o + 2], rotations[o + 3]);
+                leg.ankle.rotationQuaternion.set(rotations[o + 4], rotations[o + 5], rotations[o + 6], rotations[o + 7]);
+            }
+        }
 
         function applyLeg(leg, angles, i, roll, yaw, swivel) {
-            const hip = angles[i], knee = angles[i + 1], ankle = angles[i + 2];
-            leg.knee.rotation.x = knee;
-            if (!leg.hipRoll) {
-                leg.hip.rotation.x = hip;
-                leg.ankle.rotation.x = ankle;
-                return;
-            }
-            leg.hipRoll.rotation.z = roll;
-            BABYLON.Quaternion.RotationYawPitchRollToRef(0, hip, 0, hipPitch);
-            BABYLON.Quaternion.RotationYawPitchRollToRef(0, 0, -roll, undoHipRoll);
-            let undoAxes = undoHipRoll;
-            if (swivel) {
-                // Twist about the hip-to-ankle vector so the foot stays planted.
-                const axisPitch = hip + (leg.femur === leg.tibia ? knee * 0.5 :
-                    Math.atan2(leg.tibia * Math.sin(knee), leg.femur + leg.tibia * Math.cos(knee)));
-                legAxis.set(0, Math.cos(axisPitch), Math.sin(axisPitch));
-                BABYLON.Quaternion.RotationAxisToRef(legAxis, swivel, kneeTwist);
-                kneeTwist.multiplyToRef(hipPitch, leg.hip.rotationQuaternion);
-                undoKneeTwist.set(-kneeTwist.x, -kneeTwist.y, -kneeTwist.z, kneeTwist.w);
-                undoKneeTwist.multiplyToRef(undoHipRoll, undoLegAxes);
-                undoAxes = undoLegAxes;
-            } else {
-                leg.hip.rotationQuaternion.copyFrom(hipPitch);
-            }
-            // Cancel leg rotation before aligning the sole with its contact heading.
-            BABYLON.Quaternion.RotationYawPitchRollToRef(0, -hip - knee, 0, undoLegPitch);
-            BABYLON.Quaternion.RotationYawPitchRollToRef(yaw, hip + knee + ankle, 0, soleRotation);
-            undoLegPitch.multiplyToRef(undoAxes, ankleBase);
-            ankleBase.multiplyToRef(soleRotation, leg.ankle.rotationQuaternion);
+            writeLegInput(leg, angles, i, roll, yaw, swivel, 0);
+            setLegRotations([{ leg, i, roll }], angles);
         }
 
         function applyLegs(rig, frame, angles, i, isPlayer, offset = 0) {
@@ -220,8 +211,10 @@
                 left.stride[4] = frame[offset + 39]; right.stride[4] = frame[offset + 40];
                 left.stride[5] = frame[offset + 43]; right.stride[5] = frame[offset + 44];
             }
-            applyLeg(left, angles, i + 1, i === 0 ? angles[7] : frame[offset + 37], frame[offset + 39], frame[offset + 43]);
-            applyLeg(right, angles, i + 4, i === 0 ? angles[8] : frame[offset + 38], frame[offset + 40], frame[offset + 44]);
+            const leftRoll = i === 0 ? angles[7] : frame[offset + 37], rightRoll = i === 0 ? angles[8] : frame[offset + 38];
+            writeLegInput(left, angles, i + 1, leftRoll, frame[offset + 39], frame[offset + 43], 0);
+            writeLegInput(right, angles, i + 4, rightRoll, frame[offset + 40], frame[offset + 44], 1);
+            setLegRotations([{ leg: left, i: i + 1, roll: leftRoll }, { leg: right, i: i + 4, roll: rightRoll }], angles);
         }
 
         function applyUpperBody(rig, frame, isPlayer, offset = 0) {
@@ -250,9 +243,8 @@
             rig.skinMotion.yaw = frame[index];
             rig.skinMotion.roll = frame[index + 1];
             rig.skinMotion.sway = frame[index + 2];
-            // Distribute the twist along the spine before applying head counterrotation.
-            rig.upper.rotation.y += frame[index] * .30;
-            rig.chest.rotation.y = frame[index + 3] - frame[index] * .30;
+            // The engine already shares the pelvis twist between the lower spine and the chest.
+            rig.chest.rotation.y = frame[index + 3];
             rig.chest.rotation.z = frame[index + 4];
             rig.head.rotation.y = frame[index + 5];
             for (let side = 0; side < 2; side++) {
