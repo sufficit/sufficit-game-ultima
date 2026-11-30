@@ -125,7 +125,7 @@
         const ids = new Set(['scenery.bush', 'flora.fern', 'flora.flowers', 'scenery.grass2']);
         const instances = [];
         let cursor = 0, frames = 0;
-        return (player, wind, time) => {
+        function update(player, wind, time, bearing) {
             if (++frames % 180 === 1) {
                 instances.length = 0;
                 cursor = 0;
@@ -133,6 +133,7 @@
                 for (const [id, entry] of glbRegistry()) {
                     if (ids.has(id)) instances.push(...entry.proto.instances);
                 }
+                update.count = instances.length;
             }
             const gust = wind * (.65 + .35 * Math.sin(time * .62));
             const third = Math.ceil(instances.length / 3);
@@ -142,11 +143,13 @@
                 if (instance.isDisposed() || !instance.isEnabled()) continue;
                 const { x, z } = instance.position;
                 if (player && (Math.abs(x - player.position.x) > 42 || Math.abs(z - player.position.z) > 42)) continue;
+                const angle = bearing - instance.rotation.y;
                 const lean = gust * (.5 + .5 * Math.sin(time * 2.1 - x * .57 - z * .24));
-                instance.rotation.z = -Math.cos(instance.rotation.y) * lean;
-                instance.rotation.x = Math.sin(instance.rotation.y) * lean;
+                instance.rotation.z = -Math.sin(angle) * lean;
+                instance.rotation.x = Math.cos(angle) * lean;
             }
-        };
+        }
+        return Object.assign(update, { count: 0 });
     }
 
     globalThis.UltimaCanopy = {

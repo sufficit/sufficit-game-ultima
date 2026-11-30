@@ -43,7 +43,7 @@ internal sealed class PlayerOutfit
     // Speeds are metres per second. The packet carries scarf angle in radians,
     // followed by signed fore, side and lift offsets for shirt, trousers and hood.
     internal void AdvanceFabric(double vx, double vz, double wind, double yaw, double phase, double delta,
-        Span<double> output, double verticalSpeed = 0, bool airborne = false)
+        Span<double> output, double verticalSpeed = 0, bool airborne = false, double windBearing = 0)
     {
         var dt = Math.Clamp(delta, 0, .05);
         _weatherTime = (_weatherTime + dt) % Math.Tau;
@@ -57,8 +57,8 @@ internal sealed class PlayerOutfit
         var fall = airborne ? Math.Clamp(-verticalSpeed / 3.5, -1, 1) : 0;
         var flutter = wind * (.18 + .10 * Math.Sin(_weatherTime * 4) + .06 * Math.Sin(_weatherTime * 7));
         var stride = Math.Min(speed, 4);
-        var foreTarget = -.40 * forward - 2.20 * wind * cos;
-        var sideTarget = -.38 * side - .17 * turn + 2.20 * wind * sin;
+        var foreTarget = -.40 * forward - 2.20 * wind * Math.Cos(yaw - windBearing);
+        var sideTarget = -.38 * side - .17 * turn + 2.20 * wind * Math.Sin(yaw - windBearing);
         var step = Math.Cos(phase * 2) * stride;
         var shift = Math.Sin(phase) * stride;
         _shirt.Advance(output[1..4], foreTarget + .12 * step, sideTarget + .14 * shift,
@@ -72,6 +72,6 @@ internal sealed class PlayerOutfit
         _previousYaw = yaw;
         _wasAirborne = airborne;
         _previousVerticalSpeed = verticalSpeed;
-        output[0] = Advance(speed, wind, yaw, dt);
+        output[0] = Advance(speed, wind, yaw - windBearing, dt);
     }
 }

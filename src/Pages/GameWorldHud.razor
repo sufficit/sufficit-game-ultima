@@ -1,0 +1,25 @@
+<aside class="ultima-world-hud" id="world-hud" aria-label="Mapa e condições do ambiente" hidden>
+    <div class="ultima-world-hud__radar">
+        <canvas width="288" height="288" role="img" aria-label="Radar do mapa orientado para o norte"></canvas>
+        <span class="ultima-world-hud__north" aria-hidden="true">N</span>
+        <span class="ultima-world-hud__range" data-hud="range" aria-hidden="true"></span>
+    </div>
+    <dl class="ultima-world-hud__readings">
+        <div>
+            <dt>Hora</dt>
+            <dd><time data-hud="time">—</time></dd>
+        </div>
+        <div>
+            <dt>Vento</dt>
+            <dd><span data-hud="wind-arrow" class="ultima-world-hud__wind" aria-hidden="true">↑</span><span data-hud="wind">—</span></dd>
+        </div>
+        <div>
+            <dt title="Intensidade relativa da luz natural no cenário">Luz</dt>
+            <dd><span data-hud="light">—</span></dd>
+        </div>
+        <div data-hud="solar-row">
+            <dt>Sol</dt>
+            <dd><span data-hud="sun">—</span></dd>
+        </div>
+    </dl>
+</aside>

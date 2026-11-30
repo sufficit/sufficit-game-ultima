@@ -59,9 +59,9 @@
     let authoredGeometry = null;
     let weatherMode = host.weather || 'clear';
     let weatherTarget = null;
-    let rainLevel = 0, daylight = 1, windLevel = 0.06;
+    let rainLevel = 0, daylight = 1, windLevel = 0.06, localWind = [0, 0, .06], localBearing = 0, naturalLight = 0;
     let skySample = null;
-    let worldTimeAnchor = null;
+    let worldTimeAnchor = null, radarX, radarZ, nextRadar = 0;
     let rainParticles = null, gardenCanopy;
     let player = null;
     let dialoguePartner = null;
@@ -2156,6 +2156,7 @@
                 sun.intensity = 0.95 * direct * lerp(1, 0.27, clouds);
                 sun.diffuse.set(1, lerp(0.63, 0.95, direct), lerp(0.38, 0.85, direct));
                 hemi.intensity = (lerp(0.37, 0.56, daylight) + 0.15 * moonGlow) * lerp(1, 0.90, clouds);
+                naturalLight = Math.min(1, (sun.intensity + hemi.intensity) / 1.51);
                 sun.shadowEnabled = direct > 0.01;
                 scene.environmentIntensity = lerp(0.38, 1, daylight);
                 sky.emissiveTexture.level = lerp(0.12, 1, daylight) * lerp(1, 0.62, clouds);
@@ -2180,6 +2181,8 @@
             }
             if (emitting) {
                 rainParticles.emitter.copyFrom(player.position);
+                rainParticles.direction1.set(localWind[0] * .8 - .25, -21, localWind[1] * .8 - .25);
+                rainParticles.direction2.set(localWind[0] * .8 + .25, -17, localWind[1] * .8 + .25);
                 rainParticles.emitRate = Math.round(capacity * 1.8 * rainLevel);
             }
         };
@@ -2301,8 +2304,8 @@
                 if (waterTex) { waterTex.uOffset += drawDeltaMs * 0.00003; }
                 updateWeather();
                 const seconds = performance.now() * .001;
-                updateDistantWind(player, windLevel, seconds);
-                gardenCanopy.update(camera, windLevel, rainLevel, seconds);
+                updateDistantWind(player, localWind[2], seconds, localBearing);
+                gardenCanopy.update(camera, localWind[2], rainLevel, seconds);
             });
         }
 
@@ -2985,7 +2988,23 @@
         }
         if (player) {
             if (!authored) updateGardenLights();
-            host.sendPose(player.position.x, player.position.z, player.rotation.y);
+            const { x, z } = player.position, yaw = player.rotation.y;
+            const epoch = worldTimeAnchor ? worldTimeAnchor.epoch + nowMs - worldTimeAnchor.monotonic : Date.now();
+            const markers = Array.from(remotes.values(), ({ avatar, visible }) => visible && Math.hypot(avatar.position.x - x, avatar.position.z - z) <= 36 ? [avatar.position.x, avatar.position.z, 1] : null).filter(Boolean);
+            let radar = null;
+            if (!authored) {
+                localWind = terrain.SampleWind(x, z, epoch / 1000, windLevel);
+                localBearing = Math.atan2(localWind[0], localWind[1]);
+                for (const npc of [guardianRoot, wandererRoot]) if (npc) markers.push([npc.position.x, npc.position.z, 0]);
+                const cx = Math.round(x / 8) * 8, cz = Math.round(z / 8) * 8;
+                if (cx !== radarX || cz !== radarZ || nowMs >= nextRadar) {
+                    radarX = cx; radarZ = cz; nextRadar = nowMs + 3000;
+                    radar = [cx, cz, terrain.SampleRadar(cx, cz)];
+                }
+            }
+            host.postEvent('WorldHud', [{ x, z, yaw, epoch, markers, radar, room: authored?.walk ?? null,
+                wind: authored ? null : localWind, sun: authored ? null : skySample && [skySample[0], skySample[1], skySample[2]], light: naturalLight }]);
+            host.sendPose(x, z, yaw);
         }
     }
 
@@ -3096,7 +3115,7 @@
         if (playerRig?.skinPreview) {
             const vx = delta > 0 ? (p.x - previousX) / delta : 0;
             const vz = delta > 0 ? (p.z - previousZ) / delta : 0;
-            const cloth = terrain.AdvancePlayerOutfit(vx, vz, windLevel, player.rotation.y, playerRig.gaitPhase ?? 0, delta);
+            const cloth = terrain.AdvancePlayerOutfit(vx, vz, authored ? 0 : localWind[2], player.rotation.y, playerRig.gaitPhase ?? 0, delta, localBearing);
             const authoredPose = terrain.AdvancePlayerAuthoredPose(delta, playerRig.action ? playerRig.action.elapsed / playerRig.action.duration : -1);
             if (playerPosture?.[6] > 0 || authoredPose[0] > 0) activeDrawUntil = frameStart + 260;
             playerRig.skinPreview(cameraFloor, delta, playerPosture, cloth, cameraFloor - FOOT_GAP, authoredPose);
@@ -3299,7 +3318,7 @@
         skyStatus() { return skySample && Array.from(skySample); },
         weatherStatus() {
             return { mode: weatherMode, rain: rainLevel, drops: rainParticles?.getActiveCount() ?? 0,
-                materials: groundMaterials.length, vegetation: windInstances.length };
+                materials: groundMaterials.length, vegetation: updateDistantWind.count };
         },
         // Sonda de altura (debug/validação): altura efetiva com as edições aplicadas.
         selectStation(id) { authoredGeometry?.selectStation(id); },

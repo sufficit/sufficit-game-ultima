@@ -15,9 +15,9 @@ internal static partial class BrowserExports
     }
 
     [JSExport]
-    internal static double[] AdvancePlayerOutfit(double vx, double vz, double wind, double yaw, double phase, double delta)
+    internal static double[] AdvancePlayerOutfit(double vx, double vz, double wind, double yaw, double phase, double delta, double windBearing)
     {
-        _outfit.AdvanceFabric(vx, vz, wind, yaw, phase, delta, OutfitMotion, _posture.VerticalSpeed, _posture.Airborne);
+        _outfit.AdvanceFabric(vx, vz, wind, yaw, phase, delta, OutfitMotion, _posture.VerticalSpeed, _posture.Airborne, windBearing);
         return OutfitMotion;
     }
 }

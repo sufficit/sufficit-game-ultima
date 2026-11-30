@@ -110,7 +110,7 @@
 .environment--walk .environment__header h1 { font-size: clamp(1.15rem, 2vw, 1.6rem); }
 .environment--walk .environment__header p { display: none; }
 
-.environment--walk .environment__workplace aside {
+.environment--walk .environment__workplace > aside {
     position: absolute;
     top: calc(max(.8rem, env(safe-area-inset-top)) + 4.3rem);
     right: max(.8rem, env(safe-area-inset-right));
@@ -140,5 +140,5 @@
 }
 @media (max-width: 480px) {
     .environment--walk .environment__header { gap: .35rem; }
-    .environment--walk .environment__workplace aside { top: 6rem; }
+    .environment--walk .environment__workplace > aside { top: 6rem; }
 }

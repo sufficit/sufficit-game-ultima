@@ -1,0 +1,19 @@
+using Ultima.Terrain;
+
+internal static class WorldWindChecks
+{
+    internal static void Run(Action<string, bool> check)
+    {
+        var a = WorldWind.At(2, 3, 3600, .17);
+        var b = WorldWind.At(42, -19, 3600, .17);
+        var next = WorldWind.At(2.1, 3, 3600.2, .17);
+        var clear = WorldWind.At(2, 3, 3600, .06);
+        check("Local wind changes direction and strength across the garden",
+            Math.Abs(Math.Atan2(a.East, a.North) - Math.Atan2(b.East, b.North)) > .05 &&
+            Math.Abs(double.Hypot(a.East, a.North) - double.Hypot(b.East, b.North)) > .05);
+        check("Local wind stays continuous during motion and increases in stronger weather",
+            double.Hypot(next.East - a.East, next.North - a.North) < .5 &&
+            double.Hypot(a.East, a.North) > double.Hypot(clear.East, clear.North));
+        check("Calm profiles produce zero wind", WorldWind.At(2, 3, 3600, 0) == (0, 0));
+    }
+}

@@ -93,8 +93,8 @@
         return dotnetModels.invokeMethodAsync('VaryModel', id, seed | 0, Number(detail) || 1);
     }
 
-    // Eventos do motor → .NET (o mesmo caminho do invokeMethodAsync antigo).
     function postEventToDotnet(name, args) {
+        if (name === "WorldHud") return window.UltimaWorldHud?.draw(args[0]);
         if (!dotnet) { return; }
         dotnet.invokeMethodAsync.apply(dotnet, [name].concat(args || [])).catch(function () { /* UI ainda subindo */ });
     }

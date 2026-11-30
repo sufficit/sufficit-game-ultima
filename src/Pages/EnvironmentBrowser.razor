@@ -49,6 +49,7 @@
                         aria-describedby="@(definition.Walk is null ? null : "environment-controls")"></canvas>
                 @if (definition.Walk is not null)
                 {
+                    <GameWorldHud />
                     <GameTouchControls ShowActions="false" />
                     <p id="environment-controls" class="environment__walk-note">
                         <span class="environment__controls-desktop">Clique na cena · WASD para andar · setas ou arraste para olhar</span>

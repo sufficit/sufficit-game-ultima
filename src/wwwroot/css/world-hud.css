@@ -1,0 +1,95 @@
+.ultima-world-hud {
+    position: absolute;
+    inset: calc(env(safe-area-inset-top, 0px) + 3.75rem) calc(env(safe-area-inset-right, 0px) + .75rem) auto auto;
+    z-index: 3;
+    display: grid;
+    justify-items: center;
+    gap: .42rem;
+    width: clamp(7.75rem, 12vw, 9.25rem);
+    pointer-events: none;
+    user-select: none;
+    color: var(--sui-text-primary, #e9f1e7);
+    font-variant-numeric: tabular-nums;
+}
+
+.ultima-world-hud[hidden],
+.ultima-world-hud [hidden],
+.viewport:has(.ultima-panel) > .ultima-world-hud,
+.ultima-window-open .ultima-world-hud,
+.environment__workplace:has(> aside:not([hidden])) .ultima-world-hud,
+.ultima-menu-open .ultima-world-hud { display: none; }
+
+.ultima-world-hud__radar {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid #688373;
+    border-radius: 50%;
+    background: #112019;
+    box-shadow: 0 .2rem .9rem #050c07a6;
+}
+
+.ultima-world-hud__radar canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+}
+
+.ultima-world-hud__north,
+.ultima-world-hud__range {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 .23rem;
+    color: #edf5e8;
+    background: #102017e8;
+    border-radius: .25rem;
+    font-size: .64rem;
+    line-height: 1.2;
+}
+
+.ultima-world-hud__north { top: .23rem; font-weight: 700; }
+.ultima-world-hud__range { bottom: .24rem; white-space: nowrap; }
+
+.ultima-world-hud__readings {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: .28rem .48rem;
+    border: 1px solid var(--ultima-glass-border, #567562);
+    border-radius: .62rem;
+    background: #101d17ea;
+    box-shadow: 0 .2rem .7rem #050c076b;
+    font-size: .70rem;
+    line-height: 1.52;
+}
+
+.ultima-world-hud__readings > div {
+    display: flex;
+    justify-content: space-between;
+    gap: .25rem;
+}
+
+.ultima-world-hud__readings dt { color: #abbfae; }
+.ultima-world-hud__readings dd { display: flex; align-items: center; gap: .24rem; margin: 0; white-space: nowrap; }
+.ultima-world-hud__readings time { color: #f2df9f; font-weight: 650; }
+.ultima-world-hud__wind { display: inline-block; color: #a1dfb8; transform: rotate(var(--wind-bearing, 0deg)); }
+
+.environment__scene > .ultima-world-hud { inset-block-start: calc(env(safe-area-inset-top, 0px) + 4rem); }
+
+@media (pointer: coarse), (max-width: 760px) {
+    .ultima-world-hud {
+        width: 7.3rem;
+        inset-block-start: calc(env(safe-area-inset-top, 0px) + 4.65rem);
+        inset-inline-end: calc(env(safe-area-inset-right, 0px) + .55rem);
+    }
+    .ultima-world-hud__readings { font-size: .655rem; }
+    .environment__scene > .ultima-world-hud { inset-block-start: calc(env(safe-area-inset-top, 0px) + 6.25rem); }
+}
+
+@media (max-height: 480px) {
+    .viewport > .ultima-world-hud { inset-block-start: calc(env(safe-area-inset-top, 0px) + 3.9rem); }
+    .ultima-world-hud { width: 7.1rem; gap: .24rem; }
+    .ultima-world-hud__radar { width: 76%; }
+}
