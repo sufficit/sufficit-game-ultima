@@ -90,7 +90,7 @@ export function handleMemoryCommand(command, text) {
     return memoryCommand(guardianMemoryScope(), command, text);
 }
 
-export async function generate(id, engine, json, maxTokens, toolsJson = null) {
+export async function generate(id, engine, json, maxTokens, toolsJson = null, includeFinish = false) {
     const { instructions, history, user } = JSON.parse(json);
     const model = engine === 'gpu' ? game.ai : game.aiCpu;
     const controller = new AbortController();
@@ -98,8 +98,13 @@ export async function generate(id, engine, json, maxTokens, toolsJson = null) {
     try {
         const message = await contextualize(guardianMemoryScope(), user);
         controller.signal.throwIfAborted();
-        return await model.garden(instructions, message, maxTokens, history, controller.signal,
-            toolsJson === null ? undefined : JSON.parse(toolsJson));
+        const reply = await model.garden(instructions, message, maxTokens, history, controller.signal,
+            toolsJson === null ? undefined : JSON.parse(toolsJson), includeFinish);
+        if (!includeFinish) return reply;
+        return {
+            text: typeof reply === 'string' ? reply : reply?.text ?? null,
+            finishReason: reply?.finishReason ?? null,
+        };
     } finally {
         attempts.delete(id);
     }

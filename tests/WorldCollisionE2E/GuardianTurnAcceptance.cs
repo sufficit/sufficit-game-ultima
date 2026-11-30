@@ -17,6 +17,7 @@ internal static class GuardianTurnAcceptance
             Path.Combine(AppContext.BaseDirectory, "turn-acceptance.v1.json")));
         var reject = fixture.RootElement.GetProperty("rejectToolWithoutMutation");
         var replay = fixture.RootElement.GetProperty("replayAfterLostReceipt");
+        var truncated = fixture.RootElement.GetProperty("truncatedModelReply");
         var initial = replay.GetProperty("initial").GetInt32();
         var confirmed = replay.GetProperty("confirmed").GetInt32();
 
@@ -49,6 +50,23 @@ internal static class GuardianTurnAcceptance
             var send = dialog.GetByRole(AriaRole.Button, new() { Name = "Enviar para a Guardiã", Exact = true });
             var line = dialog.Locator(".ultima-dialog__line");
             var reply = reject.GetProperty("reply").GetString()!;
+
+            var beforeTruncated = await ReadStateAsync(uid);
+            await page.EvaluateAsync("""
+                ({ amount, partial }) => { window.guardianAmount = amount; window.guardianPartial = partial; }
+                """, new { amount = replay.GetProperty("amount").GetInt32(), partial = truncated.GetProperty("partialText").GetString() });
+            await draft.FillAsync(truncated.GetProperty("input").GetString()!);
+            await send.ClickAsync();
+            await line.GetByText("A IA local interrompeu a resposta antes de concluir. Nenhuma alteração foi aplicada.").WaitForAsync();
+            Check(!await confirm.IsVisibleAsync() && await ReadStateAsync(uid) == beforeTruncated,
+                "A truncated answer cannot offer confirmation or change the world.");
+            Check(await page.EvaluateAsync<bool>("""
+                async () => {
+                    const module = await import('./js/guardian-genius.mjs');
+                    return await module.load(module.guardianConversationId()) === null;
+                }
+                """), "A truncated answer is not recorded in Guardian history.");
+            await page.EvaluateAsync("() => delete window.guardianPartial");
 
             await AskAsync(reject);
             var original = await ReadStateAsync(uid);
@@ -136,13 +154,16 @@ internal static class GuardianTurnAcceptance
             game.live.api = () => {{JsonSerializer.Serialize(api.AbsoluteUri.TrimEnd('/'))}};
             game.live.token = () => {{JsonSerializer.Serialize(token)}};
             game.aiCpu.status = () => ({ state: 'ready', modelKey: 'lfm350' });
-            game.aiCpu.garden = () => JSON.stringify({ calls: [{
-                id: 'garden-fixture-call', type: 'function', function: {
-                    name: 'customize_model',
-                    arguments: JSON.stringify({ property: 'prop.lantern/lightLumens', operation: 'add',
-                        value: window.guardianAmount, uid: {{JsonSerializer.Serialize(uid)}} })
-                }
-            }] });
+            game.aiCpu.garden = () => {
+                const text = JSON.stringify({ content: window.guardianPartial, calls: [{
+                    id: 'garden-fixture-call', type: 'function', function: {
+                        name: 'customize_model',
+                        arguments: JSON.stringify({ property: 'prop.lantern/lightLumens', operation: 'add',
+                            value: window.guardianAmount, uid: {{JsonSerializer.Serialize(uid)}} })
+                    }
+                }] });
+                return window.guardianPartial ? { text, finishReason: 'length' } : text;
+            };
         }, { once: true });
         """;
 }

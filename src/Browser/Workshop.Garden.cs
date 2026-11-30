@@ -96,6 +96,9 @@ public sealed partial class Workshop
         return result.Status switch
         {
             ConversationTurnStatus.Completed => new(result.Reply!, source, HistoryStatus: result.Status),
+            ConversationTurnStatus.IncompleteResponse =>
+                GuardianTurnResult.Retry("A IA local interrompeu a resposta antes de concluir. Tente novamente.", source)
+                    with { HistoryStatus = result.Status, QualityOutcome = "generation_failed" },
             ConversationTurnStatus.Conflict or ConversationTurnStatus.Cancelled =>
                 GuardianTurnResult.Retry("Não consegui concluir o pedido. Tente novamente.", source)
                     with { HistoryStatus = result.Status },

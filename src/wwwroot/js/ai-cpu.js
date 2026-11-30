@@ -170,7 +170,7 @@
             if (inst && state === 'thinking') emit('ready', 1, modelLabel + ' pronta na sua CPU' + (tokensPerSec ? ' · ' + tokensPerSec + ' tok/s' : ''));
         }
     }
-    async function garden(prompt, text, maxTokens = -1, history = [], signal, tools) {
+    async function garden(prompt, text, maxTokens = -1, history = [], signal, tools, includeFinish = false) {
         const model = inst;
         if (!model || state !== 'ready') return null;
         signal?.throwIfAborted();
@@ -187,10 +187,13 @@
             });
             signal?.throwIfAborted();
             const choice = output?.choices?.[0];
-            if (choice?.finish_reason === 'length') return null;
+            const finishReason = choice?.finish_reason ?? null;
             const message = choice?.message;
-            if (tools && message) return JSON.stringify({ calls: message.tool_calls ?? [], content: message.content });
-            return message?.content || null;
+            const reply = tools && message
+                ? JSON.stringify({ calls: message.tool_calls ?? [], content: message.content })
+                : message?.content || null;
+            if (includeFinish) return { text: reply, finishReason };
+            return finishReason === 'length' || finishReason === 'content_filter' ? null : reply;
         } catch {
             return null;
         } finally {

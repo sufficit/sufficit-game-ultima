@@ -15,5 +15,9 @@
     "amount": 50,
     "initial": 850,
     "confirmed": 900
+  },
+  "truncatedModelReply": {
+    "input": "Describe the garden fixture.",
+    "partialText": "The garden fixture is"
   }
 }

@@ -116,6 +116,10 @@ public sealed partial class Workshop
                 return new(turn.Reply!, source, KeepDraft: proposal is not null || needsClarification, Proposal: proposal,
                     QualityOutcome: needsClarification ? "no_change" : null, HistoryStatus: turn.Status)
                     { NeedsClarification = needsClarification };
+            if (turn.Status is ConversationTurnStatus.IncompleteResponse)
+                return GuardianTurnResult.Retry(
+                    "A IA local interrompeu a resposta antes de concluir. Nenhuma alteração foi aplicada.", source)
+                    with { QualityOutcome = "generation_failed", HistoryStatus = turn.Status, NeedsClarification = awaitingClarification };
             return Failed() with { HistoryStatus = turn.Status };
 
             async Task<(InferenceRequest Request, string Tools)?> RefineAsync(InferenceRequest request, string output, CancellationToken ct)

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.JSInterop;
@@ -21,14 +22,9 @@ public sealed partial class GuardianGenius(IJSRuntime js) : IAsyncDisposable
         var requestId = turnId.ToString("N");
         try
         {
-            return await runtime.RunTurnAsync(id, turnId, prompt, text, async (request, ct) =>
-            {
-                var output = await GenerateAsync(request, toolsJson, ct);
-                if (observe is not null && output is not null && await observe(request, output, ct) is { } followUp)
-                    return await GenerateAsync(followUp.Request, followUp.Tools, ct);
-                return output;
-            },
-                interpret is null ? null : (answer, _) => ValueTask.FromResult(interpret(answer)), token);
+            return await runtime.StreamEventsTurnAsync(id, turnId, prompt, text, InferAsync,
+                static (_, _) => ValueTask.CompletedTask,
+                interpret is null ? null : (answer, _) => ValueTask.FromResult<string?>(interpret(answer)), token);
         }
         finally
         {
@@ -38,9 +34,35 @@ public sealed partial class GuardianGenius(IJSRuntime js) : IAsyncDisposable
                 catch (Exception ex) when (ex is JSException or ObjectDisposedException) { /* Browser teardown. */ }
             }
         }
-        ValueTask<string?> GenerateAsync(InferenceRequest request, string? tools, CancellationToken ct) =>
-            module.InvokeAsync<string?>("generate", ct, requestId, engine,
-                JsonSerializer.Serialize(request, GuardianGeniusJson.Default.InferenceRequest), UnlimitedPrediction, tools);
+        async IAsyncEnumerable<ModelResponseEvent> InferAsync(InferenceRequest request,
+            [EnumeratorCancellation] CancellationToken ct)
+        {
+            var (output, finish) = await GenerateAsync(request, toolsJson, ct);
+            if (finish is not { IsIncomplete: true } && observe is not null && output is not null
+                && await observe(request, output, ct) is { } followUp)
+                (output, finish) = await GenerateAsync(followUp.Request, followUp.Tools, ct);
+            if (output is not null) yield return new ModelTextDelta(output);
+            if (finish is not null) yield return finish;
+        }
+
+        async ValueTask<(string? Text, ModelResponseFinished? Finish)> GenerateAsync(
+            InferenceRequest request, string? tools, CancellationToken ct)
+        {
+            var response = await module.InvokeAsync<JsonElement>("generate", ct, requestId, engine,
+                JsonSerializer.Serialize(request, GuardianGeniusJson.Default.InferenceRequest), UnlimitedPrediction, tools, true);
+            if (response.ValueKind != JsonValueKind.Object) return (null, null);
+            var text = response.GetProperty("text");
+            var finish = response.GetProperty("finishReason").GetString() switch
+            {
+                "length" => ModelResponseFinishReason.LengthLimit,
+                "content_filter" => ModelResponseFinishReason.ContentFiltered,
+                "stop" => ModelResponseFinishReason.Stop,
+                "tool_calls" => ModelResponseFinishReason.ToolCalls,
+                null => (ModelResponseFinishReason?)null,
+                _ => ModelResponseFinishReason.Unknown,
+            };
+            return (text.GetString(), finish is { } reason ? new(reason) : null);
+        }
     }
 
     internal async Task RememberTurnAsync(string npc, Guid turnId, string text, string reply, CancellationToken token)
