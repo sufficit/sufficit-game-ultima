@@ -27,7 +27,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Guardian local tool generalization](PLAN-GUARDIAN-LOCAL-GENERALIZATION.md).
 - [Dirt path material and footsteps](activities/202611301530-dirt-path-effects.md).
 - [Visible boot prints](activities/202611301610-dirt-print-visibility.md).
-- [Boot impressions in mud](PLAN-MUD-TRACKS.md).
+- [Boot impressions in mud](activities/202611301618-mud-tracks.md).
 - [Garden light coverage](activities/202611292148-garden-light-coverage.md).
 - [Guardian light power](activities/202611292131-guardian-light-power.md).
 - [Guardian terrain context](activities/202611292116-guardian-terrain-context.md).
