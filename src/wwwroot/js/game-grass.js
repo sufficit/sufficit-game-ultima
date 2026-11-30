@@ -121,6 +121,7 @@
         const distant = !source && inner > 0;
         let queue = [], lastKey = '';
         const spacing = 4;
+        const sphere = Math.hypot(size / 2, size / 2, size * .45);
         return {
             update(eye) {
                 const anchorX = Math.floor(eye.x / spacing), anchorZ = Math.floor(eye.z / spacing);
@@ -151,8 +152,13 @@
                     if (visible !== mesh.isEnabled()) mesh.setEnabled(visible);
                 }
             },
-            buildOne(wind) {
-                const next = queue.pop();
+            buildOne(wind, visibility, background) {
+                const next = !visibility || distant ? queue.pop() : root.UltimaVegetationView.takeTile(queue, tile => {
+                    const x = (tile.x + .5) * size, z = (tile.z + .5) * size;
+                    tile.y ??= groundAt(x, z);
+                    if (visibility.includes(x, tile.y, z, sphere)) return 2;
+                    return visibility.near(x, z, size * .71 + 4) ? 1 : 0;
+                }, background);
                 if (!next) return false;
                 syncPalette();
                 const samples = terrain.BuildGrassTile(next.x, next.z, subdivisions, worldHalf, size);
@@ -195,7 +201,7 @@
             try { root.localStorage?.setItem(densityKey, density); } catch { /* Private storage. */ }
             return density;
         },
-        create(B, scene, terrain, worldHalf, capped, syncPalette, species, density, groundAt, contact) {
+        create(B, scene, terrain, worldHalf, capped, syncPalette, species, density, groundAt, contact, visibility) {
             const [range, far] = terrain.VisionDetailRanges(species, capped);
             const footprints = root.UltimaGrassContacts.create(B, scene, terrain, contact);
             const view = { x: 0, z: 0, range, far, wetness: 0, lawnRange: 0, footprints };
@@ -249,9 +255,9 @@
                     }
                     // Alternate uploads after initial near coverage. Never upload more than one tile per draw.
                     ++frame;
-                    if (frame % 4 === 1 && lawnTiles?.buildOne(lastWind)) return;
+                    if (frame % 4 === 1 && lawnTiles?.buildOne(lastWind, visibility, frame % 64 === 1)) return;
                     if (frame > 12 && frame % 3 === 0 && farTiles.buildOne()) return;
-                    if (!nearTiles.buildOne(lastWind)) farTiles.buildOne();
+                    if (!nearTiles.buildOne(lastWind, visibility, frame % 32 === 0)) farTiles.buildOne();
                 },
                 sampleWind(seconds, strength, localWind) {
                     for (let i = 0; i < lastWind.length; i++) lastWind[i] = localWind[i % 2];

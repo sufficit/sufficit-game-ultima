@@ -2173,11 +2173,12 @@
             ensureChunksAround(spawn.x, spawn.z);
             void loadGroundMaterials();
             const updateWeather = weatherUpdate(sun, hemi, sky, cappedRendering() ? 240 : 520);
-            gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain, terrain.VisionDetailRanges(playerBody.species, cappedRendering())[2]);
+            const vegetationView = G.UltimaVegetationView.create(BABYLON);
+            gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain, terrain.VisionDetailRanges(playerBody.species, cappedRendering())[2], vegetationView);
             gardenWater = G.UltimaWater.create(BABYLON, scene, terrain, surfaceResourceId, trackGatherable);
             const groundAt = (x, z) => visibleGroundHeight(x, z, true);
             pathEffects = G.UltimaPathEffects.create(BABYLON, scene, terrain, groundAt, cappedRendering(), dustSettings);
-            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity, groundAt, pathEffects.touch);
+            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity, groundAt, pathEffects.touch, vegetationView);
             scene.registerBeforeRender(function () {
                 gardenWater.update(drawDeltaMs / 1000);
                 updateWeather();
@@ -2186,7 +2187,8 @@
                 const epoch = worldTimeAnchor ? worldTimeAnchor.epoch + now - worldTimeAnchor.monotonic : Date.now();
                 pathEffects.update(seconds, epoch / 1000, rainLevel, windLevel, daylight);
                 updateDistantWind(player, localWind[2], seconds, localBearing);
-                gardenCanopy.update(camera, rainLevel, seconds, characterRigs.keys());
+                vegetationView.update(scene.activeCamera);
+                gardenCanopy.update(scene.activeCamera, rainLevel, seconds, characterRigs.keys());
                 gardenGrass.update(scene.activeCamera.globalPosition, rainLevel, seconds, daylight, player, characterRigs);
             });
         }
@@ -2863,7 +2865,7 @@
             if (!authored) {
                 localWind = terrain.SampleWind(x, z, epoch / 1000, windLevel);
                 localBearing = Math.atan2(localWind[0], localWind[1]);
-                gardenCanopy.sampleWind(epoch / 1000, windLevel);
+                gardenCanopy.sampleWind(epoch / 1000, windLevel, nowMs * .001);
                 gardenGrass.sampleWind(epoch / 1000, windLevel, localWind);
                 if (windDebug) windRadar = terrain.SampleWindRadar(x, z, epoch / 1000, windLevel);
                 for (const npc of [guardianRoot, wandererRoot]) if (npc) markers.push([npc.position.x, npc.position.z, 0]);

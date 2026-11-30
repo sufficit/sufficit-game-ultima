@@ -211,11 +211,20 @@
     globalThis.UltimaCanopy = {
         createLegacyWind,
         prepareShrub,
-        create(B, scene, terrain, detailRange = 32) {
+        create(B, scene, terrain, detailRange = 32, visibility) {
             const entries = new Map();
-            const instanceBends = new WeakMap();
-            let windInstances = [];
-            let windVectors = [];
+            const windStates = new WeakMap();
+            const windInstances = [];
+            let nextBackgroundSample = 0, nextBackgroundUpdate = 0;
+            function inView(instance, state) {
+                if (!visibility) return true;
+                if (state.viewRevision !== visibility.revision) {
+                    const { centerWorld, radiusWorld } = instance.getBoundingInfo().boundingSphere;
+                    state.visible = visibility.includes(centerWorld.x, centerWorld.y, centerWorld.z, radiusWorld);
+                    state.viewRevision = visibility.revision;
+                }
+                return state.visible;
+            }
             let previous = 0, previousScan = -Infinity, wetness = 0, nearby = [], splashes;
             return {
                 register(prototype) {
@@ -227,50 +236,63 @@
                     entries.set(prototype, entry);
                     prototype.onDisposeObservable.addOnce(() => entries.delete(prototype));
                 },
-                sampleWind(seconds, strength) {
-                    windInstances = [];
-                    const positions = [];
+                sampleWind(seconds, strength, now = seconds) {
+                    windInstances.length = 0;
+                    const positions = [], samples = [];
+                    const background = now >= nextBackgroundSample;
+                    if (background) nextBackgroundSample = now + .8;
                     for (const { prototype } of entries.values()) for (const instance of prototype.instances) {
                         if (!instance.isEnabled()) continue;
                         windInstances.push(instance);
+                        let state = windStates.get(instance);
+                        if (state && !background && !inView(instance, state)) continue;
+                        if (!state) {
+                            // The instance owns its bend instead of mutating the prototype buffer.
+                            const bend = new B.Vector4(0, 0, 0, 0);
+                            state = { east: 0, north: 0, bend, updatedAt: 0, visible: true, viewRevision: -1 };
+                            windStates.set(instance, state);
+                            instance.instancedBuffers.gardenWindBend = bend;
+                        }
+                        if (background) state.viewRevision = -1;
+                        samples.push(state);
                         positions.push(instance.position.x, instance.position.z);
                     }
-                    windVectors = positions.length
-                        ? terrain.SampleCanopyWind(Float64Array.from(positions), seconds, strength)
-                        : [];
+                    if (!samples.length) return;
+                    const vectors = terrain.SampleCanopyWind(Float64Array.from(positions), seconds, strength);
+                    for (let i = 0; i < samples.length; i++) {
+                        samples[i].east = vectors[i * 2];
+                        samples[i].north = vectors[i * 2 + 1];
+                    }
                 },
                 update(camera, rain, now, actors) {
                     if (!entries.size || now - previous < 1 / 30) return;
                     const step = Math.min(now - previous, .1);
                     previous = now;
                     // Damp local flow for the flexible vertices while trunk and root transforms stay fixed.
-                    const response = 1 - Math.exp(-step * 9);
+                    const background = now >= nextBackgroundUpdate;
+                    if (background) nextBackgroundUpdate = now + .25;
                     const eye = camera.globalPosition;
-                    for (let i = 0; i < windInstances.length; i++) {
-                        const instance = windInstances[i];
+                    for (const instance of windInstances) {
                         if (instance.isDisposed() || !instance.isEnabled()) continue;
+                        const state = windStates.get(instance);
+                        if (!background && !inView(instance, state)) continue;
+                        const { bend, east, north } = state;
+                        const elapsed = state.updatedAt ? Math.min(.30, now - state.updatedAt) : step;
+                        state.updatedAt = now;
+                        const response = 1 - Math.exp(-elapsed * 9);
                         const rotation = instance.rotation;
-                        const east = windVectors[i * 2];
-                        const north = windVectors[i * 2 + 1];
                         const sin = Math.sin(rotation.y), cos = Math.cos(rotation.y);
                         const speed = Math.hypot(east, north);
                         const drag = speed > 0 ? Math.tanh(speed / 5) / speed : 0;
                         const localX = (east * cos - north * sin) * drag;
                         const localZ = (east * sin + north * cos) * drag;
-                        let bend = instanceBends.get(instance);
-                        if (!bend) {
-                            // Babylon copies the prototype buffer value by reference on instantiation.
-                            bend = new B.Vector4(0, 0, 0, 0);
-                            instanceBends.set(instance, bend);
-                            instance.instancedBuffers.gardenWindBend = bend;
-                        }
                         bend.x += (localX - bend.x) * response;
                         bend.y += (localZ - bend.y) * response;
                         // Retain the overall bend at distance while the fine flutter fades.
                         const distance = Math.hypot(instance.position.x - eye.x, instance.position.z - eye.z);
                         const t = Math.min(1, Math.max(0, (detailRange - distance) / (detailRange * .35)));
                         bend.w = t * t * (3 - 2 * t);
-                        if (bend.w) bend.z = (bend.z + step * (3 + Math.hypot(bend.x, bend.y) * 8)) % (2 * Math.PI);
+                        if (bend.w) bend.z = (bend.z + elapsed * (3 + Math.hypot(bend.x, bend.y) * 8)) % (2 * Math.PI);
                     }
                     if (now - previousScan >= .25) {
                         previousScan = now;
