@@ -322,3 +322,5 @@ escopo inteiro de um plano é concluído.
 [Leaf motion and rain contact](activities/202611292137-canopy-weather.md).
 
 [Canopy weather in the garden](activities/202611292200-garden-canopy.md).
+
+[Wind on distant garden canopies](PLAN-DISTANT-WIND.md).

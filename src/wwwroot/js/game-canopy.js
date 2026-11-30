@@ -2,6 +2,7 @@
 (function () {
     'use strict';
     const nearDistance = 14;
+    const distantInterval = 1 / 15;
     const models = new Map([["model-tree.pine-crown", "tree.pine"], ["glb-flora.pine", "flora.pine"], ["glb-flora.fern", "flora.fern"]]);
     const rainPlants = 4;
     const contactsPerPlant = 4;
@@ -24,15 +25,17 @@
             contacts.push(new B.Vector3(response[i], response[i + 1], response[i + 2]));
         }
 
-        // Instances keep their source and interaction identity. Babylon selects the original
-        // static geometry at distance, while nearby instances share one animated vertex buffer.
-        const far = prototype.clone(prototype.name + '-canopy-static', null, true);
+        // Instances keep their source and interaction identity. Each distance tier shares
+        // one vertex buffer per model, regardless of how many plants occupy it.
+        const far = prototype.clone(prototype.name + '-canopy-distant', null, true);
         far.isVisible = false;
         far.isPickable = false;
         prototype.addLODLevel(nearDistance, far);
         prototype.makeGeometryUnique();
         const current = rest.slice();
         prototype.setVerticesData(B.VertexBuffer.PositionKind, current, true);
+        const distant = rest.slice();
+        far.setVerticesData(B.VertexBuffer.PositionKind, distant, true);
 
         const wetMaterials = new Map();
         const wetCopy = material => {
@@ -63,9 +66,14 @@
         });
 
         let lastWetness = 0;
-        let moved = false;
+        let moved = false, distantWeight = 0;
         const height = prototype.getBoundingInfo().boundingBox.extendSize.y * 2;
-        return { prototype, contacts, height, update(a, b, wetness) {
+        return { prototype, contacts, height, updateDistant(weight) {
+            if (weight === distantWeight) return;
+            distantWeight = weight;
+            for (let i = 0; i < distant.length; i++) distant[i] = rest[i] + weight * response[i];
+            far.updateVerticesData(B.VertexBuffer.PositionKind, distant);
+        }, update(a, b, wetness) {
             if (a || b || moved) {
                 for (let i = 0; i < current.length; i++) current[i] = rest[i] + a * response[i] + b * response[i + rest.length];
                 prototype.updateVerticesData(B.VertexBuffer.PositionKind, current);
@@ -145,7 +153,7 @@
         createLegacyWind,
         create(B, scene, terrain) {
             const entries = new Map();
-            let previous = 0, previousScan = -Infinity, wetness = 0, nearby = [], splashes;
+            let previous = 0, previousScan = -Infinity, previousDistant = -Infinity, wetness = 0, nearby = [], splashes;
             return {
                 register(prototype) {
                     const asset = models.get(prototype.name);
@@ -174,7 +182,13 @@
 
                     if (rain || wetness) wetness = terrain.FoliageWetness(wetness, rain, step);
                     const breeze = Math.min(1, wind * 7);
-                    const a = breeze * (.7 * Math.sin(3.7 * now) + .17 * Math.sin(8.1 * now))
+                    const sway = breeze * (.54 * Math.sin(2.2 * now) + .12 * Math.sin(3.8 * now));
+                    if (now - previousDistant >= distantInterval) {
+                        previousDistant = now;
+                        // Keep a broad wind motion at distance; rain and small movements stay nearby.
+                        for (const entry of entries.values()) entry.updateDistant(sway);
+                    }
+                    const a = sway + breeze * .28 * Math.sin(5.8 * now)
                         + rain * .19 * Math.sin(10.3 * now) * Math.max(0, Math.sin(4.2 * now)) ** 3;
                     const b = breeze * .68 * Math.cos(4.9 * now)
                         + rain * .16 * Math.sin(13.1 * now) * Math.max(0, Math.cos(5.3 * now)) ** 3;
