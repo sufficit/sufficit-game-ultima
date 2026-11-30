@@ -10,6 +10,7 @@ public partial class GraphicsPreview
     private bool _wind, _water, _rain;
     private WaterSurface? _previewWater;
     private float _previewScale;
+    private PreviewCanopy? _canopy;
     private static bool HasWindResponse(string? id) =>
         id is "flora.pine" or "flora.fern" or "flora.flowers" or "scenery.bush" or "scenery.grass2";
 
@@ -56,10 +57,14 @@ public partial class GraphicsPreview
 
     private ValueTask UpdatePreviewFrame(double seconds)
     {
-        if (_scene is { } scene && ReferenceEquals(scene, _previewRenderer?.Scene) && _previewWater is { } water)
+        if (_scene is { } scene && ReferenceEquals(scene, _previewRenderer?.Scene))
         {
-            if (_water && scene.Water.Count == 0) scene.Water.Add(water);
-            if (!_water && scene.Water.Count != 0) scene.Water.Remove(water);
+            _canopy?.Advance(scene, _wind, _rain, seconds);
+            if (_previewWater is { } water)
+            {
+                if (_water && scene.Water.Count == 0) scene.Water.Add(water);
+                if (!_water && scene.Water.Count != 0) scene.Water.Remove(water);
+            }
         }
         return UpdateLightIndicator(seconds);
     }

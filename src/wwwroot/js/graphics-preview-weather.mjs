@@ -1,5 +1,7 @@
+import { createCanopy, createContacts } from "./graphics-preview-canopy.mjs";
+
 // Lightweight WebGL equivalents for the native WebGPU weather and water passes.
-export function createWeather(B, scene, model, bounds, vegetation) {
+export function createWeather(B, scene, model, bounds, vegetation, shapes, leafContacts) {
     const center = bounds.min.add(bounds.max).scale(.5);
     const size = bounds.max.subtract(bounds.min);
     const scale = Math.max(.25, size.length());
@@ -8,28 +10,37 @@ export function createWeather(B, scene, model, bounds, vegetation) {
     const pivot = new B.TransformNode('preview-wind', scene);
     pivot.position.copyFrom(base);
     for (const root of model.rootNodes) root.setParent(pivot);
-    let water, rain;
-    let time = 0, sinceLastUpdate = 0;
+    let water, rain, contacts;
+    const animateCanopy = createCanopy(B, model, shapes, vegetation);
+    const modelRoot = model.rootNodes.find(root => root.name === "__root__") ?? pivot;
+    let time = 0, sinceLastUpdate = 0, lastUpdate = 0;
 
     return {
         update(effects, seconds) {
             time += Math.min(seconds, .05);
             sinceLastUpdate += seconds;
             if (sinceLastUpdate < 1 / 30) return;
+            const step = Math.min(time - lastUpdate, .075);
+            lastUpdate = time;
             sinceLastUpdate %= 1 / 30;
+            animateCanopy(time, step, effects.wind, effects.rain);
             const gust = 1 + .35 * (.6 * Math.sin(time * Math.PI / 2) + .4 * Math.sin(time * Math.PI * 1.15 + 1.7));
             // The preview wind blows along +X. Keep the plant pivot on the ground.
             pivot.rotation.z = effects.wind && vegetation ? -.09 * gust : 0;
             if (effects.water) water ??= createWater(B, scene, base, extent, scale);
             if (effects.rain) rain ??= createRain(B, scene, base, extent, scale);
+            if (effects.rain && leafContacts?.length) contacts ??= createContacts(B, scene, modelRoot, leafContacts, size.y);
             water?.mesh.setEnabled(effects.water);
             rain?.mesh.setEnabled(effects.rain);
+            contacts?.mesh.setEnabled(effects.rain);
             if (effects.water) water.update(time, effects.wind, effects.rain);
             if (effects.rain) rain.update(time, effects.wind);
+            if (effects.rain) contacts?.update(time, effects.wind);
         },
         dispose() {
             water?.mesh.dispose(false, true);
             rain?.mesh.dispose();
+            contacts?.mesh.dispose();
             pivot.dispose();
         }
     };

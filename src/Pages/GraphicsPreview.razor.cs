@@ -64,6 +64,7 @@ public partial class GraphicsPreview : IAsyncDisposable
             _details = Describe(scene);
             ClearHighlight();
             _picked = null;
+            _canopy = HasWindResponse(id) ? new PreviewCanopy(scene, !_webGl) : null;
             if (!_webGl) PrepareWeatherScene(scene, id);
             _verifiedBytes = bytes;
             _selected = id;
@@ -91,10 +92,11 @@ public partial class GraphicsPreview : IAsyncDisposable
         try
         {
             // Version the module when the arguments passed to the fallback change.
-            _webGlModule ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-preview-webgl.mjs?v=weather-catalog").AsTask();
+            _webGlModule ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-preview-webgl.mjs?v=canopy-weather").AsTask();
             var module = await _webGlModule;
             cancellation.ThrowIfCancellationRequested();
-            await module.InvokeVoidAsync("show", cancellation, _canvas, bytes, _lightIndicator, HasWindResponse(_selected), _wind, _water, _rain);
+            await module.InvokeVoidAsync("show", cancellation, _canvas, bytes, _lightIndicator, HasWindResponse(_selected), _wind, _water, _rain,
+                _canopy?.FallbackShapes, _canopy?.FallbackContacts);
             if (ReferenceEquals(bytes, _submittedBytes) && _webGlError)
             {
                 _webGlError = false;

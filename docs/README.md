@@ -314,3 +314,5 @@ escopo inteiro de um plano é concluído.
 [Composable model preview effects](activities/202611292122-preview-weather.md).
 
 [Model preview inspector](activities/202611292114-model-preview-inspector.md).
+
+[Leaf motion and rain contact](PLAN-CANOPY-WEATHER.md).

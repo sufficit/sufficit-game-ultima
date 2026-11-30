@@ -1,5 +1,5 @@
 import { update as updateLightIndicator } from "./graphics-preview-light.mjs";
-import { createWeather } from "./graphics-preview-weather.mjs";
+import { createWeather } from "./graphics-preview-weather.mjs?v=canopy";
 
 const previews = new WeakMap();
 let loaders;
@@ -54,7 +54,7 @@ function create(canvas, B, indicator) {
     return { engine, scene, camera, resize };
 }
 
-export async function show(canvas, bytes, indicator, vegetation, wind, water, rain) {
+export async function show(canvas, bytes, indicator, vegetation, wind, water, rain, shapes, contacts) {
     let state = previews.get(canvas);
     if (!state) {
         state = { request: 0 };
@@ -92,7 +92,7 @@ export async function show(canvas, bytes, indicator, vegetation, wind, water, ra
     camera.lowerRadiusLimit = radius * .55;
     camera.upperRadiusLimit = radius * 5;
     camera.minZ = radius * .01;
-    state.weather = createWeather(B, scene, model, bounds, vegetation);
+    state.weather = createWeather(B, scene, model, bounds, vegetation, shapes, contacts);
 }
 
 export function setEffects(canvas, wind, water, rain) {
