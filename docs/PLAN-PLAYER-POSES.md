@@ -76,6 +76,9 @@ weight. Feet, knees, hands and pelvis contacts still come from the C# solve.
 The workflow for movement, input and poses is summarised in the
 [ultima-player-motion skill](../.agents/skills/ultima-player-motion/SKILL.md).
 
+Delivery so far: commit `ab35182` passed `poses` in worker and main modes
+and `input-devices` against the live build after a successful Pages run.
+
 Known limits of the first poses: the crouch keeps the idle upper body while
 walking crouched (`Crouch_Fwd_Loop` is not used yet), the dance feet stay
 planted by the contact solve, and no person has judged either pose.
