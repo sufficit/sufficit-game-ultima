@@ -12,6 +12,7 @@ internal static class RulesAndNpcChecks
         WorldLanternChecks.Run(Check);
         WorldHudChecks.Run(Check);
         PlayerPoseRecordChecks.Run(Check);
+        WorldRemoteSpawnChecks.Run(Check);
         WorldBuildToolChecks.Run(Check);
         TerrainScatterPlanChecks.Run(Check);
         WorldInteractionChecks.Run(Check);

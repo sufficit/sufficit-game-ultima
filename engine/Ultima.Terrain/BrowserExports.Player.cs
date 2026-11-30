@@ -252,9 +252,11 @@ internal static partial class BrowserExports
     internal static void RemoveRemoteAvatar(int id) => _remoteAvatars!.Remove(id);
 
     [JSExport]
-    internal static bool SetRemoteAvatarTarget(int id, double x, double z, double yaw)
+    // limit is the outdoor world half size, NaN in an authored scene (see WorldRemoteSpawn.Target).
+    internal static bool SetRemoteAvatarTarget(int id, double x, double z, double yaw, double limit)
     {
         if (!double.IsFinite(x) || !double.IsFinite(z) || !double.IsFinite(yaw)) return false;
+        (x, z) = WorldRemoteSpawn.Target(x, z, limit);
         var (sceneX, sceneZ) = _movement.ClampPosition(x, z);
         return _remoteAvatars!.Target(id, sceneX, sceneZ, yaw);
     }

@@ -118,7 +118,6 @@
         if (dotnet) { dotnet.invokeMethodAsync('OnInteract', lantern); }
     }
 
-    function clampWorld(value) { return Math.max(-WORLD_HALF, Math.min(WORLD_HALF, value)); }
 
     // ---------- Ruído de Perlin 2D (valor/gradiente) ----------
     const lerp = (a, b, t) => a + (b - a) * t;
@@ -2490,8 +2489,10 @@
     function addRemote(id, name) {
         if (remotes.has(id) || !scene) { return; }
         const serial = remoteSerial++;
+        // The engine (WorldRemoteSpawn) places avatars that have not sent a pose yet.
+        const [spawnX, spawnZ] = terrain.RemoteSpawnSlot(serial);
         const avatar = spawnFromModel('character.wanderer', 'remote-' + id,
-            new BABYLON.Vector3((serial % 5 - 2) * 1.5, terrainHeight(0, -2) + 0.03, -2 - Math.floor(serial / 5) * 2), 0,
+            new BABYLON.Vector3(spawnX, terrainHeight(spawnX, spawnZ) + 0.03, spawnZ), 0,
             () => { const m = buildHumanoid('remote-js-' + id, { shirt:new BABYLON.Color3(0.66,0.30,0.82), skin:new BABYLON.Color3(0.88,0.70,0.56) }); m.position.y = PLAYER_HEIGHT / 2; return m; }, false);
 
         const label = BABYLON.MeshBuilder.CreatePlane('remote-label-' + id, { width: 1.8, height: 0.36 }, scene);
@@ -2522,8 +2523,8 @@
     function updateRemote(id, x, z, ry) {
         const p = remotes.get(id);
         if (!p || !Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(ry)) { return; }
-        // Authored rooms use the scene bounds configured in WASM.
-        terrain.SetRemoteAvatarTarget(p.serial, authored ? x : clampWorld(x), authored ? z : clampWorld(z), ry);
+        // Outdoors the engine keeps targets within the world half size; authored rooms use their scene bounds.
+        terrain.SetRemoteAvatarTarget(p.serial, x, z, ry, authored ? NaN : WORLD_HALF);
     }
 
     let actorHitboxes = new Float64Array(512);
@@ -2759,11 +2760,11 @@
     }
 
     // --- Mapa editável persistido (servidor autoritativo): tiles + jobs ---
-    const MAP_CELL = 4.0; // Must match the server cell size in app/GameWorld.cs.
     const mapTileMeshes = new Map(); // "cx,cz" -> mesh
     const mapJobMeshes = new Map();  // job.id -> { ring, label, texture, mat }
 
-    function cellWorld(cx, cz) { return { x: cx * MAP_CELL, z: cz * MAP_CELL }; }
+    // The cell size comes from app/Terrain/TerrainMapGrid.cs, shared with the server.
+    function cellWorld(cx, cz) { const [x, z] = terrain.MapCellCenter(cx, cz); return { x, z }; }
 
     const MAP_TILE_STYLES = {
         pit: { color: [0.22, 0.15, 0.10], alpha: 0.92 },   // terra escavada

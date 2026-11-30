@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Ultima.Terrain;
 
 namespace Ultima.Server;
 
@@ -7,7 +8,7 @@ namespace Ultima.Server;
 /// Constantes espelham o cliente (game.js): WORLD_HALF 48, WALK_SPEED 3.5, Guardiã (0,-14).</summary>
 sealed partial class GameWorld
 {
-    public const double TickSecs = 0.1, WorldHalf = 48, WalkSpeed = 3.5, CellSize = 4;
+    public const double TickSecs = 0.1, WorldHalf = 48, WalkSpeed = 3.5, CellSize = TerrainMapGrid.CellSize;
     const double SayRadius = 20, SessionIdle = 600, SnapshotEvery = 2, MaxPollWait = 20;
     const int MaxSessions = 200, CmdPer10s = 80, EventCap = 300, MaxOrders = 8;
     const double NpcX = 0, NpcZ = -14, TalkRadius = 4.5, InteractRadius = 3.0;
@@ -172,10 +173,9 @@ sealed partial class GameWorld
     public bool HasSession(string? token) => Session(token) is not null;
     public string? SessionName(string? token) => Session(token)?.Name;
 
-    static (long, long) CellOf(double x, double z) =>
-        ((long)Math.Round(x / CellSize, MidpointRounding.ToEven), (long)Math.Round(z / CellSize, MidpointRounding.ToEven));
+    static (long, long) CellOf(double x, double z) => TerrainMapGrid.CellOf(x, z);
 
-    static (double, double) CellCenter(long cx, long cz) => (cx * CellSize, cz * CellSize);
+    static (double, double) CellCenter(long cx, long cz) => TerrainMapGrid.CellCenter(cx, cz);
 
     static double Dist(Character c, double x, double z) => Math.Sqrt((c.X - x) * (c.X - x) + (c.Z - z) * (c.Z - z));
 

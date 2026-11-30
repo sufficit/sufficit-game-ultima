@@ -221,10 +221,16 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
      `QuantizePose` and `PoseWriteIntervalMs` from the main thread runtime.
      RulesSmoke `PlayerPoseRecordChecks`; `local-preferences` (worker and
      main) and `office-table-jump` passed locally.
+   - #19 done: `WorldRemoteSpawn` places remote avatars before their first
+     pose and keeps outdoor targets within the world half size
+     (`RemoteSpawnSlot`, `SetRemoteAvatarTarget` limit). The map cell size
+     moved to `app/Terrain/TerrainMapGrid.cs`, compiled by both the server
+     and the engine, so `MAP_CELL` is gone (`MapCellCenter`). RulesSmoke
+     `WorldRemoteSpawnChecks`; server integration and `crowd` (worker and
+     main) passed locally.
    - #15 and #16 wait: `graphics-budget.js` and the draw pacing are being
      reworked by the render fluidity plan (`PLAN-RENDER-FLUIDITY.md`); they
      move to C# once that work settles.
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 7, spawn (#19), dialogue policy (#20) and tick
-sampling (#10).
+Next action: checkpoint 7, dialogue policy (#20) and tick sampling (#10).
