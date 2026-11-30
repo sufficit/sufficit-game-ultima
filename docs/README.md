@@ -51,7 +51,8 @@ Os registros preservam as referências técnicas do estudo do lineage-rust e
 as medições de cada entrega.
 
 ## Atividades (`activities/`)
-n- [Lantern activation](activities/202611292202-lantern-activation.md).
+
+- [Lantern activation](activities/202611292202-lantern-activation.md).
 
 - [Player movement response](activities/202611291910-player-movement-response.md).
 - [Landing on authored furniture](activities/202611291536-authored-platform-landing.md).
