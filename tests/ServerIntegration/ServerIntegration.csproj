@@ -7,4 +7,7 @@
   </PropertyGroup>
   <!-- Sem pacotes externos: o servidor sob teste é o build Release de app/ (processo
        externo) e o provedor de IA fictício usa o HttpListener do próprio runtime. -->
+  <ItemGroup>
+    <None Include="../Fixtures/turn-acceptance.v1.json" Link="turn-acceptance.v1.json" TargetPath="turn-acceptance.v1.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

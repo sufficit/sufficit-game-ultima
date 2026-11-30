@@ -15,4 +15,7 @@
     <!-- Linha de base do desktop anterior ao layout mobile, lida pelo cenário mobile-layout. -->
     <None Include="../../decisions/ui-mobile-baseline.json" Link="ui-mobile-baseline.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../Fixtures/turn-acceptance.v1.json" Link="turn-acceptance.v1.json" TargetPath="turn-acceptance.v1.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

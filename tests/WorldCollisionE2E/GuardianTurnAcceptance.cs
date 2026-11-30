@@ -1,0 +1,148 @@
+using System.Text;
+using System.Text.Json;
+using Microsoft.Playwright;
+using static BrowserTest;
+
+internal static class GuardianTurnAcceptance
+{
+    private const string Tools = "/v1/game/garden/tools";
+    private const string Map = "/v1/game/map";
+
+    internal static async Task RunAsync(IBrowser browser)
+    {
+        var api = LocalEndpoint("ULTIMA_GARDEN_API");
+        LocalEndpoint("ULTIMA_SITE");
+        using var client = new HttpClient { BaseAddress = api, Timeout = TimeSpan.FromSeconds(15) };
+        using var fixture = JsonDocument.Parse(await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "turn-acceptance.v1.json")));
+        var reject = fixture.RootElement.GetProperty("rejectToolWithoutMutation");
+        var replay = fixture.RootElement.GetProperty("replayAfterLostReceipt");
+        var initial = replay.GetProperty("initial").GetInt32();
+        var confirmed = replay.GetProperty("confirmed").GetInt32();
+
+        using var session = await CommandAsync("/v1/game/sessions", new { name = "Turn acceptance fixture" });
+        client.DefaultRequestHeaders.Add("X-Game-Token", session.RootElement.GetProperty("token").GetString());
+        try
+        {
+            using var pose = await CommandAsync("/v1/game/command", new { action = "pose", x = 0, z = -12 });
+            using var planted = await CommandAsync("/v1/game/garden/decor", new
+            {
+                actions = new[] { new { action = "place", asset = "prop.lantern", x = 2, z = -12,
+                    parameters = new { lightLumens = initial } } },
+            });
+            var uid = planted.RootElement.GetProperty("operations")[0].GetProperty("uid").GetString()!;
+            Check((await ReadStateAsync(uid)).Value == initial, "The isolated garden starts at the specified value.");
+
+            await using var context = await browser.NewContextAsync();
+            var page = await context.NewPageAsync();
+            var errors = TrackErrors(page);
+            await page.AddInitScriptAsync(InitScript(api, client.DefaultRequestHeaders.GetValues("X-Game-Token").Single(), uid));
+            await page.GotoAsync(GameUrl(forceWebGl: true) + "&guardian=local",
+                new() { WaitUntil = WaitUntilState.DOMContentLoaded });
+            await WaitAsync(() => page.EvaluateAsync<bool>("() => game.teleportToGuardian()"), "The Guardian is reachable.");
+            await page.Locator("#game-canvas").FocusAsync();
+            await page.Locator(".ultima-hint").GetByText("para conversar").WaitForAsync();
+            await page.Keyboard.PressAsync("e");
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Conversa com a Guardiã" });
+            var confirm = dialog.GetByRole(AriaRole.Button, new() { Name = "Aplicar alteração", Exact = true });
+            var draft = dialog.Locator("#dialog-input");
+            var send = dialog.GetByRole(AriaRole.Button, new() { Name = "Enviar para a Guardiã", Exact = true });
+            var line = dialog.Locator(".ultima-dialog__line");
+            var reply = reject.GetProperty("reply").GetString()!;
+
+            await AskAsync(reject);
+            var original = await ReadStateAsync(uid);
+            await confirm.ClickAsync();
+            await line.GetByText(reply, new() { Exact = true }).WaitForAsync();
+            var afterRejection = await ReadStateAsync(uid);
+            Check(afterRejection == original, "Rejection preserves the world revision and lamp value.",
+                new { before = original.Value, after = afterRejection.Value, original.Revision, afterRevision = afterRejection.Revision });
+
+            string? request = null;
+            string? firstReceipt = null;
+            await page.RouteAsync("**/v1/game/garden/tools", async route =>
+            {
+                if (route.Request.Method != "POST")
+                {
+                    await route.ContinueAsync();
+                    return;
+                }
+                request = route.Request.PostData;
+                var response = await route.FetchAsync();
+                Check(response.Ok, "The server accepted the edit before the response was lost.", response.Status);
+                firstReceipt = await response.TextAsync();
+                await route.AbortAsync();
+            });
+
+            await AskAsync(replay);
+            await confirm.ClickAsync();
+            await line.GetByText("Não consegui confirmar o ajuste.", new() { Exact = false }).WaitForAsync();
+            var changed = await ReadStateAsync(uid);
+            Check(changed.Value == confirmed && changed.Revision == original.Revision + 1,
+                "The isolated server applied exactly the specified edit.");
+            Check(request is not null && firstReceipt is not null, "The lost response has a captured receipt.");
+            using var originalReceipt = JsonDocument.Parse(firstReceipt!);
+            Check(originalReceipt.RootElement.GetProperty("applied").GetInt32() == 1,
+                "The lost receipt confirms only one placement operation.");
+            using var replayRequest = JsonDocument.Parse(request!);
+            using var replayed = await CommandAsync(Tools, replayRequest.RootElement);
+            Check(replayed.RootElement.GetProperty("revision").GetInt64() ==
+                originalReceipt.RootElement.GetProperty("revision").GetInt64() &&
+                JsonElement.DeepEquals(replayed.RootElement.GetProperty("operations"),
+                    originalReceipt.RootElement.GetProperty("operations")) && await ReadStateAsync(uid) == changed,
+                "Replaying the exact browser request returns the same receipt without a second edit.");
+            Check(!await confirm.IsVisibleAsync() && errors.IsEmpty, "The browser consumed the confirmation without a page error.");
+            Log(new { scenario = "guardian-turn-acceptance", initial = original.Value, final = changed.Value,
+                originalRevision = original.Revision, finalRevision = changed.Revision, replayed = true });
+
+            async Task AskAsync(JsonElement scenario)
+            {
+                await page.EvaluateAsync("value => window.guardianAmount = value", scenario.GetProperty("amount").GetInt32());
+                await draft.FillAsync(scenario.GetProperty("input").GetString()!);
+                await send.ClickAsync();
+                await confirm.WaitForAsync();
+            }
+        }
+        finally
+        {
+            using var leave = await CommandAsync("/v1/game/leave", new { });
+        }
+
+        async Task<JsonDocument> CommandAsync(string path, object body)
+        {
+            using var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+            using var response = await client.PostAsync(path, content);
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidOperationException($"{path} returned HTTP {(int)response.StatusCode}.");
+            return JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync());
+        }
+
+        async Task<(long Revision, int Value)> ReadStateAsync(string uid)
+        {
+            using var map = JsonDocument.Parse(await client.GetByteArrayAsync(Map));
+            var root = map.RootElement;
+            var item = root.GetProperty("placements").EnumerateArray()
+                .Single(placement => placement.GetProperty("uid").GetString() == uid);
+            return (root.GetProperty("revision").GetInt64(), item.GetProperty("parameters").GetProperty("lightLumens").GetInt32());
+        }
+    }
+
+    private static Uri LocalEndpoint(string key) =>
+        Uri.TryCreate(Environment.GetEnvironmentVariable(key), UriKind.Absolute, out var uri) && uri.IsLoopback &&
+        uri.Scheme == Uri.UriSchemeHttp ? uri : throw new InvalidOperationException($"{key} must be a loopback HTTP URL.");
+
+    private static string InitScript(Uri api, string token, string uid) => $$"""
+        document.addEventListener('DOMContentLoaded', () => {
+            game.live.api = () => {{JsonSerializer.Serialize(api.AbsoluteUri.TrimEnd('/'))}};
+            game.live.token = () => {{JsonSerializer.Serialize(token)}};
+            game.aiCpu.status = () => ({ state: 'ready', modelKey: 'lfm350' });
+            game.aiCpu.garden = () => JSON.stringify({ calls: [{
+                id: 'garden-fixture-call', type: 'function', function: {
+                    name: 'customize_model',
+                    arguments: JSON.stringify({ property: 'prop.lantern/lightLumens', operation: 'add',
+                        value: window.guardianAmount, uid: {{JsonSerializer.Serialize(uid)}} })
+                }
+            }] });
+        }, { once: true });
+        """;
+}

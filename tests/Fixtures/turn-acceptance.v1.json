@@ -1,0 +1,19 @@
+{
+  "cancelAfterFirstText": {
+    "input": "Describe the garden fixture.",
+    "firstText": "The garden is visible.",
+    "lateText": "This text must not be delivered."
+  },
+  "rejectToolWithoutMutation": {
+    "input": "Aumente a potência da luminária em 1000000 lm.",
+    "amount": 1000000,
+    "code": "model_parameter_out_of_range",
+    "reply": "A alteração ultrapassaria os limites do modelo. Nenhuma instância foi alterada."
+  },
+  "replayAfterLostReceipt": {
+    "input": "Aumente a potência da luminária em 50 lm.",
+    "amount": 50,
+    "initial": 850,
+    "confirmed": 900
+  }
+}

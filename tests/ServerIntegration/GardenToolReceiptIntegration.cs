@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.Json;
 using static Kit;
 
 internal static class GardenToolReceiptIntegration
@@ -7,6 +8,10 @@ internal static class GardenToolReceiptIntegration
 
     internal static async Task VerifyAsync(Harness harness, Uri url, string token, string uid)
     {
+        using var fixture = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "turn-acceptance.v1.json")));
+        var invalid = fixture.RootElement.GetProperty("rejectToolWithoutMutation");
+        var lost = fixture.RootElement.GetProperty("replayAfterLostReceipt");
+        var amount = lost.GetProperty("amount").GetInt32();
         var map = await harness.Json(url, "/v1/game/map");
         var before = LampValue(map);
         var request = new JsonObject
@@ -16,18 +21,18 @@ internal static class GardenToolReceiptIntegration
             ["arguments"] = new JsonObject
             {
                 ["asset"] = "prop.lantern", ["uid"] = uid, ["parameter"] = "lightLumens",
-                ["operation"] = "add", ["value"] = 50,
+                ["operation"] = "add", ["value"] = amount,
             },
         };
         var receipt = await harness.Json(url, Tools, request, token);
         Check(Num(receipt["applied"]) == 1 &&
-            LampValue(Obj(receipt["map"])) == before + 50 &&
-            Num(Arr(receipt["operations"]).Single()?["parameters"]?["lightLumens"]) == before + 50,
+            LampValue(Obj(receipt["map"])) == before + amount &&
+            Num(Arr(receipt["operations"]).Single()?["parameters"]?["lightLumens"]) == before + amount,
             "The edit receipt contains the committed value.", receipt);
 
         var replay = await harness.Json(url, Tools, request, token);
         Check(Same(replay["revision"], receipt["revision"]) && Same(replay["operations"], receipt["operations"]) &&
-            LampValue(Obj(replay["map"])) == before + 50,
+            LampValue(Obj(replay["map"])) == before + amount,
             "Resending the same relative edit returns its original receipt without adding twice.", replay);
 
         var changedRequest = (JsonObject)request.DeepClone();
@@ -36,11 +41,11 @@ internal static class GardenToolReceiptIntegration
         Check(Str(conflict["error"]) == "garden_operation_conflict", "The same ID cannot authorize a different edit.", conflict);
 
         changedRequest["operationId"] = Guid.NewGuid().ToString();
-        changedRequest["arguments"]!["value"] = 1_000_000;
+        changedRequest["arguments"]!["value"] = invalid.GetProperty("amount").GetInt32();
         var rejected = await harness.Json(url, Tools, changedRequest, token, 409);
         var after = await harness.Json(url, "/v1/game/map");
-        Check(Str(rejected["error"]) == "model_parameter_out_of_range" &&
-            Same(after["revision"], receipt["revision"]) && LampValue(after) == before + 50,
+        Check(Str(rejected["error"]) == invalid.GetProperty("code").GetString() &&
+            Same(after["revision"], receipt["revision"]) && LampValue(after) == before + amount,
             "Rejecting a value preserves the authoritative revision and lamp power.", rejected);
 
         const string edits = "/v1/game/garden/edits";

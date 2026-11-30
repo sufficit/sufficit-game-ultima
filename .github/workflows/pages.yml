@@ -66,6 +66,9 @@ jobs:
       - name: Publicar Blazor WebAssembly
         run: dotnet publish src/Ultima.csproj -c Release -o publish
 
+      - name: Verify Guardian tool acceptance against an isolated world
+        run: bash scripts/test-guardian-turn-acceptance.sh publish/wwwroot
+
       - name: Ajustar base href para o caminho do Pages
         run: |
           sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' publish/wwwroot/index.html
