@@ -13,9 +13,10 @@
             : asset === 'flora.pine' ? 'Leaves_Pine' : 'Leaves');
     }
 
-    function prepareShrub(B, prototype) {
+    function prepareShrub(B, prototype, detailed) {
         const material = prototype.material;
         material.backFaceCulling = false;
+        material.twoSidedLighting = true;
         if (material.albedoTexture) {
             material.emissiveTexture = material.albedoTexture;
             material.emissiveColor.set(.14, .14, .14);
@@ -23,10 +24,9 @@
             material.diffuseTexture.hasAlpha = true;
             material.useAlphaFromDiffuseTexture = true;
             material.transparencyMode = B.Material.MATERIAL_ALPHATEST;
-            // A low fill keeps the leaf silhouette readable below the garden canopy.
-            material.useEmissiveAsIllumination = true;
-            material.emissiveColor.set(.18, .29, .075);
+            material.emissiveColor.set(.045, .07, .034);
         }
+        globalThis.UltimaShrubMaterial.apply(B, material, detailed);
     }
 
     // One scalar per vertex gives the free edge more travel. Two coordinates

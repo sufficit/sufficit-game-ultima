@@ -1828,7 +1828,7 @@
     // glTF traz materiais PBR; o resto do jogo usa StandardMaterial com a iluminação
     // hemisférica+sol calibrada para ele. Converte cor/textura albedo — a aparência fica
     // coerente com árvores/pedras/grama e mais leve de renderizar que PBR por instância.
-    function glbMaterialToStandard(mat) {
+    function glbMaterialToStandard(mat, leafDetail = false) {
         if (!mat || !BABYLON.PBRMaterial || !(mat instanceof BABYLON.PBRMaterial)) { return mat; }
         const std = new BABYLON.StandardMaterial(mat.name + '-std', scene);
         std.diffuseColor = mat.albedoColor ? mat.albedoColor.clone() : new BABYLON.Color3(0.8, 0.8, 0.8);
@@ -1837,6 +1837,12 @@
             if (mat.albedoTexture.hasAlpha) { std.useAlphaFromDiffuseTexture = true; }
         }
         std.emissiveColor = mat.emissiveColor ? mat.emissiveColor.clone() : new BABYLON.Color3(0, 0, 0);
+        if (leafDetail && mat.bumpTexture) {
+            std.bumpTexture = mat.bumpTexture;
+            std.bumpTexture.level = .42;
+            std.invertNormalMapX = mat.invertNormalMapX;
+            std.invertNormalMapY = mat.invertNormalMapY;
+        }
         std.specularColor = new BABYLON.Color3(0.06, 0.06, 0.06);
         if (typeof mat.alpha === 'number' && mat.alpha < 1) { std.alpha = mat.alpha; }
         return std;
@@ -1862,7 +1868,7 @@
         if (!meshes.length) { throw new Error('nenhuma malha utilizável no GLB'); }
         for (const m of meshes) {
             m.setParent(null);   // preserva a transformada mundial nos valores locais
-            if (scaleM !== null && (!usePbr || !envOk)) { m.material = glbMaterialToStandard(m.material); }
+            if (scaleM !== null && (!usePbr || !envOk)) { m.material = glbMaterialToStandard(m.material, id === 'scenery.bush'); }
         }
         const merged = meshes.length === 1 ? meshes[0] : BABYLON.Mesh.MergeMeshes(meshes, true, true, undefined, false, true);
         if (!merged) { throw new Error('falha ao mesclar malhas'); }
@@ -1922,7 +1928,7 @@
         }
         const proto = await importGlbProto(entry.id, bytes, (alt || cfg)?.scaleM ?? (entry.id === 'scenery.bush-lod2' ? glbPlacements['scenery.bush'].scaleM : 1));
         const shrub = entry.id === 'scenery.bush' || entry.id === 'scenery.bush-lod2';
-        if (shrub) G.UltimaCanopy.prepareShrub(BABYLON, proto);
+        if (shrub) G.UltimaCanopy.prepareShrub(BABYLON, proto, entry.id === 'scenery.bush');
         glbRegistry.set(entry.id, { proto: proto, entry: entry });
         if (shrub) {
             const close = glbRegistry.get('scenery.bush')?.proto;
