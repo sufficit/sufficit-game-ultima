@@ -88,7 +88,8 @@ terms are unclear. The repository publishes its assets.
    `step`, `camera-views` and `collision`. Run both modes with `ULTIMA_MODE=main`
    for input changes.
 5. The `collision` scenario waits for the dressed avatar and fixes the
-   simulation step through `globalThis.ultimaFixedStep`. Read speeds and
+   simulation step through `globalThis.ultimaFixedStep`; `skin-feet` does the
+   same and samples the walk every four simulated frames. Read speeds and
    frame counts from its gait log, not from wall time. Software rendering on
    a loaded host slows simulated time, so wall-clock waits need margin.
 6. After pushing, check the Pages run, the live `build.json` and one scenario

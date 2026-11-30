@@ -152,7 +152,17 @@ passed in both modes with the lifted foot at most 1.8 cm behind the body
 in worker and main modes with at most 5.2 mm of dressed drift, and
 `collision` passed in main mode with the lifted foot 1.8 cm behind.
 
+`skin-feet` flakiness, fixed on 2026-11-30. The scenario sampled the walk
+every 65 ms of wall time. On a loaded host the game rendered fewer frames,
+so the 22 samples covered less of a stride and missed the wrist and ankle
+extremes. Against the live build it failed five of six runs, on the
+1.90 m body's left wrist (0.0975 to 0.098 rad against 0.10). It now fixes
+`ultimaFixedStep` at 1/60 s and samples every four simulated frames, with
+the stop and settle waits also counted in frames. Against the same live
+build it passed four of four runs in worker and main modes, with wrist
+motion of at least 0.102 rad and the 1.90 m head range at most 1.8 cm.
+
 Next action: the maintainer judges the feel of the walk, turn and jump
-(checkpoint 4); then convert this plan into an activity. Open technical
-follow-up: the intermittent `skin-feet` wrist and ankle thresholds. Poses continue in
+(checkpoint 4); then convert this plan into an activity. No technical
+follow-up remains open. Poses continue in
 [Player poses](PLAN-PLAYER-POSES.md).

@@ -95,12 +95,15 @@ internal static partial class SkinFootAlignment
                     scene.getMeshByName(name)?.isEnabled() === false);
             }
             """), "The imported head hides the procedural eyebrows and mouth.");
-        await page.WaitForTimeoutAsync(250);
+        // Advance the simulation on a fixed 1/60 s step and sample by simulated frames, so a
+        // loaded host renders fewer frames per second but still covers the same strides.
+        await RenderAsync<bool>(page, "() => (globalThis.ultimaFixedStep = 1 / 60) > 0");
+        await FramesAsync(page, 15);
         var rest = await RenderAsync<Pose>(page, SamplePose);
         var walk = await TravelAsync(page, "w");
-        await page.WaitForTimeoutAsync(700);
+        await FramesAsync(page, 42);
         var stop = await RenderAsync<Pose>(page, SamplePose);
-        await page.WaitForTimeoutAsync(250);
+        await FramesAsync(page, 15);
         var settled = await RenderAsync<Pose>(page, SamplePose);
         var reverse = await TravelAsync(page, "s");
         Check(Distance(rest, walk[^1]) > .2 && Math.Abs(reverse[^1].Yaw - rest.Yaw) > 2.8,
@@ -163,7 +166,7 @@ internal static partial class SkinFootAlignment
         {
             for (var frame = 0; frame < frames.Length; frame++)
             {
-                await page.WaitForTimeoutAsync(65);
+                await FramesAsync(page, 4);
                 frames[frame] = await RenderAsync<Pose>(page, SamplePose);
             }
         }
@@ -173,6 +176,18 @@ internal static partial class SkinFootAlignment
         }
         return frames;
     }
+
+    private static Task<bool> FramesAsync(IPage page, int count) => RenderAsync<bool>(page, """
+        count => new Promise(resolve => {
+            const scene = BABYLON.EngineStore.LastCreatedScene;
+            let rendered = 0;
+            const observer = scene.onAfterRenderObservable.add(() => {
+                if (++rendered < count) return;
+                scene.onAfterRenderObservable.remove(observer);
+                resolve(true);
+            });
+        })
+        """, count);
 
     private static double Distance(Pose a, Pose b) => double.Hypot(a.X - b.X, a.Z - b.Z);
 
