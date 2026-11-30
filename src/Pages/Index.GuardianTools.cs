@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using Ultima.Browser;
 
@@ -5,6 +6,8 @@ namespace Ultima.Pages;
 
 public partial class Index
 {
+    [SupplyParameterFromQuery(Name = "guardian")] private string? GuardianInference { get; set; }
+
     private string _wandererDraft = string.Empty;
     private string ConversationDraft => GuardianOpen ? _dialogDraft : _wandererDraft;
 
@@ -18,6 +21,12 @@ public partial class Index
     private async Task<GuardianTurnResult> RunGuardianTurnAsync(Guid turnId, string text,
         GardenModelProposal? pending, Action<GuardianRuntime> selectRuntime, CancellationToken token)
     {
+        if (!string.Equals(GuardianInference, "local", StringComparison.Ordinal))
+        {
+            selectRuntime(new("server", "unknown"));
+            return await WorkshopService.TalkToGuardianAsync(turnId, text, false, false, pending, _guardianNeedsClarification, token);
+        }
+
         await RefreshLocalAiAsync(token);
         if (_aiState != "ready" && _aiCpuState == "off")
             await ResumeLocalAiAsync("aiCpu", token);

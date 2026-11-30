@@ -15,11 +15,15 @@ rooms or local models all reuse that conversation. The conversation panel and
 Journal read the same Genius transcript from IndexedDB. Different browser
 profiles have independent local storage. No account synchronization is used.
 
-When a server-side model answers, the browser sends the current request and
-stores the result through Genius. The hosted API skips its legacy transcript
-for those requests. Local conversation history stays in the browser.
+The Guardian uses the hosted game API by default. The Ultima server calls
+the dedicated Sufficit AI preset and retains recent context per game session.
+The browser still records replies through Genius for the dialogue window
+and Journal. The Sufficit AI credential is configured only on the server.
 
-## Select a local CPU model
+## Test a local CPU model
+
+Open the game with `guardian=local` in the URL query to opt into the
+experimental local dialogue path.
 
 Open **Painel**, expand **IA na CPU (sem placa de vídeo)** and choose a
 model before pressing **Ativar IA na minha CPU**. The selection is saved

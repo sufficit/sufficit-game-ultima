@@ -20,7 +20,7 @@ internal static partial class RealGuardian
                 };
             }, { once: true });
             """);
-        var url = GameUrl(forceWebGl: true);
+        var url = GameUrl(forceWebGl: true) + "&guardian=local";
         await page.GotoAsync(url, new() { WaitUntil = WaitUntilState.DOMContentLoaded });
         var build = await CheckBuildAsync(page);
         var first = "Responda em uma frase curta: gosto de ipês.";

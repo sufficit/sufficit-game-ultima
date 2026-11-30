@@ -27,10 +27,10 @@ public sealed partial class Workshop
             var protocol = await GetAsync<JsonElement>(endpoint, GardenRoute + "/context", 8, token);
             if (protocol.ValueKind != JsonValueKind.Object ||
                 !protocol.TryGetProperty("toolProposalsSupported", out var required) || required.ValueKind != JsonValueKind.True)
-                return GuardianTurnResult.Retry("A IA do servidor ainda não oferece prévias de edição. Use a IA na CPU.");
+                return GuardianTurnResult.Retry("A IA do servidor ainda não oferece prévias de edição.");
 
-            // Previously local turns stay in the browser even when a hosted provider answers.
-            using var message = JsonContent.Create(new { message = text, preview = true, externalHistory = true });
+            // The game server keeps the hosted conversation context for follow-up requests.
+            using var message = JsonContent.Create(new { message = text, preview = true });
             var turn = await SendAsync<JsonElement>(endpoint, HttpMethod.Post, GardenRoute + "/dialog", message, null, token);
             if (turn.ValueKind != JsonValueKind.Object)
                 return GuardianTurnResult.Retry("O jardim retornou uma resposta inválida. Confira o cenário antes de tentar novamente.");
@@ -52,7 +52,7 @@ public sealed partial class Workshop
             return ex.Code switch
             {
                 "ai_unavailable" when gpu || cpu => GuardianTurnResult.Retry("A IA local está ativa, mas não gerou um plano válido para este pedido. Tente pedir uma mudança por vez.", source),
-                "ai_unavailable" => GuardianTurnResult.Retry("Minha IA está indisponível. Ative um modelo local ou tente quando a IA do servidor estiver disponível.", source),
+                "ai_unavailable" => GuardianTurnResult.Retry("A IA do servidor está indisponível. Tente novamente em instantes.", source),
                 "guardian_out_of_reach" => GuardianTurnResult.Retry("Aproxime-se de mim para conversar sobre o jardim.", source),
                 "invalid_ai_response" => GuardianTurnResult.Retry("Não consegui interpretar o pedido. Tente descrevê-lo de outra forma.", source),
                 "rate_limited" => GuardianTurnResult.Retry("Dê-me um instante antes de fazer outro pedido.", source),
@@ -71,7 +71,7 @@ public sealed partial class Workshop
         Guid turnId, string text, bool gpu, bool cpu, CancellationToken token)
     {
         if (!gpu && !cpu)
-            return GuardianTurnResult.Retry("Ative a IA local ou conecte-se ao servidor do jogo para conversar comigo.");
+            return GuardianTurnResult.Retry("Conecte-se ao servidor do jogo para conversar com a Guardiã.");
         var prompt = ProfileText(await GuardianProfileAsync(token), "offline");
         if (gpu && LocalReply(await GenerateLocalAsync(turnId, prompt, text, "gpu", token, OfflineReply), "gpu") is { } gpuReply)
             return gpuReply;

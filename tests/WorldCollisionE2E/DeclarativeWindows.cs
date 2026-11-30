@@ -75,7 +75,7 @@ internal static partial class DeclarativeWindows
                 };
             }, { once: true });
             """);
-        await page.GotoAsync(GameUrl(), new() { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await page.GotoAsync(GameUrl() + "&guardian=local", new() { WaitUntil = WaitUntilState.DOMContentLoaded });
         var build = await CheckBuildAsync(page);
         var playerUuid = await page.EvaluateAsync<string>("() => game.player.uuid()");
         Check(Guid.TryParseExact(playerUuid, "D", out var playerId) && playerId.Version == 4 &&
