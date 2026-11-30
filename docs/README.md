@@ -25,7 +25,6 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Genius local no Ultima](PLAN-GENIUS-LOCAL.md) — integração da Guardiã com sessões e inferência local.
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
 - [Guardian local tool generalization](PLAN-GUARDIAN-LOCAL-GENERALIZATION.md).
-- [Network recovery during startup](PLAN-NETWORK-STARTUP-RECOVERY.md).
 - [Garden light coverage](activities/202611292148-garden-light-coverage.md).
 - [Guardian light power](activities/202611292131-guardian-light-power.md).
 - [Guardian terrain context](activities/202611292116-guardian-terrain-context.md).
@@ -51,6 +50,8 @@ Os registros preservam as referências técnicas do estudo do lineage-rust e
 as medições de cada entrega.
 
 ## Atividades (`activities/`)
+
+- [Network recovery during startup](activities/202611301105-network-startup-recovery.md).
 
 - [Leaf motion under wind](activities/202611301058-leaf-motion.md).
 
