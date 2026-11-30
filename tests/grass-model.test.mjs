@@ -38,3 +38,12 @@ test('a maximum density tile stays within a 16-bit index buffer', () => {
     assert(geometry.indices.every(index => index < 14_400));
     assert.equal(geometry.indices.at(-1), 14_399);
 });
+
+test('individual ribbon roots follow the visible surface over uneven ground', () => {
+    const groundAt = (x, z) => .1 * Math.sin(x * 15) - .3 * z;
+    const tile = build(sample, 'full', groundAt);
+    for (let i = 0; i < tile.roots.length; i += 3) {
+        assert(Math.abs(tile.roots[i + 1] - groundAt(tile.roots[i], tile.roots[i + 2]) + .012) < 1e-6);
+        assert(Math.hypot(tile.positions[i] - tile.roots[i], tile.positions[i + 2] - tile.roots[i + 2]) < .15);
+    }
+});

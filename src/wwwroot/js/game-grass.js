@@ -99,8 +99,8 @@
         return material;
     }
 
-    function makeTile(B, scene, material, samples, tx, tz, size, distant, quality, source, terrain) {
-        const { roots, ...geometry } = source ? root.UltimaLawn.build(source, samples, (x, z) => terrain.Height(x, z)) : root.UltimaGrassModel.build(samples, distant ? 'far' : quality);
+    function makeTile(B, scene, material, samples, tx, tz, size, distant, quality, source, groundAt) {
+        const { roots, ...geometry } = source ? root.UltimaLawn.build(source, samples, groundAt) : root.UltimaGrassModel.build(samples, distant ? 'far' : quality, groundAt);
         const mesh = new B.Mesh((source ? 'lawn-tile:' : distant ? 'grass-distant:' : 'grass-tile:') + keyOf(tx, tz), scene);
         const vertices = new B.VertexData();
         Object.assign(vertices, geometry);
@@ -116,7 +116,7 @@
         return mesh;
     }
 
-    function streamTiles(B, scene, terrain, worldHalf, material, size, subdivisions, range, inner, syncPalette, quality, source) {
+    function streamTiles(B, scene, terrain, worldHalf, material, size, subdivisions, range, inner, syncPalette, groundAt, quality, source) {
         const tiles = new Map();
         const distant = !source && inner > 0;
         let queue = [], lastKey = '';
@@ -156,7 +156,7 @@
                 if (!next) return false;
                 syncPalette();
                 const samples = terrain.BuildGrassTile(next.x, next.z, subdivisions, worldHalf, size);
-                const mesh = samples.length ? makeTile(B, scene, material, samples, next.x, next.z, size, distant, quality, source, terrain) : null;
+                const mesh = samples.length ? makeTile(B, scene, material, samples, next.x, next.z, size, distant, quality, source, groundAt) : null;
                 if (mesh && !distant) {
                     mesh.metadata.wind = Float64Array.from(wind);
                     mesh.metadata.targetWind = Float64Array.from(wind);
@@ -195,15 +195,15 @@
             try { root.localStorage?.setItem(densityKey, density); } catch { /* Private storage. */ }
             return density;
         },
-        create(B, scene, terrain, worldHalf, capped, syncPalette, species, density) {
+        create(B, scene, terrain, worldHalf, capped, syncPalette, species, density, groundAt) {
             const [range, far] = terrain.VisionDetailRanges(species, capped);
             const footprints = root.UltimaGrassContacts.create(B, scene, terrain);
             const view = { x: 0, z: 0, range, far, wetness: 0, lawnRange: 0, footprints };
             const material = materialFor(B, scene, view, false);
             const horizon = materialFor(B, scene, view, true);
             const divisions = (capped ? [15, 17, 19] : [20, 22, 24])[levels.indexOf(normalize(density))];
-            const nearTiles = streamTiles(B, scene, terrain, worldHalf, material, 8, divisions, range, 0, syncPalette, capped ? 'compact' : 'full');
-            const farTiles = streamTiles(B, scene, terrain, worldHalf, horizon, 24, capped ? 12 : 15, far, range * .64, syncPalette);
+            const nearTiles = streamTiles(B, scene, terrain, worldHalf, material, 8, divisions, range, 0, syncPalette, groundAt, capped ? 'compact' : 'full');
+            const farTiles = streamTiles(B, scene, terrain, worldHalf, horizon, 24, capped ? 12 : 15, far, range * .64, syncPalette, groundAt);
             let lawnTiles, lawnMaterial;
             const animatedMeshes = () => [...nearTiles.meshes(), ...(lawnTiles?.meshes() ?? [])];
             let previous = 0, lastWind = new Float64Array(8), frame = 0;
@@ -218,7 +218,7 @@
                     const densityIndex = levels.indexOf(normalize(density));
                     view.lawnRange = capped ? 5.5 : 8;
                     lawnTiles = streamTiles(B, scene, terrain, worldHalf, lawnMaterial, 4,
-                        (capped ? 4 : 5) + densityIndex, view.lawnRange, 0, syncPalette, null, source);
+                        (capped ? 4 : 5) + densityIndex, view.lawnRange, 0, syncPalette, groundAt, null, source);
                 },
                 update(eye, rain, time, daylight, player, rigs) {
                     view.x = eye.x;

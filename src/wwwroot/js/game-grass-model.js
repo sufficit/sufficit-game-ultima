@@ -19,7 +19,7 @@
         return ((bits ^ (bits >>> 16)) >>> 0) / 4294967296;
     }
 
-    function build(samples, tier) {
+    function build(samples, tier, groundAt) {
         const profile = clamps[tier];
         const clumps = samples.length / 6;
         const positions = new Float32Array(clumps * profile.vertices * 3);
@@ -30,14 +30,15 @@
         let vertex = 0, index = 0;
 
         function leaf(x, y, z, length, yaw, spread, width, hue, shade, strip, dry) {
+            if (groundAt) y = groundAt(x, z) - .012;
             const first = vertex;
             const rightX = Math.cos(yaw), rightZ = Math.sin(yaw);
             const forwardX = -rightZ, forwardZ = rightX;
 
             function point(fraction, side) {
                 const at = vertex * 3;
-                const edge = width * (1 - fraction * .82) * side;
-                const horizontal = length * spread * fraction * fraction;
+                const edge = (tier === 'far' ? width : Math.min(width, .009)) * (1 - fraction * .82) * side;
+                const horizontal = Math.min(length, .12) * spread * fraction * fraction;
                 positions[at] = x + forwardX * horizontal + rightX * edge;
                 positions[at + 1] = y + Math.min(length, .10) * fraction * (1 - spread * fraction * fraction * .18);
                 positions[at + 2] = z + forwardZ * horizontal + rightZ * edge;

@@ -474,6 +474,7 @@
                         mesh.receiveShadows = true;
                         mesh.isPickable = true;
                         chunkMap.set(key, { mesh: mesh, cx: cx, cz: cz });
+                        gardenGrass?.invalidate(cx, cz, CHUNK);
                     }
                 };
             })()
@@ -539,7 +540,6 @@
     const queuedVolumeRefreshes = new Map();
 
     function refreshChunk(ch, geometryChanged) {
-        gardenGrass?.invalidate(ch.cx, ch.cz, CHUNK);
         if (geometryChanged && (ch.mesh.metadata?.volume ||
             (worldTunnels.length > 0 && terrain.HasVolume(ch.cx, ch.cz)))) {
             const key = chunkKey(ch.cx, ch.cz);
@@ -567,6 +567,7 @@
             buildChunkMesh(cx, cz, mesh);
             clearGroundPreview();
         }
+        gardenGrass?.invalidate(cx, cz, CHUNK);
         updateChunkTexture(mesh.material, cx, cz);
     }
 
@@ -1009,13 +1010,13 @@
         }
     }
 
-    function visibleGroundHeight(x, z) {
+    function visibleGroundHeight(x, z, exterior = false) {
         const cx = Math.floor(x / CHUNK + 0.5), cz = Math.floor(z / CHUNK + 0.5);
         const chunk = chunkMap.get(chunkKey(cx, cz));
         const data = chunk?.mesh.metadata;
         const vertices = data?.terrainPositions;
         if (!vertices) { return terrainHeight(x, z); }
-        if (data.volume) { return playerFloor(x, z); }
+        if (data.volume) { return exterior ? terrainHeight(x, z) : playerFloor(x, z); }
         const gx = Math.max(0, Math.min(CHUNK_SUB, (x - (cx * CHUNK - CHUNK / 2)) / CHUNK_STEP));
         const gz = Math.max(0, Math.min(CHUNK_SUB, (z - (cz * CHUNK - CHUNK / 2)) / CHUNK_STEP));
         const i = Math.min(Math.floor(gx), CHUNK_SUB - 1);
@@ -2290,7 +2291,7 @@
             const updateWeather = weatherUpdate(sun, hemi, sky, horizon, cappedRendering() ? 240 : 520);
             gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain, terrain.VisionDetailRanges(playerBody.species, cappedRendering())[2]);
             gardenWater = G.UltimaWater.create(BABYLON, scene, terrain, surfaceResourceId, trackGatherable);
-            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity);
+            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity, (x, z) => visibleGroundHeight(x, z, true));
             scene.registerBeforeRender(function () {
                 gardenWater.update(drawDeltaMs / 1000);
                 updateWeather();

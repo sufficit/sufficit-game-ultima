@@ -37,11 +37,11 @@
             parents[rootOf(parents, indices.at(-1))] = parent;
         }
         if (!indices.length) throw new Error('Lawn atlas has no leaf blades');
-        shortenLeafReach(positions, parents);
+        const anchors = shortenLeafReach(positions, parents);
         const scale = [1.55, 1, 1.05].map((size, axis) => size / (maximum[axis] - minimum[axis]));
         const center = [(minimum[0] + maximum[0]) / 2, minimum[1], (minimum[2] + maximum[2]) / 2];
         const cutoff = mesh.material.alphaCutOff ?? .5;
-        return { positions, uvs, indices, texture, scale, center, cutoff };
+        return { positions, anchors, uvs, indices, texture, scale, center, cutoff };
     }
 
     function rootOf(parents, vertex) {
@@ -59,11 +59,13 @@
             if (!bases.has(group) || positions[at + 1] < positions[bases.get(group) + 1]) bases.set(group, at);
         }
         // Tighten each blade around its base while retaining the strip's root distribution.
-        for (let i = 0; i < parents.length; i++) {
-            const base = bases.get(rootOf(parents, i)), at = i * 3;
+        const anchors = parents.map((_, i) => bases.get(rootOf(parents, i)));
+        for (let i = 0; i < anchors.length; i++) {
+            const base = anchors[i], at = i * 3;
             positions[at] = positions[base] + (positions[at] - positions[base]) * .52;
             positions[at + 2] = positions[base + 2] + (positions[at + 2] - positions[base + 2]) * .52;
         }
+        return anchors;
     }
 
     function build(source, samples, groundAt) {
@@ -76,29 +78,45 @@
         const indices = count * vertexCount <= 65535 ? new Uint16Array(count * source.indices.length)
             : new Uint32Array(count * source.indices.length);
         const [scaleX, scaleY, scaleZ] = source.scale;
-        const [centerX, baseY, centerZ] = source.center;
+        const [centerX, , centerZ] = source.center;
+        const anchorWorld = new Float64Array(vertexCount * 3);
+        const positionsInStrip = source.positions;
         for (let p = 0; p < count; p++) {
             const at = p * 6;
-            const x = samples[at], y = samples[at + 1] + .035, z = samples[at + 2];
+            const x = samples[at], z = samples[at + 2];
             const shade = .84 + samples[at + 5] * .16;
             const yaw = samples[at + 4];
             const sin = Math.sin(yaw), cos = Math.cos(yaw);
             // The seeded shade sample is uniform in [0.7, 1], independent of yaw.
             const height = .05 + .05 * Math.min(1, Math.max(0, (samples[at + 5] - .7) / .3));
+            const y = groundAt(x, z);
             const slopeX = (groundAt(x + .5, z) - y) * 2;
             const slopeZ = (groundAt(x, z + .5) - y) * 2;
             // A shared terrain normal lights the densely layered canopy without dark backsides.
             const length = Math.hypot(slopeX, 1, slopeZ);
             for (let i = 0; i < vertexCount; i++) {
+                if (source.anchors[i] !== i * 3) continue;
+                const base = i * 3;
+                const east = (positionsInStrip[base] - centerX) * scaleX;
+                const north = (positionsInStrip[base + 2] - centerZ) * scaleZ;
+                const wx = x + east * cos + north * sin, wz = z + north * cos - east * sin;
+                anchorWorld[base] = wx;
+                anchorWorld[base + 1] = groundAt(wx, wz) - .012;
+                anchorWorld[base + 2] = wz;
+            }
+            for (let i = 0; i < vertexCount; i++) {
                 const j = i * 3, k = (p * vertexCount + i) * 3;
-                const east = (source.positions[j] - centerX) * scaleX;
-                const north = (source.positions[j + 2] - centerZ) * scaleZ;
-                const dx = east * cos + north * sin, dz = north * cos - east * sin;
-                const floor = y + slopeX * dx + slopeZ * dz;
-                const rise = Math.max(0, source.positions[j + 1] - baseY) * scaleY * height;
-                positions[k] = roots[k] = x + dx;
+                const base = source.anchors[i];
+                const dx = (positionsInStrip[j] - positionsInStrip[base]) * scaleX;
+                const dz = (positionsInStrip[j + 2] - positionsInStrip[base + 2]) * scaleZ;
+                const reach = .14 / Math.max(.14, Math.hypot(dx, dz));
+                const floor = anchorWorld[base + 1];
+                const rise = (positionsInStrip[j + 1] - positionsInStrip[base + 1]) * scaleY * height;
+                roots[k] = anchorWorld[base];
+                roots[k + 2] = anchorWorld[base + 2];
+                positions[k] = roots[k] + (dx * cos + dz * sin) * reach;
                 positions[k + 1] = floor + rise;
-                positions[k + 2] = roots[k + 2] = z + dz;
+                positions[k + 2] = roots[k + 2] + (dz * cos - dx * sin) * reach;
                 roots[k + 1] = floor;
                 normals[k] = -slopeX / length;
                 normals[k + 1] = 1 / length;
