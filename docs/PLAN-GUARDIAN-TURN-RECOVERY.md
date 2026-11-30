@@ -25,3 +25,15 @@ applying another change.
   conversation turns. The server keeps its existing in-memory, bounded
   receipt lifetime. If a receipt is unavailable, recovery does not submit
   an edit. The local Guardian inference path uses Harness 0.11.0.
+
+## Production checkpoint
+
+- Frontend source is on main at `aab9117`. The
+  [Pages workflow](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46539301402)
+  has not yet verified delivery on that revision.
+- The public Run API returned HTTP 404 for the new receipt route. The
+  authenticated owner status is healthy on the previous backend release.
+  The standard Run publisher rebuilds the deployment template. This
+  workspace has a custom `world-data` mount and provider configuration.
+  Use the established template-preserving backend rollout before signaling
+  production completion. No production backend mutation was made.
