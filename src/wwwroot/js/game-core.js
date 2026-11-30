@@ -938,7 +938,7 @@
     }
 
     function collectionTarget(sx, sy) {
-        const hit = scene.pick(sx, sy, mesh => mesh.isEnabled() && mesh.isVisible &&
+        const hit = scene.pick(sx, sy, mesh => mesh.isEnabled() && (mesh.isVisible || mesh.metadata?.grassResource) &&
             (gatherableMeshes.has(mesh) || mesh.name.startsWith('ground-')));
         if (!hit?.hit || !hit.pickedPoint) { return null; }
 
@@ -1015,7 +1015,7 @@
             (original?.diffuseTexture?.hasAlpha ? original.diffuseTexture : null) ||
             (original?.albedoTexture?.hasAlpha ? original.albedoTexture : null));
         for (const [mesh, resource] of gatherableMeshes) {
-            if (resource.id !== id || !mesh.isEnabled() || !mesh.isVisible) { continue; }
+            if (resource.id !== id || !mesh.isEnabled() || !(mesh.isVisible || mesh.metadata?.grassResource)) { continue; }
             // Um Mesh independente compartilha o geometry buffer, mas só ilumina
             // a instância apontada, inclusive em árvores com várias partes.
             const source = mesh.sourceMesh || mesh;
@@ -1718,7 +1718,11 @@
         const solid = opts.radius > 0 || solidAssets.has(asset);
         return makeScatterPlacer(seedHash(proto.name), count, opts, (values, i, placed) => {
             const inst = proto.createInstance(proto.name + '-i' + placed);
-            if (asset === "scenery.grass" || asset === "scenery.grass2") inst.visibility = 0;
+            if (asset === "scenery.grass" || asset === "scenery.grass2") {
+                // Keep the existing resource ID and pick shape for collection mode.
+                inst.metadata = { grassResource: true };
+                inst.isVisible = false;
+            }
             applyScatterTransform(inst, values, i);
             trackGatherable(inst, 'scenery:' + proto.name + ':' + placed, asset, true);
             if (opts.radius) { trackObstacle(inst, proto, opts.label, opts.radius * values[i + 3]); }
