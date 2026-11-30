@@ -16,6 +16,7 @@
     <PackageReference Include="Sufficit.AI.Harness" Version="[0.7.0]" />
     <PackageReference Include="Sufficit.Blazor.UI" Version="2.26.1102.2231" />
     <PackageReference Include="Sufficit.Graphics.Physics" Version="1.*" />
+    <PackageReference Include="Sufficit.Graphics" Version="[1.0.60]" />
     <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.52]" />
     <PackageReference Include="Sufficit.Graphics.WebGpu" Version="[1.0.52]" />
   </ItemGroup>

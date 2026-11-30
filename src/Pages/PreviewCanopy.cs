@@ -1,7 +1,7 @@
 using System.Numerics;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
-using Sufficit.Graphics.Geometry;
+using Sufficit.Graphics.Effects;
 
 namespace Ultima.Pages;
 
@@ -33,7 +33,7 @@ internal sealed partial class PreviewCanopy
             foreach (var leaf in foliage)
             {
                 if (!seen.Add(leaf)) continue;
-                var (a, b) = BuildShapes(leaf);
+                var (a, b) = FoliageResponse.BuildShapes(leaf);
                 if (native)
                 {
                     leaf.Targets.Add(new MorphTarget { Positions = a });
@@ -55,7 +55,7 @@ internal sealed partial class PreviewCanopy
         var step = (float)Math.Min(seconds, .05);
         _time += step;
         // The preview compresses wetting time so the material response can be compared in seconds.
-        _wetness = Math.Clamp(_wetness + (rain ? .29f : -.16f) * step, 0, .92f);
+        _wetness = FoliageResponse.AdvanceWetness(_wetness, rain ? 1 : 0, step, .29f, .16f, .92f);
         scene.Weather.Wetness = _wetness;
         var time = (float)(_time % 3600);
         var a = (wind ? .7f * MathF.Sin(3.7f * time) + .17f * MathF.Sin(8.1f * time) : 0)

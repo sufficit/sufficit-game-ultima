@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Sufficit.Graphics.Physics" Version="1.*" />
+    <PackageReference Include="Sufficit.Graphics" Version="[1.0.60]" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../app/Terrain/*.cs" Link="Terrain/%(Filename)%(Extension)" />

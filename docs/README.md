@@ -317,3 +317,5 @@ escopo inteiro de um plano é concluído.
 [Model preview inspector](activities/202611292114-model-preview-inspector.md).
 
 [Leaf motion and rain contact](activities/202611292137-canopy-weather.md).
+
+[Canopy weather in the garden](PLAN-GARDEN-CANOPY.md).

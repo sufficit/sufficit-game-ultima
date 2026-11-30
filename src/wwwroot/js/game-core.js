@@ -62,7 +62,7 @@
     let rainLevel = 0, daylight = 1, windLevel = 0.06;
     let skySample = null;
     let worldTimeAnchor = null;
-    let rainParticles = null;
+    let rainParticles = null, gardenCanopy;
     let player = null;
     let dialoguePartner = null;
     let camera = null;
@@ -601,41 +601,8 @@
         }
     }
 
-    // Rajadas atravessam a vegetação perto da câmera, um terço por frame.
-    const windInstances = [];
-    const WIND_IDS = ['scenery.bush', 'flora.fern', 'flora.flowers', 'scenery.grass2'];
-    function collectWindInstances() {
-        windInstances.length = 0;
-        for (const proto of modelRegistry.get('scenery.grass')?.protos || []) {
-            windInstances.push(...proto.instances);
-        }
-        for (const [id, g] of glbRegistry) {
-            if (!WIND_IDS.includes(id)) { continue; }
-            for (const inst of g.proto.instances) { windInstances.push(inst); }
-        }
-    }
-    let windCursor = 0, windFrames = 0;
-    function windTick() {
-        windFrames++;
-        if (windFrames % 180 === 1) {
-            collectWindInstances();
-            windCursor = 0;
-        }
-        if (windInstances.length === 0) { return; }
-        const t = performance.now() * 0.001;
-        const gust = windLevel * (0.65 + 0.35 * Math.sin(t * 0.62));
-        const third = Math.ceil(windInstances.length / 3);
-        for (let n = 0; n < third; n++) {
-            const inst = windInstances[windCursor];
-            windCursor = (windCursor + 1) % windInstances.length;
-            if (inst.isDisposed() || !inst.isEnabled()) { continue; }
-            const { x, z } = inst.position;
-            if (player && (Math.abs(x - player.position.x) > 42 || Math.abs(z - player.position.z) > 42)) { continue; }
-            const lean = gust * (0.50 + 0.50 * Math.sin(t * 2.1 - x * 0.57 - z * 0.24));
-            inst.rotation.z = -Math.cos(inst.rotation.y) * lean;
-            inst.rotation.x = Math.sin(inst.rotation.y) * lean;
-        }
-    }
+    const updateDistantWind = G.UltimaCanopy.createLegacyWind(
+        () => modelRegistry.get('scenery.grass')?.protos ?? [], () => glbRegistry);
 
     // A malha do terreno forma o poço. Só salas abaixo de todo o entorno recebem teto.
     const carveRoofs = [];
@@ -1408,6 +1375,7 @@
     }
 
     function makeTreePlacer(protos, sink, count, radius) {
+        for (const proto of protos) gardenCanopy?.register(proto);
         return makeScatterPlacer(seedHash('tree.pine'), count,
             { minR: 6.5, maxAlt: 17, maxSlope: 0.5, minScale: 0.75, sink },
             (values, i, placed) => {
@@ -1738,6 +1706,7 @@
     // Espalha instâncias de um protótipo com filtros de altitude/inclinação (resumível,
     // em lotes, para o orçamento por frame da fila de modelos).
     function makeInstancePlacer(proto, count, opts) {
+        gardenCanopy?.register(proto);
         const asset = proto.name.startsWith('glb-') ? proto.name.slice(4)
             : proto.name.startsWith('model-rock.boulder-') ? 'rock.boulder' : 'scenery.grass';
         const solid = opts.radius > 0 || solidAssets.has(asset);
@@ -2322,10 +2291,13 @@
             ensureChunksAround(spawn.x, spawn.z);
             void loadGroundMaterials();
             const updateWeather = weatherUpdate(sun, hemi, sky, horizon, cappedRendering() ? 240 : 520);
+            gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain);
             scene.registerBeforeRender(function () {
                 if (waterTex) { waterTex.uOffset += drawDeltaMs * 0.00003; }
                 updateWeather();
-                windTick();
+                const seconds = performance.now() * .001;
+                updateDistantWind(player, windLevel, seconds);
+                gardenCanopy.update(camera, windLevel, rainLevel, seconds);
             });
         }
 

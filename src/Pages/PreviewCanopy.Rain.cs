@@ -2,12 +2,13 @@ using System.Numerics;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 using Sufficit.Graphics.Geometry;
+using Sufficit.Graphics.Effects;
 
 namespace Ultima.Pages;
 
 internal sealed partial class PreviewCanopy
 {
-    private readonly List<Vector3> _contacts = [];
+    private Vector3[] _contacts = [];
     private readonly List<Node> _splashes = [];
     private float _plantBase, _plantHeight;
 
@@ -15,16 +16,7 @@ internal sealed partial class PreviewCanopy
     {
         _plantBase = bounds.Min.Y;
         _plantHeight = Math.Max(bounds.Size.Y, .01f);
-        const int cells = 8;
-        for (var z = 0; z < cells; z++)
-        for (var x = 0; x < cells; x++)
-        {
-            var start = new Vector3(bounds.Min.X + bounds.Size.X * (x + .5f) / cells,
-                bounds.Max.Y + .01f, bounds.Min.Z + bounds.Size.Z * (z + .5f) / cells);
-            // Use the first triangle the drop meets, so upper leaves shelter the ones below.
-            if (scene.Raycast(new Ray(start, -Vector3.UnitY)) is { } hit && foliage.Contains(hit.Primitive))
-                _contacts.Add(hit.Point + Vector3.UnitY * (_plantHeight * .005f));
-        }
+        _contacts = FoliageResponse.SampleRainContacts(scene, bounds, foliage);
     }
 
     private void CreateSplashes(Scene scene)
@@ -39,7 +31,7 @@ internal sealed partial class PreviewCanopy
                 new(0, .1f, 0), new(.21f, .85f, -.48f)
             ]
         });
-        for (var i = 0; i < _contacts.Count; i++)
+        for (var i = 0; i < _contacts.Length; i++)
             _splashes.Add(scene.Add(new Node("preview:rain-contact") { Mesh = mesh, Visible = false }));
     }
 
