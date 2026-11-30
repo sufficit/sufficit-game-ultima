@@ -31,7 +31,7 @@
 
     // One scalar per vertex gives the free edge more travel. Two coordinates
     // per instance send that flex downstream in the mesh's local axes.
-    function windMaterial(B, material) {
+    function windMaterial(B, material, shrub) {
         return new class extends B.MaterialPluginBase {
             constructor() {
                 super(material, 'GardenFoliageWind', 190, {}, true, true);
@@ -41,6 +41,7 @@
 
             getAttributes(attributes) {
                 attributes.push('gardenWindFlex', 'gardenWindBend');
+                if (shrub) attributes.push('gardenShrubContact');
             }
 
             getCustomCode(shaderType, language) {
@@ -48,10 +49,11 @@
                 const wgsl = language === B.ShaderLanguage.WGSL;
                 const instanced = code => '#ifdef INSTANCES\n' + code + '\n#endif';
                 return {
-                    CUSTOM_VERTEX_DEFINITIONS: instanced(wgsl
+                    CUSTOM_VERTEX_DEFINITIONS: instanced((wgsl
                         ? 'attribute gardenWindFlex: f32;\nattribute gardenWindBend: vec4f;'
-                        : 'attribute float gardenWindFlex;\nattribute vec4 gardenWindBend;'),
-                    CUSTOM_VERTEX_UPDATE_POSITION: instanced(wgsl
+                        : 'attribute float gardenWindFlex;\nattribute vec4 gardenWindBend;') +
+                        (shrub ? (wgsl ? '\nattribute gardenShrubContact: vec4f;' : '\nattribute vec4 gardenShrubContact;') : '')),
+                    CUSTOM_VERTEX_UPDATE_POSITION: (shrub ? instanced(globalThis.UltimaShrubContact.deform(wgsl)) + '\n' : '') + instanced(wgsl
                         ? `
                             let flow = vertexInputs.gardenWindBend.xy;
                             let speed = length(flow);
@@ -92,6 +94,8 @@
         prototype.setVerticesData('gardenWindFlex', Float32Array.from(response.slice(0, vertexCount)), false, 1);
         prototype.registerInstancedBuffer('gardenWindBend', 4);
         prototype.instancedBuffers.gardenWindBend = new B.Vector4(0, 0, 0, 0);
+        const shrub = asset === 'scenery.bush';
+        const updateContact = shrub ? globalThis.UltimaShrubContact.create(B, prototype) : null;
 
         const wetMaterials = new Map();
         const wetCopy = material => {
@@ -99,7 +103,7 @@
                 // The procedural crown owns its material. Keep its generated
                 // textures attached because Babylon cannot reload them by URL.
                 const copy = asset === 'tree.pine' || asset === 'scenery.bush' ? material : material.clone(material.name + '-wind');
-                windMaterial(B, copy);
+                windMaterial(B, copy, shrub);
                 const color = copy.albedoColor ?? copy.diffuseColor;
                 wetMaterials.set(material, {
                     copy, color, dry: color.clone(), roughness: copy.roughness,
@@ -124,7 +128,7 @@
 
         let lastWetness = 0;
         const height = prototype.getBoundingInfo().boundingBox.extendSize.y * 2;
-        return { prototype, contacts, height, updateWetness(wetness) {
+        return { prototype, contacts, height, updateContact, updateWetness(wetness) {
             if (wetness === lastWetness) return;
             lastWetness = wetness;
             for (const { copy, color, dry, roughness, power } of wetMaterials.values()) {
@@ -229,7 +233,7 @@
                         ? terrain.SampleCanopyWind(Float64Array.from(positions), seconds, strength)
                         : [];
                 },
-                update(camera, rain, now) {
+                update(camera, rain, now, actors) {
                     if (!entries.size || now - previous < 1 / 30) return;
                     const step = Math.min(now - previous, .1);
                     previous = now;
@@ -275,7 +279,10 @@
 
                     if (rain || wetness) wetness = terrain.FoliageWetness(wetness, rain, step);
                     const visible = nearby.filter(item => !item.instance.isDisposed() && item.instance.isEnabled());
-                    for (const entry of entries.values()) entry.updateWetness(wetness);
+                    for (const entry of entries.values()) {
+                        entry.updateWetness(wetness);
+                        entry.updateContact?.(actors, step);
+                    }
                     if (rain > .12 && visible.length) splashes ??= createSplashes(B, scene);
                     splashes?.(visible.slice(0, rainPlants), now, rain);
                 }
