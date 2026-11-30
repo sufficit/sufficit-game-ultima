@@ -20,7 +20,8 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
     // Smaller support changes stay within normal stepping. Larger drops need gravity.
     private const double UnsupportedDrop = .18;
     internal bool HasElevatedFeet => _airborne || _elevated;
-    internal bool NeedsJumpCeiling => _jumpRequested || PreparingJump || _airborne;
+    internal bool JumpPending => _jumpRequested || PreparingJump;
+    internal bool NeedsJumpCeiling => JumpPending || _airborne;
     internal double FeetAt(double support) => HasElevatedFeet ? _feet : support;
     private double _crouch, _prone, _sit, _crawl, _dance, _fallTime, _fallYaw;
     // Blend weights of the authored crouch and dance poses, from 0 to 1.
@@ -71,10 +72,10 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
     }
 
     internal void Advance(Span<double> pose, double support, double ceiling, double dt, double phase, double gaitWeight,
-        double landingSurface = double.NegativeInfinity)
+        double landingSurface = double.NegativeInfinity, PlayerJumpApproach approach = default)
     {
         var step = Math.Clamp(dt, 0, .05);
-        AdvanceHeight(support, ceiling, landingSurface, step);
+        AdvanceHeight(support, ceiling, landingSurface, step, approach);
         if (!_airborne && !PreparingJump && Target != Kind.Fallen)
             JumpVigor = Math.Min(1, JumpVigor + VigorRecovery * step);
         AdvanceJumpMotion(step);
@@ -112,7 +113,7 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
         WriteJoints(pose);
     }
 
-    private void AdvanceHeight(double support, double ceiling, double landingSurface, double step)
+    private void AdvanceHeight(double support, double ceiling, double landingSurface, double step, PlayerJumpApproach approach)
     {
         var contactedHeight = Math.Max(support, landingSurface);
         if (!_airborne && (_elevated ? contactedHeight < _feet - .001 : _cameraSupport - support > UnsupportedDrop))
@@ -137,7 +138,7 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
                 _takeoff += step;
                 if (_jumpHeld && !_jumpReleased) _heldTime += step;
                 if (_takeoff >= TakeoffDelay && (_jumpReleased || !_jumpHeld || _takeoff >= MaxChargeTime))
-                    LaunchJump();
+                    LaunchJump(approach);
             }
         }
         if (!_airborne) return;

@@ -10,6 +10,7 @@ internal static class PlayerJumpChecks
     {
         PlayerAirborneChecks.Run(check);
         PlayerJumpPowerChecks.Run(check);
+        PlayerJumpApproachChecks.Run(check);
 
         var posture = new PlayerPosture(new Random(42));
         Span<double> pose = stackalloc double[PlayerPosture.ChannelCount];

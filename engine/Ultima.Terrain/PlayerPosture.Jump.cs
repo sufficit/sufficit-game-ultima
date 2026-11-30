@@ -37,14 +37,14 @@ internal sealed partial class PlayerPosture
     }
 
     // Vigor reduces the available impulse and makes tired jumps less consistent.
-    internal static double LaunchSpeed(double charge, double vigor, double sample)
-        => (TakeoffSpeed + .65 * charge) * (.72 + .28 * vigor)
+    internal static double LaunchSpeed(double charge, double vigor, double sample, PlayerJumpApproach approach = default)
+        => (TakeoffSpeed + .65 * charge + approach.VerticalBoost) * (.72 + .28 * vigor)
             * (1 + (sample * 2 - 1) * (.018 + .052 * (1 - vigor)));
 
-    private void LaunchJump()
+    private void LaunchJump(PlayerJumpApproach approach)
     {
         var charge = Math.Clamp((_heldTime - TakeoffDelay) / (MaxChargeTime - TakeoffDelay), 0, 1);
-        _verticalSpeed = LaunchSpeed(charge, JumpVigor, (jumpRandom ?? Random.Shared).NextDouble());
+        _verticalSpeed = LaunchSpeed(charge, JumpVigor, (jumpRandom ?? Random.Shared).NextDouble(), approach);
         JumpVigor = Math.Max(0, JumpVigor - (.11 + .07 * charge));
         _takeoff = -1;
         _heldTime = 0;

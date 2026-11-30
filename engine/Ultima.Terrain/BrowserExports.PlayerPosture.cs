@@ -29,7 +29,10 @@ internal static partial class BrowserExports
             : hasTunnels && _volumes.Near(x, z) ? support : _movement.JumpCeiling(x, z, feet);
         var landing = _posture.HasElevatedFeet ? _movement.LandingSurface(x, z, feet) : double.NegativeInfinity;
         if (_movement.Speed > .05) _posture.StopDancing();
-        _posture.Advance(PostureFrame, support, ceiling, delta, phase, weight, landing);
+        var approach = _posture.JumpPending
+            ? _movement.JumpApproach(x, z, support, _posture.HasElevatedFeet, _surface, _volumes, hasTunnels)
+            : default;
+        _posture.Advance(PostureFrame, support, ceiling, delta, phase, weight, landing, approach);
         _movement.SetAirborne(_posture.Airborne);
         _movement.SpeedScale = _posture.SpeedScale;
         return PostureFrame;

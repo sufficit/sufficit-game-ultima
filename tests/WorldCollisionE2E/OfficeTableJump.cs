@@ -83,10 +83,10 @@ internal static class OfficeTableJump
             var y = (await RenderAsync<double[]>(page, Position))[1];
             return y is > .395 and < .445;
         }, "The avatar descends to tabletop height.", timeoutMs: 4000, intervalMs: 40);
-        var landed = await SettledAsync();
+        const double tabletop = .416;
+        var landed = await SettledAsync(tabletop);
         var apex = frames.Max(frame => frame[1]);
         Log(new { build, mode = Mode, start, apex, landed });
-        const double tabletop = .416;
         Check(apex > tabletop + .10 && landed[2] is > 4.9 and < 5.5 &&
             landed[1] is > tabletop - .035 and < tabletop + .04,
             "The jump settles on the coffee tabletop.", new { apex, landed });
@@ -121,7 +121,7 @@ internal static class OfficeTableJump
             secondApex = Math.Max(secondApex, y);
             return Math.Abs(y - landed[1]) < .015;
         }, "The second jump descends to the tabletop.", timeoutMs: 4000, intervalMs: 25);
-        var secondLanding = await SettledAsync();
+        var secondLanding = await SettledAsync(tabletop);
         Check(secondApex > landed[1] + .45 && Math.Abs(secondLanding[1] - landed[1]) < .02,
             "The avatar can jump again from the tabletop and land at the same height.", new { secondApex, secondLanding });
 
@@ -150,13 +150,13 @@ internal static class OfficeTableJump
             "A lateral command cannot redirect a fall already in progress.", new { drop, below });
         await WaitAsync(async () => Math.Abs((await RenderAsync<double[]>(page, Position))[1] - start[1]) < .025,
             "The avatar settles at ground height after leaving the table.", timeoutMs: 4000, intervalMs: 30);
-        var floor = await SettledAsync();
+        var floor = await SettledAsync(start[1]);
         Check(Math.Abs(floor[1] - start[1]) < .025 && errors.IsEmpty, "The player returns to floor height.", new { floor, errors });
         Log(new { build, mode = Mode, secondApex, secondLanding, sole, floor });
 
         // The knees flex after touchdown and lower the root for a moment.
         // Sample the height once it stops changing.
-        async Task<double[]> SettledAsync()
+        async Task<double[]> SettledAsync(double support)
         {
             double[] pose = [];
             await WaitAsync(async () =>
@@ -164,7 +164,7 @@ internal static class OfficeTableJump
                 var before = await RenderAsync<double[]>(page, Position);
                 await page.WaitForTimeoutAsync(150);
                 pose = await RenderAsync<double[]>(page, Position);
-                return Math.Abs(pose[1] - before[1]) < .001;
+                return Math.Abs(pose[1] - before[1]) < .001 && Math.Abs(pose[1] - support) < .018;
             }, "The avatar settles after landing.", timeoutMs: 6000, intervalMs: 30);
             return pose;
         }

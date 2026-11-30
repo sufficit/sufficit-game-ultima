@@ -6,6 +6,25 @@ internal sealed partial class PlayerMovement
     // Last resolved ground velocity, then the conserved horizontal velocity during flight. Metres per second.
     private double _travelX, _travelZ;
 
+    internal PlayerJumpApproach JumpApproach(double x, double z, double support, bool elevated,
+        TerrainSurface surface, TerrainVolumes volumes, bool hasTunnels)
+    {
+        var speed = _airborne ? 0 : double.Hypot(_travelX, _travelZ);
+        if (speed < .05) return default;
+        if (elevated) return new(speed, 0);
+
+        var height = Ground(x, z);
+        // A solid object under the feet can supply a level push even when the terrain below slopes.
+        if (Math.Abs(height + footGap - support) > .08) return new(speed, 0);
+
+        var offset = PlayerJumpApproach.ProbeDistance / speed;
+        var trailing = Ground(x - _travelX * offset, z - _travelZ * offset);
+        return new(speed, PlayerJumpApproach.MeasureGrade(height, trailing));
+
+        double Ground(double px, double pz) =>
+            hasTunnels ? volumes.Floor(px, pz, support, kneeHeight) : surface.Height(px, pz);
+    }
+
     internal void SetAirborne(bool airborne)
     {
         if (_airborne == airborne) return;
