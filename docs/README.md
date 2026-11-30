@@ -55,8 +55,6 @@ as medições de cada entrega.
 
 - [Lantern switch hitch](activities/202611301027-lantern-switch-hitch.md).
 
-- [Lantern switch hitch](activities/202611301026-lantern-switch-hitch.md).
-
 - [Lantern interaction](activities/202611292211-lantern-interaction.md).
 
 - [Lantern activation](activities/202611292202-lantern-activation.md).
