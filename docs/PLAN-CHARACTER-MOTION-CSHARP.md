@@ -22,7 +22,7 @@ Acceptance criteria:
 | `gamepad-input.js` | Button mapping, edge detection, held keys | Done: `PlayerGamepadButtons` |
 | `game-core.js` `movePlayer`, `turnCharacter` | Close-view forward direction, body yaw smoothing | Done: `BrowserExports.PlayerTurn.cs`, `PlayerTurn` |
 | `character-skin-preview.js` `blendPose`, leg pose loop | Composing bind rotation and authored delta, weights | Done: `PlayerAuthoredLayers.Bind.cs`; JavaScript slerps and writes |
-| `character-rig.js` `applyPosture` | Crouch, sit, prone, crawl, tuck and arm-swing joint angles | C#: posture joint-angle packet |
+| `character-rig.js` `applyPosture` | Crouch, sit, prone, crawl, tuck and arm-swing joint angles | Done: `PlayerPosture.Joints.cs` |
 | `character-rig.js` `applyLeg`, `applyUpperBody`, `applySkinGait` | Mapping frame channels to joint rotations | C#: per-joint rotation packet |
 | `character-rest-pose.js` | Supine fit, palm roll, contact offsets | C# |
 | `game-core.js` `applyCharacterLegs`, `stepSurfaceAt` | Platform support choice under each foot | C#, with the scene boxes it already has |
@@ -52,11 +52,17 @@ moves logic, not drawing.
    product the renderer used. `poses` in worker and main modes gave the same
    crouched head height as before (1.015 m), and `outfit-posture`, `balance`
    and `input-devices` (main) passed.
-3. Pending. Posture and gait joint angles in C#.
+3. In progress. Posture joint targets: done. `PlayerPosture.Joints.cs` writes
+   the upper-body pitch, the prone, sit, arm-swing and leg weights and six
+   targets per side after the posture channels, and `applyPosture` only
+   blends them into the rig. RulesSmoke checks the seat targets;
+   `outfit-posture` (worker and main), `poses`, `balance` and
+   `office-table-jump` passed. Pending: the gait mapping in `applyLeg`,
+   `applyUpperBody` and `applySkinGait`.
 4. Pending. Rest-pose fitting in C#.
 5. Pending. Foot support selection in C#.
 6. Pending. Action timing in C#.
 7. Pending. Publish each checkpoint, verify the live build and record it.
 
-Next action: checkpoint 3, the posture joint angles in `character-rig.js`
-`applyPosture`.
+Next action: the gait mapping in `applyLeg`, `applyUpperBody` and
+`applySkinGait` (checkpoint 3).

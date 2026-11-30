@@ -55,6 +55,15 @@ internal static class PlayerPoseChecks
 
         CheckGestures(check);
 
+        var seated = new PlayerPosture();
+        Span<double> seat = stackalloc double[PlayerPosture.ChannelCount];
+        seated.Toggle(PlayerPosture.Kind.Sitting);
+        for (var i = 0; i < 120; i++) seated.Advance(seat, 0, double.PositiveInfinity, 1d / 60, 0, 0);
+        var joints = seat[PlayerPosture.JointsStart..];
+        check("Sitting writes the procedural seat targets for both legs",
+            joints[2] == 1 && joints[4] == 1 && Math.Abs(joints[5 + 4] + 1.42) < 1e-9 && Math.Abs(joints[5 + 6 + 5] - 2.42) < 1e-9 &&
+            Math.Abs(joints[0] - .16) < 1e-9);
+
         posture.Toggle(PlayerPosture.Kind.Crouching);
         for (var i = 0; i < 60; i++) posture.Advance(pose, 0, double.PositiveInfinity, 1d / 60, 0, 0);
         check("Crouching drives the authored crouch weight and the clip's pelvis depth",

@@ -264,27 +264,24 @@
             for (let joint = 0; joint < 6; joint++) rig.skinMotion.fingerAngles[joint] = frame[index + 12 + joint];
         }
 
+        // Applies the joint targets that PlayerPosture (C#) writes from channel 11:
+        // upper-body pitch, prone, sit, arm-swing and leg weights, then six values per side.
         function applyPosture(rig, pose) {
-            // Channel 10 swings both arms for the jump: positive back, negative forward and up.
-            const [, , crouch, prone, sit, stride, tuck, crawl, , , arms = 0] = pose;
-            rig.upper.rotation.x += crouch * .65 + sit * .16;
+            const o = 11, prone = pose[o + 1], sit = pose[o + 2], arms = pose[o + 3], legs = pose[o + 4];
+            rig.upper.rotation.x += pose[o];
             for (let side = 0; side < 2; side++) {
-                const sign = side === 0 ? 1 : -1;
+                const b = o + 5 + side * 6;
                 const shoulder = rig.shoulders[side], elbow = rig.elbows[side];
-                shoulder.rotation.x += (-.12 - 2.16 * crawl + stride * sign * .92 - shoulder.rotation.x) * prone;
-                elbow.rotation.x += (-.1 - crawl * .38 - elbow.rotation.x) * prone;
-                shoulder.rotation.x += (-.32 - shoulder.rotation.x) * sit + arms;
-                elbow.rotation.x -= Math.abs(arms) * .45;
-                if (prone || sit || tuck) {
+                shoulder.rotation.x += (pose[b] - shoulder.rotation.x) * prone;
+                elbow.rotation.x += (pose[b + 1] - elbow.rotation.x) * prone;
+                shoulder.rotation.x += (pose[b + 2] - shoulder.rotation.x) * sit + arms;
+                elbow.rotation.x -= pose[b + 3];
+                if (legs > 0) {
                     const leg = rig.legs[side];
-                    const hip = -1.42 * sit + stride * sign * .42 - .62 * tuck;
-                    const knee = 2.42 * sit + prone * (.08 + Math.max(0, stride * -sign) * .42) + 1.15 * tuck;
-                    // The stride cycle fades out early in the air so the legs do not walk in flight.
-                    const blend = Math.min(1, prone + sit + 2 * tuck);
                     const current = leg.hip.rotationQuaternion.toEulerAngles().x;
                     leg.hip.rotationQuaternion.copyFrom(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.X,
-                        current * (1 - blend) + hip));
-                    leg.knee.rotation.x = leg.knee.rotation.x * (1 - blend) + knee;
+                        current * (1 - legs) + pose[b + 4]));
+                    leg.knee.rotation.x = leg.knee.rotation.x * (1 - legs) + pose[b + 5];
                 }
             }
         }

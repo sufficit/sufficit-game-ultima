@@ -8,7 +8,8 @@ internal sealed partial class PlayerPosture
     {
         Kind.Crouching => .58, Kind.Crawling => .36, Kind.Lying or Kind.Sitting or Kind.Fallen => 0, _ => 1
     };
-    internal const int ChannelCount = 11;
+    // Posture channels 0 to 10, then the procedural joint targets in PlayerPosture.Joints.cs.
+    internal const int ChannelCount = JointsStart + JointCount;
     // Metres the pelvis drops in a full crouch. Matches the authored Crouch_Idle_Loop
     // (0.447 m on the 1.8 m source mannequin) scaled to the 1.75 m default body.
     internal const double CrouchDepth = .42;
@@ -94,6 +95,7 @@ internal sealed partial class PlayerPosture
         pose[8] = _fallYaw;
         pose[9] = Math.Max(0, _cameraSupport - support);
         pose[10] = _arms;
+        WriteJoints(pose);
     }
 
     private void AdvanceHeight(double support, double ceiling, double landingSurface, double step)
