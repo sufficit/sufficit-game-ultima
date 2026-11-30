@@ -4,7 +4,7 @@ internal sealed partial class PlayerPosture
 {
     internal enum Kind { Standing, Crouching, Crawling, Lying, Sitting, Fallen, Dancing }
     internal Kind Target { get; private set; }
-    internal double SpeedScale => _recovering && _prone > .18 ? 0 : Target switch
+    internal double SpeedScale => GettingUp || _recovering && _prone > .18 ? 0 : Target switch
     {
         Kind.Crouching => .58, Kind.Crawling => .36, Kind.Lying or Kind.Sitting or Kind.Fallen => 0, _ => 1
     };
@@ -46,7 +46,10 @@ internal sealed partial class PlayerPosture
 
     internal void Toggle(Kind target)
     {
-        if (!_airborne && Target != Kind.Fallen) Target = Target == target ? Kind.Standing : target;
+        if (_airborne || Target == Kind.Fallen) return;
+        var lying = Target == Kind.Lying;
+        Target = Target == target ? Kind.Standing : target;
+        if (lying && Target == Kind.Standing) BeginGetUp();
     }
 
     internal void Jump()
@@ -55,7 +58,9 @@ internal sealed partial class PlayerPosture
         else if (Target != Kind.Fallen || _prone >= .98)
         {
             _recovering = Target == Kind.Fallen;
+            var lying = Target == Kind.Lying;
             Target = Kind.Standing;
+            if (lying) BeginGetUp();
         }
     }
 
@@ -65,6 +70,7 @@ internal sealed partial class PlayerPosture
         var step = Math.Clamp(dt, 0, .05);
         AdvanceHeight(support, ceiling, landingSurface, step);
         AdvanceJumpMotion(step);
+        AdvanceGetUp(step);
 
         var response = 1 - Math.Exp(-11 * step);
         _crouch = Blend(_crouch, Target == Kind.Crouching, response);

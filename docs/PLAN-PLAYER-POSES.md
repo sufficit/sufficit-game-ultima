@@ -83,8 +83,18 @@ weight. Feet, knees, hands and pelvis contacts still come from the C# solve.
    engine exports existed. Between those two deployments a garden action
    on the dressed avatar could call a missing export (not observed).
    `poses` in both modes and `backpack` passed against the live `84a974c`.
-6. Pending. Lie and get up: keep the fitted supine pose, add `LayToIdle` for
-   standing up, and evaluate a KayKit or Human Basics lying idle.
+6. Done (getting up). Leaving the supine posture with Z or Space plays
+   `LayToIdle` (1.53 s): the supine pose drops at once because the clip starts
+   in the same layout, the legs and pelvis come from the clip, and the player
+   cannot move until it ends (`PlayerPosture.GetUp.cs`,
+   `PlayerAuthoredLayers.GetUp.cs`). The clip's 0.15 m pelvis travel toward
+   the feet is removed so the body neither jumps at the start nor at the end.
+   The skin's pelvis correction toward the gameplay feet now scales with
+   `1 - legWeight`, so clip-driven legs are not pushed up. RulesSmoke
+   `PlayerGetUpChecks`; the `poses` scenario checks the seated rise and the
+   final standing height in worker and main modes. Lying down itself keeps the
+   fitted supine pose; a lying-idle clip from KayKit or Human Basics remains
+   optional.
 7. Done. Dance: G toggles `Dance_Loop` with its pelvis bob. Gestures: H
    cycles `Idle_FoldArms_Loop`, `Idle_Talking_Loop`, `Yes` (once) and
    `Idle_No_Loop`, then none. Walking, jumping or leaving the standing

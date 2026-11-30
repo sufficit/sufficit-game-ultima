@@ -40,6 +40,14 @@ internal sealed partial class PlayerAuthoredLayers
         _crouchClock = crouch > 0 ? _crouchClock + step : 0;
         var frame = Frame.AsSpan(Header);
 
+        var getUp = SampleGetUp(posture.GetUpProgress, frame);
+        if (getUp > 0)
+        {
+            // The legs and the pelvis height come from the clip until the gait takes over.
+            (Frame[0], Frame[1], Frame[2]) = (getUp, getUp, getUp);
+            return;
+        }
+
         var action = SampleAction(actionProgress, _overlay);
         if (action > 0)
         {

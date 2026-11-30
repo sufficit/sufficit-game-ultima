@@ -56,6 +56,9 @@ so the dig kneels with one knee on the ground. Walking during an action
 returns the legs to the contact solve. One-shot clips are sampled without
 wrapping to their first frame.
 
+Leaving the supine posture plays `LayToIdle` through the same layer, legs
+included, and blocks movement until it ends.
+
 ## Anatomia e apoio dos pés
 
 O WASM fornece a pose neutra em metros com `GetAnatomy(espécie, altura)`.

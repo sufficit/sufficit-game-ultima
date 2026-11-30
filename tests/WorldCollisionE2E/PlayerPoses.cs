@@ -93,6 +93,23 @@ internal static partial class PlayerPoses
         await page.Keyboard.UpAsync("w");
         var released = await SettledAsync();
         Check(Math.Abs(released.LeftHand[1] - stand.LeftHand[1]) < .06, "Walking ends the gesture.", new { stand, released });
+        // Lying down and standing up: the get-up clip lifts the head from the ground to standing height.
+        await page.Keyboard.PressAsync("z");
+        var lying = await SettledAsync();
+        await page.Keyboard.PressAsync("z");
+        var lowest = double.PositiveInfinity;
+        var rising = new List<double>();
+        for (var i = 0; i < 30; i++)
+        {
+            await page.WaitForTimeoutAsync(100);
+            var pose = await RenderAsync<Pose>(page, Sample);
+            rising.Add(pose.HeadWorldY);
+            lowest = Math.Min(lowest, pose.HeadWorldY);
+        }
+        var stood = await SettledAsync();
+        Check(lying.HeadWorldY < .4 && rising.Any(y => y is > .5 and < 1.2) && Math.Abs(stood.HeadWorldY - stand.HeadWorldY) < .05,
+            "Standing up from lying passes through a seated rise and ends at standing height.", new { lying, lowest, rising, stood });
+
         // Digging kneels with the planting clip: one knee reaches the ground near the hit marker.
         await page.EvaluateAsync("async () => { const p = await game.playerState(); game.characterAction('dig', { x: p.x, z: p.z + 1 }); }");
         var lowestKnee = double.PositiveInfinity;

@@ -107,7 +107,8 @@
             orient(node, desired);
         }
 
-        return function alignFeet(support, delta) {
+        // lift scales the pelvis correction; authored poses that place the legs themselves pass less than 1.
+        return function alignFeet(support, delta, lift = 1) {
             const yaw = rig.root.rotation.y;
             for (let index = 0; index < legs.length; index++) {
                 const { hip, knee, ankle, driver, rise, sole } = legs[index];
@@ -121,7 +122,7 @@
                 point.set(Math.sin(yaw), 0, Math.cos(yaw)).toArray(input, offset + 12);
             }
             const output = solve(input, rig.root.position.y, support, rig.gaitWeight, delta);
-            visual.position.y += output[12];
+            visual.position.y += output[12] * lift;
             for (let index = 0; index < legs.length; index++) {
                 const { hip, knee, ankle, sole } = legs[index];
                 aim(hip, knee, point.fromArray(output, index * 6));
@@ -317,8 +318,8 @@
                 }
                 if (poseWeight > 0) clearArms?.(actorWorld, actorInverse);
                 curlFingers(rig.skinMotion.fingerAngles);
-                if (prone < .025 && sit < .025 && tuck < .025) alignFeet(support + elevation - crouch, delta);
                 const legWeight = authored?.[2] ?? 0;
+                if (prone < .025 && sit < .025 && tuck < .025) alignFeet(support + elevation - crouch, delta, 1 - legWeight);
                 if (legWeight > 0) {
                     // Parents come first in targets, so each leg joint blends from its updated parent.
                     for (const binding of targets) {

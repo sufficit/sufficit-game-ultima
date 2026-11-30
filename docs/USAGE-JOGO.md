@@ -29,6 +29,7 @@ H alterna os gestos: braços cruzados, falando, sim e não, depois volta ao
 normal. Andar ou pular encerra a dança e o gesto.
 
 Na coleta, o personagem se curva para colher e se ajoelha para cavar.
+Deitado, Z ou Espaço o fazem sentar e levantar antes de voltar a andar.
 
 ## Camera views
 
