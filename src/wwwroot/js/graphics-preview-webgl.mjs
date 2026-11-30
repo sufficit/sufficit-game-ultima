@@ -1,3 +1,5 @@
+import { update as updateLightIndicator } from "./graphics-preview-light.mjs";
+
 const previews = new WeakMap();
 let loaders;
 
@@ -21,7 +23,7 @@ async function loadRenderer() {
     return B;
 }
 
-function create(canvas, B) {
+function create(canvas, B, indicator) {
     const engine = new B.Engine(canvas, true);
     const scene = new B.Scene(engine);
     scene.clearColor = new B.Color4(.065, .075, .085, 1);
@@ -30,13 +32,24 @@ function create(canvas, B) {
     camera.wheelDeltaPercentage = .04;
     const light = new B.HemisphericLight('preview-light', new B.Vector3(.3, 1, .2), scene);
     light.intensity = .92;
+    const source = new B.Vector3();
+    const towardCamera = new B.Vector3();
+    scene.onAfterRenderObservable.add(() => {
+        if (!previews.get(canvas)?.model) return;
+        // The hemisphere direction points toward its bright pole.
+        B.Vector3.TransformNormalToRef(light.direction, camera.getViewMatrix(), source);
+        source.normalize();
+        camera.position.subtractToRef(camera.target, towardCamera);
+        const front = B.Vector3.Dot(light.direction, towardCamera) >= 0;
+        updateLightIndicator(indicator, Math.round(source.x * 100), Math.round(-source.y * 100), front);
+    });
     const resize = new ResizeObserver(() => engine.resize());
     resize.observe(canvas);
     engine.runRenderLoop(() => scene.render());
     return { engine, scene, camera, resize };
 }
 
-export async function show(canvas, bytes) {
+export async function show(canvas, bytes, indicator) {
     let state = previews.get(canvas);
     if (!state) {
         state = { request: 0 };
@@ -46,7 +59,7 @@ export async function show(canvas, bytes) {
     const B = await loadRenderer();
     if (previews.get(canvas) !== state || request !== state.request) return;
 
-    state.view ??= create(canvas, B);
+    state.view ??= create(canvas, B, indicator);
     const { scene, camera } = state.view;
     // Blazor checks the catalog digest before handing these bytes to either renderer.
     const url = URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));

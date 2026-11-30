@@ -75,10 +75,11 @@ public partial class GraphicsPreview : IAsyncDisposable
         var cancellation = _lifetime.Token;
         try
         {
-            _webGlModule ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-preview-webgl.mjs").AsTask();
+            // A cached copy of the fallback from before the indicator takes only two arguments.
+            _webGlModule ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-preview-webgl.mjs?v=light-indicator").AsTask();
             var module = await _webGlModule;
             cancellation.ThrowIfCancellationRequested();
-            await module.InvokeVoidAsync("show", cancellation, _canvas, bytes);
+            await module.InvokeVoidAsync("show", cancellation, _canvas, bytes, _lightIndicator);
             if (ReferenceEquals(bytes, _submittedBytes) && _webGlError)
             {
                 _webGlError = false;
@@ -98,6 +99,7 @@ public partial class GraphicsPreview : IAsyncDisposable
     {
         _lifetime.Cancel();
         _lifetime.Dispose();
+        await DisposeLightIndicatorAsync();
         if (_webGlModule is null) return;
         try
         {

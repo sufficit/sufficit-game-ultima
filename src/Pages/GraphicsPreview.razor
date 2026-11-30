@@ -28,8 +28,16 @@
         }
         else if (_scene is not null)
         {
-            <WebGpuView Scene="_scene" Options="Options" OnUnavailable="UseWebGl" />
+            <WebGpuView Scene="_scene" Options="Options" OnReady="PrepareLightIndicatorAsync" OnFrame="UpdateLightIndicator" OnUnavailable="UseWebGl" />
         }
+        <div @ref="_lightIndicator" class="graphics-preview__light" hidden>
+            <span>Luz principal</span>
+            <div class="graphics-preview__light-dial" aria-hidden="true">
+                <span class="graphics-preview__light-ray"></span>
+                <span class="graphics-preview__light-source">☀</span>
+            </div>
+            <span data-light-depth></span>
+        </div>
     </div>
     @if (_loading)
     {
