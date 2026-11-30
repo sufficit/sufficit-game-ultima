@@ -189,7 +189,7 @@
 
     // poseJoints lists the joints of each authored pose frame in order (PlayerAuthoredPoses.Joints).
     // setBindRotations receives each pose joint's actor-space bind rotation (x, y, z, w; NaN if absent).
-    function prepare(BABYLON, rig, solveLegs, outfit, variant, poseJoints = [], setBindRotations = () => {}) {
+    function prepare(BABYLON, rig, solveLegs, outfit, variant, poseJoints = [], setBindRotations = () => {}, correctArms = null) {
         const pose = { current: new BABYLON.Quaternion(), target: new BABYLON.Quaternion(),
             scale: new BABYLON.Vector3(), translation: new BABYLON.Vector3() };
         const actorInverse = new BABYLON.Matrix();
@@ -244,6 +244,7 @@
             }
             setBindRotations(bindRotations);
             const curlFingers = bindFingers(BABYLON, skeleton, rig.root.getWorldMatrix());
+            const clearArms = correctArms && root.UltimaArmClearance.bind(BABYLON, skeleton, correctArms);
             const restOnFloor = root.UltimaCharacterRestPose.bind(BABYLON, skeleton, visual, rig.root);
             const alignFeet = fitLegs(BABYLON, rig, visual, targets, solveLegs);
 
@@ -312,6 +313,7 @@
                     // Preserve bind translations and scale. C# drives the rotation of each mapped joint.
                     desired.decompose(undefined, target.rotationQuaternion, undefined);
                 }
+                if (poseWeight > 0) clearArms?.(actorWorld, actorInverse);
                 curlFingers(rig.skinMotion.fingerAngles);
                 if (prone < .025 && sit < .025 && tuck < .025) alignFeet(support + elevation - crouch, delta);
                 const legWeight = authored?.[2] ?? 0;

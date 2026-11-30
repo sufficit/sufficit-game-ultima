@@ -326,3 +326,5 @@ escopo inteiro de um plano é concluído.
 [Canopy weather in the garden](activities/202611292200-garden-canopy.md).
 
 [Wind on distant garden canopies](activities/202611292211-distant-wind.md).
+
+[Arm clearance in player poses](PLAN-ARM-CLEARANCE.md).

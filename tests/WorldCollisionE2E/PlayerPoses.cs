@@ -14,13 +14,23 @@ internal static partial class PlayerPoses
             const local = name => BABYLON.Vector3.TransformCoordinates(rig.bones.find(bone => bone.name === name)
                 .getTransformNode().computeWorldMatrix(true).getTranslation(), inverse);
             const head = local('head'), left = local('hand_l'), right = local('hand_r');
+            const points = side => ['lowerarm_', 'hand_', 'middle_01_'].map(name => local(name + side));
+            const [a, b] = ['l', 'r'].map(points);
+            let armGap = Infinity;
+            for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+                for (let u = 0; u <= 12; u++) for (let v = 0; v <= 12; v++) {
+                    const p = BABYLON.Vector3.Lerp(a[i], a[i + 1], u / 12);
+                    const q = BABYLON.Vector3.Lerp(b[j], b[j + 1], v / 12);
+                    armGap = Math.min(armGap, BABYLON.Vector3.Distance(p, q));
+                }
+            }
             const feet = ['foot_l', 'foot_r'].map(name => rig.bones.find(bone => bone.name === name)
                 .getTransformNode().computeWorldMatrix(true).getTranslation());
             const headWorld = rig.bones.find(bone => bone.name === 'head').getTransformNode().computeWorldMatrix(true).getTranslation();
             const knees = ['calf_l', 'calf_r'].map(name => rig.bones.find(bone => bone.name === name)
                 .getTransformNode().computeWorldMatrix(true).getTranslation().y);
             return { headY: head.y, headZ: head.z, headWorldY: headWorld.y, kneeY: Math.min(...knees), leftHand: [left.x, left.y, left.z], rightHand: [right.x, right.y, right.z],
-                footY: feet.map(foot => foot.y) };
+                footY: feet.map(foot => foot.y), armGap };
         }
         """;
 
@@ -40,6 +50,8 @@ internal static partial class PlayerPoses
         Check(stand.HeadWorldY - crouch.HeadWorldY > .45 && crouch.HeadZ - stand.HeadZ > .03 &&
             crouch.FootY.All(y => Math.Abs(y - stand.FootY.Min()) < .03),
             "The authored crouch lowers and leans the upper body while both feet stay on the ground.", new { stand, crouch });
+        Check(crouch.ArmGap > .055 && crouch.LeftHand[2] > .17 && crouch.RightHand[2] > .17,
+            "The crouched skin keeps the arms apart and in front of the body.", crouch);
         await page.Keyboard.PressAsync("c");
         await SettledAsync();
 
@@ -47,13 +59,15 @@ internal static partial class PlayerPoses
         await page.WaitForTimeoutAsync(1200);
         var first = await RenderAsync<Pose>(page, Sample);
         var handTravel = 0d;
+        var danceClearance = first.ArmGap;
         for (var i = 0; i < 8; i++)
         {
             await page.WaitForTimeoutAsync(120);
             var pose = await RenderAsync<Pose>(page, Sample);
+            danceClearance = Math.Min(danceClearance, pose.ArmGap);
             handTravel = Math.Max(handTravel, Distance(pose.LeftHand, first.LeftHand) + Distance(pose.RightHand, first.RightHand));
         }
-        Check(handTravel > .08, "The dance moves the hands over time.", new { handTravel });
+        Check(handTravel > .08 && danceClearance > .045, "The dance moves the hands without crossing through the other arm.", new { handTravel, danceClearance });
 
         await page.Keyboard.DownAsync("w");
         await page.WaitForTimeoutAsync(600);
@@ -68,6 +82,12 @@ internal static partial class PlayerPoses
         Check(Math.Abs(folded.LeftHand[0]) < Math.Abs(stand.LeftHand[0]) - .08 &&
             Math.Abs(folded.RightHand[0]) < Math.Abs(stand.RightHand[0]) - .08 && folded.LeftHand[1] > stand.LeftHand[1] + .15,
             "Folded arms bring both hands toward the chest.", new { stand, folded });
+        Check(folded.ArmGap > .055 && folded.LeftHand[2] > .05 && folded.RightHand[2] > .05,
+            "The folded arms stay in front of the chest with space between them.", folded);
+        await page.Keyboard.PressAsync("h");
+        await page.WaitForTimeoutAsync(950);
+        var talking = await RenderAsync<Pose>(page, Sample);
+        Check(talking.ArmGap > .045, "Talking gestures keep the forearms and hands apart.", talking);
         await page.Keyboard.DownAsync("w");
         await page.WaitForTimeoutAsync(500);
         await page.Keyboard.UpAsync("w");

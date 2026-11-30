@@ -10,6 +10,7 @@ importScripts('assets.js' + V);
 importScripts('game-crowd.js' + V);
 importScripts('character-rig.js' + V);
 importScripts('character-rest-pose.js' + V);
+importScripts('character-arm-clearance.js' + V);
 importScripts('character-skin-preview.js' + V);
 importScripts('environment-geometry.js' + V);
 importScripts('game-placements.js' + V);
