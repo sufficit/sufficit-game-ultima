@@ -284,6 +284,25 @@ resolução.
 `ULTIMA_CHROMIUM_ARGS` aceita os argumentos do navegador e `ULTIMA_TRACE`
 registra o tempo de jogo e a distância por quadro nas medições de marcha.
 
+### Rendering performance targets
+
+| Standard graphics | Sustained frame rate | Frame budget |
+| --- | ---: | ---: |
+| Minimum target on the reference integrated GPU | 60 FPS | 16.67 ms |
+| Preferred target on hardware and a display that support it | 90 FPS | 11.11 ms |
+
+Compare Release builds on the same physical GPU, browser, viewport, device
+pixel ratio, and graphics settings. Run the garden with camera movement in
+clear weather and while walking in heavy rain. Measure both the worker and
+the main-thread fallback after startup assets finish loading. Record average
+FPS, p95 time between rendered frames, and the actual render resolution.
+The p95 captures missed frames that average FPS can hide.
+
+Use normal display synchronization to verify sustained gameplay targets.
+Record software-renderer runs and tests with display pacing disabled as
+separate measurements. When reducing render cost, check visible terrain and
+character detail alongside the frame timings.
+
 ## Guardiã e edição por API
 
 A Guardiã usa o provedor pronto na GPU ou CPU do jogador ou a IA configurada

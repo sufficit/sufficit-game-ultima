@@ -49,6 +49,11 @@ overview and [README.md](README.md) for the repository map.
   browser and rendering APIs that require it. Batch JavaScript–WebAssembly
   calls, compare frame cost in equivalent scenes, and validate the worker and
   main-thread fallback. See [ARCHITECTURE.md](ARCHITECTURE.md).
+- For changes that affect frame cost, use the Standard graphics goals of
+  **60 sustained FPS minimum** on the reference integrated GPU and **90 FPS
+  preferred** when the hardware and display allow it. Follow the
+  [rendering performance targets](ARCHITECTURE.md#rendering-performance-targets)
+  when comparing builds and recording results.
 - Keep repository text files at or below 400 lines. The C# suite
   (`dotnet run --project tests/RulesSmoke -c Release`) and JavaScript suite
   (`node --test tests/*.test.mjs`) both enforce the policy. Each exception in

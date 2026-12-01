@@ -48,6 +48,13 @@ compartilhado, a API valida e grava as edições para os outros jogadores.
 [Arquitetura](ARCHITECTURE.md) · [Design](DESIGN.md) · [Build e publicação](README.md) ·
 [Licença](LICENSE)
 
+## Performance targets
+
+Standard graphics aims for at least **60 sustained FPS** on the reference
+integrated GPU during ordinary gameplay. **90 sustained FPS** is the preferred
+target when the hardware and display refresh rate support it.
+[Frame budgets and validation](ARCHITECTURE.md#rendering-performance-targets)
+
 ## Histórico e trabalho em curso
 
 O primeiro marco provou uma cena 3D navegável e o diálogo de proximidade.
