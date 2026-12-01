@@ -26,6 +26,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
 - [Guardian local tool generalization](PLAN-GUARDIAN-LOCAL-GENERALIZATION.md).
 - [Selective terrain quality](activities/202611302210-selective-terrain-quality.md).
+- [JavaScript logic to C#](activities/202611302218-js-to-csharp.md).
 - [Player motion and clothing review](activities/202611302200-player-motion-and-clothing-review.md).
 - [Standard rendering fluidity](activities/202611302124-standard-rendering-fluidity.md).
 - [Guardian turn recovery](PLAN-GUARDIAN-TURN-RECOVERY.md).
@@ -44,7 +45,6 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Guardian on Sufficit AI](activities/202611292105-guardian-sufficit-ai.md).
 - [Player movement follow-up](PLAN-PLAYER-MOVEMENT-FOLLOWUP.md).
 - [Player poses](PLAN-PLAYER-POSES.md).
-- [JavaScript logic to C#](PLAN-JS-TO-CSHARP.md).
 - [Game rendering with Sufficit.Graphics](PLAN-GRAPHICS-RENDERER.md).
 
 As quatro frentes históricas estão registradas nas atividades de entrega.
