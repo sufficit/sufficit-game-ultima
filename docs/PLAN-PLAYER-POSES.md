@@ -133,8 +133,8 @@ build, and rebuilding `terrain-wasm` alone only updates worker mode.
 Shipped in `fafa512`; `poses` passed in worker and main modes against the
 live build, with the crouched head at 1.01 to 1.02 m.
 
-Known limits: with the softened torso the crouched hands rest at the hips
-instead of near the knees. The folded
+The [relaxed crouch follow-up](activities/202612010042-relaxed-crouching-hands.md) lowered the hands
+from the hips to the sides of the shins. The folded
 forearms touch the shirt because the Innerscene chest is deeper than the
 source mannequin's. The dance feet stay planted. No person has judged the poses yet.
 
