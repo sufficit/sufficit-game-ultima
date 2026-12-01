@@ -98,8 +98,12 @@ internal sealed partial class GraphicsGameScene
     {
         if (_guardian is null || delta <= 0 || !_rigs.TryGetValue(_guardian, out var rig)) return;
         var y = BrowserExports.Height(GuideX, GuideZ) + StandGap;
-        PoseBody(rig, BrowserExports.AnimateCharacter(GuideX, y, GuideZ, 0, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, 0, delta,
-            _guardian.Name.Length, false, false, 0, 0, false, false, false), false);
+        var listening = _partner == "npc";
+        _guardianYaw = BrowserExports.CharacterFacingYaw(_guardianYaw, GuideX, GuideZ, listening, listening ? _x : double.NaN,
+            listening ? _z : double.NaN, double.NaN, double.NaN, 0, delta);
+        _guardian.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_guardianYaw);
+        PoseBody(rig, BrowserExports.AnimateCharacter(GuideX, y, GuideZ, _guardianYaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, 0, delta,
+            _guardian.Name.Length, listening, false, 0, 0, false, false, false), false);
     }
 
     // Tells the engine where the three characters stand, so the player collides with the Guardian and the companion.
@@ -123,11 +127,21 @@ internal sealed partial class GraphicsGameScene
     private void MoveWanderer(double delta)
     {
         if (_wanderer is null || delta <= 0 || !_rigs.TryGetValue(_wanderer, out var rig)) return;
+        if (_partner == "wanderer")
+        {
+            // Talking to the player, the companion stops its patrol and turns to listen.
+            _wandererYaw = BrowserExports.CharacterFacingYaw(_wandererYaw, _wandererX, _wandererZ, true, _x, _z, double.NaN, double.NaN, 0, delta);
+            var feet = PoseBody(rig, BrowserExports.AnimateCharacter(_wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
+                rig.Speech, 0, 0, 0, delta, _wanderer.Name.Length, true, false, 0, 0, true, false, false), false);
+            if (double.IsFinite(feet)) _wandererY = feet;
+            PlaceWanderer(_wandererY);
+            return;
+        }
         var frame = BrowserExports.AnimateCompanion(_wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
             rig.Speech, delta, _wanderer.Name.Length, WandererHomeX, WandererHomeZ, _wandererHeading);
         (_wandererX, _wandererZ, _wandererYaw, _wandererHeading) = (frame[24], frame[25], frame[26], frame[27]);
-        var feet = PoseBody(rig, frame, false);
-        _wandererY = double.IsFinite(feet) ? feet : BrowserExports.Height(_wandererX, _wandererZ) + StandGap;
+        var solved = PoseBody(rig, frame, false);
+        _wandererY = double.IsFinite(solved) ? solved : BrowserExports.Height(_wandererX, _wandererZ) + StandGap;
         PlaceWanderer(_wandererY);
     }
 }

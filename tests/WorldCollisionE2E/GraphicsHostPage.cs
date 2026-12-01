@@ -15,7 +15,8 @@ internal static class GraphicsHostPage
         var errors = new System.Collections.Concurrent.ConcurrentQueue<string>();
         page.PageError += (_, error) => errors.Enqueue(error);
         var site = new Uri(Environment.GetEnvironmentVariable("ULTIMA_SITE") ?? "https://sufficit.github.io/sufficit-game-ultima/");
-        await page.GotoAsync(new Uri(site, "?renderer=graphics&live=0&rede=0&api=http%3A%2F%2F127.0.0.1%3A19999").AbsoluteUri);
+        var api = Environment.GetEnvironmentVariable("ULTIMA_API") ?? "http://127.0.0.1:19999";
+        await page.GotoAsync(new Uri(site, "?renderer=graphics&live=0&rede=0&api=" + Uri.EscapeDataString(api)).AbsoluteUri);
         await WaitAsync(() => page.EvaluateAsync<bool>("() => document.documentElement.dataset.graphicsGame === 'ready'"),
             "the Graphics scene starts in the game page", 120_000);
         static Task<JsonElement> Stats(IPage p) => p.EvaluateAsync<JsonElement>("() => globalThis.ultimaGraphicsStats()");
@@ -34,6 +35,15 @@ internal static class GraphicsHostPage
         {
             await page.Keyboard.UpAsync("KeyS");
         }
+        // The page's world clock anchors the scene's sky, and E opens the conversation: the page freezes the player
+        // and names the Guardian as the partner the characters turn to.
+        await WaitAsync(async () => (await Stats(page)).GetProperty("clock").GetBoolean(), "the page's world clock reaches the scene", 30_000);
+        await page.Keyboard.PressAsync("KeyE");
+        await WaitAsync(async () =>
+        {
+            var stats = await Stats(page);
+            return stats.GetProperty("frozen").GetBoolean() && stats.GetProperty("partner").GetString() == "npc";
+        }, "E opens the conversation and the scene freezes facing the Guardian", 30_000);
         var near = (await Stats(page)).GetProperty("player");
         if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE") is { Length: > 0 } capture) await page.ScreenshotAsync(new() { Path = capture });
         Check(errors.IsEmpty, "no page errors on the game page", errors);

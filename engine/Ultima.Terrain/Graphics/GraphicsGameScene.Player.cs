@@ -52,8 +52,12 @@ internal sealed partial class GraphicsGameScene
         if (_player is not null && _rigs.TryGetValue(_player, out var rig))
         {
             var y = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
+            var (partnerX, partnerZ) = PartnerPosition();
+            var listening = double.IsFinite(partnerX);
+            // In a conversation the engine (PlayerFacing) turns the player to the partner.
+            _yaw = BrowserExports.CharacterFacingYaw(_yaw, _x, _z, listening, partnerX, partnerZ, double.NaN, double.NaN, result[3], delta);
             _feet = PoseBody(rig, BrowserExports.AnimateCharacter(_x, y, _z, _yaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, result[3],
-                delta, _player.Name.Length, false, false, 0, 0, true, true, false), true);
+                delta, _player.Name.Length, listening, _frozen, 0, 0, true, true, false), true);
         }
         PlacePlayer();
     }

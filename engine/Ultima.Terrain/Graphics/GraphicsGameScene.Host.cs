@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 
 namespace Ultima.Terrain.Graphics;
 
@@ -9,9 +10,61 @@ internal sealed partial class GraphicsGameScene
     private readonly Stopwatch _tickClock = Stopwatch.StartNew();
     private int _tickFrames;
     private bool _frozen;
+    private double _epochAnchor = double.NaN;
 
-    /// <summary>Freezes the player's movement (a conversation or a window is open); JSON true or false.</summary>
-    internal void SetFrozen(string json) => _frozen = json.Trim() == "true";
+    // The character the player talks to while frozen: "npc" (the Guardian), "wanderer" or none.
+    private string? _partner;
+    private double _guardianYaw;
+
+    /// <summary>
+    /// Freezes the player's movement while a conversation or a window is open; JSON [frozen, speaker], where the
+    /// speaker ("Andarilho", otherwise the Guardian) names the dialogue partner the characters turn to.
+    /// </summary>
+    internal void SetFrozen(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var values = document.RootElement;
+        _frozen = values.ValueKind == JsonValueKind.Array && values.GetArrayLength() > 0 && values[0].ValueKind == JsonValueKind.True;
+        var speaker = _frozen && values.GetArrayLength() > 1 && values[1].ValueKind == JsonValueKind.String ? values[1].GetString() : null;
+        _partner = string.IsNullOrEmpty(speaker) ? null : speaker == "Andarilho" ? "wanderer" : "npc";
+        BrowserExports.StopPlayer();
+    }
+
+    /// <summary>A spoken line animates its speaker's mouth; JSON [speaker, text length], "Você" being the player.</summary>
+    internal void Speak(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var values = document.RootElement;
+        if (values.ValueKind != JsonValueKind.Array || values.GetArrayLength() < 2) return;
+        var node = values[0].GetString() == "Você" ? _player : _partner == "wanderer" ? _wanderer : _partner == "npc" ? _guardian : null;
+        if (node is not null && _rigs.TryGetValue(node, out var rig)) rig.Speech = Math.Clamp(values[1].GetDouble() * .038, .65, 3.2);
+    }
+
+    /// <summary>Returns the player to the spawn with the default camera.</summary>
+    internal void ResetPlayer()
+    {
+        (_x, _z, _yaw, _feet) = (0, 0, 0, double.NaN);
+        BrowserExports.StopPlayer();
+        BrowserExports.ResetCamera(0);
+        (_alpha, _beta, _radius) = (-Math.PI / 2, 1.12, 7.5);
+        PlacePlayer();
+    }
+
+    /// <summary>Anchors the world clock: the given Unix milliseconds are now, and the sky follows from here.</summary>
+    internal void SyncWorldTime(string json)
+    {
+        if (!double.TryParse(json.Trim(), System.Globalization.CultureInfo.InvariantCulture, out var epoch) || !double.IsFinite(epoch)) return;
+        (WorldEpochMs, _epochAnchor) = (epoch, _now);
+        _lighting.ResetSky();
+    }
+
+    // Where the player's dialogue partner stands, NaN without one.
+    private (double X, double Z) PartnerPosition() => _partner switch
+    {
+        "npc" => (GuideX, GuideZ),
+        "wanderer" => (_wandererX, _wandererZ),
+        _ => (double.NaN, double.NaN),
+    };
 
     /// <summary>[x, y, z, frames per second, near the Guardian (0 or 1), near the companion (0 or 1)] since the last tick.</summary>
     internal double[] Tick()

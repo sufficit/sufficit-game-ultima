@@ -26,7 +26,8 @@ internal sealed partial class GraphicsGameScene
     private void ApplyLighting(double now, double delta)
     {
         if (_renderer is null) return;
-        _lighting.Advance(now, WorldEpochMs, 16, 0, 0, _light);
+        // Fixed instant for captures; once the page anchors the world clock (SyncWorldTime) the sky follows it.
+        _lighting.Advance(now, double.IsFinite(_epochAnchor) ? WorldEpochMs + now - _epochAnchor : WorldEpochMs, 16, 0, 0, _light);
         ApplyWeather(delta);
         if (_light[WorldLighting.Changed] == 0) return;
         var lighting = _renderer.Lighting;

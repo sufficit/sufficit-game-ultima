@@ -1,0 +1,131 @@
+# Game rendering with Sufficit.Graphics: spike and hosting
+
+Checkpoints 1 and 2 of [the renderer plan](../PLAN-GRAPHICS-RENDERER.md), concluded on 2026-11-30 and moved here on
+2026-12-01 with their decisions, measurements and limitations as recorded when they closed. The remaining checkpoints
+stay in the plan.
+
+1. Done. Spike: draw the engine's terrain with Sufficit.Graphics.
+   The `/graphics-game` page (`src/Pages/GraphicsGame*.cs`) builds the 5 by 5
+   chunk window with `TerrainMesh.Build` (25 meshes, 204,800 triangles,
+   85 to 124 ms on an interpreted local build) and lights it from
+   `WorldLighting`. Findings:
+   - The engine and Babylon.js are left-handed; the library follows glTF.
+     Mirroring Z converts the scene, and the index order must be kept:
+     Babylon.js front faces are clockwise and the mirror makes them
+     counter-clockwise. Reversing the winding culled the whole terrain.
+   - `WebGpuView` frames the whole scene after loading, so a game camera
+     must be applied after the first frames; the game needs a way to turn
+     framing off.
+   - The lighting frame's intensities are calibrated for Babylon.js and wash
+     out the PBR renderer (sun ×2.3 and hemisphere ×1.6 are guesses); the
+     exposure and intensity mapping needs a calibration pass against
+     captures of the Babylon.js scene.
+   - Headless Chromium has no WebGPU adapter by default. It needs
+     `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader
+     --use-webgpu-adapter=swiftshader` for software rendering, or the Vulkan
+     flags for the real GPU.
+   - Frame interval with the real GPU (integrated AMD): 16.7 ms, vsync bound,
+     as Babylon.js. With SwiftShader the Graphics page took 133 ms per frame
+     (shadows, ambient occlusion and bloom on); Babylon.js reported 16.7 ms
+     there but draws only on activity, so the numbers do not compare.
+     The Chromium scenarios will need reduced renderer options under
+     software rendering.
+   - The page now drives the engine directly (`Reset`, `ConfigurePlayer`,
+     `MovePlayer`): WASD moves a capsule over the terrain with the game's
+     acceleration and collision, and the orbit target follows it. A first
+     light pass maps the lighting frame with fixed scales (sun 2.4,
+     hemisphere 0.55, environment 0.35) and a sky and ground tint; the
+     picture is readable but darker than the Babylon.js garden.
+   - The camera now follows the engine's rules: page drag and wheel feed
+     `AdvanceCamera` (same start as the game: behind the player, pitch 1.12,
+     7.5 m, zoom to 40 m) and `TraceCameraGround` limits the distance. The
+     orbit angle is negated when mirroring Z. Mesh hits are not traced yet
+     because the scene has no obstacles.
+   - Light check: a Babylon.js capture at the same world-clock instant
+     (sun at +5°) needs software WebGL, `page.clock.setFixedTime` and an
+     unreachable `api` so the game keeps the browser clock; ANGLE over
+     Vulkan captures a black canvas. Overall brightness is close; Babylon.js
+     adds ground textures, paints and vegetation that the spike lacks, so
+     colour matching continues in checkpoints 3 and 6.
+   Moved to checkpoint 2: the GPU-timed comparison, together with the
+   hosting measurements.
+   Delivered in `1d31ab4`, `ca85cab` and `aec2b72`; the live page walks
+   with the engine camera.
+2. Done. Hosting. Decided by the maintainer on 2026-11-30: the game
+   renders in a dedicated worker by default, with a parameter to render on
+   the main thread instead (as `?render=main` does today). Sufficit.Graphics
+   creates its renderer through Blazor (`IJSRuntime`, an `ElementReference`
+   canvas and `DotNetObjectReference` callbacks), so the library needs a
+   worker host: an executor transport without Blazor (JSImport/JSExport over
+   an `OffscreenCanvas`), sizes and input supplied by the host instead of
+   DOM events, and `globalThis` instead of `window`. The library work is
+   planned in the Sufficit.Graphics repository
+   (`docs/PLAN-WORKER-HOSTING.md`); its worker host shipped in
+   Sufficit.Graphics 1.0.98. In Ultima the scene moved into the engine
+   (`engine/Ultima.Terrain/Graphics/GraphicsGameScene*.cs`, compiled into
+   both the worker engine and the Blazor app) and `/graphics-game` now
+   starts a module worker (`js/graphics-worker.js`) that boots the engine
+   runtime and calls `StartGraphics` with the transferred `OffscreenCanvas`;
+   the page forwards size, keys, drag and wheel (`js/graphics-game.js`).
+   `?render=main` draws the same scene on the main thread through
+   `WebGpuView`. `build-terrain.sh` copies the libraries' `_content` next to
+   the worker engine. On the real GPU against the published packages both
+   modes became ready in about 1.4 s with no console errors, and the player
+   walked in the worker. Updating the packages from 1.0.52/1.0.60 to 1.0.98
+   kept `collision`, `balance`, `poses` and `model-preview` passing; the
+   latter needed to wait for either the WebGPU adapter or the WebGL fallback,
+   because the availability probe now settles after the model facts.
+   Delivered in `6e2254b`, deployed with `3135fce`: against the live build
+   the worker mode became ready in 2.1 to 3.3 s and the main-thread mode in
+   2.3 s on the real GPU. The first worker load right after the deploy failed
+   on a 503 and a stale integrity digest for `Ultima.wasm` while the CDN
+   caught up, and passed on the next two loads.
+   Measurements (2026-12-01): `?gpuTiming=1` turns on
+   `WebGpuViewOptions.GpuTiming` on `/graphics-game` in both hosts, and
+   `globalThis.ultimaGraphicsStats()` returns frame rate, C#, encode and GPU
+   milliseconds per pass (`GraphicsGameScene.StatsJson`). The
+   `graphics-timing` scenario reads it in the worker and on the main thread
+   and reads the Babylon.js game (`gfx=padrao`, main thread) through
+   `EngineInstrumentation` and `SceneInstrumentation`. Local AOT build, real
+   GPU (AMD RDNA 2 integrated, RADV), 1280 × 720, pixel ratio 1, two runs:
+
+   | Path | Ready | FPS | CPU per frame | GPU per frame |
+   | --- | --- | --- | --- | --- |
+   | Graphics, worker | 0.8 to 0.9 s | 60 | C# 0.13 to 0.17 ms, encode 0.25 to 0.37 ms | 9.5 to 9.7 ms |
+   | Graphics, main | 0.6 s | 60 | C# 0.16 to 0.18 ms, encode 0.34 to 0.36 ms | 9.6 ms |
+   | Babylon.js, main (WebGL 2) | 1.8 to 2.0 s | 60 | scene 1.4 to 1.6 ms | 2.2 ms |
+
+   Graphics GPU passes: cascade shadow 0.6 to 0.9 ms, opaque 2.8 to 3.0 ms,
+   bloom 0.4 to 0.7 ms and output 5.5 to 5.7 ms. Findings:
+   - Hosting costs nothing measurable: worker and main draw the same frame
+     in the same GPU time, and the worker keeps the page thread free, so the
+     worker stays the default.
+   - CPU: the Graphics frame costs about a tenth of the Babylon.js scene
+     frame on the CPU, but the scenes differ (Graphics draws 55 terrain and
+     player draws; Babylon.js draws the full garden with 75 active meshes).
+   - GPU: Graphics spent four times the Babylon.js garden on the terrain
+     alone, and the output pass took more than half of it. Without vsync
+     (`--disable-gpu-vsync --disable-frame-rate-limit`) the times stayed the
+     same (Graphics about 99 FPS, Babylon.js 367 FPS), so it was not a
+     presentation wait, and the scene sets no `Weather`, so no volumetric
+     fog. Turning the library's ambient occlusion off cut the output pass
+     from 5.5 to 0.6 ms and the frame from 9.5 to 4.5 ms; bloom costs
+     0.4 ms. The Babylon.js standard profile has no SSAO, so the scene now
+     leaves ambient occlusion off. After that, on the AOT build: Graphics
+     4.5 to 4.6 ms of GPU per frame in both hosts (192 FPS in the worker
+     without vsync) against 2.2 to 2.6 ms for the Babylon.js garden
+     (359 FPS). Passes: cascade shadow 0.6, opaque 2.8, bloom 0.4 to 0.5
+     and output 0.6 ms.
+   - The remaining gap is the opaque pass (2.8 ms). It is shading, not
+     geometry: Babylon.js draws the same 5 by 5 window of 64 by 64 chunks
+     (204,800 triangles) plus the garden within its 2.2 ms. The library's
+     PBR lighting and shadow sampling per pixel cost more than the
+     Babylon.js standard materials; options such as half precision and the
+     mobile quality tiers are to be measured with the library session.
+   - Library findings for the session that owns Sufficit.Graphics: the
+     ambient occlusion pass has its own pass kind but its GPU time was
+     reported inside the output pass, and at 1280 × 720 on an integrated
+     GPU it costs about 4.9 ms.
+   - The Babylon.js main-thread game chose WebGL 2 on this machine, so the
+     comparison mixes WebGL and WebGPU; its worker mode is not measured
+     here because the instrumentation would have to run inside the worker.

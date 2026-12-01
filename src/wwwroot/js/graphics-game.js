@@ -89,8 +89,11 @@ export function startHost(canvasId, page) {
 
 // Calls the page makes through window.game that this scene understands; the rest has no Graphics counterpart yet.
 function hostCall(method, args) {
-    if (method === 'setFrozen') world('frozen', args[0] ? 'true' : 'false');
+    if (method === 'setFrozen') world('frozen', JSON.stringify([!!args[0], args[1] ?? null]));
     else if (method === 'setWeather') world('weather', String(args[0]));
+    else if (method === 'characterDialogueLine') world('speech', JSON.stringify(args));
+    else if (method === 'resetPlayer') world('reset', '');
+    else if (method === 'syncWorldTime') world('time', String(args[0]));
 }
 
 // Live world updates (C# GraphicsWorldView) for the rendering worker: kind is edits, placements or remotes.
