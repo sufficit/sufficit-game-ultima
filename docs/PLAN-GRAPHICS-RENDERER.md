@@ -203,6 +203,12 @@ until the maintainer says otherwise:
    - The chunks come from the engine's shared surface (`BrowserExports.Build`),
      the same one the player height and collision use, so world sculpts,
      carves and tunnels set on the engine reach the Graphics ground too.
+   - Live world: `LiveGame` now draws through an `IWorldView` (`JsWorldView` for the Babylon.js game,
+     `GraphicsWorldView` for this scene). `/graphics-game` joins the live session; the surface edits of each map go to
+     the engine journal (`GraphicsGameScene.ApplyEdits`, posted to the worker in worker mode) and the touched chunks
+     rebuild from the edited surface. `graphics-game` with a loopback server checks that another player's sculpt
+     reaches the scene, in the worker and on the main thread; `world-undo`, `browser-services`, `shared-environment`
+     and `backpack` passed with the refactored session.
    - Not yet: the lawn and stony surface layers that `game-ground-lawn.js`
      adds in Babylon.js (owned by the grass session), world paint updates
      after start, carves and tunnels.
@@ -232,6 +238,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 3, move the world edit journal (`setWorldEdits`,
-`recordSurfaceEdit`, dirty chunks) from `game-core.js` to C# so both
-renderers apply edits the same way, then feed the Graphics page.
+Next action: checkpoint 4, placements from the live map (catalog glTF assets
+loaded in C#), then remote avatars.

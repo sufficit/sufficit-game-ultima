@@ -55,6 +55,11 @@ export function start(canvas) {
     };
 }
 
+// Surface edits from the live session (C# GraphicsWorldView) for the rendering worker.
+export function edits(json) {
+    worker?.postMessage({ type: 'edits', json });
+}
+
 export function stop() {
     detach?.();
     worker?.terminate();

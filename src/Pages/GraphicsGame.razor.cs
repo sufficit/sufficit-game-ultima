@@ -26,6 +26,9 @@ public partial class GraphicsGame : IAsyncDisposable
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private Ultima.Browser.LiveGame Live { get; set; } = default!;
+
+    private readonly CancellationTokenSource _lifetime = new();
 
     protected override void OnInitialized()
     {
@@ -41,6 +44,12 @@ public partial class GraphicsGame : IAsyncDisposable
     {
         if (!firstRender) return;
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
+        // The live session draws the shared world here: on the main thread directly, otherwise through the worker.
+        Live.View = new Ultima.Browser.GraphicsWorldView(json =>
+        {
+            if (_main is { } scene) { scene.ApplyEdits(json); return ValueTask.CompletedTask; }
+            return _module!.InvokeVoidAsync("edits", json);
+        });
         if (_onMainThread)
         {
             await _module.InvokeVoidAsync("exposeMain", _self = DotNetObjectReference.Create(this));
@@ -49,6 +58,7 @@ public partial class GraphicsGame : IAsyncDisposable
             _main?.UseGroundTiles(tiles, tileSize);
         }
         else await _module.InvokeVoidAsync("start", _canvas);
+        _ = Live.RunAsync(_lifetime.Token);
     }
 
     private Task ReadyAsync(WebGpuRenderer renderer)
@@ -85,6 +95,7 @@ public partial class GraphicsGame : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _lifetime.Cancel();
         _self?.Dispose();
         if (_module is null) return;
         try

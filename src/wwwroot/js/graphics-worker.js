@@ -4,6 +4,8 @@
 const engine = import('../terrain-wasm/host.js').then((module) => module.ready);
 const hostModule = new URL('../terrain-wasm/_content/Sufficit.Graphics.WebGpu/sufficit-graphics-webgpu-host.js', self.location.href).href;
 let exports = null;
+// Edits that arrive before the engine starts are applied right after it.
+let pendingEdits = null;
 
 // The .NET bootstrap uses self.onmessage for its own helper worker, so this listener uses addEventListener.
 self.addEventListener('message', async (e) => {
@@ -13,6 +15,7 @@ self.addEventListener('message', async (e) => {
             const ready = await engine;
             await ready.StartGraphics(msg.canvas, hostModule, msg.size.width, msg.size.height, msg.size.ratio, !!msg.gpuTiming);
             exports = ready;
+            if (pendingEdits !== null) ready.GraphicsEdits(pendingEdits);
             self.postMessage({ type: 'ready' });
             // The detailed ground follows once the tiles decode; the palette ground shows meanwhile.
             const { loadGroundTiles, tileSize } = await import('./graphics-ground-tiles.js');
@@ -22,8 +25,12 @@ self.addEventListener('message', async (e) => {
         }
         return;
     }
-    if (!exports) return;
+    if (!exports) {
+        if (msg.type === 'edits') pendingEdits = msg.json;
+        return;
+    }
     if (msg.type === 'stats') self.postMessage({ type: 'stats', id: msg.id, json: await exports.GraphicsStats() });
+    else if (msg.type === 'edits') exports.GraphicsEdits(msg.json);
     else if (msg.type === 'size') exports.ResizeGraphics(msg.width, msg.height, msg.ratio);
     else if (msg.type === 'key') exports.GraphicsKey(msg.code, msg.down);
     else if (msg.type === 'drag') exports.GraphicsDrag(msg.dx, msg.dy);

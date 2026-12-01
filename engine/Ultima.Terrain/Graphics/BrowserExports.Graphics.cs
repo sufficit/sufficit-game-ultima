@@ -38,6 +38,10 @@ internal static partial class BrowserExports
     [JSExport]
     internal static void GraphicsGroundTiles(byte[] tiles, int tileSize) => _graphicsScene?.UseGroundTiles(tiles, tileSize);
 
+    /// <summary>Hands the world's surface edits (server JSON array) to the scene, see GraphicsGameScene.ApplyEdits.</summary>
+    [JSExport]
+    internal static void GraphicsEdits(string json) => _graphicsScene?.ApplyEdits(json);
+
     [JSExport]
     internal static void ResizeGraphics(double width, double height, double pixelRatio) =>
         _graphicsRenderer?.ResizeAsync(width, height, pixelRatio);

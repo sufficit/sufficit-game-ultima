@@ -7,22 +7,27 @@ using static BrowserTest;
 /// builds the chunks ahead and releases the ones left behind (docs/PLAN-GRAPHICS-RENDERER.md, checkpoint 3). Runs in the
 /// worker or, with ULTIMA_MODE=main, on the main thread. Needs Chromium WebGPU flags (see GraphicsTiming).
 /// </summary>
-internal static class GraphicsGameStreaming
+internal static partial class GraphicsGameStreaming
 {
     internal static async Task RunAsync(IBrowser browser)
     {
         var site = new Uri(Environment.GetEnvironmentVariable("ULTIMA_SITE") ?? "https://sufficit.github.io/sufficit-game-ultima/");
         var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1100, Height = 700 } });
         var errors = TrackErrors(page);
-        await page.GotoAsync(new Uri(site, MainThread ? "graphics-game?render=main" : "graphics-game").AbsoluteUri);
+        // With a loopback server the page joins the live session, so world edits reach the Graphics scene.
+        var api = Environment.GetEnvironmentVariable("ULTIMA_API");
+        var query = (MainThread ? "render=main" : "") + (api is { Length: > 0 } ? (MainThread ? "&" : "") + "api=" + Uri.EscapeDataString(api) : "");
+        await page.GotoAsync(new Uri(site, "graphics-game" + (query.Length > 0 ? "?" + query : "")).AbsoluteUri);
         await WaitAsync(() => page.EvaluateAsync<bool>("""
             () => document.documentElement.dataset.graphicsGame === 'ready' ||
                 !!document.querySelector('output[data-graphics-game=main][data-ready]')
             """), "the Graphics scene is ready", 60_000);
         await WaitAsync(() => page.EvaluateAsync<bool>("() => typeof globalThis.ultimaGraphicsStats === 'function'"),
             "the statistics probe is available");
-        var start = await StatsAsync(page);
-        Check(start.GetProperty("chunks").GetInt32() == 25, "the first frame has the 5 by 5 terrain window", start.ToString());
+        // The first map from the live session may rebuild edited chunks, so wait for the full window.
+        JsonElement start = default;
+        await WaitAsync(async () => (start = await StatsAsync(page)).GetProperty("chunks").GetInt32() == 25,
+            "the 5 by 5 terrain window is complete", 30_000);
 
         await page.Locator(MainThread ? "div[tabindex]" : "canvas[data-graphics-game]").FocusAsync();
         await page.Keyboard.DownAsync("ShiftLeft");
@@ -44,6 +49,7 @@ internal static class GraphicsGameStreaming
         Check(chunks is >= 25 and <= 49, "the window follows the player and drops chunks left behind", settled.ToString());
         if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE") is { Length: > 0 } capture)
             await page.ScreenshotAsync(new() { Path = capture });
+        if (api is { Length: > 0 }) await CheckLiveEditAsync(page, new Uri(api));
         Check(errors.IsEmpty, "no page errors while streaming", errors);
         Log(new { scenario = "graphics-game", mode = Mode, start = start.ToString(), moved = moved.ToString(), settled = settled.ToString() });
     }

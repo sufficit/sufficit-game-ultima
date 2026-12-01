@@ -8,5 +8,5 @@ namespace Ultima.Browser;
 
 public sealed partial class LiveGame
 {
-    private sealed record Character(string? Id, string? Name, double X, double Z, double Yaw);
+    internal sealed record Character(string? Id, string? Name, double X, double Z, double Yaw);
 }

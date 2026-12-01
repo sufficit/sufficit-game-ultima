@@ -24,6 +24,11 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js, Ultima.Rule
     public event Action<bool>? VolumeTunnelsChanged;
     public bool HasVolumeTunnels { get; private set; }
 
+    /// <summary>Where the shared world is drawn; the Babylon.js game unless a page sets another view.</summary>
+    internal IWorldView View { get => _view ??= new JsWorldView(js); set => _view = value; }
+
+    private IWorldView? _view;
+
     public async Task RunAsync(CancellationToken token)
     {
         _lifetime = token;
@@ -152,13 +157,13 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js, Ultima.Rule
                 await ApplyCharactersAsync(message.Characters);
                 if (maps.NeedsMap(message.MapRevision)) _ = RefreshMapAsync();
                 else if (maps.Shows(message.MapRevision) && message.Jobs is { } jobs)
-                    await js.InvokeVoidAsync("game.setMapJobs", _lifetime, (object)jobs);
+                    await View.SetMapJobsAsync(jobs, _lifetime);
                 break;
             case "join" when message.Character?.Id is { } id && id != _id:
-                await js.InvokeVoidAsync("game.addRemote", _lifetime, id, message.Character.Name);
+                await View.AddRemoteAsync(id, message.Character.Name, _lifetime);
                 break;
             case "leave" when message.Character?.Id is { } id:
-                await js.InvokeVoidAsync("game.removeRemote", _lifetime, id);
+                await View.RemoveRemoteAsync(id, _lifetime);
                 break;
             case "say" when message.From != _id:
                 Chat?.Invoke(message.Name ?? "Jogador", message.Text ?? "");
@@ -180,7 +185,7 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js, Ultima.Rule
     {
         if (characters is not { Length: > 0 }) return;
         var others = characters.Where(character => character.Id is not null && character.Id != _id).ToArray();
-        if (others.Length != 0) await js.InvokeVoidAsync("game.live.paintCharacters", _lifetime, (object)others);
+        if (others.Length != 0) await View.PaintCharactersAsync(others, _lifetime);
     }
 
     private async Task RefreshMapAsync()
@@ -214,7 +219,8 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js, Ultima.Rule
             HasVolumeTunnels = supported;
             VolumeTunnelsChanged?.Invoke(supported);
         }
-        if (maps.Accept(map?.Revision)) await js.InvokeVoidAsync("game.live.paintMap", _lifetime, map);
+        // A session without a map clears the view, as an empty map does.
+        if (maps.Accept(map?.Revision)) await View.PaintMapAsync(map ?? new(null, null, null, null, null, false), _lifetime);
     }
 
     // A placement update applies only as the next revision (MapRevisionGate); otherwise the full map reloads.
@@ -228,11 +234,8 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js, Ultima.Rule
             case Ultima.Rules.MapUpdate.Reload:
                 return false;
         }
-        try
-        {
-            if ((await js.InvokeAsync<JsonElement>("game.applyWorldOp", _lifetime, op)).ValueKind == JsonValueKind.True) return true;
-        }
-        catch (JSException) { /* The next full map can recover a failed operation. */ }
+        // A failed operation is recovered by the next full map.
+        if (await View.ApplyWorldOpAsync(op, _lifetime)) return true;
         maps.Release(revision!.Value);
         return false;
     }
