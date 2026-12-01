@@ -25,7 +25,7 @@ internal sealed partial class GraphicsGameScene
                     pine.Primitives.Add(GraphicsModelBuilder.Group(group, materials.GetValueOrDefault(group.Material)));
                 double[] tree = [.. settings];
                 tree[5] = descriptor.GroundSink;
-                Scene.Add(new Node("scatter-tree.pine") { Mesh = pine, Instances = Scatter("tree", "tree.pine", tree, "tree.pine") });
+                Scene.Add(new Node("scatter-tree.pine") { Mesh = pine, Instances = Scatter("tree", "tree.pine", tree, "tree.pine", "pine:", "tree.pine") });
                 break;
             case "rock.boulder":
                 foreach (var group in descriptor.Groups)
@@ -33,7 +33,7 @@ internal sealed partial class GraphicsGameScene
                     var name = $"model-{descriptor.Id}-{group.Id}";
                     var mesh = new Mesh { Name = name };
                     mesh.Primitives.Add(GraphicsModelBuilder.Group(group, materials.GetValueOrDefault(group.Material)));
-                    Scene.Add(new Node("scatter-" + name) { Mesh = mesh, Instances = Scatter("instances", name, settings, descriptor.Id) });
+                    Scene.Add(new Node("scatter-" + name) { Mesh = mesh, Instances = Scatter("instances", name, settings, descriptor.Id, $"scenery:{name}:", descriptor.Id) });
                 }
                 break;
             default:

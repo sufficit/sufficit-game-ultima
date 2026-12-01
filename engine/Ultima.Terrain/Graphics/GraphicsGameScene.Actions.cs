@@ -9,11 +9,12 @@ internal sealed partial class GraphicsGameScene
 {
     // Player actions on this scene: collecting soil with a click plays the engine's dig clip (PlayerActions), the
     // body bends and reaches through the character frame, and the clip's markers go to the page, which collects on
-    // the hit. Events wait in a queue the host drains (GraphicsEvents). Collecting objects is not handled yet.
+    // the hit. Events wait in a queue the host drains (GraphicsEvents). Scattered objects are gathered the same way; placements are not yet.
     private readonly Queue<string> _events = new();
     private ActionClip? _action;
     private double _actionElapsed, _actionX = double.NaN, _actionZ = double.NaN;
     private string _actionTarget = "null";
+    private const double SoilRadius = 1;
 
     /// <summary>Action markers sent to the page, for the measurement probe.</summary>
     internal int MarkerCount { get; private set; }
@@ -43,6 +44,57 @@ internal sealed partial class GraphicsGameScene
         var item = JavaScriptEncoder.Default.Encode(BrowserExports.SoilItem(x, y, z));
         _actionTarget = $"{{\"resource\":{{\"item\":\"{item}\",\"kind\":\"soil\",\"x\":{N(x)},\"z\":{N(z)}}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
         (_action, _actionElapsed, _actionX, _actionZ) = (clip, 0, x, z);
+    }
+
+    // A click in collect mode on a scattered object: refuses with the engine's reason or gathers it.
+    private void CollectObject(string id, string asset, double x, double y, double z)
+    {
+        if (_action is not null || _frozen) return;
+        var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
+        var refusal = BrowserExports.CollectionRefusal(BrowserExports.CanCollect(x - _x, y - feet - PlayerHeight / 2, z - _z), _collected.Contains(id));
+        if (refusal.Length > 0)
+        {
+            _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
+            return;
+        }
+        if (PlayerActions.Resolve("gather", null, 0) is not { } clip) return;
+        static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+        var item = JavaScriptEncoder.Default.Encode(WorldResourceLabels.Label(asset));
+        _actionTarget = $"{{\"resource\":{{\"id\":\"{JavaScriptEncoder.Default.Encode(id)}\",\"item\":\"{item}\",\"kind\":\"object\"}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
+        (_action, _actionElapsed, _actionX, _actionZ) = (clip, 0, x, z);
+    }
+
+    /// <summary>
+    /// The resources the world already gave (JSON array of {id, kind, x, z}): collected objects leave the scene and
+    /// collected soil leaves a pit in the ground.
+    /// </summary>
+    internal void SetCollected(string json)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array) return;
+        var pits = new List<double>();
+        foreach (var entry in document.RootElement.EnumerateArray())
+        {
+            if (Text(entry, "id") is { } id && !_collected.Add(id)) continue;
+            if (Text(entry, "kind") != "soil") continue;
+            double x = Number(entry, "x"), z = Number(entry, "z");
+            if (!double.IsFinite(x + z)) continue;
+            BrowserExports.AddDig(x, z);
+            pits.AddRange([x, z, SoilRadius, 1]);
+        }
+        CutScenery();
+        if (pits.Count == 0) return;
+        double[] brushes = [.. pits];
+        foreach (var key in _chunks.Keys.ToArray())
+        {
+            for (var i = 0; i + 3 < brushes.Length; i += 4)
+            {
+                if (!WorldEditJournal.TouchesChunk(key.X, key.Z, brushes[i], brushes[i + 1], brushes[i + 2])) continue;
+                RemoveChunk(key);
+                break;
+            }
+        }
+        InvalidateGrass(brushes);
     }
 
     // After the player's character frame: sends the markers the action crossed and ends it when the clip is over.

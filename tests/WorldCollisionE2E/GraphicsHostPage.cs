@@ -62,6 +62,8 @@ internal static class GraphicsHostPage
         await WaitAsync(async () => (await Stats(page)).GetProperty("buildMode").GetString() == "collect", "collect mode reaches the scene", 15_000);
         await page.Mouse.ClickAsync((float)(box.X + box.Width * .5), (float)(box.Y + box.Height * .66));
         await WaitAsync(async () => (await Stats(page)).GetProperty("markers").GetInt32() >= 1, "digging sends the action's hit marker to the page", 30_000);
+        await WaitAsync(async () => (await Stats(page)).GetProperty("collected").GetInt32() >= 1,
+            "the page tells the scene the soil was collected", 30_000);
         await page.EvaluateAsync("() => window.game.build.mode('off')");
         // V cycles the camera views of the engine: first person, close, and back to the orbit.
         foreach (var (view, label) in new[] { (1, "first"), (2, "close"), (0, "orbit") })

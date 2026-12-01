@@ -43,13 +43,17 @@ internal sealed partial class GraphicsGameScene
                 ? $"{{\"action\":\"remove\",\"uid\":\"{System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(uid)}\",\"cid\":\"{cid}\"}}"
                 : "";
         }
-        var ground = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node));
-        if (ground is not { } point) return "";
         if (mode == "collect")
         {
-            CollectSoil(point.Point.X, point.Point.Y, -point.Point.Z);
+            // The nearest of the ground and the scattered objects under the pointer.
+            var target = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null);
+            if (target is not { } hit) return "";
+            if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0) CollectObject(set.ResourceId(hit.Instance), set.Asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
+            else CollectSoil(hit.Point.X, hit.Point.Y, -hit.Point.Z);
             return "";
         }
+        var ground = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node));
+        if (ground is not { } point) return "";
         var answer = BrowserExports.BuildClick(point.Point.X, point.Point.Y, -point.Point.Z);
         if (answer.Length == 0) return "";
         using var document = JsonDocument.Parse(answer);
@@ -58,6 +62,9 @@ internal sealed partial class GraphicsGameScene
         var text = op.GetRawText().TrimEnd();
         return text[..^1] + $",\"cid\":\"{cid}\"}}";
     }
+
+    private GraphicsScatterSet? ScatterOf(Node node) =>
+        node.Instances is { } instances ? _scatters.FirstOrDefault(set => ReferenceEquals(set.Current, instances)) : null;
 
     private static string? PlacementUid(Node? node)
     {

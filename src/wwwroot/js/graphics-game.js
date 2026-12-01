@@ -126,6 +126,7 @@ function hostCall(method, args) {
     else if (method === 'setWeather') world('weather', String(args[0]));
     else if (method === 'characterDialogueLine') world('speech', JSON.stringify(args));
     else if (method === 'resetPlayer') world('reset', '');
+    else if (method === 'setCollectedResources') world('collected', JSON.stringify(args[0] ?? []));
     else if (method === 'input.cycleCameraView') world('view', '');
     else if (method === 'syncWorldTime') world('time', String(args[0]));
     // Peer-to-peer players (net.js) are remote bodies like the live session's.

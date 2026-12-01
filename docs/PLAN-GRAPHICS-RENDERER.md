@@ -260,8 +260,18 @@ until the maintainer says otherwise:
      markers go to the page through an event queue the worker drains, so the
      page collects on the hit; out of reach, the engine's refusal shows as
      the backpack message. `graphics-host` digs and waits for the marker.
-   - Not yet: collecting objects (their resource ids and hiding collected
-     ones), the tunnel guide, the pointer highlight, camera mesh hits, step
+   - Object collecting done: each scatter is a `GraphicsScatterSet` whose
+     copies carry the resource ids of the Babylon.js game (`pine:`,
+     `scenery:<prototype>:`, `catalog:glb-<asset>:` plus the index); a click
+     on a copy gathers it with the engine's clip and the item name from
+     `WorldResourceLabels`. The page's `setCollectedResources` reaches the
+     scene: collected copies leave their instance lists and collected soil
+     digs its pit (`AddDig`) and rebuilds the chunks and grass around it.
+     `graphics-host` waits for the page to report the dug soil and
+     `graphics-game` hides two copies by id; the click on an object itself
+     has no scenario.
+   - Not yet: collecting placements, the bare patch under a collected
+     object, the tunnel guide, the pointer highlight, camera mesh hits, step
      surfaces and camera obstacles.
 8. In progress. Grass, lawn and canopy, with the session that owns them.
    - Near grass done (`GraphicsGameScene.Grass.cs`): 8 m tiles of the
@@ -291,7 +301,7 @@ until the maintainer says otherwise:
      scenario walks to the Guardian, waits for the page's hint and the
      world clock, presses E and checks the scene froze facing her.
    - Not yet: the scenarios themselves on this path, and everything the
-     page asks of the scene besides those calls (collected resources, graphics options, station selection, animation sounds).
+     page asks of the scene besides those calls ( graphics options, station selection, animation sounds).
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
      routed to the scene's remote bodies, without a scenario yet.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
@@ -309,5 +319,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 7, collecting objects (resource ids, hiding the
-collected ones), then the graphics options.
+Next action: checkpoint 9, the graphics options and station selection on the
+Graphics path, then the remaining scenarios.

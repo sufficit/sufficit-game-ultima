@@ -54,4 +54,15 @@ internal static partial class GraphicsGameStreaming
         }
         await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('placements', '[]')");
     }
+
+    // A collected scattered object leaves the scene by its resource id.
+    private static async Task CheckCollectedAsync(IPage page)
+    {
+        await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('collected', JSON.stringify([{ id: 'catalog:glb-prop.log:0', kind: 'object' }, { id: 'pine:3', kind: 'object' }]))");
+        await WaitAsync(async () =>
+        {
+            var stats = await StatsAsync(page);
+            return stats.GetProperty("collected").GetInt32() == 2 && stats.GetProperty("sceneryCut").GetInt32() == 2;
+        }, "collected objects leave the scene", 15_000);
+    }
 }

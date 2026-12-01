@@ -16,10 +16,11 @@ internal sealed partial class GraphicsGameScene
     // The garden guide stands at the default environment's position; only tree and workshop scatters read it.
     private const double GuideX = 0, GuideZ = -14;
 
-    private readonly List<(NodeInstances Current, Vector3[] Translations, Quaternion[] Rotations, Vector3[] Scales, int Cut)> _scatters = [];
+    private readonly List<GraphicsScatterSet> _scatters = [];
+    private readonly HashSet<string> _collected = new(StringComparer.Ordinal);
 
-    /// <summary>Scattered copies hidden inside carves, for the measurement probe.</summary>
-    internal int SceneryCut { get; private set; }
+    /// <summary>Scattered copies not drawn (inside a carve or collected), for the measurement probe.</summary>
+    internal int SceneryCut => _scatters.Sum(set => set.Hidden);
 
     /// <summary>Scattered copies placed (drawn or hidden by a carve), for the measurement probe.</summary>
     internal int SceneryCount { get; private set; }
@@ -34,12 +35,13 @@ internal sealed partial class GraphicsGameScene
     private Node ScatterNode(Scene source, string id) => new("scatter-" + id)
     {
         Mesh = BakePrototype(source, WorldAssetCanon.Size(id), WorldSceneryPlan.SeedId(id)),
-        Instances = Scatter("instances", WorldSceneryPlan.SeedId(id), WorldSceneryPlan.Settings(id), id),
+        Instances = Scatter("instances", WorldSceneryPlan.SeedId(id), WorldSceneryPlan.Settings(id), id, $"catalog:{WorldSceneryPlan.SeedId(id)}:", id),
     };
 
     // Runs one scatter (kind: instances or tree) with the engine's plan and returns its instances. settings is
     // [count, min scale, max scale, max altitude, max slope, sink, min radius], NaN where the kind's default applies.
-    private NodeInstances Scatter(string kind, string seedId, double[] settings, string key)
+    // idPrefix plus a copy's index is its resource id for collecting.
+    private NodeInstances Scatter(string kind, string seedId, double[] settings, string key, string idPrefix, string asset)
     {
         Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
         TerrainScatterPlan.Fill(plan, kind, seedId, settings[0], settings[6], settings[3], settings[4], settings[1], settings[2], settings[5]);
@@ -64,36 +66,25 @@ internal sealed partial class GraphicsGameScene
             }
         }
         SceneryCount += translations.Count;
-        var set = (Translations: translations.ToArray(), Rotations: rotations.ToArray(), Scales: scales.ToArray());
-        var instances = Visible(set.Translations, set.Rotations, set.Scales, out var cut);
-        SceneryCut += cut;
-        _scatters.Add((instances, set.Translations, set.Rotations, set.Scales, cut));
-        return instances;
+        var set = new GraphicsScatterSet(idPrefix, asset, translations.ToArray(), rotations.ToArray(), scales.ToArray());
+        set.Refresh(HidesCopy);
+        _scatters.Add(set);
+        return set.Current;
     }
 
-    // The copies outside every carve: scenery inside an excavation is hidden, as the Babylon.js game hides it.
-    private static NodeInstances Visible(Vector3[] translations, Quaternion[] rotations, Vector3[] scales, out int cut)
-    {
-        var keep = Enumerable.Range(0, translations.Length)
-            .Where(i => !BrowserExports.WorldCutsScenery(translations[i].X, -translations[i].Z)).ToArray();
-        cut = translations.Length - keep.Length;
-        return cut == 0
-            ? new NodeInstances(translations, rotations, scales)
-            : new NodeInstances(Array.ConvertAll(keep, i => translations[i]), Array.ConvertAll(keep, i => rotations[i]), Array.ConvertAll(keep, i => scales[i]));
-    }
+    // A copy is not drawn inside an excavation or once collected, as the Babylon.js game hides it.
+    private bool HidesCopy(double x, double z, string id) => _collected.Contains(id) || BrowserExports.WorldCutsScenery(x, z);
 
-    // After the world's edits change: every scatter whose hidden copies changed gets a new instance list.
+    // After the world's edits or the collected resources change: every scatter whose drawn copies changed gets a new
+    // instance list.
     private void CutScenery()
     {
-        for (var i = 0; i < _scatters.Count; i++)
+        foreach (var set in _scatters)
         {
-            var set = _scatters[i];
-            var instances = Visible(set.Translations, set.Rotations, set.Scales, out var cut);
-            if (cut == set.Cut) continue;
+            var before = set.Current;
+            if (!set.Refresh(HidesCopy)) continue;
             foreach (var node in Scene.Nodes)
-                if (ReferenceEquals(node.Instances, set.Current)) node.Instances = instances;
-            SceneryCut += cut - set.Cut;
-            _scatters[i] = (instances, set.Translations, set.Rotations, set.Scales, cut);
+                if (ReferenceEquals(node.Instances, before)) node.Instances = set.Current;
         }
     }
 
