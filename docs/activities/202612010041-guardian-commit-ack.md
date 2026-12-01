@@ -7,7 +7,7 @@ inference, writing a second turn, or applying a garden edit.
 
 1. Completed — exercise both faults in Chromium and integrate readonly lookup.
 2. Completed — publish Release locally, run RulesSmoke, Node and browser checks.
-3. In progress — deliver on main and verify the public Pages build contains the change.
+3. Completed — deliver on main and verify the public Pages build contains the change.
 
 ## Investigation
 
@@ -33,3 +33,9 @@ The pinned Harness package is `0.12.0-preview.4` from Harness commit `86d4b99`.
   with one stored revision, and an unknown outcome with empty history,
   retained draft and unchanged world. The existing concurrent commit and
   lost garden receipt checks passed in the same run.
+- The change reached main as . Pages concurrency superseded
+  runs 46568340113, 46568449098 and 46568622239. The successful descendant
+  [Pages run 46569322683](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46569322683)
+  passed the AOT build and isolated Chromium acceptance and deployed
+  . The public build endpoint served that SHA, and
+  the public Guardian module matched the source in that revision.
