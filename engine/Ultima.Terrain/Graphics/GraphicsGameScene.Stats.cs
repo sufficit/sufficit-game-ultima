@@ -7,10 +7,11 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     /// <summary>
-    /// Statistics for the measurement probe as JSON: adapter, frame rate, draws, C# and encode milliseconds, triangles and,
+    /// Statistics for the measurement probe as JSON: adapter, frame rate, draws, C# and encode milliseconds, terrain chunks,
+    /// the player position and,
     /// with GPU timing, the GPU milliseconds of the last read frame and of each pass. Written by hand for trimming and AOT.
     /// </summary>
-    internal static string StatsJson(WebGpuStats stats)
+    internal string StatsJson(WebGpuStats stats)
     {
         static string Number(double? value) => value is { } v && double.IsFinite(v) ? v.ToString("0.###", CultureInfo.InvariantCulture) : "null";
         var json = new StringBuilder("{");
@@ -20,6 +21,8 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"csharpMs\":").Append(Number(stats.CSharpMs));
         json.Append(",\"encodeMs\":").Append(Number(stats.EncodeMs));
         json.Append(",\"gpuMs\":").Append(Number(stats.GpuMs));
+        json.Append(",\"chunks\":").Append(ChunkCount);
+        json.Append(",\"player\":[").Append(Number(_x)).Append(',').Append(Number(_z)).Append(']');
         json.Append(",\"passes\":{");
         var first = true;
         foreach (var pass in stats.Passes ?? [])

@@ -171,8 +171,28 @@ until the maintainer says otherwise:
    - The Babylon.js main-thread game chose WebGL 2 on this machine, so the
      comparison mixes WebGL and WebGPU; its worker mode is not measured
      here because the instrumentation would have to run inside the worker.
-3. Pending. Terrain: chunk streaming, ground textures and paints, carves and
-   tunnels, the visible-ground registry (`TerrainVisibleGround`).
+3. In progress. Terrain: chunk streaming, ground textures and paints, carves
+   and tunnels, the visible-ground registry (`TerrainVisibleGround`).
+   - Streaming done: the scene keeps the 5 by 5 window around the player
+     (`TerrainSurface.Chunk`, as the Babylon.js game), builds the nearest
+     missing chunk once per frame, drops chunks two chunks outside the
+     window (removing the node lets the library release the buffers) and
+     registers each chunk with `RememberChunkMesh`/`ForgetChunkMesh`, so the
+     camera trace follows the rendered ground.
+   - Ground palette done: each chunk gets the engine palette
+     (`RasterizePalette`, 128 texels plus a 4 texel gutter) as base colour.
+     The library uploads encoded images only, so `TerrainPng` encodes it;
+     V is mirrored to match the Babylon.js `invertY` upload, and the path
+     texture lines up with the path trench.
+   - The `graphics-game` scenario walks 40 m and checks that the window
+     follows (25 chunks at start, 30 after crossing an edge), in the worker
+     and on the main thread; it passed locally on the real GPU (AOT build).
+     With the palette the scene draws in 4.7 to 4.9 GPU ms.
+   - Seen in the capture: the background shows the environment map with a
+     ground disc above the horizon instead of a sky; that belongs to
+     checkpoint 6.
+   - Next: the detail ground materials (lawn and stony path textures
+     blended by the palette masks), world paints and carves, tunnels.
 4. Pending. Placements and props: catalog glTF assets, instancing, lanterns
    and point lights, collectible highlights.
 5. Pending. Characters: skinned player and NPCs, authored poses, garments,
@@ -199,5 +219,4 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 3, terrain: chunk streaming around the player,
-then the ground palette textures.
+Next action: checkpoint 3, detail ground materials.

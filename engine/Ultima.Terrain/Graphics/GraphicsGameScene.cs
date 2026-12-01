@@ -10,8 +10,6 @@ namespace Ultima.Terrain.Graphics;
 /// </summary>
 internal sealed partial class GraphicsGameScene
 {
-    private const int ChunkRadius = 2;
-
     /// <summary>Renderer options shared by both hosts; <paramref name="gpuTiming"/> measures GPU time per pass.</summary>
     internal static WebGpuViewOptions OptionsFor(bool gpuTiming) =>
         new() { SampleCount = 1, ShadowMapSize = 1024, Ground = false, GpuTiming = gpuTiming };
@@ -24,15 +22,13 @@ internal sealed partial class GraphicsGameScene
         // This scene drives the engine directly: the Babylon.js game loop does not run alongside it.
         BrowserExports.Reset(false);
         BrowserExports.ConfigurePlayer("null");
-        Scene = TerrainScene(new TerrainSurface(), ChunkRadius, out var triangles);
-        Triangles = triangles;
+        Scene = new Scene { Name = "ultima-terrain" };
+        FillTerrain();
         AddPlayer(Scene);
         _lighting.SetWeather(WorldWeather.Find("clear"), immediate: true);
     }
 
     internal Scene Scene { get; }
-
-    internal int Triangles { get; }
 
     internal void Attach(WebGpuRenderer renderer) => _renderer = renderer;
 
@@ -42,6 +38,7 @@ internal sealed partial class GraphicsGameScene
         delta = Math.Clamp(delta, 0, .05);
         _now += delta * 1000;
         MovePlayer(delta);
+        StreamTerrain();
         AdvanceCamera(delta);
         ApplyLighting(_now);
     }

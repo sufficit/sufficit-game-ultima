@@ -32,7 +32,7 @@ internal static partial class BrowserExports
     /// <summary>Renderer statistics as JSON (see GraphicsGameScene.StatsJson), or null before the renderer starts.</summary>
     [JSExport]
     internal static async Task<string?> GraphicsStats() =>
-        _graphicsRenderer is { } renderer ? GraphicsGameScene.StatsJson(await renderer.StatsAsync()) : null;
+        _graphicsRenderer is { } renderer && _graphicsScene is { } scene ? scene.StatsJson(await renderer.StatsAsync()) : null;
 
     [JSExport]
     internal static void ResizeGraphics(double width, double height, double pixelRatio) =>

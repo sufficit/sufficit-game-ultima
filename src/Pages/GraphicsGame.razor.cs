@@ -61,7 +61,7 @@ public partial class GraphicsGame : IAsyncDisposable
 
     /// <summary>Renderer statistics for the page probe (see GraphicsGameScene.StatsJson).</summary>
     [JSInvokable]
-    public async Task<string?> Stats() => _renderer is { } renderer ? GraphicsGameScene.StatsJson(await renderer.StatsAsync()) : null;
+    public async Task<string?> Stats() => _renderer is { } renderer && _main is { } scene ? scene.StatsJson(await renderer.StatsAsync()) : null;
 
     private void Unavailable(WebGpuAvailability availability) => _unavailable = availability.ToString();
 

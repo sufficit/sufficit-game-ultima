@@ -39,27 +39,86 @@ internal sealed partial class GraphicsGameScene
         return mesh;
     }
 
-    // The chunk window around the origin that the game streams first.
-    internal static Scene TerrainScene(TerrainSurface surface, int radius, out int triangles)
+    // The window the game streams around the player: 5 by 5 chunks, kept until a chunk is two chunks outside it.
+    private const int ChunkView = 2;
+
+    private readonly TerrainSurface _surface = new();
+    private readonly Dictionary<(int X, int Z), Node> _chunks = [];
+    // Same palette texture as the Babylon.js chunks: 128 texels for the 32 m chunk (0.25 m each) plus a 4 texel gutter
+    // sampled from the neighbours, so edges match across chunks.
+    private const int PaletteTexels = 128, PaletteGutter = 4;
+
+    /// <summary>Chunks currently in the scene.</summary>
+    internal int ChunkCount => _chunks.Count;
+
+    // Fills the whole window at once, so the first frame already has ground under the player.
+    private void FillTerrain()
     {
-        var scene = new Scene { Name = "ultima-terrain" };
-        var ground = new Material
+        while (StreamTerrain()) { }
+    }
+
+    // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour.
+    // Babylon.js uploads its canvas flipped (invertY), so V is mirrored here to sample the same texels.
+    private static Material ChunkMaterial(int cx, int cz)
+    {
+        const int size = PaletteTexels + 2 * PaletteGutter;
+        var pixels = BrowserExports.RasterizePalette(cx, cz, PaletteTexels, PaletteGutter, false);
+        var image = new Image { Name = $"palette-{cx}-{cz}", MimeType = "image/png", Data = TerrainPng.Encode(pixels, size, size) };
+        var texture = new Texture
         {
-            Name = "ground",
-            BaseColorFactor = new Vector4(.36f, .45f, .30f, 1),
+            Name = image.Name,
+            Image = image,
+            Sampler = new Sampler { WrapS = TextureWrap.ClampToEdge, WrapT = TextureWrap.ClampToEdge },
+        };
+        const float scale = (float)PaletteTexels / size, offset = (float)PaletteGutter / size;
+        return new Material
+        {
+            Name = $"ground-{cx}-{cz}",
+            BaseColorTexture = new TextureReference
+            {
+                Texture = texture,
+                Transform = new TextureTransform(new Vector2(offset, 1 - offset), 0, new Vector2(scale, -scale)),
+            },
             MetallicFactor = 0,
             RoughnessFactor = .92f,
         };
-        scene.Materials.Add(ground);
-        triangles = 0;
-        for (var cz = -radius; cz <= radius; cz++)
-        for (var cx = -radius; cx <= radius; cx++)
+    }
+
+    // Keeps the window centred on the player: drops chunks that left it and builds the nearest missing chunk.
+    // Returns whether it built one; the frame loop calls it once per frame so building never stalls a frame for long.
+    private bool StreamTerrain()
+    {
+        var centreX = (int)Math.Floor(_x / TerrainSurface.Chunk + .5);
+        var centreZ = (int)Math.Floor(_z / TerrainSurface.Chunk + .5);
+        foreach (var key in _chunks.Keys.Where(k => Math.Max(Math.Abs(k.X - centreX), Math.Abs(k.Z - centreZ)) > ChunkView + 1).ToArray())
+            RemoveChunk(key);
+
+        (int X, int Z)? nearest = null;
+        var best = int.MaxValue;
+        for (var dz = -ChunkView; dz <= ChunkView; dz++)
+        for (var dx = -ChunkView; dx <= ChunkView; dx++)
         {
-            var mesh = ChunkMesh(TerrainMesh.Build(surface, cx, cz), ground, $"ground-{cx}-{cz}");
-            triangles += mesh.Primitives[0].Indices!.Length / 3;
-            scene.Meshes.Add(mesh);
-            scene.Add(new Node(mesh.Name) { Mesh = mesh });
+            var key = (centreX + dx, centreZ + dz);
+            var distance = dx * dx + dz * dz;
+            if (distance < best && !_chunks.ContainsKey(key)) (nearest, best) = (key, distance);
         }
-        return scene;
+        if (nearest is not { } chunk) return false;
+        var bytes = TerrainMesh.Build(_surface, chunk.X, chunk.Z);
+        // The camera trace follows the rendered triangles (TerrainVisibleGround), as in the Babylon.js game.
+        BrowserExports.RememberChunkMesh(chunk.X, chunk.Z, bytes);
+        var mesh = ChunkMesh(bytes, ChunkMaterial(chunk.X, chunk.Z), $"ground-{chunk.X}-{chunk.Z}");
+        Scene.Meshes.Add(mesh);
+        _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });
+        return true;
+    }
+
+    // Removing the node and its mesh lets the renderer release the GPU buffers.
+    private void RemoveChunk((int X, int Z) key)
+    {
+        var node = _chunks[key];
+        _chunks.Remove(key);
+        Scene.Nodes.Remove(node);
+        Scene.Meshes.Remove(node.Mesh!);
+        BrowserExports.ForgetChunkMesh(key.X, key.Z);
     }
 }
