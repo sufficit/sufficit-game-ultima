@@ -45,7 +45,10 @@ test('leaf tips follow local wind through arbitrary model yaw while trunks stay 
         ShaderLanguage: { WGSL: 1 },
         MaterialPluginBase: class { constructor() { plugins.push(this); } },
         VertexBuffer: { PositionKind: 'position' },
-        Vector4: class { constructor(x, y, z, w) { Object.assign(this, { x, y, z, w }); } },
+        Vector4: class {
+            constructor(x, y, z, w) { Object.assign(this, { x, y, z, w }); }
+            set(x, y, z, w) { Object.assign(this, { x, y, z, w }); }
+        },
         Vector3: class {
             constructor(x, y, z) { this.x = x; this.y = y; this.z = z; }
             static DistanceSquared(a, b) { return (a.x - b.x) ** 2; }
@@ -58,7 +61,24 @@ test('leaf tips follow local wind through arbitrary model yaw while trunks stay 
             assert.deepEqual(Array.from(positions), [30, 0, 35, -3]);
             return vectors;
         },
-        FoliageWetness: () => .4
+        FoliageWetness: () => .4,
+        // Mirror of WorldCanopyBend (RulesSmoke WorldCanopyBendChecks).
+        AdvanceCanopyBend(states, now, step, eyeX, eyeZ, detailRange) {
+            const out = Array.from(states);
+            for (let i = 0; i < out.length; i += 10) {
+                const [east, north, yaw, x, z] = out.slice(i, i + 5);
+                const elapsed = out[i + 9] ? Math.min(.30, now - out[i + 9]) : step;
+                out[i + 9] = now;
+                const response = 1 - Math.exp(-elapsed * 9), sin = Math.sin(yaw), cos = Math.cos(yaw);
+                const speed = Math.hypot(east, north), drag = speed > 0 ? Math.tanh(speed / 5) / speed : 0;
+                out[i + 5] += ((east * cos - north * sin) * drag - out[i + 5]) * response;
+                out[i + 6] += ((east * sin + north * cos) * drag - out[i + 6]) * response;
+                const t = Math.min(1, Math.max(0, (detailRange - Math.hypot(x - eyeX, z - eyeZ)) / (detailRange * .35)));
+                out[i + 8] = t * t * (3 - 2 * t);
+                if (out[i + 8]) out[i + 7] = (out[i + 7] + elapsed * (3 + Math.hypot(out[i + 5], out[i + 6]) * 8)) % (2 * Math.PI);
+            }
+            return out;
+        }
     };
     const prototype = pine();
     const canopy = browser.UltimaCanopy.create(renderer, {}, terrain, 50);

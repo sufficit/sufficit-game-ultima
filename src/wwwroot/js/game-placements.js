@@ -9,12 +9,11 @@
 
         const gardenLanterns = new Map();
         const lanternGlobes = new WeakSet();
-        const lampRange = 7;
-        const lightCellSize = 16;
-        const groundLampLimit = 6;
-        const lightCells = new Map();
+        // The engine (WorldLampReceivers) lays the lamps out and picks the meshes each one lights (7 m range; six
+        // lamps for terrain chunks, two for other meshes). Babylon.js needs the range and the ground light budget.
+        const lampRange = 7, groundLampLimit = 6;
         let lightLayoutDirty = false;
-        let lightBounds;
+        let lampOrder = [];
         const lanternPrototypes = new Map();
         const tintedPrototypes = new Map();
         let lanternMetal, lanternGlass, unlitGlass;
@@ -36,11 +35,6 @@
                 read('poleHeight'), read('lightRgb'), read('lightIntensity'), read('lightLumens'),
                 read('activationDistance'), read('lightEnabled'));
             return { poleHeight, rgb, lightIntensity, lumens: Number.isNaN(lumens) ? null : lumens, activationDistance, lightEnabled };
-        }
-
-        function placementParameter(p, name, fallback, min, max) {
-            const value = p.parameters?.[name];
-            return Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
         }
 
         function rgbColor(rgb) {
@@ -138,14 +132,6 @@
             return getEngine().LanternIntensity(lumens ?? NaN, lightIntensity);
         }
 
-        function forLightCells(minX, minZ, maxX, maxZ, visit) {
-            for (let x = Math.floor(minX / lightCellSize); x <= Math.floor(maxX / lightCellSize); x++) {
-                for (let z = Math.floor(minZ / lightCellSize); z <= Math.floor(maxZ / lightCellSize); z++) {
-                    visit(x + ',' + z);
-                }
-            }
-        }
-
         function updateLanternActivation() {
             let avatars;
             for (const [mesh, settings] of gardenLanterns) {
@@ -163,57 +149,38 @@
 
         function rebuildLightCells() {
             lightLayoutDirty = false;
-            lightCells.clear();
-            lightBounds = { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
-            for (const [mesh, settings] of gardenLanterns) {
+            lampOrder = Array.from(gardenLanterns);
+            const lamps = lampOrder.flatMap(([mesh, settings]) =>
+                [mesh.position.x, mesh.position.y, mesh.position.z, settings.poleHeight, mesh.scaling.y]);
+            const positions = getEngine().SetLampLayout(Float64Array.from(lamps));
+            lampOrder.forEach(([, settings], i) => {
                 settings.receivers = [];
-                settings.position = null;
-                const { x, y, z } = mesh.position;
-                settings.position = { x, y: y + (settings.poleHeight + 0.17) * mesh.scaling.y, z };
-                lightBounds.minX = Math.min(lightBounds.minX, x - lampRange);
-                lightBounds.minZ = Math.min(lightBounds.minZ, z - lampRange);
-                lightBounds.maxX = Math.max(lightBounds.maxX, x + lampRange);
-                lightBounds.maxZ = Math.max(lightBounds.maxZ, z + lampRange);
-                forLightCells(x - lampRange, z - lampRange, x + lampRange, z + lampRange, key => {
-                    let cell = lightCells.get(key);
-                    if (!cell) lightCells.set(key, cell = []);
-                    cell.push(settings);
-                });
-            }
+                settings.position = { x: positions[i * 3], y: positions[i * 3 + 1], z: positions[i * 3 + 2] };
+            });
         }
 
-        function assignLampReceivers(mesh) {
-            // Both globe variants keep their light bindings even when hidden.
-            if ((mesh.isVisible === false && !lanternGlobes.has(mesh)) || mesh.infiniteDistance || mesh.material?.disableLighting ||
-                mesh.isEnabled?.() === false || !mesh.getBoundingInfo) return;
-            const { minimumWorld: min, maximumWorld: max } = mesh.getBoundingInfo().boundingBox;
-            const minX = Math.max(min.x, lightBounds.minX), minZ = Math.max(min.z, lightBounds.minZ);
-            const maxX = Math.min(max.x, lightBounds.maxX), maxZ = Math.min(max.z, lightBounds.maxZ);
-            if (!(minX <= maxX && minZ <= maxZ)) return;
-            const lamps = new Set();
-            forLightCells(minX, minZ, maxX, maxZ, key => {
-                for (const lamp of lightCells.get(key) || []) lamps.add(lamp);
-            });
-            if (!lamps.size) return;
-            const centerX = (min.x + max.x) / 2, centerZ = (min.z + max.z) / 2;
-            const candidates = [];
-            for (const lamp of lamps) {
-                const { x, z } = lamp.position;
-                const dx = Math.max(min.x - x, 0, x - max.x);
-                const dz = Math.max(min.z - z, 0, z - max.z);
-                if (dx * dx + dz * dz >= lampRange * lampRange) continue;
-                candidates.push({ lamp, distance: (x - centerX) ** 2 + (z - centerZ) ** 2 });
-            }
-            if (!candidates.length) return;
+        // Both globe variants keep their light bindings even when hidden.
+        function lightReceiver(mesh) {
+            return !((mesh.isVisible === false && !lanternGlobes.has(mesh)) || mesh.infiniteDistance || mesh.material?.disableLighting ||
+                mesh.isEnabled?.() === false || !mesh.getBoundingInfo);
+        }
 
-            // The terrain spans several lamp footprints. Other meshes keep two
-            // local lights plus the sun and sky within the default shader budget.
-            const ground = mesh.name.startsWith('ground-');
-            const limit = ground ? groundLampLimit : 2;
-            if (ground && mesh.material && mesh.material.maxSimultaneousLights < groundLampLimit + 2)
-                mesh.material.maxSimultaneousLights = groundLampLimit + 2;
-            candidates.sort((a, b) => a.distance - b.distance);
-            for (const { lamp } of candidates.slice(0, limit)) lamp.receivers.push(mesh);
+        function assignLampReceivers(meshes) {
+            const candidates = [], bounds = [];
+            for (const mesh of meshes) {
+                if (!lightReceiver(mesh)) continue;
+                const { minimumWorld: min, maximumWorld: max } = mesh.getBoundingInfo().boundingBox;
+                candidates.push(mesh);
+                bounds.push(min.x, min.z, max.x, max.z, mesh.name.startsWith('ground-') ? 1 : 0);
+            }
+            const pairs = getEngine().AssignLampReceivers(Float64Array.from(bounds));
+            for (let i = 0; i < pairs.length; i += 2) {
+                const mesh = candidates[pairs[i]];
+                // The terrain keeps several lamps plus the sun and sky.
+                if (bounds[pairs[i] * 5 + 4] && mesh.material && mesh.material.maxSimultaneousLights < groundLampLimit + 2)
+                    mesh.material.maxSimultaneousLights = groundLampLimit + 2;
+                lampOrder[pairs[i + 1]][1].receivers.push(mesh);
+            }
         }
 
         function updateGardenLights() {
@@ -222,8 +189,7 @@
             updateLanternActivation();
             if (lightLayoutDirty) rebuildLightCells();
             for (const settings of gardenLanterns.values()) settings.receivers.length = 0;
-            if (lightCells.size)
-                for (const mesh of scene.meshes) assignLampReceivers(mesh);
+            assignLampReceivers(scene.meshes);
             for (const settings of gardenLanterns.values()) {
                 const { position, receivers } = settings;
                 let light = settings.light;
@@ -257,18 +223,13 @@
                 return;
             }
 
-            const scale = p.scale || 1;
-            const sx = placementParameter(p, 'scaleX', scale, 0.05, 8);
-            const height = placementParameter(p, 'heightM', null, 0.1, 56);
-            let sy = placementParameter(p, 'scaleY', scale, 0.05, 8);
-            if (height !== null && asset) {
-                const bounds = asset.proto.getBoundingInfo().boundingBox;
-                const baseHeight = bounds.maximum.y - bounds.minimum.y;
-                if (baseHeight > 0) sy = height / baseHeight;
-            }
-            const tint = placementParameter(p, 'tintRgb', 0xffffff, 0, 0xffffff);
-            const sz = placementParameter(p, 'scaleZ', scale, 0.05, 8);
-            const yaw = placementParameter(p, 'rotationY', p.rot || 0, -2 * Math.PI, 2 * Math.PI);
+            // The engine (WorldPlacementTransform) clamps the scales, height, tint and yaw.
+            const read = value => (Number.isFinite(value) ? value : NaN);
+            const parameter = name => read(p.parameters?.[name]);
+            const bounds = asset?.proto.getBoundingInfo().boundingBox;
+            const [sx, sy, sz, yaw, tint] = getEngine().PlacementTransform(read(p.scale), read(p.rot), parameter('scaleX'),
+                parameter('scaleY'), parameter('scaleZ'), parameter('heightM'), parameter('tintRgb'), parameter('rotationY'),
+                bounds ? bounds.maximum.y - bounds.minimum.y : NaN);
             const lampSettings = lamp ? lanternSettings(p.parameters) : null;
             const existing = placements.get(p.uid);
             const sameAnchor = existing && existing.data.x === p.x && existing.data.y === p.y && existing.data.z === p.z;

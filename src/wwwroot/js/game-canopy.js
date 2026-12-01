@@ -284,25 +284,22 @@
                         visibleRevision = visibility.revision;
                     }
                     const budget = background || !visibility ? windInstances : visibleWind;
+                    // The engine (WorldCanopyBend) eases the bend and flutter; this packs the instances and writes the buffers.
+                    const active = [], packed = [];
                     for (const state of budget) {
-                        const { instance, bend, east, north } = state;
+                        const { instance, bend } = state;
                         if (instance.isDisposed() || !instance.isEnabled()) continue;
-                        const elapsed = state.updatedAt ? Math.min(.30, now - state.updatedAt) : step;
-                        state.updatedAt = now;
-                        const response = 1 - Math.exp(-elapsed * 9);
-                        const rotation = instance.rotation;
-                        const sin = Math.sin(rotation.y), cos = Math.cos(rotation.y);
-                        const speed = Math.hypot(east, north);
-                        const drag = speed > 0 ? Math.tanh(speed / 5) / speed : 0;
-                        const localX = (east * cos - north * sin) * drag;
-                        const localZ = (east * sin + north * cos) * drag;
-                        bend.x += (localX - bend.x) * response;
-                        bend.y += (localZ - bend.y) * response;
-                        // Retain the overall bend at distance while the fine flutter fades.
-                        const distance = Math.hypot(instance.position.x - eye.x, instance.position.z - eye.z);
-                        const t = Math.min(1, Math.max(0, (detailRange - distance) / (detailRange * .35)));
-                        bend.w = t * t * (3 - 2 * t);
-                        if (bend.w) bend.z = (bend.z + elapsed * (3 + Math.hypot(bend.x, bend.y) * 8)) % (2 * Math.PI);
+                        active.push(state);
+                        packed.push(state.east, state.north, instance.rotation.y, instance.position.x, instance.position.z,
+                            bend.x, bend.y, bend.z, bend.w, state.updatedAt || 0);
+                    }
+                    if (active.length) {
+                        const advanced = terrain.AdvanceCanopyBend(Float64Array.from(packed), now, step, eye.x, eye.z, detailRange);
+                        active.forEach((state, i) => {
+                            const at = i * 10;
+                            state.bend.set(advanced[at + 5], advanced[at + 6], advanced[at + 7], advanced[at + 8]);
+                            state.updatedAt = advanced[at + 9];
+                        });
                     }
                     if (now - previousScan >= .25) {
                         previousScan = now;

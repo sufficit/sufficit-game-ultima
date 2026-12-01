@@ -35,8 +35,13 @@ Those files shrink to thin calls; the decisions move.
    glue: the preference whitelists in `game.js` (read before the runtime is up), the pointer lock and gamepad polling
    (the engine already maps the buttons), and `room-presence` (WebRTC message routing).
 4. Pending. Guardian memory modules, with the sessions that own the Guardian plans.
-5. Pending. Logic left inside the Babylon.js scene files (placements, crowd, character rig) that the Graphics path
-   also needs.
+5. In progress. Logic left inside the Babylon.js scene files. Done: lamp receivers (`WorldLampReceivers`, the 16 m
+   lamp grid and the six/two closest lamps per mesh), canopy wind bend (`WorldCanopyBend`), boot prints and dust
+   (`WorldFootsteps`, `TerrainTrackMasks`) and the placement transform (`WorldPlacementTransform`). The node tests that
+   cover them keep a mirror of the engine rule in their stub, as `garden-light` already did, and RulesSmoke checks the
+   C# side. Left with the renderer on purpose, because they are per-frame writes to Babylon.js objects with little
+   arithmetic or need the Babylon.js frustum per decision: grass tile streaming, the chunk window, finger binding,
+   the shoe lowest point, rain splashes, the legacy grass lean, remote frustum hysteresis and wetness colour ramps.
 6. Pending. Validate, publish and convert this plan into an activity.
 
 Next action: checkpoint 5, then the renderer plan for the Babylon.js scene files.

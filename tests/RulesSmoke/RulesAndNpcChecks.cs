@@ -23,6 +23,10 @@ internal static class RulesAndNpcChecks
         TerrainLawnChecks.Run(Check);
         WorldShrubContactChecks.Run(Check);
         MapRevisionGateChecks.Run(Check);
+        WorldLampReceiversChecks.Run(Check);
+        WorldCanopyBendChecks.Run(Check);
+        WorldFootstepsChecks.Run(Check);
+        WorldPlacementTransformChecks.Run(Check);
         WorldBuildToolChecks.Run(Check);
         TerrainScatterPlanChecks.Run(Check);
         WorldInteractionChecks.Run(Check);

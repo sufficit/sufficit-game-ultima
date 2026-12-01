@@ -26,6 +26,33 @@ const lanternEngine = {
             if ((avatars[i] - x) ** 2 + (avatars[i + 1] - z) ** 2 <= activation ** 2) return true;
         return false;
     },
+    // WorldPlacementTransform (RulesSmoke WorldPlacementTransformChecks).
+    PlacementTransform(scale, rotation, scaleX, scaleY, scaleZ, heightM, tint, rotationY, baseHeight) {
+        const read = (value, fallback, min, max) => (Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback);
+        const uniform = Number.isFinite(scale) && scale !== 0 ? scale : 1;
+        let sy = read(scaleY, uniform, .05, 8);
+        if (Number.isFinite(heightM) && baseHeight > 0) sy = read(heightM, 0, .1, 56) / baseHeight;
+        return [read(scaleX, uniform, .05, 8), sy, read(scaleZ, uniform, .05, 8),
+            read(rotationY, Number.isFinite(rotation) ? rotation : 0, -2 * Math.PI, 2 * Math.PI), read(tint, 0xffffff, 0, 0xffffff)];
+    },
+    // WorldLampReceivers (RulesSmoke WorldLampReceiversChecks): 7 m range, six lamps for ground, two otherwise.
+    SetLampLayout(lamps) {
+        this.lamps = [];
+        for (let i = 0; i < lamps.length; i += 5) this.lamps.push([lamps[i], lamps[i + 1] + (lamps[i + 3] + .17) * lamps[i + 4], lamps[i + 2]]);
+        return this.lamps.flat();
+    },
+    AssignLampReceivers(meshes) {
+        const pairs = [];
+        for (let m = 0; m < meshes.length; m += 5) {
+            const [minX, minZ, maxX, maxZ, ground] = meshes.slice(m, m + 5);
+            const centerX = (minX + maxX) / 2, centerZ = (minZ + maxZ) / 2;
+            const candidates = this.lamps.map(([x, , z], lamp) => ({ lamp, x, z })).filter(({ x, z }) =>
+                Math.max(minX - x, 0, x - maxX) ** 2 + Math.max(minZ - z, 0, z - maxZ) ** 2 < 49);
+            candidates.sort((a, b) => ((a.x - centerX) ** 2 + (a.z - centerZ) ** 2) - ((b.x - centerX) ** 2 + (b.z - centerZ) ** 2));
+            for (const { lamp } of candidates.slice(0, ground ? 6 : 2)) pairs.push(m / 5, lamp);
+        }
+        return pairs;
+    },
     NearestLantern(x, y, z, lanterns) {
         let best = -1, nearest = 4, order = 0;
         for (let i = 0; i + 3 < lanterns.length; i += 4) {
