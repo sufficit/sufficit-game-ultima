@@ -247,6 +247,12 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
      `shared-environment` waits for it. RulesSmoke `WorldPeerMessagesChecks`;
      `browser-services` (worker and main) and `shared-environment` (worker
      and main, loopback server) passed locally.
+   - The other smaller items are renderer and audio synthesis rather than
+     game rules: the crowd no longer has a yaw step, the water scroll only
+     moves a texture by the current already computed in C#
+     (`WaterCurrent`), the dig and gather sounds are generated noise, and
+     the grass seed shapes the generated blades. They move with the renderer
+     migration (`PLAN-GRAPHICS-RENDERER.md`) instead of being split now.
    - #15 and #16 wait: `graphics-budget.js` and the draw pacing are being
      reworked by the render fluidity plan (`PLAN-RENDER-FLUIDITY.md`); they
      move to C# once that work settles.
