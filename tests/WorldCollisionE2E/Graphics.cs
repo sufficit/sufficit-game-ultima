@@ -70,6 +70,7 @@ internal static partial class Graphics
             await page.EvaluateAsync("() => game.removeRemote('shadow-cascade')");
         }
         Check(errors.IsEmpty, "erros de página, shader ou framebuffer", errors);
+        await CheckStandardAsync(browser, software);
         if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE") is { Length: > 0 } path)
             await page.ScreenshotAsync(new() { Path = path });
         Log(new { build, mode = Mode, status, detail });

@@ -38,9 +38,8 @@
     // glTF originais + IBL de um env procedural). Padrão = padrao; troca pede recarga.
     const graphicsStyle = host.graphics || 'padrao';
     const economy = graphicsStyle === 'economico';
-    const graphicsBudget = globalThis.UltimaGraphicsBudget;
-    const economyBudget = economy ? graphicsBudget.create() : null;
-    const fluidityBudget = graphicsStyle === 'padrao' ? graphicsBudget.createFluidity() : null;
+    // Draw pacing and adaptive resolution live in the engine (WorldFramePacing), configured at boot.
+    const standardProfile = graphicsStyle === 'padrao';
     const usePbr = graphicsStyle === 'pbr' || graphicsStyle === 'cinema';
     const graphicsEffects = { csm: false, ssao: false, depthOfField: false };
     // id do modelo procedural -> id do asset GLB que o substitui no estilo lowpoly
@@ -53,7 +52,6 @@
     let viewportMetrics = null;
     let resizeForBudget = false;
     const cappedRendering = () => softwareRenderer || economy;
-    const SOFTWARE_IDLE_DRAW_MS = 125, SOFTWARE_ACTIVE_DRAW_MS = 1000 / 24;
     let scene = null;
     let sceneShadows = null;
     let authoredGeometry = null;
@@ -2258,7 +2256,7 @@
         }
 
         // Keep the extra full-screen passes in the high-quality profiles.
-        if (!economy && !fluidityBudget) try {
+        if (!economy && !standardProfile) try {
             const pipeline = new BABYLON.DefaultRenderingPipeline('pipe', true, scene, [camera]);
             if (softwareRenderer) {
                 pipeline.samples = 1;                 // software: efeitos fora, frames de volta
@@ -2901,6 +2899,7 @@
                 terrain = await host.terrainRuntime;
             }
             terrain.Reset(!!authored);
+            terrain.ConfigureFramePacing(economy, standardProfile);
             [hudTickMs, hudMarkerRange] = terrain.HudSampling();
             const { body, anatomy } = JSON.parse(terrain.ConfigurePlayer(JSON.stringify(host.bodyProfile ?? null)));
             playerBody = body;
@@ -2927,8 +2926,8 @@
                 try { adapter = await navigator.gpu.requestAdapter(); }
                 catch (e) { adapter = null; }
             }
-            const antialias = !economy && !fluidityBudget;
-            const adaptToDeviceRatio = dom && !fluidityBudget;
+            const antialias = !economy && !standardProfile;
+            const adaptToDeviceRatio = dom && !standardProfile;
             if (adapter?.limits.maxVertexBuffers >= requiredVertexBuffers) {
                 const gpu = new BABYLON.WebGPUEngine(host.canvas, {
                     adaptToDeviceRatio, antialias, stencil: false,
@@ -2941,7 +2940,7 @@
             }
             buildScene(host.canvas);
             if (!dom && host.size) { applySize(host.size.width, host.size.height, host.size.dpr); }
-            else if (cappedRendering() || fluidityBudget) applySize(host.canvas.clientWidth, host.canvas.clientHeight, globalThis.devicePixelRatio || 1);
+            else if (cappedRendering() || standardProfile) applySize(host.canvas.clientWidth, host.canvas.clientHeight, globalThis.devicePixelRatio || 1);
             // Cena pronta: o shell só resolve o game.init DAQUI para frente — o C# passa
             // a registrar modelos com a cena garantida (antes: "cena ainda não criada").
             if (host.onCoreReady) { host.onCoreReady(); }
@@ -3018,23 +3017,14 @@
         updateCollectionPreview(frameStart);
         // Pace GPU submissions without throttling the C# simulation or input sampling.
         const active = frameStart < activeDrawUntil;
-        const drawInterval = softwareRenderer
-            ? (active ? SOFTWARE_ACTIVE_DRAW_MS : SOFTWARE_IDLE_DRAW_MS)
-            : (active ? graphicsBudget.activeFrameMs : graphicsBudget.idleFrameMs);
-        if (!cappedRendering() || frameStart - lastDrawAt >= drawInterval - 1) {
+        if (terrain.FrameDrawDue(frameStart, lastDrawAt, active, softwareRenderer)) {
             drawDeltaMs = Number.isFinite(lastDrawAt) ? frameStart - lastDrawAt : 0;
             if (drawDeltaMs > 0) drawnFps = 1000 / drawDeltaMs;
             lastDrawAt = frameStart;
             const submitStart = performance.now();
             scene.render();
-            if (economyBudget && !softwareRenderer) {
-                if (!active) economyBudget.reset();
-                else if (drawDeltaMs && economyBudget.sample(frameStart, drawDeltaMs, performance.now() - submitStart))
-                    resizeForBudget = true;
-            } else if (fluidityBudget && !softwareRenderer && drawDeltaMs &&
-                fluidityBudget.sample(frameStart, drawDeltaMs, performance.now() - submitStart)) {
+            if (terrain.FrameAfterDraw(frameStart, drawDeltaMs, performance.now() - submitStart, active, softwareRenderer))
                 resizeForBudget = true;
-            }
         }
         framePerf(performance.now() - frameStart);
         tick(performance.now());
@@ -3084,8 +3074,8 @@
         },
         resize(w, h, dpr) {
             if (!engine) { return; }
-            fluidityBudget?.reset();
-            if (dom && !cappedRendering() && !fluidityBudget) engine.resize();
+            terrain?.ResetFramePacing();
+            if (dom && !cappedRendering() && !standardProfile) engine.resize();
             else applySize(w, h, dpr || (dom ? globalThis.devicePixelRatio : host.size?.dpr) || 1);
         },
         inputMode(kind) { setActiveInput(kind); }
@@ -3101,9 +3091,7 @@
         width ||= 1280;
         height ||= 720;
         viewportMetrics = [width, height, dpr];
-        const scale = softwareRenderer ? 1 : economyBudget?.scale ?? 1;
-        const ratio = cappedRendering() ? Math.min(1, dpr || 1, 1280 / width, 720 / height) * scale
-            : fluidityBudget?.ratio(width, height, dpr || 1) ?? Math.max(.25, dpr || 1);
+        const ratio = terrain.FrameRenderRatio(width, height, dpr || 1, softwareRenderer);
         engine.setHardwareScalingLevel(1 / ratio);
         engine.setSize(Math.max(1, Math.floor(width * ratio)), Math.max(1, Math.floor(height * ratio)));
     }
@@ -3137,8 +3125,7 @@
             lastDrawAt = -Infinity;
             lastFrameAt = null;
             activeDrawUntil = 0;
-            economyBudget?.reset();
-            fluidityBudget?.reset();
+            terrain?.ResetFramePacing();
             if (visible) engine.runRenderLoop(renderFrame);
             else { input.clear(); engine.stopRenderLoop(renderFrame); }
         },
@@ -3353,9 +3340,9 @@
         },
         crowdStatus() { return crowd?.status() || { requested: crowdCount, error: crowdError }; },
         graphicsStatus() {
+            const pacing = terrain?.FramePacingStatus(softwareRenderer) ?? [1, NaN];
             return { style: graphicsStyle, env: envOk, pageVisible, softwareRenderer,
-                resolutionScale: softwareRenderer ? 1 : (economyBudget ?? fluidityBudget)?.scale ?? 1,
-                targetFps: softwareRenderer ? null : fluidityBudget?.targetFps ?? null, ...graphicsEffects };
+                resolutionScale: pacing[0], targetFps: Number.isNaN(pacing[1]) ? null : pacing[1], ...graphicsEffects };
         },
         perf: {
             // Custo de CPU do loop de render (sem incluir a espera de GPU): amostras dos

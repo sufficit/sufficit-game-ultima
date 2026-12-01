@@ -209,7 +209,7 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
    `skin-feet`, `balance` and `collision` (main) passed. `collision` (worker)
    failed the intermittent character-avoidance check, which also failed
    before these checkpoints; it is tracked as a known flaky check.
-7. In progress. Sampling, pacing, persistence, HUD, spawn and dialogue policy
+7. Done. Sampling, pacing, persistence, HUD, spawn and dialogue policy
    (#10, #14 to #16, #18 to #20 and the smaller items).
    - #18 done: `WorldHud` holds the radar range, sun and wind bearings,
      compass points, the radar tile colours and the wind arrow bands;
@@ -258,10 +258,16 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
      `browser-services` (worker and main), `crowd` and `office-table-jump`
      (worker) passed. `shared-environment` needs a loopback server and was
      only run locally.
-   - #15 and #16 wait: `graphics-budget.js` and the draw pacing were
-     updated in [standard rendering fluidity](activities/202611302124-standard-rendering-fluidity.md); they
-     move to C# once that work settles.
+   - #15 and #16 done: `WorldGraphicsBudget` (economy), `WorldFluidityBudget`
+     (standard, including the `[1, .85, .70]` floor from
+     [standard rendering fluidity](activities/202611302124-standard-rendering-fluidity.md)) and `WorldFramePacing` decide when a frame is drawn, when the size
+     is applied again and the render buffer ratio. `graphics-budget.js` and
+     its node test were removed; the tests moved to RulesSmoke
+     `WorldFramePacingChecks`. `graphics` now also checks the standard
+     profile (status and pixel budget); it passed locally on a real GPU in
+     worker and main and on SwiftShader, as did `browser-resources`
+     (economy), `clock` and `collision` (worker).
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 7, the smaller items, then #15 and #16 once the
-render fluidity work settles.
+Next action: checkpoint 8, verify the live build and convert this plan into
+an activity.
