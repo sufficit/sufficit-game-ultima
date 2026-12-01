@@ -60,23 +60,30 @@ internal static partial class LanternParity
     {
         await page.EvaluateAsync(change);
         await page.WaitForTimeoutAsync(2500);
+        return await LuminanceAsync(page, browser, 0, 0, 1, 1);
+    }
+
+    // Mean luminance (0 to 1) of a screenshot region given as fractions of the viewport.
+    internal static async Task<double> LuminanceAsync(IPage page, IBrowser browser, double left, double top, double right, double bottom)
+    {
         var bytes = await page.ScreenshotAsync();
         if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_DIR") is { Length: > 0 } directory)
             await File.WriteAllBytesAsync(Path.Combine(directory, $"lantern-{page.Url.Contains("graphics-game") switch { true => "graphics", false => "babylon" }}-{Environment.TickCount64}.png"), bytes);
         var png = Convert.ToBase64String(bytes);
         var helper = await browser.NewPageAsync();
         var luminance = await helper.EvaluateAsync<double>("""
-            async png => {
+            async ({ png, left, top, right, bottom }) => {
                 const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob());
                 const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
                 const context = canvas.getContext('2d');
                 context.drawImage(bitmap, 0, 0);
-                const data = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+                const x = Math.floor(left * bitmap.width), y = Math.floor(top * bitmap.height);
+                const data = context.getImageData(x, y, Math.ceil((right - left) * bitmap.width), Math.ceil((bottom - top) * bitmap.height)).data;
                 let sum = 0;
                 for (let i = 0; i < data.length; i += 4) sum += .2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2];
                 return sum / (data.length / 4) / 255;
             }
-            """, png);
+            """, new { png, left, top, right, bottom });
         await helper.CloseAsync();
         return luminance;
     }

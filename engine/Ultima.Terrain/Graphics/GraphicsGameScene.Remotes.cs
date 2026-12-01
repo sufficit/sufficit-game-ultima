@@ -53,7 +53,7 @@ internal sealed partial class GraphicsGameScene
         var (x, z) = WorldRemoteSpawn.Slot(serial);
         BrowserExports.AddRemoteAvatar(serial, name?.Length ?? 0, x, BrowserExports.Height(x, z) + .03, z, 0);
         var mesh = MeshBuilder.ToMesh("remote-" + id, MeshBuilder.Capsule(.28f, 1.7f, material: _remoteMaterial));
-        var node = Scene.Add(new Node("remote-" + id) { Mesh = mesh, Translation = ToGraphics(x, BrowserExports.Height(x, z) + .85, z) });
+        var node = Scene.Add(new Node("remote-" + id) { Mesh = mesh, Translation = ToGraphics(x, BrowserExports.Height(x, z) + StandGap, z) });
         _remotes[id] = (serial, node);
         _remoteNodes[serial] = node;
     }
@@ -74,7 +74,7 @@ internal sealed partial class GraphicsGameScene
         {
             if (!_remoteNodes.TryGetValue((int)frame[i], out var node)) continue;
             double x = frame[i + 1], z = frame[i + 3], yaw = frame[i + 4];
-            node.Translation = ToGraphics(x, BrowserExports.Height(x, z) + .85, z);
+            node.Translation = ToGraphics(x, BrowserExports.Height(x, z) + StandGap, z);
             node.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-yaw);
         }
     }

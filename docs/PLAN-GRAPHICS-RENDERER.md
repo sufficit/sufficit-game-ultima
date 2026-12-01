@@ -251,8 +251,25 @@ until the maintainer says otherwise:
      the ground light 1.6 to 3.5 m from the post takes 6 to 17 times the
      unitless value; the scene uses 10, and the capture shows a comparable
      warm pool (+0.010 with the lantern half hidden).
-   - Parity gaps found while calibrating: the initial camera height and the
-     night lighting level; both need their own pass (checkpoints 6 and 7).
+   - Parity gaps found while calibrating, both closed on 2026-12-01. The
+     "low camera" was the player capsule: `MeshBuilder.Capsule` has its pivot
+     at the base and the scene raised it 0.85 m, so it floated and hid the
+     view; bodies now stand on the ground. The light level was fitted with
+     the `light-parity` scenario (mean luminance of the grass left of the
+     path, one renderer per browser): the first-pass scales were 22% too
+     bright by day and by night alike, so linear scales suffice (sun 1.65,
+     environment 0.25; the hemisphere term has no effect while an
+     environment map is set). Result: noon 0.267 against 0.263 in Babylon.js,
+     night 0.095 against 0.095. With the lantern in view and the fitted
+     light, a lit lantern adds 0.012, 0.024 and 0.033 to the night frame at
+     factors 10, 25 and 40 against 0.043 in Babylon.js (whose light fades
+     linearly and reaches trees and grass blades this scene lacks); the scene
+     now uses 40, which shows a comparable pool without clipping near the
+     post.
+   - Correction to checkpoint 3: the light band above the horizon is distant
+     snowy terrain, not an environment disc; Babylon.js hides it with fog,
+     which this scene lacks until checkpoint 6. The path also lacks the
+     stony surface layer, which makes it lighter than in Babylon.js.
    - Not yet: uploaded assets, tint and collectible highlights.
 5. In progress. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.

@@ -14,10 +14,11 @@ internal sealed partial class GraphicsGameScene
     private readonly Material _lanternMetal = new() { Name = "lantern-metal", BaseColorFactor = new(.16f, .13f, .09f, 1), MetallicFactor = .2f, RoughnessFactor = .7f };
     private readonly Material _unlitGlass = new() { Name = "lantern-glass-unlit", BaseColorFactor = new(.30f, .27f, .21f, 1), MetallicFactor = 0, RoughnessFactor = .4f };
 
-    // Babylon.js point lights on standard materials fade linearly to their range and skip the 1/π of a PBR diffuse;
-    // matching their ground light 1.6 to 3.5 m from the post takes 6 to 17 times the unitless value in candela, and the
-    // lantern-parity capture at 10 shows a comparable pool. ?lampScale= overrides it while calibrating.
-    internal float LampScale { get; set; } = 10;
+    // Babylon.js point lights on standard materials fade linearly to their range, while this renderer's fall with the
+    // square of the distance, so no factor matches at every distance. Measured with the lantern-parity scenario after
+    // the light-parity fit: a lit lantern adds 0.043 to the night frame in Babylon.js and 0.012, 0.024 and 0.033 here
+    // at 10, 25 and 40; 40 gives a comparable pool without clipping near the post. ?lampScale= overrides it.
+    internal float LampScale { get; set; } = 40;
 
     /// <summary>Lanterns shining, for the measurement probe.</summary>
     internal int LitLanterns => _lanterns.Count(lantern => lantern.Light.Light!.Intensity > 0);

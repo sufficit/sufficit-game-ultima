@@ -87,6 +87,9 @@ try
         case "graphics":
             await Graphics.RunAsync(browser);
             break;
+        case "light-parity":
+            await LightParity.RunAsync(browser);
+            break;
         case "lantern-parity":
             await LanternParity.RunAsync(browser);
             break;
@@ -166,7 +169,7 @@ try
             await DialogLogLive.RunAsync(browser);
             break;
         default:
-            throw new ArgumentException("Cenários disponíveis: collision, lantern-parity, placement-parity, graphics-game, graphics-timing, step, clock, backpack, camera-streaming, camera-performance, terrain-cache, terrain-seams, garden, tunnel, world-undo, graphics, model-preview, crowd, remote-performance, declarative-windows, hud-status, browser-services, local-preferences, mobile-layout, input-devices, dialog-log, office, camera-views, humanoid-body, character-profile, real-guardian, hosted-guardian, guardian-turn-acceptance, guardian-cpu-tools, shared-environment.");
+            throw new ArgumentException("Cenários disponíveis: collision, light-parity, lantern-parity, placement-parity, graphics-game, graphics-timing, step, clock, backpack, camera-streaming, camera-performance, terrain-cache, terrain-seams, garden, tunnel, world-undo, graphics, model-preview, crowd, remote-performance, declarative-windows, hud-status, browser-services, local-preferences, mobile-layout, input-devices, dialog-log, office, camera-views, humanoid-body, character-profile, real-guardian, hosted-guardian, guardian-turn-acceptance, guardian-cpu-tools, shared-environment.");
     }
     return 0;
 }

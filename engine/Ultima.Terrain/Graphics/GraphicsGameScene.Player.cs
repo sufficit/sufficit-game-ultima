@@ -8,6 +8,8 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     private readonly HashSet<string> _keys = new(StringComparer.Ordinal);
+    // MeshBuilder.Capsule has its pivot at the base, so a body stands on the ground with the game's 3 cm foot gap.
+    private const double StandGap = .03;
     private Node? _player;
     private double _x, _z, _yaw;
 
@@ -32,7 +34,7 @@ internal sealed partial class GraphicsGameScene
     private void PlacePlayer()
     {
         if (_player is null) return;
-        _player.Translation = ToGraphics(_x, BrowserExports.Height(_x, _z) + .85, _z);
+        _player.Translation = ToGraphics(_x, BrowserExports.Height(_x, _z) + StandGap, _z);
         _player.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_yaw);
     }
 

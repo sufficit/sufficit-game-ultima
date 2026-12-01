@@ -42,6 +42,10 @@ public partial class GraphicsGame : IAsyncDisposable
         if (System.Web.HttpUtility.ParseQueryString(query).Get("lampScale") is { } lamp &&
             float.TryParse(lamp, System.Globalization.CultureInfo.InvariantCulture, out var scale))
             _main.LampScale = scale;
+        if (System.Web.HttpUtility.ParseQueryString(query).Get("light") is { } light &&
+            light.Split(',').Select(v => double.TryParse(v, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : double.NaN).ToArray()
+                is [var sun, var hemisphere, var environment, var gamma] && double.IsFinite(sun + hemisphere + environment + gamma))
+            (_main.SunScale, _main.HemisphereScale, _main.EnvironmentScale, _main.LightGamma) = (sun, hemisphere, environment, gamma);
         _scene = _main.Scene;
     }
 
