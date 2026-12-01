@@ -1,0 +1,28 @@
+using Microsoft.Playwright;
+using static BrowserTest;
+
+internal static partial class GraphicsGameStreaming
+{
+    // Heavy rain raises the rain level, thickens the fog and wets the ground; clear weather returns.
+    private static async Task CheckWeatherAsync(IPage page)
+    {
+        var clear = (await StatsAsync(page)).GetProperty("weather");
+        var clearFog = clear.GetProperty("fog").GetDouble();
+        Check(clear.GetProperty("rain").GetDouble() == 0 && clearFog > 0, "clear weather has haze and no rain", clear.ToString());
+        await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('weather', 'heavy-rain')");
+        await WaitAsync(async () =>
+        {
+            var weather = (await StatsAsync(page)).GetProperty("weather");
+            return weather.GetProperty("rain").GetDouble() >= 1 && weather.GetProperty("fog").GetDouble() > clearFog * 2 &&
+                weather.GetProperty("wetness").GetDouble() > 0 && weather.GetProperty("wind").GetDouble() > clear.GetProperty("wind").GetDouble();
+        }, "heavy rain brings rain, fog, wind and wet ground", 15_000);
+        if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_RAIN") is { Length: > 0 } capture)
+        {
+            await page.WaitForTimeoutAsync(1500);
+            await page.ScreenshotAsync(new() { Path = capture });
+        }
+        await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('weather', 'clear')");
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("weather").GetProperty("rain").GetDouble() == 0,
+            "clear weather stops the rain", 15_000);
+    }
+}

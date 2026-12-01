@@ -100,6 +100,8 @@ internal static class GraphicsModelBuilder
             EmissiveFactor = emissive,
             MetallicFactor = 0,
             RoughnessFactor = .9f,
+            // Crowns sway with the scene wind and trunks barely move, as the library suggests.
+            WindResponse = def.Texture switch { "foliage" or "grass" => .6f, "bark" => .15f, _ => 0 },
         };
         byte[]? pixels = def.Texture switch
         {

@@ -23,10 +23,11 @@ internal sealed partial class GraphicsGameScene
     private readonly double[] _light = new double[WorldLighting.FrameSize];
 
     // Maps the engine's lighting frame onto the renderer: sun direction, colour and intensity, sky and fog.
-    private void ApplyLighting(double now)
+    private void ApplyLighting(double now, double delta)
     {
         if (_renderer is null) return;
         _lighting.Advance(now, WorldEpochMs, 16, 0, 0, _light);
+        ApplyWeather(delta);
         if (_light[WorldLighting.Changed] == 0) return;
         var lighting = _renderer.Lighting;
         const int sky = WorldLighting.Sky;

@@ -325,8 +325,22 @@ until the maintainer says otherwise:
      clavicles), foot support on steps (`SolvePlayerSupport`), posture and
      carry poses, actions, the player's body profile and skinned avatar,
      garments, labels, dialogue with the NPCs, the crowd.
-6. Pending. Lighting and weather: sun and moon, sky, fog, rain, wet ground,
-   from `WorldLighting`; water and wind.
+6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet
+   ground, from `WorldLighting`; water and wind.
+   - Weather done: each frame the engine's lighting frame sets the library's
+     scene weather (`GraphicsGameScene.Weather.cs`): rain level, fog density
+     and colour, wind speed and direction; the library draws the rain, wets
+     and dries the ground and sways materials with a wind response (pine
+     crowns .6, trunks .15). The `weather` world kind switches the engine's
+     weather (clear, cloudy, fog, rain, heavy-rain). Babylon.js fogs with
+     exp(-(d·ρ)²) and the library with exp(-σ·d); σ = ρ matches at the
+     distance where 37% remains (140 m in clear weather). `graphics-game`
+     switches to heavy rain and back in both modes and checks rain, fog, wind
+     and wetness. With fog, `light-parity` reads .264 at noon and .091 at
+     night (Babylon.js: .263 and .095).
+   - Not yet: sun and moon discs, the sky dome, water, wind on catalog
+     shrubs, the weather from the live session, and the GPU cost of the fog
+     (not measured).
 7. Pending. Camera and queries: camera mesh hits, picking for collection and
    building, step surfaces and camera obstacles from the Graphics scene.
 8. Pending. Grass, lawn and canopy, with the session that owns them.

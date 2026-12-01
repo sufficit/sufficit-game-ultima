@@ -44,6 +44,6 @@ internal sealed partial class GraphicsGameScene
         StreamTerrain();
         AdvanceCamera(delta);
         UpdateLanterns();
-        ApplyLighting(_now);
+        ApplyLighting(_now, delta);
     }
 }
