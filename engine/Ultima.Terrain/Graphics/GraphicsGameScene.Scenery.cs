@@ -16,7 +16,12 @@ internal sealed partial class GraphicsGameScene
     // The garden guide stands at the default environment's position; only tree and workshop scatters read it.
     private const double GuideX = 0, GuideZ = -14;
 
-    /// <summary>Scattered copies drawn, for the measurement probe.</summary>
+    private readonly List<(NodeInstances Current, Vector3[] Translations, Quaternion[] Rotations, Vector3[] Scales, int Cut)> _scatters = [];
+
+    /// <summary>Scattered copies hidden inside carves, for the measurement probe.</summary>
+    internal int SceneryCut { get; private set; }
+
+    /// <summary>Scattered copies placed (drawn or hidden by a carve), for the measurement probe.</summary>
     internal int SceneryCount { get; private set; }
 
     /// <summary>Loads and scatters the standard scenery assets; each appears as soon as its file arrives.</summary>
@@ -59,7 +64,37 @@ internal sealed partial class GraphicsGameScene
             }
         }
         SceneryCount += translations.Count;
-        return new NodeInstances(translations.ToArray(), rotations.ToArray(), scales.ToArray());
+        var set = (Translations: translations.ToArray(), Rotations: rotations.ToArray(), Scales: scales.ToArray());
+        var instances = Visible(set.Translations, set.Rotations, set.Scales, out var cut);
+        SceneryCut += cut;
+        _scatters.Add((instances, set.Translations, set.Rotations, set.Scales, cut));
+        return instances;
+    }
+
+    // The copies outside every carve: scenery inside an excavation is hidden, as the Babylon.js game hides it.
+    private static NodeInstances Visible(Vector3[] translations, Quaternion[] rotations, Vector3[] scales, out int cut)
+    {
+        var keep = Enumerable.Range(0, translations.Length)
+            .Where(i => !BrowserExports.WorldCutsScenery(translations[i].X, -translations[i].Z)).ToArray();
+        cut = translations.Length - keep.Length;
+        return cut == 0
+            ? new NodeInstances(translations, rotations, scales)
+            : new NodeInstances(Array.ConvertAll(keep, i => translations[i]), Array.ConvertAll(keep, i => rotations[i]), Array.ConvertAll(keep, i => scales[i]));
+    }
+
+    // After the world's edits change: every scatter whose hidden copies changed gets a new instance list.
+    private void CutScenery()
+    {
+        for (var i = 0; i < _scatters.Count; i++)
+        {
+            var set = _scatters[i];
+            var instances = Visible(set.Translations, set.Rotations, set.Scales, out var cut);
+            if (cut == set.Cut) continue;
+            foreach (var node in Scene.Nodes)
+                if (ReferenceEquals(node.Instances, set.Current)) node.Instances = instances;
+            SceneryCut += cut - set.Cut;
+            _scatters[i] = (instances, set.Translations, set.Rotations, set.Scales, cut);
+        }
     }
 
     // One mesh in prototype space: every node's geometry moved by its world matrix, the WorldAssetCanon normalization

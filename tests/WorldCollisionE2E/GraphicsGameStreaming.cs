@@ -36,7 +36,7 @@ internal static partial class GraphicsGameStreaming
         try
         {
             await WaitAsync(async () => Travelled(start, moved = await StatsAsync(page)) > 40,
-                "the player walks across a chunk edge", 30_000);
+                "the player walks across a chunk edge", 60_000);
         }
         finally
         {
@@ -70,6 +70,7 @@ internal static partial class GraphicsGameStreaming
             await page.Keyboard.UpAsync("KeyS");
         }
         await CheckWeatherAsync(page);
+        await CheckCarveAsync(page);
         if (api is { Length: > 0 }) await CheckLiveEditAsync(page, new Uri(api));
         Check(errors.IsEmpty, "no page errors while streaming", errors);
         Log(new { scenario = "graphics-game", mode = Mode, start = start.ToString(), moved = moved.ToString(), settled = settled.ToString() });

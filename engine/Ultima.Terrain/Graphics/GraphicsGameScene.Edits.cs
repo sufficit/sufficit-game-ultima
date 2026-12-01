@@ -18,6 +18,8 @@ internal sealed partial class GraphicsGameScene
                 break;
             }
         }
+        SyncWater();
+        CutScenery();
         EditRevision++;
     }
 

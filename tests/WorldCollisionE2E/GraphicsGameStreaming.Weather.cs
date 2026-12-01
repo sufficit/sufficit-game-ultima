@@ -25,4 +25,15 @@ internal static partial class GraphicsGameStreaming
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("weather").GetProperty("rain").GetDouble() == 0,
             "clear weather stops the rain", 15_000);
     }
+
+    // A carve hides the scattered scenery inside it and gives it back when the excavation leaves the journal.
+    private static async Task CheckCarveAsync(IPage page)
+    {
+        var first = (await StatsAsync(page)).GetProperty("scatter").GetProperty("prop.log");
+        var carve = System.Text.Json.JsonSerializer.Serialize(new[] { new { kind = "carve", x = first[0].GetDouble(), z = first[2].GetDouble(), r = 3, y0 = -2, y1 = 2 } });
+        await page.EvaluateAsync("json => globalThis.ultimaGraphicsWorld('edits', json)", carve);
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("sceneryCut").GetInt32() >= 1, "a carve hides the scenery inside it", 15_000);
+        await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('edits', '[]')");
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("sceneryCut").GetInt32() == 0, "the scenery returns without the carve", 15_000);
+    }
 }

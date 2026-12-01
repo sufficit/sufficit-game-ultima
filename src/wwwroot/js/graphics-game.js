@@ -15,9 +15,15 @@ import { tileSize } from './graphics-ground-tiles.js';
 export { loadGroundTiles } from './graphics-ground-tiles.js';
 export const groundTileSize = () => tileSize;
 
+// The weather the player chose in the game's settings (the same preference the Babylon.js game reads).
+function weatherPreference() {
+    try { return localStorage.getItem('ultima.clima') || 'clear'; } catch { return 'clear'; }
+}
+
 export function exposeMain(page) {
     globalThis.ultimaGraphicsStats = () => page.invokeMethodAsync('Stats').then((json) => json && JSON.parse(json));
     globalThis.ultimaGraphicsWorld = (kind, json) => page.invokeMethodAsync('World', kind, json);
+    if (weatherPreference() !== 'clear') globalThis.ultimaGraphicsWorld('weather', weatherPreference());
 }
 
 export function start(canvas, page) {
@@ -37,6 +43,7 @@ export function start(canvas, page) {
     worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming, epoch }, [off]);
     // Test hook: the same world updates the live session sends (kind: edits, placements, remotes).
     globalThis.ultimaGraphicsWorld = (kind, json) => worker?.postMessage({ type: 'world', kind, json });
+    if (weatherPreference() !== 'clear') globalThis.ultimaGraphicsWorld('weather', weatherPreference());
     globalThis.ultimaGraphicsStats = () => new Promise((resolve) => {
         const id = ++statsId;
         pendingStats.set(id, resolve);

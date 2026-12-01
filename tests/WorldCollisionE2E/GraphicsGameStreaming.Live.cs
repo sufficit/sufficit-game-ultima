@@ -34,6 +34,17 @@ internal static partial class GraphicsGameStreaming
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("edits").GetInt32() > before,
             "the Graphics scene applied the live edit", 30_000);
 
+        // Water painted by the other player becomes a water surface of the scene.
+        using var paint = new HttpRequestMessage(HttpMethod.Post, "/v1/game/command")
+        {
+            Content = Body(new { action = "paint", x = character.GetProperty("x").GetDouble() - 2, z = character.GetProperty("z").GetDouble() - 3, r = 2, mat = "water" })
+        };
+        paint.Headers.Add("X-Game-Token", session.GetProperty("token").GetString());
+        var painted = await http.SendAsync(paint);
+        Check(painted.IsSuccessStatusCode, "the server accepted the water paint", await painted.Content.ReadAsStringAsync());
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("water").GetInt32() >= 1,
+            "the Graphics scene drew the painted water", 30_000);
+
         // A catalog asset planted by the other player appears as a placement of the scene.
         using var place = new HttpRequestMessage(HttpMethod.Post, "/v1/game/command")
         {

@@ -278,8 +278,9 @@ until the maintainer says otherwise:
      with one instanced node per asset. `placement-parity` compares the first
      copy of three assets (position, scales, yaw: equal within 5e-6) and
      `graphics-game` waits for at least 300 copies in both modes. Copies
-     inside carves are not hidden yet, and wind and shrub contact are not
-     applied.
+     inside a carve are hidden (`WorldCutsScenery`) and return when the carve
+     leaves the journal, which `graphics-game` checks; wind and shrub contact
+     are not applied.
    - Pines and boulders done from the C# model descriptors: the page loads
      them with `ModelLoader` and sends each one through the `models` world
      kind; `GraphicsModelBuilder` merges a descriptor group into one mesh
@@ -338,9 +339,15 @@ until the maintainer says otherwise:
      switches to heavy rain and back in both modes and checks rain, fog, wind
      and wetness. With fog, `light-parity` reads .264 at noon and .091 at
      night (Babylon.js: .263 and .095).
-   - Not yet: sun and moon discs, the sky dome, water, wind on catalog
-     shrubs, the weather from the live session, and the GPU cost of the fog
-     (not measured).
+   - Painted water done (`GraphicsGameScene.Water.cs`): one translucent disc
+     per water brush of the journal, 12 cm above the ground, with the
+     engine's ripple normal map every three metres. `graphics-game` has the
+     other player paint water and waits for the surface.
+   - The page applies the weather the player chose in the game's settings
+     (`ultima.clima`), the preference the Babylon.js game reads.
+   - Not yet: sun and moon discs, the sky dome, the current scrolling the
+     ripples, wind on catalog shrubs, and the GPU cost of the fog (not
+     measured).
 7. Pending. Camera and queries: camera mesh hits, picking for collection and
    building, step surfaces and camera obstacles from the Graphics scene.
 8. Pending. Grass, lawn and canopy, with the session that owns them.
