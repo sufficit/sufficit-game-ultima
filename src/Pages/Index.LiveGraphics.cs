@@ -41,5 +41,6 @@ public partial class Index
     }
 
     private void ReloadGraphicsProfile() =>
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("gfx", (string?)null), forceLoad: true);
+        Navigation.NavigateTo(_gfxDirty ? Navigation.GetUriWithQueryParameter("gfx", (string?)null) : Navigation.Uri,
+            forceLoad: true);
 }
