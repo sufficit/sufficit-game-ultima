@@ -95,6 +95,19 @@ done
 sha256sum "$build_dir"/*.glb
 ```
 
+The trousers and the shirt hem were fitted to the body with `fit-garments` before the
+bake. It moves only the vertex positions and normals of those two garments: the trousers
+follow the leg with 1.3 cm of cloth at the knee, 1.7 to 2.0 cm at the calf and thigh and
+enough at the cuff to fall over the boot, and the shirt hem sits 7 mm outside the trousers.
+Run it on a source garment that still has the loose 3 cm tubes, then bake:
+
+```bash
+dotnet run --project tools/Ultima.Tools -c Release -- fit-garments "assets/characters/$asset" "$build_dir/fitted-$asset"
+dotnet run --project tools/Ultima.Tools -c Release -- garments "$build_dir/fitted-$asset" "$build_dir/$asset"
+```
+
+Running it again on the checked-in files tightens them further; it is not idempotent.
+
 Default reprocessing preserves topology and weights. JSON encoding may
 change the file checksum. To ship an intentional change, replace the
 checked-in asset and update the expected SHA-256 in

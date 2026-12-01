@@ -1712,10 +1712,10 @@
             (...args) => terrain.PlaceSkin(...args));
         const entry = variant === 'shirt' ? {
             id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
-            sha256: '94b06717745f8d774515db673808fba5a612c62ce3cf7d550a220a77ea3e4329'
+            sha256: '17130e3713d114dedd705ef76ab195724c3d42ae8de2bb0637df5fd382da2935'
         } : {
             id: 'character.innerscene-long-sleeve', file: 'assets/characters/innerscene-long-sleeve.glb',
-            sha256: 'ebee682492dc8790209abf6161b4967872a13d9872be2eb44c2b1f252710de01'
+            sha256: '761c3a7c4b3515ed9775992eeec0bee1081a56cfebd1839d7dda2b2069735292'
         };
         modelStatus.skinPreview = 'loading';
         Promise.all([ensureGlbLoaders(), fetchVerifiedGlb(entry)])

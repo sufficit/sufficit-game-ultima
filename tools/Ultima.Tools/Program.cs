@@ -30,6 +30,7 @@ try
         "cpu-matrix" => await CpuMatrix.RunAsync(options, shutdown.Token),
         "serve" => await LocalSite.RunAsync(options, shutdown.Token),
         "garments" => GarmentBake.Run(options),
+        "fit-garments" => GarmentFit.Run(options),
         "inspect-rig" => Glb.InspectRig(options),
         "export-poses" => PoseExport.Run(options),
         _ => throw new ArgumentException($"Unknown command: {args[0]}")
