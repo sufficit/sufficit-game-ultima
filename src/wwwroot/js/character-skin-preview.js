@@ -148,23 +148,26 @@
         const scene = visual.getScene();
         const anchor = new BABYLON.TransformNode('outfit-scarf-anchor', scene);
         anchor.parent = visual;
-        anchor.position.set(-.035, 1.416, -.134);
+        anchor.position.set(-.03, 1.40, -.088);
         anchor.setParent(chest);
         const tail = new BABYLON.TransformNode('outfit-scarf-hinge', scene);
         tail.parent = rig.root;
-        const ribbon = BABYLON.MeshBuilder.CreateBox('outfit-scarf-tail', { width: .095, height: .28, depth: .009 }, scene);
+        // A short folded end: thick enough to read as cloth from the side, not as a strap.
+        const ribbon = BABYLON.MeshBuilder.CreateBox('outfit-scarf-tail', { width: .07, height: .20, depth: .022 }, scene);
         ribbon.parent = tail;
-        ribbon.position.y = -.14;
+        ribbon.position.y = -.10;
         ribbon.layerMask = layer;
         ribbon.isPickable = false;
-        const material = new BABYLON.StandardMaterial('outfit-scarf-color', scene);
-        material.diffuseColor = color(outfit[0]);
-        material.specularColor.setAll(.02);
+        // The scarf shares the shirt's lit fabric material, lightened to stand apart, instead of an unlit colour.
+        const shirt = container.materials.find(item => item.name === 'outfit-shirt');
+        const material = shirt.clone('outfit-scarf-color');
+        material.albedoColor = BABYLON.Color3.Lerp(shirt.albedoColor, BABYLON.Color3.White(), .22);
         ribbon.material = material;
-        const collar = BABYLON.MeshBuilder.CreateTorus('outfit-scarf-collar', { diameter: .20, thickness: .027, tessellation: 12 }, scene);
+        // Wrapped against the neck and resting on the shoulders: a wide, flattened roll.
+        const collar = BABYLON.MeshBuilder.CreateTorus('outfit-scarf-collar', { diameter: .15, thickness: .062, tessellation: 20 }, scene);
         collar.parent = visual;
-        collar.position.set(0, 1.433, .015);
-        collar.scaling.z = 1.20;
+        collar.position.set(0, 1.418, .012);
+        collar.scaling.set(1, .72, 1.12);
         collar.layerMask = layer;
         collar.isPickable = false;
         collar.material = material;
@@ -175,7 +178,7 @@
             rig.root.computeWorldMatrix(true).invertToRef(inverse);
             BABYLON.Vector3.TransformCoordinatesToRef(point, inverse, tail.position);
             // The loose end hangs in gravity space even when the chest lies flat.
-            tail.scaling.setAll(Math.min(visual.scaling.y, Math.max(.05, (point.y - support) / .28)));
+            tail.scaling.setAll(Math.min(visual.scaling.y, Math.max(.05, (point.y - support) / .20)));
             tail.rotation.x = Math.max(.06, angle);
         };
     }

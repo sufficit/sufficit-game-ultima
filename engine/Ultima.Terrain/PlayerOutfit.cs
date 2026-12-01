@@ -42,6 +42,9 @@ internal sealed class PlayerOutfit
 
     // Speeds are metres per second. The packet carries scarf angle in radians,
     // followed by signed fore, side and lift offsets for shirt, trousers and hood.
+    // Fore offset per metre per second of forward speed.
+    internal const double ForwardDrag = .22;
+
     internal void AdvanceFabric(double vx, double vz, double wind, double yaw, double phase, double delta,
         Span<double> output, double verticalSpeed = 0, bool airborne = false, double windBearing = 0)
     {
@@ -57,7 +60,9 @@ internal sealed class PlayerOutfit
         var fall = airborne ? Math.Clamp(-verticalSpeed / 3.5, -1, 1) : 0;
         var flutter = wind * (.18 + .10 * Math.Sin(_weatherTime * 4) + .06 * Math.Sin(_weatherTime * 7));
         var stride = Math.Min(speed, 4);
-        var foreTarget = -.40 * forward - 2.20 * wind * Math.Cos(yaw - windBearing);
+        // Walking air barely moves cotton: at the walking pace the hem trails a little and the
+        // steps do the rest. The earlier gain held the hem out behind like a skirt at 1.75 m/s.
+        var foreTarget = -ForwardDrag * forward - 2.20 * wind * Math.Cos(yaw - windBearing);
         var sideTarget = -.38 * side - .17 * turn + 2.20 * wind * Math.Sin(yaw - windBearing);
         var step = Math.Cos(phase * 2) * stride;
         var shift = Math.Sin(phase) * stride;

@@ -83,7 +83,8 @@ internal static class PlayerSupportChecks
         for (var i = 0; i < 30; i++) cloth.AdvanceFabric(0, 2, 0, 0, 0, 1d / 60, fabric);
         var rearward = fabric[1];
         cloth.AdvanceFabric(0, 0, 0, 0, 0, 1d / 60, fabric);
-        check("The hem trails a step and retains inertia after stopping", rearward < -.40 && fabric[1] < -.30);
+        // Scaled with PlayerOutfit.ForwardDrag: the hem trails less at a walking pace than it did.
+        check("The hem trails a step and retains inertia after stopping", rearward is < -.17 and > -.30 && fabric[1] < -.16);
         for (var i = 0; i < 90; i++) cloth.AdvanceFabric(0, 0, 0, 0, 0, 1d / 60, fabric);
         check("The cloth settles around the resting shape", Math.Abs(fabric[1]) < .002 && Math.Abs(fabric[2]) < .002);
         for (var i = 0; i < 30; i++) cloth.AdvanceFabric(-2, -2, 0, 0, 0, 1d / 60, fabric);
