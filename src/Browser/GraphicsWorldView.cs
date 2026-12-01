@@ -3,28 +3,31 @@ using System.Text.Json;
 namespace Ultima.Browser;
 
 /// <summary>
-/// The Sufficit.Graphics view (docs/PLAN-GRAPHICS-RENDERER.md): the surface edits go to the engine's journal through
-/// <paramref name="applyEdits"/> and the catalog placements through <paramref name="applyPlacements"/> (directly on the
-/// main thread, or posted to the rendering worker). Characters and jobs are not drawn yet, and placement updates ask for
-/// the full map.
+/// The Sufficit.Graphics view (docs/PLAN-GRAPHICS-RENDERER.md): the session's world goes to the scene through
+/// <paramref name="send"/> as (kind, JSON) — "edits", "placements" or "remotes" — directly on the main thread or posted to
+/// the rendering worker. Jobs are not drawn yet, and placement updates ask for the full map.
 /// </summary>
-internal sealed class GraphicsWorldView(Func<string, ValueTask> applyEdits, Func<string, ValueTask> applyPlacements) : IWorldView
+internal sealed class GraphicsWorldView(Func<string, string, ValueTask> send) : IWorldView
 {
     public async ValueTask PaintMapAsync(LiveGame.WorldMap map, CancellationToken token)
     {
-        await applyEdits(Json(map.Edits));
-        await applyPlacements(Json(map.Placements));
+        await send("edits", Json(map.Edits));
+        await send("placements", Json(map.Placements));
     }
-
-    private static string Json(JsonElement[]? items) => items is null ? "[]" : JsonSerializer.Serialize(items, LiveJson.Default.JsonElementArray);
 
     public ValueTask SetMapJobsAsync(JsonElement[] jobs, CancellationToken token) => ValueTask.CompletedTask;
 
-    public ValueTask PaintCharactersAsync(LiveGame.Character[] characters, CancellationToken token) => ValueTask.CompletedTask;
+    public ValueTask PaintCharactersAsync(LiveGame.Character[] characters, CancellationToken token) =>
+        send("remotes", JsonSerializer.Serialize(characters.Where(c => c.Id is not null)
+            .Select(c => new RemoteUpdate("pose", c.Id!, c.Name, c.X, c.Z, c.Yaw)).ToArray(), LiveJson.Default.RemoteUpdateArray));
 
-    public ValueTask AddRemoteAsync(string id, string? name, CancellationToken token) => ValueTask.CompletedTask;
+    public ValueTask AddRemoteAsync(string id, string? name, CancellationToken token) =>
+        send("remotes", JsonSerializer.Serialize([new RemoteUpdate("add", id, name, 0, 0, 0)], LiveJson.Default.RemoteUpdateArray));
 
-    public ValueTask RemoveRemoteAsync(string id, CancellationToken token) => ValueTask.CompletedTask;
+    public ValueTask RemoveRemoteAsync(string id, CancellationToken token) =>
+        send("remotes", JsonSerializer.Serialize([new RemoteUpdate("remove", id, null, 0, 0, 0)], LiveJson.Default.RemoteUpdateArray));
 
     public ValueTask<bool> ApplyWorldOpAsync(JsonElement op, CancellationToken token) => ValueTask.FromResult(false);
+
+    private static string Json(JsonElement[]? items) => items is null ? "[]" : JsonSerializer.Serialize(items, LiveJson.Default.JsonElementArray);
 }

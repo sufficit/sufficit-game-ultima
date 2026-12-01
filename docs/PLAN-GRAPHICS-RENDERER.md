@@ -244,8 +244,18 @@ until the maintainer says otherwise:
      yet.
    - Not yet: uploaded assets, tint, collectible highlights and the lantern
      brightness calibration.
-5. Pending. Characters: skinned player and NPCs, authored poses, garments,
+5. In progress. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.
+   - Remote players done as capsules: the live session's joins, leaves and
+     snapshots reach the scene through one (kind, JSON) channel shared with
+     edits and placements (`GraphicsWorldView`, `ApplyWorldAsync`, a single
+     `world` worker message). The engine's `PlayerRemoteAvatars` eases each
+     body toward its pose, remote players count for lantern sensors, and the
+     page reports the player's own pose to the session every 200 ms (without
+     it, a Graphics player stood still at the spawn for everyone else, which
+     the tests found as a collision). `graphics-game` waits for the other
+     player to appear, in the worker and on the main thread on one server.
+   - Not yet: skinned bodies, poses, garments, faces, labels, NPCs, the crowd.
 6. Pending. Lighting and weather: sun and moon, sky, fog, rain, wet ground,
    from `WorldLighting`; water and wind.
 7. Pending. Camera and queries: camera mesh hits, picking for collection and
@@ -268,5 +278,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 5, remote avatars (then the lantern brightness
-calibration and the remaining checkpoint 4 items).
+Next action: checkpoint 5, skinned character bodies from the C# model
+descriptors, then labels and NPCs.

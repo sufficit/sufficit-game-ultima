@@ -17,13 +17,14 @@ export function exposeMain(page) {
     globalThis.ultimaGraphicsStats = () => page.invokeMethodAsync('Stats').then((json) => json && JSON.parse(json));
 }
 
-export function start(canvas) {
+export function start(canvas, page) {
     const off = canvas.transferControlToOffscreen();
     worker = new Worker(new URL('graphics-worker.js', import.meta.url), { type: 'module' });
     const size = () => ({ width: Math.max(1, canvas.clientWidth), height: Math.max(1, canvas.clientHeight), ratio: globalThis.devicePixelRatio || 1 });
     worker.addEventListener('message', (e) => {
         const msg = e.data || {};
         if (msg.type === 'ready') document.documentElement.dataset.graphicsGame = 'ready';
+        else if (msg.type === 'pose') page?.invokeMethodAsync('Pose', msg.pose[0], msg.pose[1], msg.pose[2]);
         else if (msg.type === 'stats') {
             pendingStats.get(msg.id)?.(msg.json && JSON.parse(msg.json));
             pendingStats.delete(msg.id);
@@ -56,12 +57,9 @@ export function start(canvas) {
 }
 
 // Surface edits from the live session (C# GraphicsWorldView) for the rendering worker.
-export function edits(json) {
-    worker?.postMessage({ type: 'edits', json });
-}
-
-export function placements(json) {
-    worker?.postMessage({ type: 'placements', json });
+// Live world updates (C# GraphicsWorldView) for the rendering worker: kind is edits, placements or remotes.
+export function world(kind, json) {
+    worker?.postMessage({ type: 'world', kind, json });
 }
 
 export function stop() {

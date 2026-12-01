@@ -38,13 +38,13 @@ internal static partial class BrowserExports
     [JSExport]
     internal static void GraphicsGroundTiles(byte[] tiles, int tileSize) => _graphicsScene?.UseGroundTiles(tiles, tileSize);
 
-    /// <summary>Hands the world's surface edits (server JSON array) to the scene, see GraphicsGameScene.ApplyEdits.</summary>
+    /// <summary>Hands live world updates to the scene, see GraphicsGameScene.ApplyWorldAsync.</summary>
     [JSExport]
-    internal static void GraphicsEdits(string json) => _graphicsScene?.ApplyEdits(json);
+    internal static Task GraphicsWorld(string kind, string json) => _graphicsScene?.ApplyWorldAsync(kind, json) ?? Task.CompletedTask;
 
-    /// <summary>Hands the map's placements (server JSON array) to the scene, see GraphicsGameScene.SetPlacementsAsync.</summary>
+    /// <summary>The player's [x, z, yaw], for the live session.</summary>
     [JSExport]
-    internal static Task GraphicsPlacements(string json) => _graphicsScene?.SetPlacementsAsync(json) ?? Task.CompletedTask;
+    internal static double[] GraphicsPose() => _graphicsScene?.Pose ?? [];
 
     [JSExport]
     internal static void ResizeGraphics(double width, double height, double pixelRatio) =>

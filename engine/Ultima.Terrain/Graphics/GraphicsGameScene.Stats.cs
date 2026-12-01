@@ -25,6 +25,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"edits\":").Append(EditRevision);
         json.Append(",\"placements\":").Append(PlacementCount);
         json.Append(",\"litLanterns\":").Append(LitLanterns);
+        json.Append(",\"remotes\":").Append(RemoteCount);
         json.Append(",\"placementBounds\":").Append(PlacementBoundsJson());
         json.Append(",\"player\":[").Append(Number(_x)).Append(',').Append(Number(_z)).Append(']');
         json.Append(",\"passes\":{");

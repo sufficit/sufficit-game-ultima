@@ -72,7 +72,7 @@ internal sealed partial class GraphicsGameScene
     private void UpdateLanterns()
     {
         if (_lanterns.Count == 0) return;
-        double[] avatars = [_x, _z];
+        var avatars = AvatarPositions();
         foreach (var lantern in _lanterns)
         {
             var s = lantern.Settings;

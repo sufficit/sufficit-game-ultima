@@ -45,14 +45,10 @@ public partial class GraphicsGame : IAsyncDisposable
         if (!firstRender) return;
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
         // The live session draws the shared world here: on the main thread directly, otherwise through the worker.
-        Live.View = new Ultima.Browser.GraphicsWorldView(json =>
+        Live.View = new Ultima.Browser.GraphicsWorldView(async (kind, json) =>
         {
-            if (_main is { } scene) { scene.ApplyEdits(json); return ValueTask.CompletedTask; }
-            return _module!.InvokeVoidAsync("edits", json);
-        }, async json =>
-        {
-            if (_main is { } scene) await scene.SetPlacementsAsync(json);
-            else await _module!.InvokeVoidAsync("placements", json);
+            if (_main is { } scene) await scene.ApplyWorldAsync(kind, json);
+            else await _module!.InvokeVoidAsync("world", kind, json);
         });
         if (_onMainThread)
         {
@@ -61,8 +57,9 @@ public partial class GraphicsGame : IAsyncDisposable
             var tiles = await _module.InvokeAsync<byte[]>("loadGroundTiles", Navigation.BaseUri);
             _main?.UseGroundTiles(tiles, tileSize);
         }
-        else await _module.InvokeVoidAsync("start", _canvas);
+        else await _module.InvokeVoidAsync("start", _canvas, _self = DotNetObjectReference.Create(this));
         _ = Live.RunAsync(_lifetime.Token);
+        if (_onMainThread) _ = ReportPoseAsync(_lifetime.Token);
     }
 
     private Task ReadyAsync(WebGpuRenderer renderer)
@@ -77,6 +74,22 @@ public partial class GraphicsGame : IAsyncDisposable
     {
         _main?.Advance(seconds);
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>The player's pose from the rendering worker, for the live session.</summary>
+    [JSInvokable]
+    public Task Pose(double x, double z, double yaw) => Live.PoseAsync(x, z, yaw);
+
+    // On the main thread the page reads the scene's pose itself, at the worker's rate.
+    private async Task ReportPoseAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+                if (_main?.Pose is [var x, var z, var yaw]) await Live.PoseAsync(x, z, yaw);
+        }
+        catch (OperationCanceledException) { }
     }
 
     /// <summary>Renderer statistics for the page probe (see GraphicsGameScene.StatsJson).</summary>

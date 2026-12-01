@@ -18,6 +18,9 @@ internal static partial class GraphicsGameStreaming
         var session = await joined.Content.ReadFromJsonAsync<JsonElement>();
         Check(joined.IsSuccessStatusCode && session.TryGetProperty("character", out _), "a second player joins", session.ToString());
         var character = session.GetProperty("character");
+        // The other player joins the shared world and appears in the scene.
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("remotes").GetInt32() >= 1,
+            "the Graphics scene shows the other player", 30_000);
         using var command = new HttpRequestMessage(HttpMethod.Post, "/v1/game/command")
         {
             Content = Body(new
@@ -55,5 +58,10 @@ internal static partial class GraphicsGameStreaming
             "the Graphics scene lit the placed lantern", 30_000);
         if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_PLACEMENT") is { Length: > 0 } capture)
             await page.ScreenshotAsync(new() { Path = capture });
+
+        // The other player leaves, so later scenarios on the same server do not meet this body.
+        using var leave = new HttpRequestMessage(HttpMethod.Post, "/v1/game/leave") { Content = Body(new { }) };
+        leave.Headers.Add("X-Game-Token", session.GetProperty("token").GetString());
+        await http.SendAsync(leave);
     }
 }

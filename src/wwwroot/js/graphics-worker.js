@@ -4,8 +4,8 @@
 const engine = import('../terrain-wasm/host.js').then((module) => module.ready);
 const hostModule = new URL('../terrain-wasm/_content/Sufficit.Graphics.WebGpu/sufficit-graphics-webgpu-host.js', self.location.href).href;
 let exports = null;
-// Edits that arrive before the engine starts are applied right after it.
-let pendingEdits = null, pendingPlacements = null;
+// World updates that arrive before the engine starts are applied right after it, in order.
+const pendingWorld = [];
 
 // The .NET bootstrap uses self.onmessage for its own helper worker, so this listener uses addEventListener.
 self.addEventListener('message', async (e) => {
@@ -16,9 +16,13 @@ self.addEventListener('message', async (e) => {
             await ready.StartGraphics(msg.canvas, hostModule, msg.size.width, msg.size.height, msg.size.ratio, !!msg.gpuTiming,
                 new URL('../', self.location.href).href);
             exports = ready;
-            if (pendingEdits !== null) ready.GraphicsEdits(pendingEdits);
-            if (pendingPlacements !== null) ready.GraphicsPlacements(pendingPlacements);
+            for (const { kind, json } of pendingWorld.splice(0)) await ready.GraphicsWorld(kind, json);
             self.postMessage({ type: 'ready' });
+            // The live session reports the player's pose; the page throttles what reaches the server.
+            setInterval(() => {
+                const pose = ready.GraphicsPose();
+                if (pose.length) self.postMessage({ type: 'pose', pose: Array.from(pose) });
+            }, 200);
             // The detailed ground follows once the tiles decode; the palette ground shows meanwhile.
             const { loadGroundTiles, tileSize } = await import('./graphics-ground-tiles.js');
             ready.GraphicsGroundTiles(await loadGroundTiles(new URL('../', self.location.href)), tileSize);
@@ -28,13 +32,11 @@ self.addEventListener('message', async (e) => {
         return;
     }
     if (!exports) {
-        if (msg.type === 'edits') pendingEdits = msg.json;
-        else if (msg.type === 'placements') pendingPlacements = msg.json;
+        if (msg.type === 'world') pendingWorld.push(msg);
         return;
     }
     if (msg.type === 'stats') self.postMessage({ type: 'stats', id: msg.id, json: await exports.GraphicsStats() });
-    else if (msg.type === 'edits') exports.GraphicsEdits(msg.json);
-    else if (msg.type === 'placements') exports.GraphicsPlacements(msg.json);
+    else if (msg.type === 'world') exports.GraphicsWorld(msg.kind, msg.json);
     else if (msg.type === 'size') exports.ResizeGraphics(msg.width, msg.height, msg.ratio);
     else if (msg.type === 'key') exports.GraphicsKey(msg.code, msg.down);
     else if (msg.type === 'drag') exports.GraphicsDrag(msg.dx, msg.dy);

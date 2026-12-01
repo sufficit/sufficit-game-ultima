@@ -38,6 +38,7 @@ internal sealed partial class GraphicsGameScene
         delta = Math.Clamp(delta, 0, .05);
         _now += delta * 1000;
         MovePlayer(delta);
+        MoveRemotes(delta);
         StreamTerrain();
         AdvanceCamera(delta);
         UpdateLanterns();
