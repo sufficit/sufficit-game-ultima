@@ -60,16 +60,23 @@ estreito ou em um túnel.
 ## Graphics settings
 
 Open **Painel → Gráficos**. On small screens, use the ☰ menu to find the
-panel. Adjust scene resolution, grass density, shadows and extra FXAA
-while the game runs. The browser saves these settings for the next visit.
+panel. The sliders apply when released and the browser saves their values.
 Select **Restaurar ajustes** to restore the defaults.
 
-**Sombras** controls projected shadows and the Cinematic profile's contact
-shadows. Projected sunlight shadows appear only while the sun is up.
+- **Terreno e vegetação** sets grass density, the two grass viewing ranges,
+  and the detail distance of vegetation.
+- **Sombras e oclusão** separates projected shadow strength, map resolution,
+  filtering, and contact occlusion (SSAO). The distance and cascade settings
+  apply when the Cinematic cascaded shadow map is available.
+- **Efeitos e suavização** sets FXAA, supported MSAA levels, bloom, sharpness,
+  depth of field, PBR environment lighting, and rain particle density.
+  The rain density slider changes only visual particles.
 
-To change the startup profile, open **Perfil de inicialização**, select a
-profile and press **Recarregar para aplicar o perfil**. These profiles
-set up the graphics context, scene materials and effects during startup.
+Use **Perfil de inicialização** to select a profile or choose simplified or
+PBR model materials. Press **Recarregar para aplicar** to rebuild the
+graphics context and materials. Other slider changes apply in the scene
+without a reload. The graphics hardware limits available antialiasing and
+shadow map sizes.
 
 ## Coletar e modificar o jardim
 

@@ -137,6 +137,12 @@
         const spacing = 4;
         const sphere = Math.hypot(size / 2, size / 2, size * .45);
         return {
+            setRange(nextRange, nextInner = 0) {
+                if (range === nextRange && inner === nextInner) return;
+                range = nextRange;
+                inner = nextInner;
+                lastKey = '';
+            },
             update(eye) {
                 const anchorX = Math.floor(eye.x / spacing), anchorZ = Math.floor(eye.z / spacing);
                 const key = keyOf(anchorX, anchorZ);
@@ -237,24 +243,32 @@
             const view = { x: 0, z: 0, range, far, wetness: 0, lawnRange: 0, footprints };
             const material = materialFor(B, scene, view, false);
             const horizon = materialFor(B, scene, view, true);
-            const makeNear = count => streamTiles(B, scene, terrain, worldHalf, material, 8, count, range, 0, syncPalette, groundAt, compact ? 'compact' : 'full');
+            const makeNear = count => streamTiles(B, scene, terrain, worldHalf, material, 8, count, view.range, 0, syncPalette, groundAt, compact ? 'compact' : 'full');
             let nearTiles = makeNear(divisions);
             const farTiles = streamTiles(B, scene, terrain, worldHalf, horizon, 24, farDivisions, far, range * .64, syncPalette, groundAt);
-            let lawnTiles, lawnMaterial, lawnSource, nearCount = divisions, lawnCount = lawnDivisions;
+            let lawnTiles, lawnMaterial, lawnSource, nearCount = divisions, lawnCount = lawnDivisions, lawnDistance = lawnRange;
             const makeLawn = () => streamTiles(B, scene, terrain, worldHalf, lawnMaterial, 4,
                 lawnCount, view.lawnRange, 0, syncPalette, groundAt, null, lawnSource);
             const animatedMeshes = () => [...nearTiles.meshes(), ...(lawnTiles?.meshes() ?? [])];
             let previous = 0, lastWind = new Float64Array(8), frame = 0;
             return {
                 footprints,
-                setDensity(count, lawn) {
-                    if (count === nearCount && lawn === lawnCount) return;
-                    nearCount = count;
-                    lawnCount = lawn;
-                    nearTiles.dispose();
-                    nearTiles = makeNear(nearCount);
-                    lawnTiles?.dispose();
-                    if (lawnSource) lawnTiles = makeLawn();
+                setQuality([near, distant, count, , lawnDistanceNext, lawn]) {
+                    view.range = near;
+                    view.far = distant;
+                    farTiles.setRange(distant, near * .64);
+                    if (count !== nearCount) {
+                        nearCount = count;
+                        nearTiles.dispose();
+                        nearTiles = makeNear(count);
+                    } else nearTiles.setRange(near);
+                    lawnDistance = lawnDistanceNext;
+                    if (lawnSource) view.lawnRange = lawnDistance;
+                    if (lawn !== lawnCount) {
+                        lawnCount = lawn;
+                        lawnTiles?.dispose();
+                        if (lawnSource) lawnTiles = makeLawn();
+                    } else lawnTiles?.setRange(lawnDistance);
                 },
                 registerLawn(source) {
                     lawnSource = source;
@@ -263,7 +277,7 @@
                     lawnMaterial.diffuseTexture.hasAlpha = true;
                     lawnMaterial.transparencyMode = B.Material.MATERIAL_ALPHATEST;
                     lawnMaterial.alphaCutOff = source.cutoff;
-                    view.lawnRange = lawnRange;
+                    view.lawnRange = lawnDistance;
                     lawnTiles = makeLawn();
                 },
                 update(eye, rain, time, daylight, player, rigs) {

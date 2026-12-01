@@ -1,0 +1,19 @@
+<div class="graphics-level">
+    <label for="@ControlId">@Option.Label</label>
+    <output for="@ControlId">@Option.Display(Value)</output>
+    <input id="@ControlId" type="range" min="@Option.Minimum" max="@Option.Maximum" step="@Option.Step"
+           value="@Value" aria-valuetext="@Option.Display(Value)" disabled="@Disabled" @onchange="SetValue" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GraphicsLevel Option { get; set; } = default!;
+    [Parameter] public int Value { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+
+    private string ControlId => $"graphics-level-{Option.Key}";
+
+    private Task SetValue(ChangeEventArgs args) => int.TryParse(args.Value?.ToString(), out var number)
+        ? ValueChanged.InvokeAsync(Option.Normalize(number))
+        : Task.CompletedTask;
+}

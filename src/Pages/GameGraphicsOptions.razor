@@ -9,22 +9,34 @@
                 <SUIIconButton Icon="x" Title="Fechar gráficos" aria-label="Fechar gráficos"
                                data-close-graphics="" OnClick="Close" />
             </header>
-            <SUISelect TValue="int" Id="graphics-resolution" Label="Resolução da cena"
-                       Value="Settings.Resolution" ValueChanged="SetResolutionAsync" Disabled="_busy">
-                <SUISelectItem Value="@(0)">Automática (perfil ativo)</SUISelectItem>
-                <SUISelectItem Value="@(100)">100% · Nativa</SUISelectItem>
-                <SUISelectItem Value="@(85)">85%</SUISelectItem>
-                <SUISelectItem Value="@(70)">70%</SUISelectItem>
-                <SUISelectItem Value="@(55)">55%</SUISelectItem>
-            </SUISelect>
-            <SUISelect TValue="string" Id="grass-density" Label="Densidade da grama" Value="Settings.Density"
-                       ValueChanged="SetDensityAsync" Disabled="_busy">
-                <SUISelectItem Value='@("normal")'>Normal</SUISelectItem>
-                <SUISelectItem Value='@("dense")'>Densa</SUISelectItem>
-                <SUISelectItem Value='@("very-dense")'>Muito densa</SUISelectItem>
-            </SUISelect>
-            <SUISwitch Label="Sombras" Value="Settings.Shadows" ValueChanged="SetShadowsAsync" Disabled="_busy" />
-            <SUISwitch Label="Suavização extra (FXAA)" Value="Settings.Fxaa" ValueChanged="SetFxaaAsync" Disabled="_busy" />
+            @RenderLevel(GraphicsLevel.Resolution)
+            <SUIExpansionPanel Title="Terreno e vegetação">
+                <SUIStack Spacing="2">
+                    @RenderLevel(GraphicsLevel.Density)
+                    @foreach (var option in GraphicsLevel.Terrain)
+                    {
+                        @RenderLevel(option)
+                    }
+                </SUIStack>
+            </SUIExpansionPanel>
+            <SUIExpansionPanel Title="Sombras e oclusão">
+                <SUIStack Spacing="2">
+                    @RenderLevel(GraphicsLevel.ShadowStrength)
+                    @foreach (var option in GraphicsLevel.Shadows)
+                    {
+                        @RenderLevel(option)
+                    }
+                </SUIStack>
+            </SUIExpansionPanel>
+            <SUIExpansionPanel Title="Efeitos e suavização">
+                <SUIStack Spacing="2">
+                    @RenderLevel(GraphicsLevel.Fxaa)
+                    @foreach (var option in GraphicsLevel.Effects)
+                    {
+                        @RenderLevel(option)
+                    }
+                </SUIStack>
+            </SUIExpansionPanel>
             <SUIStack Row="true" Spacing="2" Wrap="true" AlignItems="center">
                 <SUIButton VariantValue="SUIVariant.Outlined" Disabled="_busy"
                            OnClick="@(() => ApplyAsync(LiveGraphicsSettings.Default))">Restaurar ajustes</SUIButton>
@@ -41,10 +53,11 @@
                             <SUISelectItem Value="@style">@label</SUISelectItem>
                         }
                     </SUISelect>
+                    @RenderLevel(GraphicsLevel.Materials)
                     @if (Dirty)
                     {
                         <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
-                                   OnClick="Reload">Recarregar para aplicar o perfil</SUIButton>
+                                   OnClick="Reload">Recarregar para aplicar</SUIButton>
                     }
                 </SUIStack>
             </SUIExpansionPanel>
@@ -73,10 +86,9 @@
         if (firstRender) await JS.InvokeVoidAsync("game.browser.openGraphicsModal", _dialog);
     }
 
-    private Task SetResolutionAsync(int value) => ApplyAsync(Settings with { Resolution = value });
-    private Task SetDensityAsync(string? value) => ApplyAsync(Settings with { Density = value ?? "dense" });
-    private Task SetShadowsAsync(bool value) => ApplyAsync(Settings with { Shadows = value });
-    private Task SetFxaaAsync(bool value) => ApplyAsync(Settings with { Fxaa = value });
+    private RenderFragment RenderLevel(GraphicsLevel option) => @<GraphicsLevelSlider
+        Option="option" Value="Settings.Level(option)" Disabled="_busy"
+        ValueChanged="value => ApplyAsync(Settings.WithLevel(option, value))" />;
 
     private async Task ApplyAsync(LiveGraphicsSettings settings)
     {

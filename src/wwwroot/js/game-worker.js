@@ -24,6 +24,7 @@ importScripts("game-grass.js" + V);
 importScripts("game-ground-lawn.js" + V);
 importScripts("game-path-effects.js" + V);
 importScripts("game-water.js" + V);
+importScripts('game-graphics-effects.js' + V);
 importScripts('game-core.js' + V);
 const terrainRuntime = import('../terrain-wasm/host.js' + V).then(module => module.ready);
 terrainRuntime.catch(() => {}); // A inicialização do core encaminha a falha ao shell.

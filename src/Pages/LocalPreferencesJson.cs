@@ -5,4 +5,5 @@ using Microsoft.JSInterop;
 namespace Ultima.Pages;
 
 [JsonSerializable(typeof(LocalPreferences))]
+[JsonSerializable(typeof(Dictionary<string, int>))]
 internal sealed partial class LocalPreferencesJson : JsonSerializerContext;

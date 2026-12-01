@@ -228,6 +228,7 @@
             }
             let previous = 0, previousScan = -Infinity, wetness = 0, nearby = [], splashes;
             return {
+                setDetailRange(value) { detailRange = value; },
                 register(prototype) {
                     const asset = models.get(prototype.name);
                     if (!asset) return;

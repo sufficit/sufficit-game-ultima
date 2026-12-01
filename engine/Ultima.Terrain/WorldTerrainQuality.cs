@@ -5,13 +5,17 @@ internal static class WorldTerrainQuality
 {
     internal static (double NearRange, double Horizon, int NearDivisions, int FarDivisions,
         double LawnRange, int LawnDivisions, bool Compact) Grass(string species, string density,
-        bool constrained, string graphicsStyle)
+        bool constrained, string graphicsStyle, int densityLevel = -1, int nearPercent = 100, int horizonPercent = 100)
     {
         var densityOffset = density switch { "normal" => 0, "very-dense" => 4, _ => 2 };
+        if (densityLevel >= 0) densityOffset = (int)Math.Round(Math.Clamp(densityLevel, 0, 100) * .08) - 2;
         var ranges = WorldVision.DetailRanges(species, constrained);
         // Keep the near geometry, planted lawn and horizon. Only advance the crossfade to distant blades.
         var nearRange = !constrained && graphicsStyle == "terreno" ? ranges[0] * (2.0 / 3) : ranges[0];
-        return (nearRange, ranges[1], (constrained ? 15 : 20) + densityOffset, constrained ? 12 : 15,
-            constrained ? 5.5 : 8, (constrained ? 4 : 5) + densityOffset / 2, constrained);
+        var horizon = ranges[1] * Math.Clamp(horizonPercent, 45, 150) / 100;
+        var nearScale = Math.Clamp(nearPercent, 20, 150) / 100.0;
+        return (Math.Min(nearRange * nearScale, horizon * .88), horizon,
+            (constrained ? 15 : 20) + densityOffset, constrained ? 12 : 15,
+            (constrained ? 5.5 : 8) * nearScale, (constrained ? 4 : 5) + densityOffset / 2, constrained);
     }
 }

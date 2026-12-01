@@ -40,8 +40,10 @@
     const economy = graphicsStyle === 'economico';
     // Draw pacing and adaptive resolution live in the engine (WorldFramePacing), configured at boot.
     let standardProfile = false;
-    const usePbr = graphicsStyle === 'pbr' || graphicsStyle === 'cinema';
-    const graphicsEffects = { csm: false, ssao: false, depthOfField: false };
+    let graphicsLevels = JSON.parse(host.liveGraphics?.[4] || '{}');
+    const usePbr = graphicsLevels.materials >= 0 ? graphicsLevels.materials === 1
+        : graphicsStyle === 'pbr' || graphicsStyle === 'cinema';
+    const graphicsEffects = { csm: false };
     // id do modelo procedural -> id do asset GLB que o substitui no estilo lowpoly
     const SCENERY_ALT = { 'tree.pine': 'flora.pine', 'rock.boulder': 'rock.boulder2', 'scenery.grass': 'scenery.grass2' };
 
@@ -53,9 +55,11 @@
     let resizeForBudget = false;
     const cappedRendering = () => softwareRenderer || economy;
     let scene = null;
-    let liveFxaa = [];
+    let liveGraphicsEffects;
+    let manualGraphicsScale;
+    let lastShrubLod;
+    let environmentLight = .65;
     let sceneShadows = null;
-    let contactShadows = null;
     let authoredGeometry = null;
     let weatherMode = host.weather || 'clear';
     let groundLight = null;
@@ -1807,7 +1811,7 @@
         if (shrub) {
             const close = glbRegistry.get('scenery.bush')?.proto;
             const distant = glbRegistry.get('scenery.bush-lod2')?.proto;
-            if (close && distant) close.addLODLevel(cappedRendering() ? 13 : 21, distant);
+            if (close && distant) applyShrubLod(close, distant);
         }
         glbStatus.loaded.push(entry.id);
         flushPendingPlacements();
@@ -1902,7 +1906,7 @@
             tex.gammaSpace = true;
             tex.name = 'env-procedural';
             scene.environmentTexture = tex;
-            scene.environmentIntensity = 0.65;
+            applyEnvironmentLight();
             envOk = tex.isReady();
         } catch (e) {
             console.warn('[graficos] env procedural indisponível, PBR sem IBL:', e && e.message);
@@ -1973,6 +1977,7 @@
 
         terrain.SetWeather(weatherMode, true);
         let emitting = false;
+        let rainCapacity = 0;
         return function () {
             const now = performance.now();
             const epoch = worldTimeAnchor ? worldTimeAnchor.epoch + now - worldTimeAnchor.monotonic : Date.now();
@@ -1995,7 +2000,8 @@
                 hemi.intensity = f[6];
                 naturalLight = f[7];
                 sun.shadowEnabled = f[8] > 0;
-                scene.environmentIntensity = f[9];
+                environmentLight = f[9];
+                applyEnvironmentLight();
                 sky.emissiveTexture.level = f[10];
                 sunDisc.visibility = f[11];
                 moon.visibility = f[12];
@@ -2006,19 +2012,28 @@
                 for (const ch of chunkMap.values()) { applyGroundLight(ch.mesh.material); }
             }
             if (!player) { return; }
-            if (rainLevel > 0 && !emitting) {
-                rainParticles ??= createRain(capacity);
-                rainParticles.start();
-                emitting = true;
-            } else if (rainLevel === 0 && emitting) {
+            const configuredCapacity = Math.round(capacity * (graphicsLevels.rain ?? 100) / 100);
+            if (rainLevel > 0 && configuredCapacity > 0) {
+                if (rainCapacity !== configuredCapacity) {
+                    rainParticles?.dispose();
+                    rainParticles = createRain(configuredCapacity);
+                    rainCapacity = configuredCapacity;
+                    emitting = false;
+                }
+                if (!emitting) {
+                    rainParticles.start();
+                    emitting = true;
+                }
+            } else if (emitting) {
                 rainParticles.stop();
+                if (configuredCapacity === 0) rainParticles.reset();
                 emitting = false;
             }
             if (emitting) {
                 rainParticles.emitter.copyFrom(player.position);
                 rainParticles.direction1.set(f[25], f[26], f[27]);
                 rainParticles.direction2.set(f[28], f[29], f[30]);
-                rainParticles.emitRate = Math.round(capacity * f[24]);
+                rainParticles.emitRate = Math.round(rainCapacity * f[24]);
             }
         };
     }
@@ -2141,7 +2156,7 @@
             gardenWater = G.UltimaWater.create(BABYLON, scene, terrain, surfaceResourceId, trackGatherable);
             const groundAt = (x, z) => visibleGroundHeight(x, z, true);
             pathEffects = G.UltimaPathEffects.create(BABYLON, scene, terrain, groundAt, cappedRendering(), dustSettings);
-            const grassQuality = terrain.GrassQuality(playerBody.species, host.liveGraphics?.[1] ?? host.grassDensity ?? '', cappedRendering(), graphicsStyle);
+            const grassQuality = grassQualityFor(host.liveGraphics?.[1] ?? host.grassDensity ?? '');
             gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, grassQuality, syncPalette, groundAt, pathEffects.touch, vegetationView);
             scene.registerBeforeRender(function () {
                 gardenWater.update(drawDeltaMs / 1000);
@@ -2210,39 +2225,10 @@
         }
         placePlayer(spawn.x, spawn.z);
         camera.target.copyFrom(player.position).addInPlace(CAM_UP);
-        if (advancedGraphics && BABYLON.SSAO2RenderingPipeline?.IsSupported) {
-            try {
-                contactShadows = new BABYLON.SSAO2RenderingPipeline('contact-ao', scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [camera]);
-                contactShadows.samples = 8;
-                contactShadows.totalStrength = 0.4;
-                contactShadows.radius = 0.8;
-                graphicsEffects.ssao = true;
-            } catch (error) { console.warn('[gráficos] SSAO indisponível', error); }
-        }
-
-        // Keep the extra full-screen passes in the high-quality profiles.
-        if (!economy && !standardProfile) try {
-            const pipeline = new BABYLON.DefaultRenderingPipeline('pipe', true, scene, [camera]);
-            if (softwareRenderer) {
-                pipeline.samples = 1;                 // software: efeitos fora, frames de volta
-            } else {
-                pipeline.samples = advancedGraphics ? 1 : 4;
-                pipeline.fxaaEnabled = advancedGraphics;
-                pipeline.bloomEnabled = true;
-                pipeline.bloomThreshold = 0.85; pipeline.bloomWeight = 0.22; pipeline.bloomKernel = 48; pipeline.bloomScale = 0.5;
-                pipeline.sharpenEnabled = true; pipeline.sharpen.edgeAmount = 0.22;
-            }
-            if (advancedGraphics) {
-                pipeline.depthOfFieldBlurLevel = BABYLON.DepthOfFieldEffectBlurLevel.Low;
-                pipeline.depthOfField.fStop = 5.6;
-                pipeline.depthOfField.focalLength = 45;
-                pipeline.depthOfFieldEnabled = true;
-                scene.onBeforeRenderObservable.add(() => {
-                    pipeline.depthOfField.focusDistance = Math.max(400, camera.radius * 1000);
-                });
-                graphicsEffects.depthOfField = true;
-            }
-        } catch (e) { console.warn('Pós-processamento indisponível:', e); }
+        liveGraphicsEffects = G.UltimaGraphicsEffects.create(BABYLON, scene, camera, perspectiveCamera, sceneShadows, {
+            cinematic: advancedGraphics, software: softwareRenderer, economy, defaultPipeline: !economy && !standardProfile
+        });
+        if (!host.liveGraphics) liveGraphicsEffects.apply(graphicsLevels, true, false);
 
         if (authored) return;
 
@@ -3062,41 +3048,50 @@
         engine.setSize(Math.max(1, Math.floor(width * ratio)), Math.max(1, Math.floor(height * ratio)));
     }
 
-    function applyGraphicsSettings([scale, density, shadows, fxaa]) {
-        if (!scene || !engine) return false;
-        terrain.SetManualRenderScale(Number(scale));
-        if (gardenGrass) {
-            const quality = terrain.GrassQuality(playerBody.species, density, cappedRendering(), graphicsStyle);
-            gardenGrass.setDensity(quality[2], quality[5]);
+    function grassQualityFor(density) {
+        return terrain.GrassQuality(playerBody.species, density, cappedRendering(), graphicsStyle,
+            graphicsLevels.density ?? -1, graphicsLevels.grassNear > 15 ? graphicsLevels.grassNear : 100,
+            graphicsLevels.grassFar > 40 ? graphicsLevels.grassFar : 100);
+    }
+
+    function applyEnvironmentLight() {
+        scene.environmentIntensity = environmentLight * (graphicsLevels.ibl ?? 100) / 100;
+    }
+
+    function applyShrubLod(close, distant) {
+        const factor = graphicsLevels.vegetation > 15 ? graphicsLevels.vegetation / 100 : 1;
+        const distance = (cappedRendering() ? 13 : 21) * factor;
+        if (lastShrubLod === distance && close.getLODLevelAtDistance(distance) === distant) return;
+        close.removeLODLevel(distant);
+        close.addLODLevel(distance, distant);
+        lastShrubLod = distance;
+    }
+
+    function applyGraphicsSettings([scale, density, shadows, fxaa, levels]) {
+        if (!scene || !engine || !liveGraphicsEffects) return false;
+        const resolution = Number(scale);
+        if (resolution !== manualGraphicsScale) {
+            manualGraphicsScale = resolution;
+            terrain.SetManualRenderScale(resolution);
+            applySize(...(viewportMetrics ?? (dom
+                ? [host.canvas.clientWidth, host.canvas.clientHeight, globalThis.devicePixelRatio]
+                : [host.size?.width, host.size?.height, host.size?.dpr])));
         }
-        setShadowsEnabled(shadows === '1' && !softwareRenderer);
-        if (fxaa === '1' && !softwareRenderer && !liveFxaa.length)
-            liveFxaa = [camera, perspectiveCamera].map(view => [new BABYLON.FxaaPostProcess('graphics-menu-fxaa', 1, view), view]);
-        else if (fxaa !== '1' && liveFxaa.length) {
-            for (const [effect, view] of liveFxaa) effect.dispose(view);
-            liveFxaa = [];
+        graphicsLevels = JSON.parse(levels || '{}');
+        if (gardenGrass) gardenGrass.setQuality(grassQualityFor(density));
+        if (gardenCanopy) {
+            const factor = graphicsLevels.vegetation > 15 ? graphicsLevels.vegetation / 100 : 1;
+            gardenCanopy.setDetailRange(terrain.VisionDetailRanges(playerBody.species, cappedRendering())[2] * factor);
         }
-        applySize(...(viewportMetrics ?? (dom
-            ? [host.canvas.clientWidth, host.canvas.clientHeight, globalThis.devicePixelRatio]
-            : [host.size?.width, host.size?.height, host.size?.dpr])));
+        const close = glbRegistry.get('scenery.bush')?.proto;
+        const distant = glbRegistry.get('scenery.bush-lod2')?.proto;
+        if (close && distant) applyShrubLod(close, distant);
+        applyEnvironmentLight();
+        liveGraphicsEffects.apply(graphicsLevels, shadows === '1', fxaa === '1');
         return true;
     }
 
-    function setShadowsEnabled(enabled) {
-        scene.shadowsEnabled = enabled;
-        if (!contactShadows || graphicsEffects.ssao === enabled) return;
-        const manager = scene.postProcessRenderPipelineManager;
-        const update = enabled ? manager.enableEffectInPipeline : manager.disableEffectInPipeline;
-        // Keep the original effect slots so contact shadows compose before the cinematic colour passes.
-        for (const effect of [contactShadows.SSAOOriginalSceneColorEffect, contactShadows.SSAORenderEffect,
-            contactShadows.SSAOBlurHRenderEffect, contactShadows.SSAOBlurVRenderEffect, contactShadows.SSAOCombineRenderEffect]) {
-            update.call(manager, 'contact-ao', effect, [camera]);
-        }
-        scene.prePassRenderer?.markAsDirty();
-        graphicsEffects.ssao = enabled;
-    }
-
-    // No worker há dois assets.js (main e worker): o do MOTOR é o deste contexto.
+    // Shared renderer identity exposed for diagnostics.
     const assetsReal = G.game && G.game.assets ? G.game.assets : null;
     const CORE_ID = 'core-' + Math.random().toString(36).slice(2, 8);
 
@@ -3343,7 +3338,7 @@
         graphicsStatus() {
             const pacing = terrain?.FramePacingStatus(softwareRenderer) ?? [1, NaN];
             return { style: graphicsStyle, env: envOk, pageVisible, softwareRenderer,
-                resolutionScale: pacing[0], targetFps: Number.isNaN(pacing[1]) ? null : pacing[1], ...graphicsEffects };
+                resolutionScale: pacing[0], targetFps: Number.isNaN(pacing[1]) ? null : pacing[1], ...graphicsEffects, ...liveGraphicsEffects?.status };
         },
         perf: {
             // Custo de CPU do loop de render (sem incluir a espera de GPU): amostras dos

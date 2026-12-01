@@ -26,9 +26,10 @@ internal static partial class BrowserExports
 
     // Near/horizon distances in metres, samples per tile edge, lawn range and samples, compact ribbon flag.
     [JSExport]
-    internal static double[] GrassQuality(string species, string density, bool constrained, string graphicsStyle)
+    internal static double[] GrassQuality(string species, string density, bool constrained, string graphicsStyle,
+        int densityLevel, int nearPercent, int horizonPercent)
     {
-        var detail = WorldTerrainQuality.Grass(species, density, constrained, graphicsStyle);
+        var detail = WorldTerrainQuality.Grass(species, density, constrained, graphicsStyle, densityLevel, nearPercent, horizonPercent);
         return [detail.NearRange, detail.Horizon, detail.NearDivisions, detail.FarDivisions,
             detail.LawnRange, detail.LawnDivisions, detail.Compact ? 1 : 0];
     }

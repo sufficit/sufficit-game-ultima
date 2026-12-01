@@ -6,6 +6,7 @@ namespace Ultima.Pages;
 public partial class Index
 {
     private bool _graphicsOpen;
+    private int _materialLevelAtBoot;
     private LiveGraphicsSettings _liveGraphics = LiveGraphicsSettings.Default;
 
     private async Task LoadLiveGraphicsAsync()
@@ -13,6 +14,7 @@ public partial class Index
         var saved = await JS.InvokeAsync<string?>("game.browser.read", LiveGraphicsSettings.StorageKey);
         var legacy = await JS.InvokeAsync<string?>("game.browser.read", "ultima.grass-density");
         _liveGraphics = LiveGraphicsSettings.Read(saved, legacy);
+        _materialLevelAtBoot = _liveGraphics.Level(GraphicsLevel.Materials);
     }
 
     private async Task OpenGraphicsAsync()

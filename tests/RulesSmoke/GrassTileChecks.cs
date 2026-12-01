@@ -23,6 +23,12 @@ internal static class GrassTileChecks
             Math.Abs(WorldTerrainQuality.Grass("elf", "dense", false, "terreno").NearRange - 28) < .0001);
         check("Constrained renderers continue to use compact grass",
             WorldTerrainQuality.Grass("homo-sapiens", "dense", true, "terreno") == (20, 52, 17, 12, 5.5, 5, true));
+        var sparse = WorldTerrainQuality.Grass("homo-sapiens", "dense", false, "padrao", 0, 50, 100);
+        var dense = WorldTerrainQuality.Grass("homo-sapiens", "dense", false, "padrao", 100, 50, 100);
+        var closeHorizon = WorldTerrainQuality.Grass("homo-sapiens", "dense", false, "padrao", 0, 150, 45);
+        check("Grass sliders vary density and ranges independently with overlapping detail bands",
+            sparse.NearDivisions < dense.NearDivisions && sparse.LawnDivisions < dense.LawnDivisions &&
+            sparse.NearRange == 15 && sparse.Horizon == 72 && closeHorizon.NearRange < closeHorizon.Horizon);
 
         var surface = new TerrainSurface(flatHeight: 0);
         var palette = new TerrainPalette(surface);
