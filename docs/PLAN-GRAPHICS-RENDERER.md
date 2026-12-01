@@ -212,8 +212,21 @@ until the maintainer says otherwise:
    - Not yet: the lawn and stony surface layers that `game-ground-lawn.js`
      adds in Babylon.js (owned by the grass session), world paint updates
      after start, carves and tunnels.
-4. Pending. Placements and props: catalog glTF assets, instancing, lanterns
+4. In progress. Placements and props: catalog glTF assets, instancing, lanterns
    and point lights, collectible highlights.
+   - Catalog placements done: the live map's placements reach the scene
+     (`GraphicsWorldView`, posted to the worker in worker mode); the engine
+     fetches the signed catalog (`assets/assets.json`), refuses bytes whose
+     SHA-256 differs, reads the GLB with `GltfReader` once per asset and clones
+     its nodes per placement, sharing meshes and materials. Scale, height,
+     tint and yaw come from `WorldPlacementTransform`, as in the Babylon.js
+     game. The Babylon.js import turns glTF content half a turn when it
+     converts it to its left-handed space; in this mirrored scene that is a
+     half turn under the placement's yaw (derived, not yet checked against a
+     Babylon.js capture). `graphics-game` plants a catalog rock through the
+     server and waits for it, in the worker and on the main thread.
+   - Not yet: lanterns and their point lights, uploaded assets, tint,
+     collectible highlights and a visual comparison of the orientation.
 5. Pending. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.
 6. Pending. Lighting and weather: sun and moon, sky, fog, rain, wet ground,
@@ -238,5 +251,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 4, placements from the live map (catalog glTF assets
-loaded in C#), then remote avatars.
+Next action: checkpoint 4, compare the placement orientation with Babylon.js,
+then lanterns; checkpoint 5 remote avatars.

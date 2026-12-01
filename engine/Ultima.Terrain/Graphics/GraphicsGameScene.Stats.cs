@@ -23,6 +23,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"gpuMs\":").Append(Number(stats.GpuMs));
         json.Append(",\"chunks\":").Append(ChunkCount);
         json.Append(",\"edits\":").Append(EditRevision);
+        json.Append(",\"placements\":").Append(PlacementCount);
         json.Append(",\"player\":[").Append(Number(_x)).Append(',').Append(Number(_z)).Append(']');
         json.Append(",\"passes\":{");
         var first = true;

@@ -1,0 +1,123 @@
+using System.Net.Http.Json;
+using System.Numerics;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Sufficit.Graphics;
+using Sufficit.Graphics.Formats.Gltf;
+
+namespace Ultima.Terrain.Graphics;
+
+internal sealed partial class GraphicsGameScene
+{
+    // Catalog assets (assets/assets.json, signed by SHA-256) placed on the shared map. Lanterns and assets outside the
+    // catalog (uploads) are not drawn yet.
+    private readonly Dictionary<string, Node> _placements = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Task<Scene?>> _assets = new(StringComparer.Ordinal);
+    private Task<Dictionary<string, (string File, string Sha256)>>? _catalog;
+    private HttpClient? _http;
+    private int _placementRevision;
+
+    /// <summary>Base address of the site, for the asset catalog and files.</summary>
+    internal string? AssetBase { get; set; }
+
+    /// <summary>Placements drawn, for the measurement probe.</summary>
+    internal int PlacementCount => _placements.Count;
+
+    /// <summary>
+    /// Replaces the placed objects with the map's placements (server JSON array). Assets load once and every placement
+    /// clones the asset's nodes, sharing meshes and materials.
+    /// </summary>
+    internal async Task SetPlacementsAsync(string json)
+    {
+        var revision = ++_placementRevision;
+        var wanted = new List<(string Uid, string Asset, JsonElement Placement)>();
+        using (var document = JsonDocument.Parse(json))
+            foreach (var p in document.RootElement.EnumerateArray())
+                if (Text(p, "uid") is { } uid && Text(p, "asset") is { } asset && asset != "prop.lantern")
+                    wanted.Add((uid, asset, p.Clone()));
+        var loaded = new List<(string Uid, Node Node)>();
+        foreach (var (uid, asset, placement) in wanted)
+            if (await AssetAsync(asset) is { } source) loaded.Add((uid, Place(source, placement)));
+        // A newer map arrived while assets loaded: it replaces this one.
+        if (revision != _placementRevision) return;
+        foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
+        _placements.Clear();
+        foreach (var (uid, node) in loaded) _placements[uid] = Scene.Add(node);
+    }
+
+    // The engine and Babylon.js are left-handed and Babylon.js turns glTF content half a turn when it converts it; in
+    // this mirrored scene that leaves a half turn under the placement's own yaw (see the plan, checkpoint 4).
+    private static Node Place(Scene source, JsonElement p)
+    {
+        var parameters = p.TryGetProperty("parameters", out var values) ? values : default;
+        double Parameter(string name) =>
+            parameters.ValueKind == JsonValueKind.Object && parameters.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number
+                ? v.GetDouble() : double.NaN;
+        var bounds = source.ComputeBounds();
+        var transform = WorldPlacementTransform.Resolve(Number(p, "scale"), Number(p, "rot"), Parameter("scaleX"), Parameter("scaleY"),
+            Parameter("scaleZ"), Parameter("heightM"), Parameter("tintRgb"), Parameter("rotationY"), bounds.Max.Y - bounds.Min.Y);
+        double x = Number(p, "x"), z = Number(p, "z"), y = Number(p, "y");
+        var ground = double.IsFinite(y) && y != 0 ? y : BrowserExports.Height(x, z);
+        var node = new Node("place-" + Text(p, "uid"))
+        {
+            Translation = ToGraphics(x, ground - .02, z),
+            Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-transform[3]),
+            Scale = new((float)transform[0], (float)transform[1], (float)transform[2]),
+        };
+        var turned = node.AddChild(new Node("handedness") { Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI) });
+        foreach (var root in source.Nodes) turned.AddChild(Clone(root));
+        return node;
+    }
+
+    private static Node Clone(Node source)
+    {
+        var copy = new Node(source.Name)
+        {
+            Translation = source.Translation, Rotation = source.Rotation, Scale = source.Scale, Mesh = source.Mesh, Visible = source.Visible,
+        };
+        foreach (var child in source.Children) copy.AddChild(Clone(child));
+        return copy;
+    }
+
+    private Task<Scene?> AssetAsync(string id)
+    {
+        if (!_assets.TryGetValue(id, out var task)) _assets[id] = task = LoadAssetAsync(id);
+        return task;
+    }
+
+    private async Task<Scene?> LoadAssetAsync(string id)
+    {
+        if (AssetBase is null) return null;
+        _http ??= new HttpClient { BaseAddress = new Uri(AssetBase) };
+        _catalog ??= LoadCatalogAsync(_http);
+        try
+        {
+            if (!(await _catalog).TryGetValue(id, out var entry)) return null;
+            var bytes = await _http.GetByteArrayAsync(entry.File + "?h=" + entry.Sha256);
+            // Bytes that do not match the signed catalog are refused, as in the Babylon.js game.
+            if (!Convert.ToHexStringLower(SHA256.HashData(bytes)).Equals(entry.Sha256, StringComparison.Ordinal)) return null;
+            return GltfReader.Read(bytes);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or JsonException) { return null; }
+    }
+
+    private static async Task<Dictionary<string, (string, string)>> LoadCatalogAsync(HttpClient http)
+    {
+        var catalog = new Dictionary<string, (string, string)>(StringComparer.Ordinal);
+        try
+        {
+            using var document = JsonDocument.Parse(await http.GetStringAsync("assets/assets.json"));
+            foreach (var asset in document.RootElement.GetProperty("assets").EnumerateArray())
+                if (Text(asset, "id") is { } id && Text(asset, "file") is { } file && Text(asset, "sha256") is { } sha)
+                    catalog[id] = (file, sha);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or KeyNotFoundException) { }
+        return catalog;
+    }
+
+    private static string? Text(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static double Number(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : double.NaN;
+}

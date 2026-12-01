@@ -36,7 +36,7 @@ public partial class GraphicsGame : IAsyncDisposable
         _onMainThread = query.Contains("render=main", StringComparison.Ordinal);
         if (!_onMainThread) return;
         _options = GraphicsGameScene.OptionsFor(query.Contains("gpuTiming=1", StringComparison.Ordinal));
-        _main = new GraphicsGameScene();
+        _main = new GraphicsGameScene { AssetBase = Navigation.BaseUri };
         _scene = _main.Scene;
     }
 
@@ -49,6 +49,10 @@ public partial class GraphicsGame : IAsyncDisposable
         {
             if (_main is { } scene) { scene.ApplyEdits(json); return ValueTask.CompletedTask; }
             return _module!.InvokeVoidAsync("edits", json);
+        }, async json =>
+        {
+            if (_main is { } scene) await scene.SetPlacementsAsync(json);
+            else await _module!.InvokeVoidAsync("placements", json);
         });
         if (_onMainThread)
         {

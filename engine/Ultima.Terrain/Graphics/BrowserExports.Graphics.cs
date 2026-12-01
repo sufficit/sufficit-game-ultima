@@ -15,9 +15,9 @@ internal static partial class BrowserExports
     /// </summary>
     [JSExport]
     internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio,
-        bool gpuTiming)
+        bool gpuTiming, string assetBase)
     {
-        var scene = new GraphicsGameScene();
+        var scene = new GraphicsGameScene { AssetBase = assetBase };
         var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.OptionsFor(gpuTiming), seconds =>
         {
             scene.Advance(seconds);
@@ -41,6 +41,10 @@ internal static partial class BrowserExports
     /// <summary>Hands the world's surface edits (server JSON array) to the scene, see GraphicsGameScene.ApplyEdits.</summary>
     [JSExport]
     internal static void GraphicsEdits(string json) => _graphicsScene?.ApplyEdits(json);
+
+    /// <summary>Hands the map's placements (server JSON array) to the scene, see GraphicsGameScene.SetPlacementsAsync.</summary>
+    [JSExport]
+    internal static Task GraphicsPlacements(string json) => _graphicsScene?.SetPlacementsAsync(json) ?? Task.CompletedTask;
 
     [JSExport]
     internal static void ResizeGraphics(double width, double height, double pixelRatio) =>

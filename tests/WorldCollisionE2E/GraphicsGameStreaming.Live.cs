@@ -30,5 +30,19 @@ internal static partial class GraphicsGameStreaming
         Check(response.IsSuccessStatusCode, "the server accepted the sculpt", await response.Content.ReadAsStringAsync());
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("edits").GetInt32() > before,
             "the Graphics scene applied the live edit", 30_000);
+
+        // A catalog asset planted by the other player appears as a placement of the scene.
+        using var place = new HttpRequestMessage(HttpMethod.Post, "/v1/game/command")
+        {
+            Content = Body(new { action = "place", asset = "rock.boulder2", x = character.GetProperty("x").GetDouble() + 3,
+                z = character.GetProperty("z").GetDouble() + 3, rot = .7 })
+        };
+        place.Headers.Add("X-Game-Token", session.GetProperty("token").GetString());
+        var placed = await http.SendAsync(place);
+        Check(placed.IsSuccessStatusCode, "the server accepted the placement", await placed.Content.ReadAsStringAsync());
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("placements").GetInt32() >= 1,
+            "the Graphics scene drew the placed catalog asset", 30_000);
+        if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_PLACEMENT") is { Length: > 0 } capture)
+            await page.ScreenshotAsync(new() { Path = capture });
     }
 }

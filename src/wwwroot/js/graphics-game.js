@@ -60,6 +60,10 @@ export function edits(json) {
     worker?.postMessage({ type: 'edits', json });
 }
 
+export function placements(json) {
+    worker?.postMessage({ type: 'placements', json });
+}
+
 export function stop() {
     detach?.();
     worker?.terminate();
