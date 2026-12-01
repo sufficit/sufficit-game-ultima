@@ -141,7 +141,9 @@ internal static partial class SkinFootAlignment
         Check(ankleLift.All(lift => lift is > .075 and < .14) &&
             pitchExtrema.All(pitch => pitch[0] < -.055 && pitch[1] > .10),
             "The rendered ankles gain clearance and both feet rock through opposite pitch angles.", evidence);
-        Check(levelTrail.Length >= 3 && headRange < .025, "The head stays steady across the level trail.", evidence);
+        // A walking body rises over the stance leg. A level head means the stance leg is collapsing instead.
+        Check(levelTrail.Length >= 3 && headRange is > .030 and < .095,
+            "The head rises over the stance leg and sinks between steps across the level trail.", evidence);
         Check(handTravel.All(distance => distance > .10) && handSeparation.Min() < -.06 && handSeparation.Max() > .06,
             "Both hands swing in opposite phases of the stride.", evidence);
         Check(jointMotion.All(angle => angle > .025), "Pelvis, thorax, clavicles and elbows participate in the gait.", evidence);

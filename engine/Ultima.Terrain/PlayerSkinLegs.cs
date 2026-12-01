@@ -20,6 +20,17 @@ internal static class PlayerSkinLegs
         return reach.Y + verticalReach;
     }
 
+    /// <summary>Thigh plus calf length of one input leg, in metres.</summary>
+    internal static float Length(ReadOnlySpan<double> input)
+    {
+        var knee = Read(input[3..]);
+        return Vector3.Distance(Read(input), knee) + Vector3.Distance(knee, Read(input[6..]));
+    }
+
+    /// <summary>Metres between the two target ankles along the actor's forward direction.</summary>
+    internal static float TargetSpread(ReadOnlySpan<double> legs)
+        => Math.Abs(Vector3.Dot(Read(legs[9..]) - Read(legs[(LegInputSize + 9)..]), Read(legs[12..])));
+
     internal static void Solve(ReadOnlySpan<double> input, Span<double> output, float hipShift = 0)
     {
         var shift = Vector3.UnitY * hipShift;

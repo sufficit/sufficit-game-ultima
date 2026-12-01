@@ -17,7 +17,11 @@ internal static partial class BrowserExports
     {
         var right = legs.AsSpan(PlayerSkinLegs.LegInputSize);
         var maximumShift = Math.Min(PlayerSkinLegs.HighestReachableHipShift(legs), PlayerSkinLegs.HighestReachableHipShift(right));
-        var shift = (float)SkinHeight.Advance(root, support, weight, maximumShift, delta);
+        // Only the natural gait of the dressed avatar vaults; the marker gait keeps the level path.
+        var vault = _movement.NaturalGait
+            ? PlayerSkinHeight.VaultWeight(_movement.Speed, _movement.WalkingSpeed, _movement.RunningSpeed) : 0;
+        var drop = PlayerSkinHeight.VaultDrop(PlayerSkinLegs.TargetSpread(legs), PlayerSkinLegs.Length(legs));
+        var shift = (float)SkinHeight.Advance(root, support, weight, maximumShift, delta, vault, drop);
         PlayerSkinLegs.Solve(legs, SkinLegResults, shift);
         PlayerSkinLegs.Solve(right, SkinLegResults.AsSpan(PlayerSkinLegs.LegOutputSize), shift);
         SkinLegResults[^1] = shift;

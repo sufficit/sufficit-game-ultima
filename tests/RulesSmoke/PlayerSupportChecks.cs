@@ -261,6 +261,28 @@ internal static class PlayerSupportChecks
         check("The visual hips reject cyclic ankle-solver root height", highest - lowest < .001);
         check("A low ankle target constrains the smoothed hip height", height.Advance(.1, .1, 0, -.12, .016) <= -.12);
         height.Reset();
+        // A walking stride on .87 m legs: the ankles spread to .64 m twice per cycle.
+        double vaultLow = double.PositiveInfinity, vaultHigh = double.NegativeInfinity, flatLow = double.PositiveInfinity, flatHigh = double.NegativeInfinity;
+        var level = new PlayerSkinHeight();
+        for (var frame = 0; frame < 240; frame++)
+        {
+            var drop = PlayerSkinHeight.VaultDrop(.64 * Math.Sin(frame * Math.PI / 22), .87);
+            var vaulted = height.Advance(0, 0, 1, .12, 1d / 60, 1, drop);
+            var flat = level.Advance(0, 0, 1, .12, 1d / 60, 0, drop);
+            if (frame < 60) continue;
+            (vaultLow, vaultHigh) = (Math.Min(vaultLow, vaulted), Math.Max(vaultHigh, vaulted));
+            (flatLow, flatHigh) = (Math.Min(flatLow, flat), Math.Max(flatHigh, flat));
+        }
+        check("Two straight legs .64 m apart lower the hips by about 6 cm",
+            PlayerSkinHeight.VaultDrop(.64, .87) is > .058 and < .064 && PlayerSkinHeight.VaultDrop(0, .87) == 0);
+        check("Walking hips rise over the stance leg and sink between steps",
+            vaultHigh - vaultLow is > .040 and < .070 && vaultHigh <= -PlayerSkinHeight.VaultTopDip + 1e-9);
+        check("Without the vault the hips keep the level path", flatHigh - flatLow < .001);
+        check("A short leg reach still bounds the vaulting hips", new PlayerSkinHeight().Advance(0, 0, 1, -.12, 1d / 60, 1, 0) <= -.12);
+        check("The vault fades from the walking pace to the running pace",
+            PlayerSkinHeight.VaultWeight(1.75, 1.75, 4.15) == 1 && PlayerSkinHeight.VaultWeight(4.15, 1.75, 4.15) == 0 &&
+            PlayerSkinHeight.VaultWeight(2.95, 1.75, 4.15) is > .45 and < .55);
+        height.Reset();
         check("The visual height snaps to a new support after teleport", Math.Abs(height.Advance(5, 5, 0, .12, .016)) < .001);
 
         Span<double> feet = stackalloc double[10];

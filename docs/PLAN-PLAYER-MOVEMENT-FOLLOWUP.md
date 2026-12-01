@@ -166,3 +166,7 @@ Next action: the maintainer judges the feel of the walk, turn and jump
 (checkpoint 4); then convert this plan into an activity. No technical
 follow-up remains open. Poses continue in
 [Player poses](PLAN-PLAYER-POSES.md).
+
+Note (2026-11-30): the head range limits quoted above were replaced. The walking
+hips now vault over the stance leg and `skin-feet` requires a head range between
+3.0 and 9.5 cm. [Walking hips vault](activities/202611302330-walking-hip-vault.md)
