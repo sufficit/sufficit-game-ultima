@@ -158,9 +158,12 @@ until the maintainer says otherwise:
      without vsync) against 2.2 to 2.6 ms for the Babylon.js garden
      (359 FPS). Passes: cascade shadow 0.6, opaque 2.8, bloom 0.4 to 0.5
      and output 0.6 ms.
-   - The remaining gap is the opaque pass: the 5 by 5 chunk window draws
-     204,800 terrain triangles without level of detail. Chunk streaming and
-     terrain detail belong to checkpoint 3.
+   - The remaining gap is the opaque pass (2.8 ms). It is shading, not
+     geometry: Babylon.js draws the same 5 by 5 window of 64 by 64 chunks
+     (204,800 triangles) plus the garden within its 2.2 ms. The library's
+     PBR lighting and shadow sampling per pixel cost more than the
+     Babylon.js standard materials; options such as half precision and the
+     mobile quality tiers are to be measured with the library session.
    - Library findings for the session that owns Sufficit.Graphics: the
      ambient occlusion pass has its own pass kind but its GPU time was
      reported inside the output pass, and at 1280 × 720 on an integrated
@@ -196,5 +199,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 3, terrain (chunk streaming and terrain detail
-first, since the opaque pass is the remaining GPU gap).
+Next action: checkpoint 3, terrain: chunk streaming around the player,
+then the ground palette textures.
