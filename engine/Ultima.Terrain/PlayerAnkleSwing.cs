@@ -9,6 +9,9 @@ internal struct PlayerAnkleSwing
     private double _angle, _angularVelocity, _lastVelocity;
     private FixedStepper _stepper;
 
+    /// <summary>A swing that starts from the pitch the foot already has, in radians, as after heel-off.</summary>
+    internal static PlayerAnkleSwing From(double angle) => new() { _angle = angle };
+
     // An ankle carries the moving pivot. The foot retains angular momentum around it
     // until it plants, at which point the ground constraint owns its orientation.
     internal double Advance(double drive, double velocity, double lift, double reach, double delta)

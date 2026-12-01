@@ -54,6 +54,11 @@ internal static class PlayerPose
         pose[11] -= (impact < 0 ? 0.22 : 0.62) * impact;
     }
 
+    // Heel-off of the natural gait. Pitch in radians (positive raises the heel), reach in metres from
+    // the ankle to the ball of a standard foot, and the shares of stance and swing it spans. The pitch
+    // equals the swing ankle's clearance limit, so the angle is continuous into the swing.
+    internal const double HeelOffPitch = .28, HeelOffReach = .163, HeelOffStart = .5, HeelOffCarry = .45;
+
     internal static void FootTargets(Span<double> output, double yaw, double phase, double weight,
         double speed, double spacing, double shoeOffset, double strideLength = StrideLength,
         double walkSpeed = PlayerMovement.WalkSpeed, double runSpeed = PlayerMovement.RunSpeed, bool softSwing = false, double liftScale = 1)
@@ -72,12 +77,17 @@ internal static class PlayerPose
             // before touchdown. The natural walk lifts a standard ankle about 9 cm.
             var lift = !swing ? 0 : softSwing ? arc * arc * (.99 + .34 * t - .64 * t * t) * Lerp(.090, .148, run) * liftScale * weight
                 : arc * Lerp(.11, .17, run) * weight;
+            // Natural gait: the heel leaves the ground in the second half of stance while the toe stays
+            // planted, and the swing starts from that raised ankle instead of from a flat sole.
+            var heel = softSwing ? HeelOffPitch * weight * (swing ? 1 - SmoothStep(0, HeelOffCarry, t) : SmoothStep(HeelOffStart, 1, t)) : 0;
+            var heelLift = Math.Sin(heel) * HeelOffReach * liftScale;
+            lift = Math.Max(lift, heelLift);
             // The sole rolls toward the toe at lift-off and toward the heel at landing.
             var pitchLimit = softSwing ? Math.Min(.26, lift * 5) : Math.Min(.38, lift * 3);
             // Start the active toe-up drive before the desired reversal. The foot
             // has angular momentum and the clearance tapers on approach to the ground.
             var pitchDrive = softSwing ? Math.Sin(Math.Tau * t + .45) - .22 * arc : Math.Sin(Math.Tau * t);
-            output[8 + i] = swing ? pitchDrive * pitchLimit : 0;
+            output[8 + i] = swing ? pitchDrive * pitchLimit : heel;
             var localX = i == 0 ? -spacing : spacing;
             var offset = 4 * i;
             output[offset] = forward;

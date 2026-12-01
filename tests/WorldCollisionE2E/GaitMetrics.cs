@@ -92,9 +92,11 @@ internal sealed class GaitMetrics
         {
             var a = previous.Feet[foot];
             var b = current.Feet[foot];
-            if (b.Pitch <= 1e-6 || turn >= .001) origins[foot] = null;
-            else if (a.Planted) origins[foot] = (previous, travelled);
-            if (origins[foot] is { Frame: var start, Allowance: var allowance } && travelled > .02)
+            // The origin is the last frame before the toe leaves the ground: a flat sole or a raised heel.
+            if (turn >= .001 || !b.Swinging && !a.Swinging && b.Pitch <= 1e-6 && !a.Planted) origins[foot] = null;
+            else if (!a.Swinging && b.Swinging) origins[foot] = (previous, travelled);
+            if (!b.Swinging && b.Planted) origins[foot] = null;
+            if (b.Swinging && origins[foot] is { Frame: var start, Allowance: var allowance } && travelled > .02)
             {
                 var planted = start.Feet[foot];
                 var retreat = ((current.X - start.X) - (b.X - planted.X)) * sin +

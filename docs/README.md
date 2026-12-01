@@ -29,6 +29,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Terrain visual fidelity](activities/202611302232-terrain-visual-fidelity.md).
 - [Live graphics controls](PLAN-LIVE-GRAPHICS.md).
 - [JavaScript logic to C#](activities/202611302218-js-to-csharp.md).
+- [Heel-off in the natural gait](activities/202612010030-heel-off.md).
 - [Walking hips vault over the stance leg](activities/202611302330-walking-hip-vault.md).
 - [Player motion and clothing review](activities/202611302200-player-motion-and-clothing-review.md).
 - [Standard rendering fluidity](activities/202611302124-standard-rendering-fluidity.md).

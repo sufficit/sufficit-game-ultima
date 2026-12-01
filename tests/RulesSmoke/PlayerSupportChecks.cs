@@ -165,7 +165,8 @@ internal static class PlayerSupportChecks
             highestLift = Math.Max(highestLift, feet[1]);
             shoeClear &= .163 * Math.Abs(Math.Sin(feet[8])) <= feet[1] + 1e-9;
             lowestPitch = Math.Min(lowestPitch, feet[8]);
-            lagged |= target > .12 && feet[8] < target - .02;
+            // The swing now starts from the heel-off pitch, so the foot may trail the drive from either side.
+            lagged |= Math.Abs(target) > .12 && Math.Abs(feet[8] - target) > .02;
             var planted = feet[1] == 0;
             var worldZ = frame * distance + feet[3];
             if (planted) supportStill &= feet[8] == 0 && (!wasPlanted || Math.Abs(worldZ - supportZ) < 1e-9);
@@ -286,8 +287,16 @@ internal static class PlayerSupportChecks
         check("The visual height snaps to a new support after teleport", Math.Abs(height.Advance(5, 5, 0, .12, .016)) < .001);
 
         Span<double> feet = stackalloc double[10];
+        Span<double> before = stackalloc double[10];
+        PlayerPose.FootTargets(before, 0, .5 * Math.PI - .01, 1, 1.75, .09, .05, softSwing: true);
         PlayerPose.FootTargets(feet, 0, .5 * Math.PI + .01, 1, 1.75, .09, .05, softSwing: true);
-        check("The foot leaves the ground with a soft vertical onset", feet[1] is > 0 and < .00001);
+        var heelLift = Math.Sin(PlayerPose.HeelOffPitch) * PlayerPose.HeelOffReach;
+        check("The heel is raised at the end of stance and the swing starts from that height",
+            Math.Abs(before[1] - heelLift) < .001 && Math.Abs(feet[1] - before[1]) < .001 && Math.Abs(before[8] - PlayerPose.HeelOffPitch) < .001);
+        PlayerPose.FootTargets(before, 0, .5 * Math.PI - .55 * Math.PI, 1, 1.75, .09, .05, softSwing: true);
+        check("The sole is flat through the first half of stance", before[1] == 0 && before[8] == 0);
+        PlayerPose.FootTargets(before, 0, .5 * Math.PI - .01, 1, 1.75, .09, .05);
+        check("The marker gait keeps a flat stance foot", before[1] == 0 && before[8] == 0);
     }
 
     private static void CheckGaitPose(Action<string, bool> check)

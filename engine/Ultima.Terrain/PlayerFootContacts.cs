@@ -114,7 +114,9 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
             var pitch = drive * gaitBlend + contact.ResumePitch * (1 - gaitBlend);
             if (softSwing)
             {
-                if (!swing || !wasSwinging || resuming || !_ready) contact.Ankle = default;
+                // A swing that follows a planted stance keeps the pitch of its heel-off.
+                if (!swing || !wasSwinging || resuming || !_ready)
+                    contact.Ankle = swing && !wasSwinging && !resuming && _ready ? PlayerAnkleSwing.From(contact.Last.Pitch) : default;
                 if (swing)
                 {
                     var (footSin, footCos) = Math.SinCos(yaw);
