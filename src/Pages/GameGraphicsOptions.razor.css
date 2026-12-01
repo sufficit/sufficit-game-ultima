@@ -1,0 +1,19 @@
+.graphics-popup {
+    width: min(28rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    color: var(--sui-text-primary, #edf4ee);
+    background: color-mix(in srgb, var(--sui-surface, #122016) 88%, transparent);
+    border: 1px solid var(--ultima-glass-border, #4d6955);
+    border-radius: 1rem;
+    box-shadow: 0 14px 50px #0008;
+}
+
+.graphics-popup::backdrop { background: #06100c40; }
+.graphics-popup ::deep .graphics-popup__surface { padding: 1rem; }
+.graphics-popup h2 { margin: 0; font-size: 1.25rem; }
+.graphics-popup__status { font-size: .8rem; color: var(--sui-text-secondary, #c6d7cb); }
+
+.graphics-popup__header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }

@@ -12,6 +12,16 @@ internal sealed class WorldFramePacing(bool economy, bool standard)
 
     private readonly WorldGraphicsBudget? _economy = economy ? new() : null;
     private readonly WorldFluidityBudget? _standard = standard ? new() : null;
+    private double _manualScale;
+
+    // Zero restores the profile's pacing. Manual scale is a fraction of the viewport's native DPR.
+    internal void SetManualScale(int percent)
+    {
+        var scale = percent == 0 ? 0 : Math.Clamp(percent, 50, 100) / 100.0;
+        if (_manualScale == scale) return;
+        _manualScale = scale;
+        Reset();
+    }
 
     internal static WorldFramePacing ForProfile(string graphicsStyle) =>
         new(graphicsStyle == "economico", graphicsStyle == "padrao");
@@ -33,7 +43,7 @@ internal sealed class WorldFramePacing(bool economy, bool standard)
     // Feeds a submitted draw to the profile budget; returns whether the render size must be applied again.
     internal bool AfterDraw(double frameStart, double drawDeltaMs, double submitMs, bool active, bool software)
     {
-        if (software) return false;
+        if (software || _manualScale > 0) return false;
         if (_economy is not null)
         {
             if (active) return drawDeltaMs != 0 && _economy.Sample(frameStart, drawDeltaMs, submitMs);
@@ -57,13 +67,17 @@ internal sealed class WorldFramePacing(bool economy, bool standard)
         if (!(height > 0)) height = CappedHeight;
         if (!(dpr > 0)) dpr = 1;
         if (Capped(software))
-            return Math.Min(Math.Min(1, dpr), Math.Min(CappedWidth / width, CappedHeight / height)) *
-                (software ? 1 : _economy?.Scale ?? 1);
+        {
+            var limit = Math.Min(Math.Min(1, dpr), Math.Min(CappedWidth / width, CappedHeight / height));
+            if (_manualScale > 0) return Math.Min(limit, dpr * _manualScale);
+            return limit * (software ? 1 : _economy?.Scale ?? 1);
+        }
+        if (_manualScale > 0) return dpr * _manualScale;
         return _standard?.Ratio(width, height, dpr) ?? Math.Max(.25, dpr);
     }
 
     internal double ResolutionScale(bool software) =>
-        software ? 1 : _economy?.Scale ?? _standard?.Scale ?? 1;
+        software ? 1 : _manualScale > 0 ? _manualScale : _economy?.Scale ?? _standard?.Scale ?? 1;
 
     // Target of the standard profile, NaN otherwise.
     internal double TargetFps(bool software) => software || _standard is null ? double.NaN : _standard.TargetFps;

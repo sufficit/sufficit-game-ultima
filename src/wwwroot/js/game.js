@@ -176,7 +176,7 @@
     let mouseLook;
     const onCameraView = (view, capture) => mouseLook?.setActive(view === 2, capture);
 
-    function startMain(canvas, spawn, terrainSettings, authoredScene, bodyProfile) {
+    function startMain(canvas, spawn, terrainSettings, authoredScene, bodyProfile, liveGraphics) {
         return loadBabylon().then(function () {
             return new Promise(function (resolve, reject) {
                 mode = 'main';
@@ -186,7 +186,7 @@
                     build: buildStamp(),
                     pageBase: location.href,
                     scenery: sceneryPref(),
-                    graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity,
+                    graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity, liveGraphics,
                     gpuOff: GPU_OFF,
                     weather: weatherPref(), dustSettings: window.game.dust.get(),
                     spawn,
@@ -217,7 +217,7 @@
         return { width: Math.max(1, canvas.clientWidth || 1280), height: Math.max(1, canvas.clientHeight || 720), dpr: window.devicePixelRatio || 1 };
     }
 
-    function startWorker(canvas, spawn, terrainSettings, authoredScene, bodyProfile) {
+    function startWorker(canvas, spawn, terrainSettings, authoredScene, bodyProfile, liveGraphics) {
         const off = canvas.transferControlToOffscreen();
         // Mesma versão dos scripts da página (?v=<build>): sem isso o cache HTTP
         // (10 min) pode entregar um worker/motor antigos junto com o shell novo logo
@@ -234,7 +234,7 @@
                 reject(new Error('worker: ' + (e && e.message || 'erro')));
             };
             worker.postMessage(
-                { type: 'init', canvas: off, pageVisible: !document.hidden, size: canvasMetrics(canvas), build: buildStamp(), pageBase: location.href, scenery: sceneryPref(), graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity, gpuOff: GPU_OFF, weather: weatherPref(), dustSettings: window.game.dust.get(), spawn, terrainSettings, authoredScene, bodyProfile, playerUuid: window.game.player.uuid(), baseUrl: document.baseURI },
+                { type: 'init', canvas: off, pageVisible: !document.hidden, size: canvasMetrics(canvas), build: buildStamp(), pageBase: location.href, scenery: sceneryPref(), graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity, liveGraphics, gpuOff: GPU_OFF, weather: weatherPref(), dustSettings: window.game.dust.get(), spawn, terrainSettings, authoredScene, bodyProfile, playerUuid: window.game.player.uuid(), baseUrl: document.baseURI },
                 [off]);
         });
     }
@@ -319,6 +319,7 @@
     function setupInput(canvas, inputModules) {
         mouseLook = inputModules.attachMouseLook(canvas, (x, y) => deliver('camera', [x, y, 0]), clear);
         window.addEventListener('keydown', function (e) {
+            if (document.activeElement?.closest("dialog[open]")) return;
             if (e.code === 'Escape') {
                 e.preventDefault();
                 if (!e.repeat && !mouseLook.active && document.pointerLockElement !== canvas) {
@@ -336,7 +337,7 @@
             else { deliver('key', [e.code, true]); }
         });
         window.addEventListener('keyup', function (e) {
-            if (!gameCodes.includes(e.code)) { return; }
+            if (document.activeElement?.closest("dialog[open]") || !gameCodes.includes(e.code)) { return; }
             deliver('key', [e.code, false]);
             if (!editable(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); }
         });
@@ -358,7 +359,7 @@
 
         gamepad = inputModules.attachGamepad({
             deliver, editable,
-            inactive: () => blurred || document.hidden
+            inactive: () => blurred || document.hidden || !!document.activeElement?.closest("dialog[open]")
         });
 
         setupWorldPointer(canvas);
@@ -585,7 +586,7 @@
     Object.assign(window.game, {
         loadBabylon,
         buildStamp,
-        async init(canvasId, dotnetRef, modelsRef, environment, terrainSettings, authoredScene, bodyProfile) {
+        async init(canvasId, dotnetRef, modelsRef, environment, terrainSettings, authoredScene, bodyProfile, liveGraphics) {
             const canvas = document.getElementById(canvasId);
             if (!canvas) { return Promise.reject(new Error('canvas ' + canvasId + ' não encontrado')); }
             dotnet = dotnetRef;
@@ -608,7 +609,7 @@
             const spawn = authoredScene && !walk ? defaultPose : await restorePose(environment, defaultPose, walk);
             const canWorker = !!canvas.transferControlToOffscreen && typeof Worker !== 'undefined';
             const start = (canWorker && FORCE !== 'main')
-                ? startWorker(canvas, spawn, terrainSettings, authoredScene, bodyProfile).then(function (ok) {
+                ? startWorker(canvas, spawn, terrainSettings, authoredScene, bodyProfile, liveGraphics).then(function (ok) {
                         // No worker o core não tem DOM: o input é capturado aqui.
                         setupInput(canvas, inputModules);
                         watchSize(canvas);   // resolução de render casada com a tela (CSS × dpr)
@@ -628,7 +629,7 @@
                         }
                         throw err;
                     })
-                : startMain(canvas, spawn, terrainSettings, authoredScene, bodyProfile).then(function (ok) {
+                : startMain(canvas, spawn, terrainSettings, authoredScene, bodyProfile, liveGraphics).then(function (ok) {
                         setupInput(canvas, inputModules);
                         watchSizeMain(canvas);
                         return ok;
@@ -697,7 +698,7 @@
             }
         },
         graphics: {
-            // F7b: PBR+IBL (materiais glTF originais) ou padrão (StandardMaterial).
+            apply(settings) { return query("applyGraphicsSettings", [settings]).then(result => result === true); },
             get() { return graphicsPref(); },
             set(style) {
                 const value = graphicsStyle(style);

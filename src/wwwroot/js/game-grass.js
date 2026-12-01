@@ -182,6 +182,11 @@
                 return true;
             },
             meshes() { return Array.from(tiles.values(), tile => tile.mesh).filter(mesh => mesh?.isEnabled()); },
+            dispose() {
+                for (const tile of tiles.values()) tile.mesh?.dispose();
+                tiles.clear();
+                queue = [];
+            },
             invalidate(cx, cz, chunkSize) {
                 for (const [key, tile] of tiles) {
                     if (Math.abs((tile.x + .5) * size - cx * chunkSize) > (chunkSize + size) / 2 ||
@@ -218,22 +223,34 @@
             const view = { x: 0, z: 0, range, far, wetness: 0, lawnRange: 0, footprints };
             const material = materialFor(B, scene, view, false);
             const horizon = materialFor(B, scene, view, true);
-            const nearTiles = streamTiles(B, scene, terrain, worldHalf, material, 8, divisions, range, 0, syncPalette, groundAt, compact ? 'compact' : 'full');
+            const makeNear = count => streamTiles(B, scene, terrain, worldHalf, material, 8, count, range, 0, syncPalette, groundAt, compact ? 'compact' : 'full');
+            let nearTiles = makeNear(divisions);
             const farTiles = streamTiles(B, scene, terrain, worldHalf, horizon, 24, farDivisions, far, range * .64, syncPalette, groundAt);
-            let lawnTiles, lawnMaterial;
+            let lawnTiles, lawnMaterial, lawnSource, nearCount = divisions, lawnCount = lawnDivisions;
+            const makeLawn = () => streamTiles(B, scene, terrain, worldHalf, lawnMaterial, 4,
+                lawnCount, view.lawnRange, 0, syncPalette, groundAt, null, lawnSource);
             const animatedMeshes = () => [...nearTiles.meshes(), ...(lawnTiles?.meshes() ?? [])];
             let previous = 0, lastWind = new Float64Array(8), frame = 0;
             return {
                 footprints,
+                setDensity(count, lawn) {
+                    if (count === nearCount && lawn === lawnCount) return;
+                    nearCount = count;
+                    lawnCount = lawn;
+                    nearTiles.dispose();
+                    nearTiles = makeNear(nearCount);
+                    lawnTiles?.dispose();
+                    if (lawnSource) lawnTiles = makeLawn();
+                },
                 registerLawn(source) {
+                    lawnSource = source;
                     lawnMaterial = materialFor(B, scene, view, false, true);
                     lawnMaterial.diffuseTexture = source.texture;
                     lawnMaterial.diffuseTexture.hasAlpha = true;
                     lawnMaterial.transparencyMode = B.Material.MATERIAL_ALPHATEST;
                     lawnMaterial.alphaCutOff = source.cutoff;
                     view.lawnRange = lawnRange;
-                    lawnTiles = streamTiles(B, scene, terrain, worldHalf, lawnMaterial, 4,
-                        lawnDivisions, view.lawnRange, 0, syncPalette, groundAt, null, source);
+                    lawnTiles = makeLawn();
                 },
                 update(eye, rain, time, daylight, player, rigs) {
                     view.x = eye.x;

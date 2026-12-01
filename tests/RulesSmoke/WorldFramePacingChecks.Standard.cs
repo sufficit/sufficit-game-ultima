@@ -69,5 +69,14 @@ internal static partial class WorldFramePacingChecks
         check("Software rendering never adapts and reports no FPS target",
             !standard.AfterDraw(100, 50, 40, true, true) && double.IsNaN(standard.TargetFps(true)) &&
             standard.TargetFps(false) == 60 && double.IsNaN(economy.TargetFps(false)) && economy.ResolutionScale(true) == 1);
+
+        standard.SetManualScale(70);
+        check("Live resolution uses native DPR, pauses adaptation and respects the software ceiling",
+            standard.Ratio(1200, 720, 2, false) == 1.4 &&
+            !standard.AfterDraw(100, 50, 25, true, false) &&
+            standard.Ratio(1200, 720, 2, true) == 1);
+        standard.SetManualScale(0);
+        check("Clearing live resolution restores the standard pixel budget",
+            standard.Ratio(1280, 720, 2, false) == 1);
     }
 }

@@ -161,6 +161,7 @@
                         <SUIStack Spacing="2">
 
                             <SUIButton SizeValue="SUISize.Small" OnClick="OpenJournal">Diário</SUIButton>
+                            <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined" StartIcon="settings" OnClick="OpenGraphicsAsync">Gráficos</SUIButton>
                             <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
                                        OnClick="OpenEnvironments">Ambientes</SUIButton>
                             <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
@@ -303,8 +304,6 @@
                                         </SUIStack>
                                     </SUIExpansionPanel>
 
-                                    <GameGraphicsOptions Style="@_gfxStyle" Dirty="@_gfxDirty"
-                                                         StyleChanged="SetGfxAsync" Reload="ReloadPage" />
 
                                     <SUIExpansionPanel Title="Estilo do mundo" StartIcon="palette">
                                         <SUIStack Spacing="2">
@@ -465,6 +464,11 @@
         </div><!-- /.ultima-menu -->
 
         <GameTouchControls />
+        @if (_graphicsOpen)
+        {
+            <GameGraphicsOptions Settings="_liveGraphics" Apply="ApplyLiveGraphicsAsync" Style="@_gfxStyle" Dirty="@_gfxDirty"
+                                 StyleChanged="SetGfxAsync" Reload="ReloadGraphicsProfile" Close="CloseGraphicsAsync" />
+        }
 
         @if (_view is not null)
         {
@@ -769,7 +773,7 @@
             WorldCommand = operation => WorkshopService.EditAsync(operation, _browserLifetime.Token),
             AnimationMarker = (name, payload, target) => _ = InvokeAsync(() => Dispatch(new AnimationMarked(NowMs(), name, payload, target))),
             Interact = lantern => _ = InvokeAsync(() => OnInteractAsync(lantern)),
-            Close = () => _ = InvokeAsync(() => DispatchWindowActionAsync("close")),
+            Close = () => _ = InvokeAsync(() => _graphicsOpen ? CloseGraphicsAsync() : DispatchWindowActionAsync("close")),
             // Event-driven HUD: position and FPS only show with the status expanded; collapsed,
             // the 5 Hz tick still updates the state (NPC snapshot) without re-rendering the whole page.
             MoveTick = (x, y, z, fps) => _ = InvokeAsync(() =>
@@ -823,7 +827,8 @@
             var (environment, profile) = await LoadTerrainAsync();
             sceneId = environment.Id;
             Models.ConfigurePlayerBody(profile);
-            motorOk = await JS.InvokeAsync<bool>("game.init", "game-canvas", _bridge, _modelsRef, environment.Id, environment.Terrain, null, profile);
+            await LoadLiveGraphicsAsync();
+            motorOk = await JS.InvokeAsync<bool>("game.init", "game-canvas", _bridge, _modelsRef, environment.Id, environment.Terrain, null, profile, _liveGraphics.ToInterop());
         }
         catch (Exception ex) when (ex is JSException or HttpRequestException or System.Text.Json.JsonException or InvalidDataException)
         {

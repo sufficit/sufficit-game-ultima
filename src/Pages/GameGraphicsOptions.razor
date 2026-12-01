@@ -1,56 +1,92 @@
 @using Sufficit.Blazor.UI.Components
 @inject IJSRuntime JS
 
-<SUIExpansionPanel Title="Gráficos" StartIcon="settings">
-    <SUIStack Spacing="2">
-        <SUIStack Row="true" Spacing="1" Wrap="true">
-            @foreach (var (style, label) in Options)
-            {
-                <SUIButton SizeValue="SUISize.Small"
-                           VariantValue="@(Style == style ? SUIVariant.Soft : SUIVariant.Outlined)"
-                           aria-pressed="@(Style == style ? "true" : "false")"
-                           OnClick="@(() => StyleChanged.InvokeAsync(style))">@label</SUIButton>
-            }
+<dialog @ref="_dialog" class="graphics-popup" aria-labelledby="graphics-popup-title">
+    <SUIContainer MaxWidth="false" Class="graphics-popup__surface">
+        <SUIStack Spacing="3">
+            <header class="graphics-popup__header">
+                <h2 id="graphics-popup-title">Gráficos</h2>
+                <SUIIconButton Icon="x" Title="Fechar gráficos" aria-label="Fechar gráficos"
+                               data-close-graphics="" OnClick="Close" />
+            </header>
+            <SUISelect TValue="int" Id="graphics-resolution" Label="Resolução da cena"
+                       Value="Settings.Resolution" ValueChanged="SetResolutionAsync" Disabled="_busy">
+                <SUISelectItem Value="@(0)">Automática (perfil ativo)</SUISelectItem>
+                <SUISelectItem Value="@(100)">100% · Nativa</SUISelectItem>
+                <SUISelectItem Value="@(85)">85%</SUISelectItem>
+                <SUISelectItem Value="@(70)">70%</SUISelectItem>
+                <SUISelectItem Value="@(55)">55%</SUISelectItem>
+            </SUISelect>
+            <SUISelect TValue="string" Id="grass-density" Label="Densidade da grama" Value="Settings.Density"
+                       ValueChanged="SetDensityAsync" Disabled="_busy">
+                <SUISelectItem Value='@("normal")'>Normal</SUISelectItem>
+                <SUISelectItem Value='@("dense")'>Densa</SUISelectItem>
+                <SUISelectItem Value='@("very-dense")'>Muito densa</SUISelectItem>
+            </SUISelect>
+            <SUISwitch Label="Sombras" Value="Settings.Shadows" ValueChanged="SetShadowsAsync" Disabled="_busy" />
+            <SUISwitch Label="Suavização extra (FXAA)" Value="Settings.Fxaa" ValueChanged="SetFxaaAsync" Disabled="_busy" />
+            <SUIStack Row="true" Spacing="2" Wrap="true" AlignItems="center">
+                <SUIButton VariantValue="SUIVariant.Outlined" Disabled="_busy"
+                           OnClick="@(() => ApplyAsync(LiveGraphicsSettings.Default))">Restaurar ajustes</SUIButton>
+                @if (_status is not null)
+                {
+                    <span class="graphics-popup__status" role="status">@_status</span>
+                }
+            </SUIStack>
+            <SUIExpansionPanel Title="Perfil de inicialização" StartIcon="settings">
+                <SUIStack Spacing="2">
+                    <SUISelect TValue="string" Id="graphics-boot-profile" Label="Perfil" Value="Style" ValueChanged="StyleChanged">
+                        @foreach (var (style, label) in Options)
+                        {
+                            <SUISelectItem Value="@style">@label</SUISelectItem>
+                        }
+                    </SUISelect>
+                    @if (Dirty)
+                    {
+                        <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
+                                   OnClick="Reload">Recarregar para aplicar o perfil</SUIButton>
+                    }
+                </SUIStack>
+            </SUIExpansionPanel>
         </SUIStack>
-        <SUISelect TValue="string" Id="grass-density" Label="Densidade da grama" Value="_grassDensity" ValueChanged="SetGrassDensityAsync">
-            <SUISelectItem Value='@("normal")'>Normal</SUISelectItem>
-            <SUISelectItem Value='@("dense")'>Densa</SUISelectItem>
-            <SUISelectItem Value='@("very-dense")'>Muito densa</SUISelectItem>
-        </SUISelect>
-        <SUIText Typo="SUITypo.caption" Color="SUIColor.Secondary">@(Dirty || _grassDirty ? "Recarregue para aplicar." : "Ativo: " + Options.First(option => option.Style == Style).Label + ".")</SUIText>
-        @if (Dirty || _grassDirty)
-        {
-            <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined" StartIcon="restart"
-                       OnClick="@(() => Reload.InvokeAsync())">Recarregar para aplicar</SUIButton>
-        }
-    </SUIStack>
-</SUIExpansionPanel>
+    </SUIContainer>
+</dialog>
 
 @code {
     private static readonly (string Style, string Label)[] Options =
         [("padrao", "Padrão (leve)"), ("terreno", "Terreno leve"), ("economico", "Econômico"), ("pbr", "PBR + IBL"), ("cinema", "Cinemático")];
 
-    private string _grassDensity = "dense", _initialDensity = "dense";
-    private bool _grassDirty;
+    private ElementReference _dialog;
+    private bool _busy;
+    private string? _status;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!firstRender) return;
-        var preferences = await JS.InvokeAsync<string[]>("UltimaGrass.readPreferences");
-        _grassDensity = preferences[0];
-        _initialDensity = preferences[1];
-        _grassDirty = _grassDensity != _initialDensity;
-        StateHasChanged();
-    }
-
-    private async Task SetGrassDensityAsync(string? value)
-    {
-        _grassDensity = await JS.InvokeAsync<string>("UltimaGrass.setPreference", value);
-        _grassDirty = _grassDensity != _initialDensity;
-    }
-
+    [Parameter, EditorRequired] public LiveGraphicsSettings Settings { get; set; } = LiveGraphicsSettings.Default;
+    [Parameter, EditorRequired] public Func<LiveGraphicsSettings, Task<bool>> Apply { get; set; } = default!;
     [Parameter, EditorRequired] public string Style { get; set; } = "padrao";
     [Parameter] public bool Dirty { get; set; }
     [Parameter] public EventCallback<string> StyleChanged { get; set; }
     [Parameter] public EventCallback Reload { get; set; }
+    [Parameter] public EventCallback Close { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await JS.InvokeVoidAsync("game.browser.openGraphicsModal", _dialog);
+    }
+
+    private Task SetResolutionAsync(int value) => ApplyAsync(Settings with { Resolution = value });
+    private Task SetDensityAsync(string? value) => ApplyAsync(Settings with { Density = value ?? "dense" });
+    private Task SetShadowsAsync(bool value) => ApplyAsync(Settings with { Shadows = value });
+    private Task SetFxaaAsync(bool value) => ApplyAsync(Settings with { Fxaa = value });
+
+    private async Task ApplyAsync(LiveGraphicsSettings settings)
+    {
+        if (_busy) return;
+        _busy = true;
+        try { _status = await Apply(settings) ? "Salvo neste navegador." : "Aplicado nesta sessão."; }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+            _status = "Não foi possível aplicar o ajuste.";
+        }
+        finally { _busy = false; }
+    }
 }

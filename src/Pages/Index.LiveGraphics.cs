@@ -1,0 +1,43 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace Ultima.Pages;
+
+public partial class Index
+{
+    private bool _graphicsOpen;
+    private LiveGraphicsSettings _liveGraphics = LiveGraphicsSettings.Default;
+
+    private async Task LoadLiveGraphicsAsync()
+    {
+        var saved = await JS.InvokeAsync<string?>("game.browser.read", LiveGraphicsSettings.StorageKey);
+        var legacy = await JS.InvokeAsync<string?>("game.browser.read", "ultima.grass-density");
+        _liveGraphics = LiveGraphicsSettings.Read(saved, legacy);
+    }
+
+    private async Task OpenGraphicsAsync()
+    {
+        _panelOpen = _menuOpen = false;
+        _graphicsOpen = true;
+        await SetFrozen(true);
+    }
+
+    private async Task CloseGraphicsAsync()
+    {
+        _graphicsOpen = false;
+        await SetFrozen(false);
+    }
+
+    private async Task<bool> ApplyLiveGraphicsAsync(LiveGraphicsSettings settings)
+    {
+        if (!await JS.InvokeAsync<bool>("game.graphics.apply", (object)settings.ToInterop()))
+            throw new InvalidOperationException("The renderer is not ready.");
+
+        _liveGraphics = settings;
+        StateHasChanged();
+        return await JS.InvokeAsync<bool>("game.browser.savePreference", LiveGraphicsSettings.StorageKey, settings.Encode());
+    }
+
+    private void ReloadGraphicsProfile() =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("gfx", (string?)null), forceLoad: true);
+}

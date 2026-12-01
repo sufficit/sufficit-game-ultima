@@ -26,6 +26,9 @@ internal static partial class BrowserExports
     internal static void ResetFramePacing() => _framePacing.Reset();
 
     [JSExport]
+    internal static void SetManualRenderScale(int percent) => _framePacing.SetManualScale(percent);
+
+    [JSExport]
     internal static double FrameRenderRatio(double width, double height, double dpr, bool software) =>
         _framePacing.Ratio(width, height, dpr, software);
 

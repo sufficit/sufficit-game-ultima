@@ -53,6 +53,7 @@
     let resizeForBudget = false;
     const cappedRendering = () => softwareRenderer || economy;
     let scene = null;
+    let liveFxaa = [];
     let sceneShadows = null;
     let authoredGeometry = null;
     let weatherMode = host.weather || 'clear';
@@ -2177,7 +2178,7 @@
             gardenWater = G.UltimaWater.create(BABYLON, scene, terrain, surfaceResourceId, trackGatherable);
             const groundAt = (x, z) => visibleGroundHeight(x, z, true);
             pathEffects = G.UltimaPathEffects.create(BABYLON, scene, terrain, groundAt, cappedRendering(), dustSettings);
-            const grassQuality = terrain.GrassQuality(playerBody.species, host.grassDensity ?? '', cappedRendering(), graphicsStyle);
+            const grassQuality = terrain.GrassQuality(playerBody.species, host.liveGraphics?.[1] ?? host.grassDensity ?? '', cappedRendering(), graphicsStyle);
             gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, grassQuality, syncPalette, groundAt, pathEffects.touch, vegetationView);
             scene.registerBeforeRender(function () {
                 gardenWater.update(drawDeltaMs / 1000);
@@ -2342,7 +2343,7 @@
     function updateCharacterPose(root, delta, distance, patrol = false) {
         const rig = characterRigs.get(root);
         if (!rig) { return; }
-        const listening = frozen && (root === player || root === dialoguePartner);
+        const listening = frozen && dialoguePartner !== null && (root === player || root === dialoguePartner);
         const action = rig.action;
         // The engine (PlayerFacing) turns the character towards its partner or its action point.
         const other = listening ? (root === player ? dialoguePartner : player) : null;
@@ -2928,7 +2929,7 @@
                 catch (e) { adapter = null; }
             }
             const antialias = !economy && !standardProfile;
-            const adaptToDeviceRatio = dom && !standardProfile;
+            const adaptToDeviceRatio = false;
             if (adapter?.limits.maxVertexBuffers >= requiredVertexBuffers) {
                 const gpu = new BABYLON.WebGPUEngine(host.canvas, {
                     adaptToDeviceRatio, antialias, stencil: false,
@@ -2940,8 +2941,9 @@
                 engine = new BABYLON.Engine(host.canvas, antialias, { adaptToDeviceRatio, stencil: false });
             }
             buildScene(host.canvas);
-            if (!dom && host.size) { applySize(host.size.width, host.size.height, host.size.dpr); }
-            else if (cappedRendering() || standardProfile) applySize(host.canvas.clientWidth, host.canvas.clientHeight, globalThis.devicePixelRatio || 1);
+            if (host.liveGraphics) applyGraphicsSettings(host.liveGraphics);
+            else applySize(dom ? host.canvas.clientWidth : host.size?.width, dom ? host.canvas.clientHeight : host.size?.height,
+                dom ? globalThis.devicePixelRatio : host.size?.dpr);
             // Cena pronta: o shell só resolve o game.init DAQUI para frente — o C# passa
             // a registrar modelos com a cena garantida (antes: "cena ainda não criada").
             if (host.onCoreReady) { host.onCoreReady(); }
@@ -3076,8 +3078,7 @@
         resize(w, h, dpr) {
             if (!engine) { return; }
             terrain?.ResetFramePacing();
-            if (dom && !cappedRendering() && !standardProfile) engine.resize();
-            else applySize(w, h, dpr || (dom ? globalThis.devicePixelRatio : host.size?.dpr) || 1);
+            applySize(w, h, dpr || (dom ? globalThis.devicePixelRatio : host.size?.dpr) || 1);
         },
         inputMode(kind) { setActiveInput(kind); }
     };
@@ -3095,6 +3096,26 @@
         const ratio = terrain.FrameRenderRatio(width, height, dpr || 1, softwareRenderer);
         engine.setHardwareScalingLevel(1 / ratio);
         engine.setSize(Math.max(1, Math.floor(width * ratio)), Math.max(1, Math.floor(height * ratio)));
+    }
+
+    function applyGraphicsSettings([scale, density, shadows, fxaa]) {
+        if (!scene || !engine) return false;
+        terrain.SetManualRenderScale(Number(scale));
+        if (gardenGrass) {
+            const quality = terrain.GrassQuality(playerBody.species, density, cappedRendering(), graphicsStyle);
+            gardenGrass.setDensity(quality[2], quality[5]);
+        }
+        scene.shadowsEnabled = shadows === '1' && !softwareRenderer;
+        if (fxaa === '1' && !softwareRenderer && !liveFxaa.length)
+            liveFxaa = [camera, perspectiveCamera].map(view => [new BABYLON.FxaaPostProcess('graphics-menu-fxaa', 1, view), view]);
+        else if (fxaa !== '1' && liveFxaa.length) {
+            for (const [effect, view] of liveFxaa) effect.dispose(view);
+            liveFxaa = [];
+        }
+        applySize(...(viewportMetrics ?? (dom
+            ? [host.canvas.clientWidth, host.canvas.clientHeight, globalThis.devicePixelRatio]
+            : [host.size?.width, host.size?.height, host.size?.dpr])));
+        return true;
     }
 
     // No worker há dois assets.js (main e worker): o do MOTOR é o deste contexto.
@@ -3132,7 +3153,7 @@
         },
         setFrozen(value, speaker) {
             frozen = !!value;
-            dialoguePartner = !frozen ? null : speaker === 'Andarilho' ? wandererRoot : guardianRoot;
+            dialoguePartner = !frozen || !speaker ? null : speaker === 'Andarilho' ? wandererRoot : guardianRoot;
             terrain?.StopPlayer();
             if (frozen) {
                 terrain?.ClearPlayerInput(true);
@@ -3340,6 +3361,7 @@
             scatter(id, opts) { return scatterSeeded(id, opts); }
         },
         crowdStatus() { return crowd?.status() || { requested: crowdCount, error: crowdError }; },
+        applyGraphicsSettings,
         graphicsStatus() {
             const pacing = terrain?.FramePacingStatus(softwareRenderer) ?? [1, NaN];
             return { style: graphicsStyle, env: envOk, pageVisible, softwareRenderer,
