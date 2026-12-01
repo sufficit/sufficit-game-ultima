@@ -306,7 +306,17 @@ until the maintainer says otherwise:
      it, a Graphics player stood still at the spawn for everyone else, which
      the tests found as a collision). `graphics-game` waits for the other
      player to appear, in the worker and on the main thread on one server.
-   - Not yet: skinned bodies, poses, garments, faces, labels, NPCs, the crowd.
+   - Bodies done in the rest pose from the C# model descriptors: every group
+     of a character descriptor becomes one mesh, with the ink face marks of
+     the Babylon.js rig. The player wears the villager, remote players and
+     the companion the wanderer (a capsule until the model arrives), and the
+     Guardian stands at the guide point with her marker ring. The companion
+     patrols with the engine's `AnimateCompanion`, and the engine knows the
+     three positions, so the player collides with both. `graphics-game`
+     waits for three bodies and for the companion to move, in both modes.
+   - Not yet: joints and animation (the port of `character-rig.js`), the
+     player's body profile and skinned avatar, garments, labels, dialogue
+     with the NPCs, the crowd.
 6. Pending. Lighting and weather: sun and moon, sky, fog, rain, wet ground,
    from `WorldLighting`; water and wind.
 7. Pending. Camera and queries: camera mesh hits, picking for collection and
@@ -329,5 +339,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 5, skinned character bodies from the C# model
-descriptors, then labels and NPCs.
+Next action: checkpoint 5, joints and animation for the bodies (the port of
+`character-rig.js` driven by `AnimateCharacter`), then labels and dialogue.

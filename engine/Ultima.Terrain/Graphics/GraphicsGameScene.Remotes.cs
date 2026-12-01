@@ -9,7 +9,7 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // Other players from the live session. The engine (PlayerRemoteAvatars) eases each avatar toward its last pose;
-    // a capsule stands for the body until the skinned characters arrive (checkpoint 5).
+    // the wanderer model is the body, a capsule until it arrives (GraphicsGameScene.Characters).
     private const int RemoteStride = 18;
     private readonly Dictionary<string, (int Serial, Node Node)> _remotes = new(StringComparer.Ordinal);
     private readonly Dictionary<int, Node> _remoteNodes = [];
@@ -52,8 +52,7 @@ internal sealed partial class GraphicsGameScene
         var serial = _remoteSerial++;
         var (x, z) = WorldRemoteSpawn.Slot(serial);
         BrowserExports.AddRemoteAvatar(serial, name?.Length ?? 0, x, BrowserExports.Height(x, z) + .03, z, 0);
-        var mesh = MeshBuilder.ToMesh("remote-" + id, MeshBuilder.Capsule(.28f, 1.7f, material: _remoteMaterial));
-        var node = Scene.Add(new Node("remote-" + id) { Mesh = mesh, Translation = ToGraphics(x, BrowserExports.Height(x, z) + StandGap, z) });
+        var node = Scene.Add(new Node("remote-" + id) { Mesh = RemoteBody(id), Translation = ToGraphics(x, BrowserExports.Height(x, z) + StandGap, z) });
         _remotes[id] = (serial, node);
         _remoteNodes[serial] = node;
     }

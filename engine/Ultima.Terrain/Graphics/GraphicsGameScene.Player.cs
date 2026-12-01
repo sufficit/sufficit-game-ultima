@@ -20,7 +20,7 @@ internal sealed partial class GraphicsGameScene
         else _keys.Remove(code);
     }
 
-    // A capsule stands for the player until the skinned character arrives (checkpoint 5).
+    // A capsule stands for the player until the villager model arrives (GraphicsGameScene.Characters).
     private void AddPlayer(Scene scene)
     {
         var material = new Material { Name = "player", BaseColorFactor = new Vector4(.78f, .46f, .22f, 1), MetallicFactor = 0, RoughnessFactor = .6f };

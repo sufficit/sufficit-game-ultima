@@ -51,6 +51,14 @@ internal static partial class GraphicsGameStreaming
             await page.ScreenshotAsync(new() { Path = capture });
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("scenery").GetInt32() >= 520,
             "the garden scenery, pines and boulders are scattered", 90_000);
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("characters").GetInt32() >= 3,
+            "the player, the Guardian and the companion have bodies from the model descriptors", 30_000);
+        var companion = (await StatsAsync(page)).GetProperty("wanderer");
+        await WaitAsync(async () =>
+        {
+            var now = (await StatsAsync(page)).GetProperty("wanderer");
+            return Math.Abs(now[0].GetDouble() - companion[0].GetDouble()) + Math.Abs(now[1].GetDouble() - companion[1].GetDouble()) > .2;
+        }, "the companion patrols", 20_000);
         if (api is { Length: > 0 }) await CheckLiveEditAsync(page, new Uri(api));
         Check(errors.IsEmpty, "no page errors while streaming", errors);
         Log(new { scenario = "graphics-game", mode = Mode, start = start.ToString(), moved = moved.ToString(), settled = settled.ToString() });

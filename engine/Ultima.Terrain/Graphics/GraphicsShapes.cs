@@ -77,6 +77,37 @@ internal static class GraphicsShapes
         return primitive;
     }
 
+    /// <summary>A ring on the horizontal plane centred on the origin, as Babylon.js CreateTorus measures it.</summary>
+    internal static MeshPrimitive Torus(float diameter, float thickness, int sides, Material? material)
+    {
+        const int Ring = 8;
+        var positions = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var indices = new List<uint>();
+        for (var i = 0; i <= sides; i++)
+        {
+            var (sin, cos) = MathF.SinCos(MathF.Tau * i / sides);
+            for (var j = 0; j <= Ring; j++)
+            {
+                var (up, outward) = MathF.SinCos(MathF.Tau * j / Ring);
+                var normal = new Vector3(cos * outward, up, sin * outward);
+                positions.Add(new Vector3(cos, 0, sin) * (diameter / 2) + normal * (thickness / 2));
+                normals.Add(normal);
+            }
+        }
+        for (uint i = 0; i < sides; i++)
+        {
+            for (uint j = 0; j < Ring; j++)
+            {
+                uint a = i * (Ring + 1) + j, b = a + Ring + 1, c = b + 1, d = a + 1;
+                var normal = normals[(int)a] + normals[(int)c];
+                Oriented(positions, indices, a, b, c, normal);
+                Oriented(positions, indices, a, c, d, normal);
+            }
+        }
+        return new MeshPrimitive { Positions = [.. positions], Normals = [.. normals], Indices = [.. indices], Material = material };
+    }
+
     // Adds a triangle wound counter-clockwise as seen from the side its normal points to.
     private static void Oriented(List<Vector3> positions, List<uint> indices, uint a, uint b, uint c, Vector3 normal)
     {

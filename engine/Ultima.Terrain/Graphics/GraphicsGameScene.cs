@@ -39,6 +39,7 @@ internal sealed partial class GraphicsGameScene
         _now += delta * 1000;
         MovePlayer(delta);
         MoveRemotes(delta);
+        MoveWanderer(delta);
         StreamTerrain();
         AdvanceCamera(delta);
         UpdateLanterns();

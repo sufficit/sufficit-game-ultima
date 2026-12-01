@@ -26,6 +26,8 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"placements\":").Append(PlacementCount);
         json.Append(",\"litLanterns\":").Append(LitLanterns);
         json.Append(",\"remotes\":").Append(RemoteCount);
+        json.Append(",\"characters\":").Append(CharacterCount);
+        json.Append(",\"wanderer\":[").Append(Number(WandererPosition.X)).Append(',').Append(Number(WandererPosition.Z)).Append(']');
         json.Append(",\"scenery\":").Append(SceneryCount);
         json.Append(",\"scatter\":").Append(FirstScatterJson());
         json.Append(",\"placementBounds\":").Append(PlacementBoundsJson());

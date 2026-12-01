@@ -7,7 +7,7 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // Procedural models from the C# descriptors (the runtime model packages). Pines and boulders are scattered as in
-    // the Babylon.js game; grass tufts are collection targets it keeps invisible, and characters come with checkpoint 5.
+    // the Babylon.js game; grass tufts are collection targets it keeps invisible, and characters stand in their rest pose (AddCharacter).
     private readonly HashSet<string> _models = new(StringComparer.Ordinal);
 
     /// <summary>Registers one model descriptor (JSON from ModelJsonContext) and scatters it when the garden uses it.</summary>
@@ -35,6 +35,9 @@ internal sealed partial class GraphicsGameScene
                     mesh.Primitives.Add(GraphicsModelBuilder.Group(group, materials.GetValueOrDefault(group.Material)));
                     Scene.Add(new Node("scatter-" + name) { Mesh = mesh, Instances = Scatter("instances", name, settings, descriptor.Id) });
                 }
+                break;
+            default:
+                if (descriptor.Category == "character") AddCharacter(descriptor, materials);
                 break;
         }
     }
