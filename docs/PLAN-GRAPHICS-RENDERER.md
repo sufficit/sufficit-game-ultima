@@ -306,17 +306,25 @@ until the maintainer says otherwise:
      it, a Graphics player stood still at the spawn for everyone else, which
      the tests found as a collision). `graphics-game` waits for the other
      player to appear, in the worker and on the main thread on one server.
-   - Bodies done in the rest pose from the C# model descriptors: every group
-     of a character descriptor becomes one mesh, with the ink face marks of
-     the Babylon.js rig. The player wears the villager, remote players and
-     the companion the wanderer (a capsule until the model arrives), and the
-     Guardian stands at the guide point with her marker ring. The companion
-     patrols with the engine's `AnimateCompanion`, and the engine knows the
-     three positions, so the player collides with both. `graphics-game`
-     waits for three bodies and for the companion to move, in both modes.
-   - Not yet: joints and animation (the port of `character-rig.js`), the
-     player's body profile and skinned avatar, garments, labels, dialogue
-     with the NPCs, the crowd.
+   - Bodies and animation done from the C# model descriptors:
+     `GraphicsCharacterRig` is the port of `character-rig.js` for a body
+     without an anatomy packet (upper body, head, eyes, shoulders, elbows,
+     wrists, hips, knees, ankles; articulated limbs replace the static leg
+     and arm groups; ink brows, mouth and the Guardian's eyes), and
+     `GraphicsCharacterModel` holds the meshes a model shares. The player
+     wears the villager, remote players and the companion the wanderer (a
+     capsule until the model arrives), and the Guardian stands at the guide
+     point with her marker ring. The engine's frames pose them:
+     `AnimateCharacter` (player gait, arm swing, torso twist, feet height;
+     the Guardian's idle), `AnimateCompanion` (patrol) and
+     `UpdateRemoteAvatars` (remote poses). The engine knows the three
+     positions, so the player collides with both NPCs. `graphics-game` waits
+     for three bodies, for the companion to move and for the player's gait
+     while walking, in both modes.
+   - Not yet: the anatomy packet rig (hip roll, `LegRotations`, chest and
+     clavicles), foot support on steps (`SolvePlayerSupport`), posture and
+     carry poses, actions, the player's body profile and skinned avatar,
+     garments, labels, dialogue with the NPCs, the crowd.
 6. Pending. Lighting and weather: sun and moon, sky, fog, rain, wet ground,
    from `WorldLighting`; water and wind.
 7. Pending. Camera and queries: camera mesh hits, picking for collection and
@@ -339,5 +347,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 5, joints and animation for the bodies (the port of
-`character-rig.js` driven by `AnimateCharacter`), then labels and dialogue.
+Next action: checkpoint 5, name labels and NPC dialogue (proximity, speech),
+then the anatomy packet rig and the skinned avatar.

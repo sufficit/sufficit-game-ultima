@@ -52,7 +52,8 @@ internal sealed partial class GraphicsGameScene
         var serial = _remoteSerial++;
         var (x, z) = WorldRemoteSpawn.Slot(serial);
         BrowserExports.AddRemoteAvatar(serial, name?.Length ?? 0, x, BrowserExports.Height(x, z) + .03, z, 0);
-        var node = Scene.Add(new Node("remote-" + id) { Mesh = RemoteBody(id), Translation = ToGraphics(x, BrowserExports.Height(x, z) + StandGap, z) });
+        var node = RemoteBody(id);
+        node.Translation = ToGraphics(x, BrowserExports.Height(x, z) + StandGap, z);
         _remotes[id] = (serial, node);
         _remoteNodes[serial] = node;
     }
@@ -62,6 +63,7 @@ internal sealed partial class GraphicsGameScene
         if (!_remotes.Remove(id, out var remote)) return;
         BrowserExports.RemoveRemoteAvatar(remote.Serial);
         _remoteNodes.Remove(remote.Serial);
+        _rigs.Remove(remote.Node);
         Scene.Nodes.Remove(remote.Node);
     }
 
@@ -75,6 +77,10 @@ internal sealed partial class GraphicsGameScene
             double x = frame[i + 1], z = frame[i + 3], yaw = frame[i + 4];
             node.Translation = ToGraphics(x, BrowserExports.Height(x, z) + StandGap, z);
             node.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-yaw);
+            // Flag 1 (PlayerRemoteAvatars): the pose values of this avatar are ready.
+            if (((int)frame[i + 5] & 1) == 0 || !_rigs.TryGetValue(node, out var rig)) continue;
+            rig.Legs(frame.AsSpan(i + 12, 6));
+            rig.Upper(frame[i + 6], 0, frame[i + 7], frame[i + 8], 0, frame[i + 9], 1, 1, 0, frame[i + 10], frame[i + 11]);
         }
     }
 

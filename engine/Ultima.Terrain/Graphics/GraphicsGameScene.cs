@@ -40,6 +40,7 @@ internal sealed partial class GraphicsGameScene
         MovePlayer(delta);
         MoveRemotes(delta);
         MoveWanderer(delta);
+        AnimateGuardian(delta);
         StreamTerrain();
         AdvanceCamera(delta);
         UpdateLanterns();

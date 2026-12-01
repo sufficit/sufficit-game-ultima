@@ -8,12 +8,12 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Character bodies from the C# model descriptors, standing in their rest pose: every group of the descriptor in one
-    // mesh, plus the face marks the Babylon.js rig draws. The player takes the villager, remote players and the
-    // wandering companion the wanderer, and the Guardian stands at the guide point with her marker ring. Joints and
-    // animation come next (docs/PLAN-GRAPHICS-RENDERER.md, checkpoint 5).
+    // Character bodies from the C# model descriptors, on the joints of GraphicsCharacterRig and posed by the engine's
+    // character frames. The player takes the villager, remote players and the wandering companion the wanderer, and
+    // the Guardian stands at the guide point with her marker ring.
     private const double WandererHomeX = 5, WandererHomeZ = 0, WandererRadius = 1.4;
-    private readonly Dictionary<string, Mesh> _bodies = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, GraphicsCharacterModel> _bodies = new(StringComparer.Ordinal);
+    private readonly Dictionary<Node, GraphicsCharacterRig> _rigs = [];
     private readonly Material _faceInk = new()
     {
         Name = "character-face-ink", BaseColorFactor = new(.10f, .045f, .028f, 1), EmissiveFactor = new(.035f, .014f, .009f),
@@ -21,41 +21,37 @@ internal sealed partial class GraphicsGameScene
     };
     private Node? _guardian, _wanderer;
     private double _wandererX = WandererHomeX, _wandererZ = WandererHomeZ + WandererRadius, _wandererYaw = Math.PI / 2, _wandererHeading;
-    private double _wandererPhase, _wandererWeight, _wandererClock, _wandererSpeech;
+    private double _wandererY = double.NaN;
 
     /// <summary>Characters drawn with a body from a model descriptor, for the measurement probe.</summary>
-    internal int CharacterCount => new[] { _player, _guardian, _wanderer }.Concat(_remotes.Values.Select(remote => remote.Node))
-        .Count(node => node?.Mesh is { } mesh && _bodies.ContainsValue(mesh));
+    internal int CharacterCount => _rigs.Count;
+
+    /// <summary>The player's gait weight (0 standing, 1 walking), for the measurement probe.</summary>
+    internal double PlayerGait => _player is not null && _rigs.TryGetValue(_player, out var rig) ? rig.Weight : 0;
 
     /// <summary>The wandering companion's position (x, z) in engine coordinates, for the measurement probe.</summary>
     internal (double X, double Z) WandererPosition => (_wandererX, _wandererZ);
 
     private void AddCharacter(ModelDescriptor descriptor, Dictionary<string, Material> materials)
     {
-        var mesh = new Mesh { Name = "model-" + descriptor.Id };
-        foreach (var group in descriptor.Groups)
-            mesh.Primitives.Add(GraphicsModelBuilder.Group(group, materials.GetValueOrDefault(group.Material)));
-        _bodies[descriptor.Id] = mesh;
+        var model = _bodies[descriptor.Id] = new GraphicsCharacterModel(descriptor, materials, _faceInk);
         switch (descriptor.Id)
         {
             case "character.villager":
-                AddHumanFace(mesh);
-                if (_player is not null) _player = Rebody(_player, mesh);
+                if (_player is not null) _player = Rebody(_player, model);
                 break;
             case "character.wanderer":
-                AddHumanFace(mesh);
                 foreach (var (id, remote) in _remotes.ToArray())
                 {
-                    var node = Rebody(remote.Node, mesh);
+                    var node = Rebody(remote.Node, model);
                     _remotes[id] = (remote.Serial, node);
                     _remoteNodes[remote.Serial] = node;
                 }
-                _wanderer = Scene.Add(new Node("wanderer") { Mesh = mesh });
+                _wanderer = Body("wanderer", model);
                 PlaceCharacters();
                 break;
             case "character.guardian":
-                AddGuardianEyes(mesh);
-                _guardian = Scene.Add(new Node("npc") { Mesh = mesh });
+                _guardian = Body("npc", model);
                 var ring = new Material { Name = "npc-marker", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(.95f, .75f, .2f), MetallicFactor = 0, RoughnessFactor = 1 };
                 Scene.Add(new Node("npc-marker")
                 {
@@ -67,22 +63,50 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    // The body a remote player shows: the wanderer model once it arrived, a capsule until then.
-    private Mesh RemoteBody(string id) => _bodies.GetValueOrDefault("character.wanderer")
-        ?? MeshBuilder.ToMesh("remote-" + id, MeshBuilder.Capsule(.28f, 1.7f, material: _remoteMaterial));
+    private Node Body(string name, GraphicsCharacterModel model)
+    {
+        var rig = new GraphicsCharacterRig(name, model);
+        _rigs[rig.Root] = rig;
+        return Scene.Add(rig.Root);
+    }
 
-    // A node is replaced instead of changed, so the renderer never keeps buffers of the placeholder.
-    private Node Rebody(Node old, Mesh mesh)
+    // The body a remote player shows: the wanderer model once it arrived, a capsule until then.
+    private Node RemoteBody(string id) => _bodies.TryGetValue("character.wanderer", out var model)
+        ? Body("remote-" + id, model)
+        : Scene.Add(new Node("remote-" + id) { Mesh = MeshBuilder.ToMesh("remote-" + id, MeshBuilder.Capsule(.28f, 1.7f, material: _remoteMaterial)) });
+
+    // The placeholder node gives way to a rigged body at the same place.
+    private Node Rebody(Node old, GraphicsCharacterModel model)
     {
         Scene.Nodes.Remove(old);
-        return Scene.Add(new Node(old.Name) { Mesh = mesh, Translation = old.Translation, Rotation = old.Rotation });
+        var node = Body(old.Name, model);
+        (node.Translation, node.Rotation) = (old.Translation, old.Rotation);
+        return node;
+    }
+
+    // Poses a body from an engine character frame (AnimateCharacter layout); returns the feet height the frame solved.
+    private static double PoseBody(GraphicsCharacterRig rig, double[] frame, bool player)
+    {
+        (rig.Phase, rig.Weight, rig.Clock, rig.Speech) = (frame[0], frame[1], frame[12], frame[13]);
+        rig.Legs(frame.AsSpan(18, 6));
+        rig.Upper(frame[2], player ? frame[45] : 0, frame[3], frame[4], frame[5], frame[6], frame[7], frame[8], frame[9], frame[10], frame[11]);
+        return frame[17];
+    }
+
+    // The Guardian breathes and blinks in place.
+    private void AnimateGuardian(double delta)
+    {
+        if (_guardian is null || delta <= 0 || !_rigs.TryGetValue(_guardian, out var rig)) return;
+        var y = BrowserExports.Height(GuideX, GuideZ) + StandGap;
+        PoseBody(rig, BrowserExports.AnimateCharacter(GuideX, y, GuideZ, 0, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, 0, delta,
+            _guardian.Name.Length, false, false, 0, 0, false, false, false), false);
     }
 
     // Tells the engine where the three characters stand, so the player collides with the Guardian and the companion.
     private void PlaceCharacters()
     {
         var guardianY = BrowserExports.Height(GuideX, GuideZ) + StandGap;
-        var wandererY = BrowserExports.Height(_wandererX, _wandererZ) + StandGap;
+        var wandererY = _wandererY = BrowserExports.Height(_wandererX, _wandererZ) + StandGap;
         if (_guardian is not null) _guardian.Translation = ToGraphics(GuideX, guardianY, GuideZ);
         PlaceWanderer(wandererY);
         BrowserExports.SetCharacterPositions(_x, BrowserExports.Height(_x, _z) + StandGap, _z, GuideX, guardianY, GuideZ, _wandererX, wandererY, _wandererZ);
@@ -98,39 +122,12 @@ internal sealed partial class GraphicsGameScene
     // The companion patrols around its home with the engine's rules (PlayerCompanionMotion), colliding as in the game.
     private void MoveWanderer(double delta)
     {
-        if (_wanderer is null || delta <= 0) return;
-        var y = BrowserExports.Height(_wandererX, _wandererZ) + StandGap;
-        var frame = BrowserExports.AnimateCompanion(_wandererX, y, _wandererZ, _wandererYaw, _wandererPhase, _wandererWeight, _wandererClock,
-            _wandererSpeech, delta, _wanderer.Name.Length, WandererHomeX, WandererHomeZ, _wandererHeading);
-        (_wandererPhase, _wandererWeight, _wandererClock, _wandererSpeech) = (frame[0], frame[1], frame[12], frame[13]);
+        if (_wanderer is null || delta <= 0 || !_rigs.TryGetValue(_wanderer, out var rig)) return;
+        var frame = BrowserExports.AnimateCompanion(_wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
+            rig.Speech, delta, _wanderer.Name.Length, WandererHomeX, WandererHomeZ, _wandererHeading);
         (_wandererX, _wandererZ, _wandererYaw, _wandererHeading) = (frame[24], frame[25], frame[26], frame[27]);
-        PlaceWanderer(BrowserExports.Height(_wandererX, _wandererZ) + StandGap);
-    }
-
-    // Brows and mouth of the procedural humanoid, at the rig's fallback head measurements for the default body.
-    private void AddHumanFace(Mesh mesh)
-    {
-        var body = Humanoid.ResolveBody(null);
-        double head = body.Height * .07, headBase = body.Height - 2 * head;
-        foreach (var side in new[] { -1, 1 })
-            mesh.Primitives.Add(FaceMark(side * head * .36 * body.FaceWidth, headBase + head * 1.34, head * .9, .038, .009));
-        mesh.Primitives.Add(FaceMark(0, headBase + head * .68, head * .96, .048, .008));
-    }
-
-    private void AddGuardianEyes(Mesh mesh)
-    {
-        const double head = 1.7 * .075, eyes = 1.7 * .82 + 1.1 * head;
-        foreach (var side in new[] { -1, 1 }) mesh.Primitives.Add(FaceMark(side * head * .36, eyes, head * .94, .023, .018));
-    }
-
-    // A flattened ink sphere at an engine-space point of the model (z forward, mirrored for the renderer).
-    private MeshPrimitive FaceMark(double x, double y, double z, double width, double height)
-    {
-        var mark = MeshBuilder.Sphere(.5f, 8, 5, _faceInk);
-        var scale = new Vector3((float)width, (float)height, .012f);
-        var centre = new Vector3((float)x, (float)y, (float)-z);
-        mark.Positions = Array.ConvertAll(mark.Positions, p => p * scale + centre);
-        if (mark.Normals is { } normals) mark.Normals = Array.ConvertAll(normals, n => Vector3.Normalize(n / scale));
-        return mark;
+        var feet = PoseBody(rig, frame, false);
+        _wandererY = double.IsFinite(feet) ? feet : BrowserExports.Height(_wandererX, _wandererZ) + StandGap;
+        PlaceWanderer(_wandererY);
     }
 }

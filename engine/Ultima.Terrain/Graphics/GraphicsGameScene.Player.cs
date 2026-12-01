@@ -11,7 +11,7 @@ internal sealed partial class GraphicsGameScene
     // MeshBuilder.Capsule has its pivot at the base, so a body stands on the ground with the game's 3 cm foot gap.
     private const double StandGap = .03;
     private Node? _player;
-    private double _x, _z, _yaw;
+    private double _x, _z, _yaw, _feet = double.NaN;
 
     /// <summary>Key state by <c>KeyboardEvent.code</c>.</summary>
     internal void Key(string code, bool down)
@@ -34,7 +34,7 @@ internal sealed partial class GraphicsGameScene
     private void PlacePlayer()
     {
         if (_player is null) return;
-        _player.Translation = ToGraphics(_x, BrowserExports.Height(_x, _z) + StandGap, _z);
+        _player.Translation = ToGraphics(_x, double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap, _z);
         _player.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_yaw);
     }
 
@@ -48,6 +48,13 @@ internal sealed partial class GraphicsGameScene
         var result = BrowserExports.MovePlayer(_x, BrowserExports.Height(_x, _z), _z, _yaw, forwardX, forwardZ, keyX, keyZ, 0, 0,
             Held("ShiftLeft") || Held("ShiftRight"), delta, false);
         (_x, _z, _yaw) = (result[0], result[1], result[2]);
+        // With a rigged body, the engine's character frame gives the gait, the arm swing and the feet height.
+        if (_player is not null && _rigs.TryGetValue(_player, out var rig))
+        {
+            var y = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
+            _feet = PoseBody(rig, BrowserExports.AnimateCharacter(_x, y, _z, _yaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, result[3],
+                delta, _player.Name.Length, false, false, 0, 0, true, true, false), true);
+        }
         PlacePlayer();
     }
 

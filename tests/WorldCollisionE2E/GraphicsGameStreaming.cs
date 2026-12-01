@@ -59,6 +59,16 @@ internal static partial class GraphicsGameStreaming
             var now = (await StatsAsync(page)).GetProperty("wanderer");
             return Math.Abs(now[0].GetDouble() - companion[0].GetDouble()) + Math.Abs(now[1].GetDouble() - companion[1].GetDouble()) > .2;
         }, "the companion patrols", 20_000);
+        await page.Keyboard.DownAsync("KeyS");
+        try
+        {
+            await WaitAsync(async () => (await StatsAsync(page)).GetProperty("gait").GetDouble() > .3, "the player's body walks", 10_000);
+            if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_WALK") is { Length: > 0 } walk) await page.ScreenshotAsync(new() { Path = walk });
+        }
+        finally
+        {
+            await page.Keyboard.UpAsync("KeyS");
+        }
         if (api is { Length: > 0 }) await CheckLiveEditAsync(page, new Uri(api));
         Check(errors.IsEmpty, "no page errors while streaming", errors);
         Log(new { scenario = "graphics-game", mode = Mode, start = start.ToString(), moved = moved.ToString(), settled = settled.ToString() });
