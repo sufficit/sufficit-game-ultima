@@ -1,0 +1,65 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Encodings.Web;
+using Ultima.Models.Core;
+
+namespace Ultima.Terrain.Graphics;
+
+internal sealed partial class GraphicsGameScene
+{
+    // Player actions on this scene: collecting soil with a click plays the engine's dig clip (PlayerActions), the
+    // body bends and reaches through the character frame, and the clip's markers go to the page, which collects on
+    // the hit. Events wait in a queue the host drains (GraphicsEvents). Collecting objects is not handled yet.
+    private readonly Queue<string> _events = new();
+    private ActionClip? _action;
+    private double _actionElapsed, _actionX = double.NaN, _actionZ = double.NaN;
+    private string _actionTarget = "null";
+
+    /// <summary>Action markers sent to the page, for the measurement probe.</summary>
+    internal int MarkerCount { get; private set; }
+
+    /// <summary>The events since the last call as a JSON array ({"status": text} or {"marker": {name, payload, target}}), or "".</summary>
+    internal string DrainEvents()
+    {
+        if (_events.Count == 0) return "";
+        var json = new StringBuilder("[").AppendJoin(',', _events).Append(']').ToString();
+        _events.Clear();
+        return json;
+    }
+
+    // A click in collect mode on the ground at an engine-space point: refuses with the engine's reason or digs.
+    private void CollectSoil(double x, double y, double z)
+    {
+        if (_action is not null || _frozen) return;
+        var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
+        var refusal = BrowserExports.CollectionRefusal(BrowserExports.CanCollect(x - _x, y - feet - PlayerHeight / 2, z - _z), false);
+        if (refusal.Length > 0)
+        {
+            _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
+            return;
+        }
+        if (PlayerActions.Resolve("dig", null, 0) is not { } clip) return;
+        static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+        var item = JavaScriptEncoder.Default.Encode(BrowserExports.SoilItem(x, y, z));
+        _actionTarget = $"{{\"resource\":{{\"item\":\"{item}\",\"kind\":\"soil\",\"x\":{N(x)},\"z\":{N(z)}}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
+        (_action, _actionElapsed, _actionX, _actionZ) = (clip, 0, x, z);
+    }
+
+    // After the player's character frame: sends the markers the action crossed and ends it when the clip is over.
+    private void AdvanceAction(double[] frame)
+    {
+        if (_action is not { } clip) return;
+        double previous = frame[15], progress = frame[16];
+        _actionElapsed = frame[14];
+        if (clip.Markers.Length > 0 && progress > previous)
+        {
+            foreach (var index in BrowserExports.CrossedAnimationMarks(previous, progress, false, Array.ConvertAll(clip.Markers, marker => marker.Time)))
+            {
+                var mark = clip.Markers[index];
+                _events.Enqueue($"{{\"marker\":{{\"name\":\"{JavaScriptEncoder.Default.Encode(mark.Name)}\",\"payload\":\"{JavaScriptEncoder.Default.Encode(mark.Payload)}\",\"target\":{_actionTarget}}}}}");
+                MarkerCount++;
+            }
+        }
+        if (progress >= 1) (_action, _actionX, _actionZ) = (null, double.NaN, double.NaN);
+    }
+}

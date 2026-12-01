@@ -254,8 +254,15 @@ until the maintainer says otherwise:
      hidden, and the close view pulled in by the ground trace. The orbit
      camera is pointed from an eye to a target for both. `graphics-host`
      cycles the three views.
-   - Not yet: collecting, the tunnel guide, the pointer highlight, camera
-     mesh hits, step surfaces and camera obstacles.
+   - Soil collecting done (`GraphicsGameScene.Actions.cs`): in collect mode
+     a click on reachable ground plays the engine's dig clip (the body
+     turns, bends and reaches through the character frame) and the clip's
+     markers go to the page through an event queue the worker drains, so the
+     page collects on the hit; out of reach, the engine's refusal shows as
+     the backpack message. `graphics-host` digs and waits for the marker.
+   - Not yet: collecting objects (their resource ids and hiding collected
+     ones), the tunnel guide, the pointer highlight, camera mesh hits, step
+     surfaces and camera obstacles.
 8. In progress. Grass, lawn and canopy, with the session that owns them.
    - Near grass done (`GraphicsGameScene.Grass.cs`): 8 m tiles of the
      engine's blade ribbons (`BuildGrassTile`, `TerrainGrassModel`), streamed
@@ -284,7 +291,7 @@ until the maintainer says otherwise:
      scenario walks to the Guardian, waits for the page's hint and the
      world clock, presses E and checks the scene froze facing her.
    - Not yet: the scenarios themselves on this path, and everything the
-     page asks of the scene besides those calls (collecting, graphics options, station selection, animation sounds).
+     page asks of the scene besides those calls (collected resources, graphics options, station selection, animation sounds).
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
      routed to the scene's remote bodies, without a scenario yet.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
@@ -302,5 +309,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 7, collecting on the Graphics path (needs the action
-clips), then the graphics options.
+Next action: checkpoint 7, collecting objects (resource ids, hiding the
+collected ones), then the graphics options.

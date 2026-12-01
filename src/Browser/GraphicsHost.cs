@@ -24,6 +24,10 @@ public sealed class GraphicsHost(GameInterop game)
 
     [JSInvokable] public Task WorldCommand(System.Text.Json.JsonElement operation) => game.OnWorldCommand(operation);
 
+    [JSInvokable] public void BackpackStatus(string message) => game.OnBackpackStatus(message);
+
+    [JSInvokable] public void AnimationMarker(string name, string payload, System.Text.Json.JsonElement target) => game.OnAnimationMarker(name, payload, target);
+
     [JSInvokable] public void Interact() => game.OnInteract(null);
 
     [JSInvokable] public void Close() => game.OnClose();

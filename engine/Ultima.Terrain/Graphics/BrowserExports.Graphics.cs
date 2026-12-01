@@ -52,6 +52,10 @@ internal static partial class BrowserExports
     [JSExport]
     internal static string GraphicsClick(double x, double y, double aspect) => _graphicsScene?.Click(x, y, aspect) ?? "";
 
+    /// <summary>The scene's pending events for the page, see GraphicsGameScene.DrainEvents.</summary>
+    [JSExport]
+    internal static string GraphicsEvents() => _graphicsScene?.DrainEvents() ?? "";
+
     /// <summary>The game page's periodic tick, see GraphicsGameScene.Tick.</summary>
     [JSExport]
     internal static double[] GraphicsTick() => _graphicsScene?.Tick() ?? [];

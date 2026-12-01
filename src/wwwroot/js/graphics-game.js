@@ -40,6 +40,12 @@ export function start(canvas, page, host = false) {
         }
         else if (msg.type === 'pose') page?.invokeMethodAsync('Pose', msg.pose[0], msg.pose[1], msg.pose[2]);
         else if (msg.type === 'worldOp' && host) page?.invokeMethodAsync('WorldCommand', JSON.parse(msg.json));
+        else if (msg.type === 'events' && host) {
+            for (const event of JSON.parse(msg.json)) {
+                if (event.status) page?.invokeMethodAsync('BackpackStatus', event.status);
+                else if (event.marker) page?.invokeMethodAsync('AnimationMarker', event.marker.name, event.marker.payload, event.marker.target);
+            }
+        }
         else if (msg.type === 'tick' && host) page?.invokeMethodAsync('Tick', ...msg.tick.slice(0, 4), !!msg.tick[4], !!msg.tick[5]);
         else if (msg.type === 'stats') {
             pendingStats.get(msg.id)?.(msg.json && JSON.parse(msg.json));

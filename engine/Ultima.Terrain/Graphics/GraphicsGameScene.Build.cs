@@ -8,7 +8,7 @@ internal sealed partial class GraphicsGameScene
 {
     // The terrain and object tools on this scene: the engine keeps the tool (WorldBuildTool), a click casts a ray
     // from the camera, and the answer is the world command the page sends to the server, as in the Babylon.js game.
-    // Collecting is not handled here yet.
+    // In collect mode the click digs the soil under the pointer (GraphicsGameScene.Actions).
     private int _clicks;
 
     /// <summary>The tool mode the engine holds, for the measurement probe.</summary>
@@ -32,7 +32,7 @@ internal sealed partial class GraphicsGameScene
     internal string Click(double x, double y, double aspect)
     {
         var mode = BrowserExports.BuildMode();
-        if (_renderer is null || mode is "off" or "collect") return "";
+        if (_renderer is null || mode == "off") return "";
         var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
         var cid = "c" + (++_clicks).ToString(CultureInfo.InvariantCulture) + Random.Shared.Next(0x10000).ToString("x4", CultureInfo.InvariantCulture);
         if (mode == "remove")
@@ -45,6 +45,11 @@ internal sealed partial class GraphicsGameScene
         }
         var ground = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node));
         if (ground is not { } point) return "";
+        if (mode == "collect")
+        {
+            CollectSoil(point.Point.X, point.Point.Y, -point.Point.Z);
+            return "";
+        }
         var answer = BrowserExports.BuildClick(point.Point.X, point.Point.Y, -point.Point.Z);
         if (answer.Length == 0) return "";
         using var document = JsonDocument.Parse(answer);

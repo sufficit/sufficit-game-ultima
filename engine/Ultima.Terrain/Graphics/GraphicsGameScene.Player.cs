@@ -55,9 +55,11 @@ internal sealed partial class GraphicsGameScene
             var (partnerX, partnerZ) = PartnerPosition();
             var listening = double.IsFinite(partnerX);
             // In a conversation the engine (PlayerFacing) turns the player to the partner.
-            _yaw = BrowserExports.CharacterFacingYaw(_yaw, _x, _z, listening, partnerX, partnerZ, double.NaN, double.NaN, result[3], delta);
-            _feet = PoseBody(rig, BrowserExports.AnimateCharacter(_x, y, _z, _yaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, result[3],
-                delta, _player.Name.Length, listening, _frozen, 0, 0, true, true, false), true);
+            _yaw = BrowserExports.CharacterFacingYaw(_yaw, _x, _z, listening, partnerX, partnerZ, _actionX, _actionZ, result[3], delta);
+            var frame = BrowserExports.AnimateCharacter(_x, y, _z, _yaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, _actionElapsed,
+                _action?.Duration ?? 0, result[3], delta, _player.Name.Length, listening, _frozen, _action?.Bend ?? 0, _action?.Reach ?? 0, true, true, false);
+            _feet = PoseBody(rig, frame, true);
+            AdvanceAction(frame);
         }
         PlacePlayer();
     }
