@@ -22,6 +22,8 @@ self.addEventListener('message', async (e) => {
             setInterval(() => {
                 const pose = ready.GraphicsPose();
                 if (pose.length) self.postMessage({ type: 'pose', pose: Array.from(pose) });
+                const tick = ready.GraphicsTick();
+                if (tick.length) self.postMessage({ type: 'tick', tick: Array.from(tick) });
             }, 200);
             // The detailed ground follows once the tiles decode; the palette ground shows meanwhile.
             const { loadGroundTiles, tileSize } = await import('./graphics-ground-tiles.js');

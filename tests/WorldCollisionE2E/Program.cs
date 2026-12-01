@@ -96,7 +96,10 @@ try
         case "placement-parity":
             await PlacementParity.RunAsync(browser);
             break;
-        case "graphics-game":
+        case "graphics-host":
+            await GraphicsHostPage.RunAsync(browser);
+            break;
+                case "graphics-game":
             await GraphicsGameStreaming.RunAsync(browser);
             break;
         case "graphics-timing":

@@ -368,8 +368,23 @@ until the maintainer says otherwise:
      GPU with the machine under load (no comparison before the grass).
    - Not yet: the distant ring, the planted lawn, the range fade, wetness,
      footprints and shrub contact, the canopy.
-9. Pending. Renderer-neutral test probes; every Chromium scenario passes on
+9. In progress. Renderer-neutral test probes; every Chromium scenario passes on
    the Graphics path in worker or main mode as decided in checkpoint 2.
+   - The game page runs over the Graphics scene with `/?renderer=graphics`
+     (`Index.GraphicsRenderer.cs`, `GraphicsHost`, `startHost` in
+     `graphics-game.js`): the same interface, model loader and live session,
+     with the scene in the page's canvas. The worker sends a tick five times
+     a second (position, frame rate, who is within talking distance), so the
+     HUD and the talk hints work; E and Escape reach the page's interaction
+     and close callbacks; typing in a field does not walk the character; the
+     page's `setFrozen` and `setWeather` reach the scene through
+     `window.game.renderHost`, and every other scene call is ignored for
+     now. The `graphics-host` scenario walks to the Guardian and waits for
+     the page's hint.
+   - Not yet: the scenarios themselves on this path, and everything the
+     page asks of the scene besides freezing and weather (build mode,
+     collecting, camera views, graphics options, station selection, world
+     time, dialogue lines and animation sounds, the peer-to-peer avatars).
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
 10b. Pending. Multitasking, requested by the maintainer on 2026-11-30 ("e multi task também se possível").
    Two routes, measured before choosing:
@@ -385,5 +400,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 5, name labels and NPC dialogue (proximity, speech),
-then the anatomy packet rig and the skinned avatar.
+Next action: checkpoint 9, the page's scene calls on the Graphics path one by
+one (world time and camera views first), then name labels and collecting.

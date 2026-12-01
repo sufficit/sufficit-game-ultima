@@ -26,14 +26,20 @@ export function exposeMain(page) {
     if (weatherPreference() !== 'clear') globalThis.ultimaGraphicsWorld('weather', weatherPreference());
 }
 
-export function start(canvas, page) {
+// host: the game page (Index) drives this scene, so it also receives ticks, the interaction keys and the calls the
+// page makes through window.game (see hostCall).
+export function start(canvas, page, host = false) {
     const off = canvas.transferControlToOffscreen();
     worker = new Worker(new URL('graphics-worker.js', import.meta.url), { type: 'module' });
     const size = () => ({ width: Math.max(1, canvas.clientWidth), height: Math.max(1, canvas.clientHeight), ratio: globalThis.devicePixelRatio || 1 });
     worker.addEventListener('message', (e) => {
         const msg = e.data || {};
-        if (msg.type === 'ready') document.documentElement.dataset.graphicsGame = 'ready';
+        if (msg.type === 'ready') {
+            document.documentElement.dataset.graphicsGame = 'ready';
+            if (host) page?.invokeMethodAsync('Ready');
+        }
         else if (msg.type === 'pose') page?.invokeMethodAsync('Pose', msg.pose[0], msg.pose[1], msg.pose[2]);
+        else if (msg.type === 'tick' && host) page?.invokeMethodAsync('Tick', ...msg.tick.slice(0, 4), !!msg.tick[4], !!msg.tick[5]);
         else if (msg.type === 'stats') {
             pendingStats.get(msg.id)?.(msg.json && JSON.parse(msg.json));
             pendingStats.delete(msg.id);
@@ -51,7 +57,15 @@ export function start(canvas, page) {
     });
     const observer = new ResizeObserver(() => worker?.postMessage({ type: 'size', ...size() }));
     observer.observe(canvas);
-    const key = (down) => (e) => { if (!e.repeat || !down) worker?.postMessage({ type: 'key', code: e.code, down }); };
+    // Typing in a field of the page must not walk the character.
+    const typing = (e) => !!e.target?.closest?.('input, textarea, select, [contenteditable]');
+    const key = (down) => (e) => {
+        if (down && typing(e)) return;
+        if (host && down && !e.repeat && e.code === 'KeyE') page?.invokeMethodAsync('Interact');
+        if (host && down && !e.repeat && e.code === 'Escape') page?.invokeMethodAsync('Close');
+        if (!e.repeat || !down) worker?.postMessage({ type: 'key', code: e.code, down });
+    };
+    if (host && globalThis.game) globalThis.game.renderHost = hostCall;
     const keyDown = key(true), keyUp = key(false);
     const move = (e) => { if (e.buttons) worker?.postMessage({ type: 'drag', dx: e.movementX, dy: e.movementY }); };
     const wheel = (e) => { e.preventDefault(); worker?.postMessage({ type: 'wheel', delta: e.deltaY }); };
@@ -68,7 +82,17 @@ export function start(canvas, page) {
     };
 }
 
-// Surface edits from the live session (C# GraphicsWorldView) for the rendering worker.
+// The game page by its canvas id (Index with ?renderer=graphics).
+export function startHost(canvasId, page) {
+    start(document.getElementById(canvasId), page, true);
+}
+
+// Calls the page makes through window.game that this scene understands; the rest has no Graphics counterpart yet.
+function hostCall(method, args) {
+    if (method === 'setFrozen') world('frozen', args[0] ? 'true' : 'false');
+    else if (method === 'setWeather') world('weather', String(args[0]));
+}
+
 // Live world updates (C# GraphicsWorldView) for the rendering worker: kind is edits, placements or remotes.
 export function world(kind, json) {
     worker?.postMessage({ type: 'world', kind, json });

@@ -280,7 +280,7 @@
 
     // Comando fire-and-forget: no worker vira mensagem; no main chama o core direto.
     function post(method, args) {
-        args = args || [];
+        args = args || []; if (window.game.renderHost) { window.game.renderHost(method, args); return; } // js/graphics-game.js
         if (worker) { worker.postMessage({ type: 'call', method: method, args: args }); return; }
         if (core) {
             const parts = method.split('.');

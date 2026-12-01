@@ -48,6 +48,10 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] GraphicsPose() => _graphicsScene?.Pose ?? [];
 
+    /// <summary>The game page's periodic tick, see GraphicsGameScene.Tick.</summary>
+    [JSExport]
+    internal static double[] GraphicsTick() => _graphicsScene?.Tick() ?? [];
+
     [JSExport]
     internal static void ResizeGraphics(double width, double height, double pixelRatio) =>
         _graphicsRenderer?.ResizeAsync(width, height, pixelRatio);

@@ -1,0 +1,34 @@
+using Microsoft.JSInterop;
+using Ultima.Browser;
+
+namespace Ultima.Pages;
+
+public partial class Index
+{
+    // ?renderer=graphics draws the game with Sufficit.Graphics instead of Babylon.js (docs/PLAN-GRAPHICS-RENDERER.md,
+    // checkpoint 9): the same page, interface and live session over the scene of js/graphics-game.js. What the scene
+    // does not draw yet is simply absent; calls to window.game it does not understand are ignored.
+    private IJSObjectReference? _graphicsModule;
+    private DotNetObjectReference<GraphicsHost>? _graphicsHost;
+
+    private bool UseGraphicsRenderer => new Uri(Navigation.Uri).Query.Contains("renderer=graphics", StringComparison.Ordinal);
+
+    // Starts the renderer the address asks for: Babylon.js through window.game, or the Graphics scene.
+    private async Task<bool> StartEngineAsync(Ultima.Environments.EnvironmentDefinition environment, Ultima.Models.Core.HumanoidProfile? profile) =>
+        UseGraphicsRenderer
+            ? await StartGraphicsRendererAsync()
+            : await JS.InvokeAsync<bool>("game.init", "game-canvas", _bridge, _modelsRef, environment.Id, environment.Terrain, null, profile, _liveGraphics.ToInterop());
+
+    private async Task<bool> StartGraphicsRendererAsync()
+    {
+        var module = _graphicsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
+        Live.View = new GraphicsWorldView((kind, json) => module.InvokeVoidAsync("world", kind, json));
+        Models.Register = async (json, placeholder) =>
+        {
+            if (!placeholder) await module.InvokeVoidAsync("world", "models", json);
+        };
+        _graphicsHost = DotNetObjectReference.Create(new GraphicsHost(_bridge!.Value));
+        await module.InvokeVoidAsync("startHost", "game-canvas", _graphicsHost);
+        return true;
+    }
+}

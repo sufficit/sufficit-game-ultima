@@ -42,8 +42,8 @@ internal sealed partial class GraphicsGameScene
     private void MovePlayer(double delta)
     {
         if (delta <= 0) return;
-        var keyX = (Held("KeyD") ? 1 : 0) - (Held("KeyA") ? 1 : 0);
-        var keyZ = (Held("KeyW") ? 1 : 0) - (Held("KeyS") ? 1 : 0);
+        var keyX = _frozen ? 0 : (Held("KeyD") ? 1 : 0) - (Held("KeyA") ? 1 : 0);
+        var keyZ = _frozen ? 0 : (Held("KeyW") ? 1 : 0) - (Held("KeyS") ? 1 : 0);
         var (forwardX, forwardZ) = CameraForward();
         var result = BrowserExports.MovePlayer(_x, BrowserExports.Height(_x, _z), _z, _yaw, forwardX, forwardZ, keyX, keyZ, 0, 0,
             Held("ShiftLeft") || Held("ShiftRight"), delta, false);

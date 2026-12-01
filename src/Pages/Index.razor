@@ -828,7 +828,7 @@
             sceneId = environment.Id;
             Models.ConfigurePlayerBody(profile);
             await LoadLiveGraphicsAsync();
-            motorOk = await JS.InvokeAsync<bool>("game.init", "game-canvas", _bridge, _modelsRef, environment.Id, environment.Terrain, null, profile, _liveGraphics.ToInterop());
+            motorOk = await StartEngineAsync(environment, profile);
         }
         catch (Exception ex) when (ex is JSException or HttpRequestException or System.Text.Json.JsonException or InvalidDataException)
         {
