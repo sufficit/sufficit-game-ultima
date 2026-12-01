@@ -27,7 +27,6 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Guardian local tool generalization](PLAN-GUARDIAN-LOCAL-GENERALIZATION.md).
 - [Selective terrain quality](activities/202611302210-selective-terrain-quality.md).
 - [Terrain visual fidelity](activities/202611302232-terrain-visual-fidelity.md).
-- [Live graphics controls](PLAN-LIVE-GRAPHICS.md).
 - [JavaScript logic to C#](activities/202611302218-js-to-csharp.md).
 - [Heel-off in the natural gait](activities/202612010030-heel-off.md).
 - [Walking hips vault over the stance leg](activities/202611302330-walking-hip-vault.md).
