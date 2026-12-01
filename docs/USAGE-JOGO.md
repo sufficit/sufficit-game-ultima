@@ -57,6 +57,17 @@ A câmera acompanha a altura do terreno e recua quando um obstáculo fica
 entre ela e o personagem. Use a órbita para olhar em volta em um caminho
 estreito ou em um túnel.
 
+## Graphics settings
+
+Open **Painel → Gráficos**. On small screens, use the ☰ menu to find the
+panel. Adjust scene resolution, grass density, shadows and extra FXAA
+while the game runs. The browser saves these settings for the next visit.
+Select **Restaurar ajustes** to restore the defaults.
+
+To change the startup profile, open **Perfil de inicialização**, select a
+profile and press **Recarregar para aplicar o perfil**. These profiles
+set up scene materials and effects during startup.
+
 ## Coletar e modificar o jardim
 
 1. Abra **Painel → Mochila → Coletar**.

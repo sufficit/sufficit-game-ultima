@@ -8,7 +8,10 @@
 The scene remains visible and the live controls leave the running world in place.
 Startup profiles stay available for changing scene materials and render pipelines.
 
-Next action: verify the graphics popup on GitHub Pages.
+Next action: verify the graphics popup on GitHub Pages. New pushes to
+`main` replaced the earlier workflow runs through Pages concurrency.
+The [active run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46557679077)
+includes the live graphics implementation from `b9106c0`.
 
 The dialog uses a native modal for keyboard focus and a Sufficit Blazor
 UI container and controls. The live preferences use versioned browser
@@ -17,8 +20,11 @@ Grass density rebuilds the nearby layers through the existing streaming
 queue. Manual resolution stays subject to the software and Economy
 ceilings. Material and pipeline presets remain startup choices.
 
-RulesSmoke, 43 JavaScript tests and Release publish passed. Desktop
+RulesSmoke, 43 JavaScript tests, the Guardian acceptance scenario and
+Release publish passed. Desktop
 browser tests verified the live 70% resolution, grass preference,
 shadow and FXAA changes, unchanged renderer instance, preference
 restoration, and Escape returning focus to the canvas in both WebGL 2
-rendering modes. A 390-pixel viewport kept the popup within the screen.
+rendering modes. Touch opened the dialog from the menu at 390 CSS pixels
+and restored defaults. Changing startup profile kept the active profile
+until the explicit reload.
