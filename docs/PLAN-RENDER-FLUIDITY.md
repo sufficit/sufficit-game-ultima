@@ -31,7 +31,7 @@ limiter and VSync disabled for a throughput test, the worker rendered
 66.7–70.3 FPS and the main thread 103.8–115.0 FPS. Across the latter
 measurements, 95th-percentile inter-frame times ranged from 14.3 to
 25.9 ms. Sustained regular delivery at 90 FPS remains unverified.
-The controller can reach 45% of the initial buffer dimensions under load.
+The initial variant reached 45% of the starting buffer dimensions under load.
 
 WebGPU smoke tests exposed a texture lifetime regression. Adaptive resizes
 now run before the next frame encodes any draw commands. The same baseline
@@ -52,3 +52,14 @@ The final local build passed 50 JavaScript tests and RulesSmoke. At the
 measured 58.7 and 59.8 FPS in the same scenarios. Both viewport resize
 checks passed. Sustained 60 FPS in the worker and 90 FPS at normal refresh
 remain open performance targets.
+
+The final version was delivered to main in `df806a4`, following rendering
+changes `38b1457` and `aa1d68b`. Chromium throughput with the final 70%
+floor and display pacing disabled averaged 73.9–74.1 FPS in the worker
+and 90.3–93.4 FPS on the main thread. P95 inter-frame times remained
+18.6–24.3 ms, so the throughput results do not validate sustained 90 FPS.
+
+The [Pages run for df806a4](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46541717680)
+was superseded by [a descendant run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46541918019)
+with the fluidity changes intact. The rollout remains open until the published
+revision and the running application are verified.
