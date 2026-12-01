@@ -79,15 +79,14 @@
         } catch (e) { return null; }
     }
 
-    function speak(text, speaker) {
+    // The cue comes from C# (SpeechCue): text already clipped, rate and pitch chosen per speaker.
+    function speak(cue) {
         try {
-            if (!window.speechSynthesis) { return; }
-            const clean = String(text || '').slice(0, 400);
-            if (!clean) { return; }
-            const utterance = new SpeechSynthesisUtterance(clean);
+            if (!window.speechSynthesis || !cue?.text) { return; }
+            const utterance = new SpeechSynthesisUtterance(cue.text);
             utterance.lang = 'pt-BR';
-            utterance.rate = 1.03;
-            utterance.pitch = speaker && /Guardi/i.test(speaker) ? 1.15 : 1.0;
+            utterance.rate = cue.rate;
+            utterance.pitch = cue.pitch;
             const voice = pickVoice();
             if (voice) { utterance.voice = voice; }
             speechSynthesis.cancel();

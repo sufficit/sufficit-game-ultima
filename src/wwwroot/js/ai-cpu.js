@@ -20,14 +20,13 @@
             label: 'LFM2.5-350M', why: 'modelo mais leve, experimental', mb: 229312224 / 1048576
         }
     });
-    const PERSONA = 'Você é a Guardiã do Jardim do jogo Ultima: serena, acolhedora, sábia. Responda em português do Brasil, em primeira pessoa, com 2 a 4 frases curtas. Nunca saia do personagem.';
+    // The Guardian prompt, history window and reply limits come from C# (Index.Dialogue) through garden().
 
     let dotnet = null, inst = null, loading = null, source = '';
     let state = 'off', progress = 0, detail = '', modelKey = '', modelLabel = '', modelWhy = '';
     let loadedMB = 0, totalMB = 0, fromCache = false, speed = '';
     let lastReplyMs = null, tokensPerSec = null, lastReply = '';
     let stallTimer = null, thinkTimer = null, dlPrev = null;
-    const history = [];
     const debug = { lastError: null, events: [] };
 
     function log(kind, data) {
@@ -130,52 +129,13 @@
         if (loading) { beat(); emit('downloading', progress, 'Retomando… ' + detail); return loading; }
         return load();
     }
-    function clean(text) {
-        let t = String(text || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-        if (t.length > 300) { const cut = t.slice(0, 300); const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? ')); t = end > 80 ? cut.slice(0, end + 1) : cut + '…'; }
-        return t;
-    }
-    async function ask(text, player) {
-        if (!inst) return null;
-        const msg = String(text || '').slice(0, 300);
-        const system = PERSONA + (player ? ' O jogador se chama ' + String(player).replace(/[<>]/g, '').slice(0, 40) + '.' : '') +
-            ' Responda em português do Brasil, no máximo 4 frases curtas.';
-        const messages = [{ role: 'system', content: system }].concat(history.slice(-6), [{ role: 'user', content: msg }]);
-        emit('thinking', progress, 'Guardiã pensando na sua CPU…');
-        if (thinkTimer) clearTimeout(thinkTimer);
-        thinkTimer = setTimeout(function () {
-            if (state === 'thinking') emit('ready', 1, 'A resposta na CPU demorou demais; o servidor responde por enquanto.');
-        }, THINK_MS);
-        try {
-            const t0 = performance.now();
-            const out = await inst.createChatCompletion({ messages: messages, max_tokens: 120, temperature: 0.7 });
-            const reply = clean(out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content);
-            const ms = performance.now() - t0;
-            lastReplyMs = Math.round(ms);
-            const comp = out && out.usage && out.usage.completion_tokens;
-            if (comp && comp > 2) tokensPerSec = Math.round((comp / (ms / 1000)) * 10) / 10;
-            source = 'cpu';
-            log('resposta', 'ms=' + lastReplyMs + ' tok/s=' + tokensPerSec + ' texto=' + (reply || '').slice(0, 80));
-            if (!reply) return null;              // resposta vazia => servidor assume
-            history.push({ role: 'user', content: msg }, { role: 'assistant', content: reply });
-            while (history.length > 12) history.shift();
-            lastReply = reply;
-            return reply;
-        } catch (e) {
-            log('geração falhou', e && e.message || e);
-            console.warn('[ia-cpu] falha na geração na CPU', e);
-            return null;
-        } finally {
-            if (thinkTimer) clearTimeout(thinkTimer);
-            if (inst && state === 'thinking') emit('ready', 1, modelLabel + ' pronta na sua CPU' + (tokensPerSec ? ' · ' + tokensPerSec + ' tok/s' : ''));
-        }
-    }
     async function garden(prompt, text, maxTokens = -1, history = [], signal, tools, includeFinish = false) {
         const model = inst;
         if (!model || state !== 'ready') return null;
         signal?.throwIfAborted();
         emit('thinking', progress, 'Guardiã pensando na sua CPU…');
         try {
+            const started = performance.now();
             const messages = [{ role: 'system', content: prompt }];
             for (const turn of history) {
                 messages.push({ role: 'user', content: turn.user }, { role: 'assistant', content: turn.assistant });
@@ -192,6 +152,13 @@
             const reply = tools && message
                 ? JSON.stringify({ calls: message.tool_calls ?? [], content: message.content })
                 : message?.content || null;
+            const elapsed = performance.now() - started;
+            const completion = output?.usage?.completion_tokens;
+            lastReplyMs = Math.round(elapsed);
+            if (completion > 2) tokensPerSec = Math.round(completion / (elapsed / 1000) * 10) / 10;
+            source = 'cpu';
+            lastReply = message?.content || '';
+            log('resposta', 'ms=' + lastReplyMs + ' tok/s=' + tokensPerSec + ' fim=' + finishReason);
             if (includeFinish) return { text: reply, finishReason };
             return finishReason === 'length' || finishReason === 'content_filter' ? null : reply;
         } catch {
@@ -228,13 +195,13 @@
         stopWatchdog();
         localStorage.removeItem(PREF);
         try { if (inst) inst.exit(); } catch { }
-        inst = null; history.length = 0; loadedMB = 0; speed = ''; tokensPerSec = null;
+        inst = null; loadedMB = 0; speed = ''; tokensPerSec = null;
         emit('off', 0, 'IA na CPU desligada.');
     }
 
     window.game = window.game || {};
     window.game.aiCpu = {
-        init: init, load: load, resume, ask: ask, garden, retry: retry, disable: disable, setModel: setModel,
+        init: init, load: load, resume, garden, retry: retry, disable: disable, setModel: setModel,
         debug: function () { return JSON.parse(JSON.stringify(debug)); },
         status: function () {
             return {

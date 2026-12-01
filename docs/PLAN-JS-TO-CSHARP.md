@@ -228,9 +228,17 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
      and the engine, so `MAP_CELL` is gone (`MapCellCenter`). RulesSmoke
      `WorldRemoteSpawnChecks`; server integration and `crowd` (worker and
      main) passed locally.
+   - #20 done: the CPU `ask()` path (persona, history window, reply clean-up)
+     had no caller; C# already builds the Guardian prompt and history for
+     `garden()`, so `ask()` was removed and `garden()` now records the reply
+     time shown by the diagnostics. Voice rate, pitch and the 400 character
+     limit moved to `SpeechCue` (`src/Npc`). RulesSmoke `SpeechCueChecks`;
+     `declarative-windows` (worker and main) passed the speech check locally
+     and then failed at the Guardian retry message, which fails the same way
+     on the live build without this change.
    - #15 and #16 wait: `graphics-budget.js` and the draw pacing are being
      reworked by the render fluidity plan (`PLAN-RENDER-FLUIDITY.md`); they
      move to C# once that work settles.
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 7, dialogue policy (#20) and tick sampling (#10).
+Next action: checkpoint 7, tick sampling (#10) and the smaller items.

@@ -273,7 +273,7 @@ public partial class Index
             case "dictate" when !GuardianBusy: await ToggleDictationAsync(); return;
             case "listen" when _view is { Thinking: false } dialog:
                 var line = dialog.Lines[dialog.CurrentLine];
-                await JS.InvokeVoidAsync("game.voice.speak", line.Text, line.Speaker).AsTask(); return;
+                await JS.InvokeVoidAsync("game.voice.speak", SpeechCue.For(line.Text, line.Speaker)).AsTask(); return;
             case "guardian-gpu" when GuardianOpen && !GuardianBusy:
                 _guardianAiTest = "";
                 await (_aiState is "error" or "stalled" ? RetryAiAsync() : EnableAiAsync()); return;
@@ -312,7 +312,7 @@ public partial class Index
     private async Task SpeakLineAsync(DialogLine line)
     {
         await JS.InvokeVoidAsync("game.characterDialogueLine", line.Speaker, line.Text.Length);
-        if (_speakEnabled) await JS.InvokeVoidAsync("game.voice.speak", line.Text, line.Speaker);
+        if (_speakEnabled) await JS.InvokeVoidAsync("game.voice.speak", SpeechCue.For(line.Text, line.Speaker));
     }
 
     private async Task OnSpeakToggled(bool enabled)

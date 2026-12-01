@@ -10,7 +10,7 @@
     window.game.ai = {
         init(bridge) { return bridge?.invokeMethodAsync('OnAiState', 'unsupported', 0, detail); },
         load: unavailable, resume: unavailable, retry: unavailable, disable: unavailable,
-        ask: () => null, garden: () => null,
+        garden: () => null,
         debug: () => ({}),
         status: () => ({ state: 'unsupported', progress: 0, detail })
     };
