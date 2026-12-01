@@ -2,15 +2,44 @@
 (function (root) {
     'use strict';
 
-    // Mean colour of the skin image (sRGB), a light complexion. The player's tone tints the image
-    // relative to it, so the image keeps its detail and the profile keeps its colour.
-    const SKIN_IMAGE_TONE = [216 / 255, 155 / 255, 128 / 255];
+    // Skin images by complexion with their mean colour (sRGB). The light one is inside the avatar file; the
+    // others are fetched when a profile's tone is closer to them. The tone then tints the chosen image
+    // relative to that mean, so the image keeps its detail and the profile keeps its colour.
+    const SKIN_IMAGES = [
+        { id: 'character.skin-light', tone: [217 / 255, 157 / 255, 129 / 255] },
+        { id: 'character.skin-medium', tone: [195 / 255, 147 / 255, 124 / 255], file: 'assets/characters/skins/medium.jpg',
+            sha256: 'e4eca875121ff87da7fd30535b50d75973c461f9e55cb451574e65cfc0ce9ddb' },
+        { id: 'character.skin-dark', tone: [96 / 255, 64 / 255, 46 / 255], file: 'assets/characters/skins/dark.jpg',
+            sha256: '7bd0301ad65bcce517475c3bbf2d9c57de9ebb6d697e8678650c2ecbf997715d' }
+    ];
 
-    function skinTint(BABYLON, tone, textured) {
+    // The image whose mean colour is nearest the profile's tone.
+    function chooseSkin(tone) {
+        const distance = image => Math.hypot(image.tone[0] - tone.red, image.tone[1] - tone.green, image.tone[2] - tone.blue);
+        return tone ? SKIN_IMAGES.reduce((best, image) => distance(image) < distance(best) ? image : best) : SKIN_IMAGES[0];
+    }
+
+    function skinTint(BABYLON, tone, reference) {
         const wanted = new BABYLON.Color3(tone.red, tone.green, tone.blue).toLinearSpace();
-        if (!textured) return wanted;
-        const image = new BABYLON.Color3(...SKIN_IMAGE_TONE).toLinearSpace();
+        if (!reference) return wanted;
+        const image = new BABYLON.Color3(...reference).toLinearSpace();
         return new BABYLON.Color3(Math.min(1.35, wanted.r / image.r), Math.min(1.35, wanted.g / image.g), Math.min(1.35, wanted.b / image.b));
+    }
+
+    // rig.skinImage is { tone, bytes } for a fetched complexion, or absent for the image in the avatar file.
+    function paintSkin(BABYLON, container, rig) {
+        const skin = container.materials.find(item => item.name === 'avatar-skin');
+        if (!skin) return;
+        const image = rig.skinImage;
+        if (image?.bytes) {
+            const url = URL.createObjectURL(new Blob([image.bytes], { type: 'image/jpeg' }));
+            const texture = new BABYLON.Texture(url, skin.getScene(), false, false, BABYLON.Texture.TRILINEAR_SAMPLINGMODE,
+                () => URL.revokeObjectURL(url), () => URL.revokeObjectURL(url));
+            texture.name = image.id;
+            skin.albedoTexture = texture;
+        }
+        const reference = skin.albedoTexture ? image?.tone ?? SKIN_IMAGES[0].tone : null;
+        if (rig.body.skin) skin.albedoColor = skinTint(BABYLON, rig.body.skin, reference);
     }
 
     // Hair and eyebrow images are grey, so the profile's hair colour is the colour drawn.
@@ -90,9 +119,7 @@
         }
         const hoodMaterial = container.materials.find(item => item.name === 'outfit-hood');
         if (hoodMaterial) hoodMaterial.albedoColor = color(outfit[0]);
-        const skin = container.materials.find(item => item.name === 'avatar-skin');
-        const tone = rig.body.skin;
-        if (skin && tone) skin.albedoColor = skinTint(BABYLON, tone, !!skin.albedoTexture);
+        paintSkin(BABYLON, container, rig);
         if (rig.body.hair) tintHair(BABYLON, container, rig.body.hair);
         if (rig.body.eyes) tintEyes(BABYLON, container, rig.body.eyes);
         if (!outfit[3]) return null;
@@ -134,5 +161,5 @@
         };
     }
 
-    root.UltimaCharacterAppearance = { dress, hideCoveredSkin, skinTint, tintHair, tintEyes };
+    root.UltimaCharacterAppearance = { dress, hideCoveredSkin, chooseSkin, paintSkin, skinTint, tintHair, tintEyes };
 })(globalThis);

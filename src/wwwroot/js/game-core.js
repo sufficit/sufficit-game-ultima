@@ -1722,8 +1722,15 @@
             sha256: '49a6fb66768f7c7739f097f4dfc224a829c3e0f1f3966e7afa6a7a8f18dc8b3c'
         };
         modelStatus.skinPreview = 'loading';
-        Promise.all([ensureGlbLoaders(), fetchVerifiedGlb(entry)])
-            .then(([, bytes]) => skin.load(BABYLON, scene, bytes, container => bind(container, sceneShadows, PLAYER_LAYER)))
+        // A complexion other than the one in the avatar file comes as its own verified image.
+        const complexion = G.UltimaCharacterAppearance.chooseSkin(rig.body.skin);
+        const image = complexion.file ? fetchVerifiedGlb(complexion).catch(() => null) : null;
+        modelStatus.skinImage = complexion.id;
+        Promise.all([ensureGlbLoaders(), fetchVerifiedGlb(entry), image])
+            .then(([, bytes, pixels]) => {
+                rig.skinImage = pixels ? { id: complexion.id, tone: complexion.tone, bytes: pixels } : null;
+                return skin.load(BABYLON, scene, bytes, container => bind(container, sceneShadows, PLAYER_LAYER));
+            })
             .then(update => {
                 terrain.UseNaturalGait();
                 rig.skinMotion = { yaw: 0, roll: 0, sway: 0, fingerAngles: new Float64Array(6) };

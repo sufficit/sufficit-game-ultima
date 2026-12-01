@@ -91,6 +91,22 @@ fit it unchanged. From the
 The game tints the skin image by the player's skin tone relative to the image's
 mean colour ([character-appearance.js](../../src/wwwroot/js/character-appearance.js)).
 
+### Complexions
+
+The avatar file carries the light skin image. Two more, from the same pack, are fetched only for a profile
+whose skin tone is nearer to them, and verified by SHA-256 like the avatar files:
+
+| File | From the pack | Source SHA-256 | Mean colour (sRGB) |
+| --- | --- | --- | --- |
+| in the avatar file | `skins/young_caucasian_male/young_lightskinned_male_diffuse.png` | listed above | 217, 157, 129 |
+| [skins/medium.jpg](skins/medium.jpg) | `skins/young_asian_male/young_lightskinned_male_diffuse3.png` | `f50016a5507fc687dc8df06599c8ea48de950cd185de33a71cafc1319ddab4d5` | 195, 147, 124 |
+| [skins/dark.jpg](skins/dark.jpg) | `skins/young_african_male/young_darkskinned_male_diffuse.png` | `e3f0dbb634e4c68561338f0087f7a122444e84ec56df102212f1222aa12e4d50` | 96, 64, 46 |
+
+Each is the 2048 px image converted with `convert IMAGE.png -quality 88 -sampling-factor 4:2:0 NAME.jpg`.
+The mean colour is sampled at the body's texture coordinates. The game picks the image whose mean is nearest
+the profile's tone and tints it relative to that mean. To add one, convert it, measure its mean and list it
+with its SHA-256 in `SKIN_IMAGES` in [character-appearance.js](../../src/wwwroot/js/character-appearance.js).
+
 ### Eyebrows, eyelashes and hair
 
 | Files in the pack | SHA-256 | Use |
