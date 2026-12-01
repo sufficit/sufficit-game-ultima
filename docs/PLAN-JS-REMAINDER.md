@@ -1,0 +1,42 @@
+# Remaining JavaScript to C#
+
+Objective: move every piece of JavaScript that C# can own into the engine or the Blazor app, requested by the
+maintainer on 2026-12-01 ("siga até migrar todo o javascript possível para c#"). Continues
+[JavaScript logic to C#](activities/202611302218-js-to-csharp.md), which moved the game rules.
+
+What stays in JavaScript, because WebAssembly cannot reach it directly: calls into browser APIs (DOM events,
+canvas and image decoding, WebRTC, speech, audio, storage, fetch, workers, OffscreenCanvas transfer) and the
+Babylon.js scene code until the Sufficit.Graphics renderer replaces it ([renderer plan](PLAN-GRAPHICS-RENDERER.md)).
+Those files shrink to thin calls; the decisions move.
+
+## Inventory (2026-12-01, 45 files, about 10,600 lines)
+
+| Group | Files | Route |
+| --- | --- | --- |
+| Babylon.js scene | `game-core.js`, `character-*`, `game-placements`, `game-canopy`, `game-grass`, `game-ground-lawn`, `game-grass-contacts`, `game-water`, `game-crowd`, `game-path-effects`, `environment-geometry`, `graphics-preview-*` | Logic still inside them moves to C# here; the scene code goes with the renderer plan |
+| Pure logic | `game-grass-model`, `game-lawn`, `game-shrub-contact`, `game-shrub-material`, `game-vegetation-view`, `room-presence`, `guardian-memory`, `local-storage-memory` | Move to C# |
+| Browser bridge | `game.js`, `net.js`, `voice.js`, `ai-cpu.js`, `mouse-look`, `gamepad-input`, `browser`, `startup`, `live`, `dialog-log`, `backpack`, `player-identity`, `assets`, `world-hud`, `game-worker`, `graphics-*` | Move the decisions, keep the browser calls |
+
+## Checkpoints
+
+1. Done. World edit journal: `WorldEditJournal` (with `WorldEditOp`) keeps the sculpts, paints, carves and tunnels,
+   applies them to the surface, volumes and palette, and returns the dirtied brushes; `game-core.js` only rebuilds the
+   chunks they touch (`ReplaceWorldEdits`, `ApplyWorldEdit`, `WorldEditTouchesChunk`, `SyncWorldPaints`). The water
+   discs and carve roofs read the server objects back (`WorldWaterPaints`, `WorldCarves`). RulesSmoke
+   `WorldEditJournalChecks`.
+2. Done where it is logic. `TerrainGrassModel` builds the grass ribbons (`game-grass-model.js` and its node test
+   removed); `TerrainLawnTemplate` and `TerrainLawn` prepare and tile the lawn strip (`game-lawn.js` keeps the Babylon.js
+   mesh read and buffer unpacking); `WorldShrubContact` tracks shrub pressure and finds the leaf anchors. The node tests
+   moved to RulesSmoke (`TerrainGrassModelChecks`, `TerrainLawnChecks`, `WorldShrubContactChecks`). The shrub material
+   and the contact deformation are shader code and the vegetation view wraps the Babylon.js frustum; they go with the
+   renderer.
+3. In progress. Browser bridge decisions. Done: the map revision order (`MapRevisionGate`, shared by the live session
+   and the Guardian workshop; `live.js` only paints, node test moved to `MapRevisionGateChecks`). Kept as browser
+   glue: the preference whitelists in `game.js` (read before the runtime is up), the pointer lock and gamepad polling
+   (the engine already maps the buttons), and `room-presence` (WebRTC message routing).
+4. Pending. Guardian memory modules, with the sessions that own the Guardian plans.
+5. Pending. Logic left inside the Babylon.js scene files (placements, crowd, character rig) that the Graphics path
+   also needs.
+6. Pending. Validate, publish and convert this plan into an activity.
+
+Next action: checkpoint 5, then the renderer plan for the Babylon.js scene files.

@@ -8,7 +8,7 @@ using Microsoft.JSInterop;
 
 namespace Ultima.Browser;
 
-public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGenius genius)
+public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGenius genius, Ultima.Rules.MapRevisionGate maps)
 {
     private readonly GuardianGenius _genius = genius;
     public const int MaxUploadBytes = 2 * 1024 * 1024;

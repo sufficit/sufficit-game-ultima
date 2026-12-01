@@ -99,9 +99,9 @@
         const contact = globalThis.UltimaShrubContact;
         if (shrub) {
             const uv = prototype.getVerticesData(B.VertexBuffer.UVKind);
-            prototype.setVerticesData('gardenShrubAnchor', contact.leafAnchors(rest, uv, indices), false, 3);
+            prototype.setVerticesData('gardenShrubAnchor', contact.leafAnchors(terrain, rest, uv, indices), false, 3);
         }
-        const updateContact = shrub ? contact.create(B, prototype) : null;
+        const updateContact = shrub ? contact.create(B, prototype, terrain) : null;
 
         const wetMaterials = new Map();
         const wetCopy = material => {

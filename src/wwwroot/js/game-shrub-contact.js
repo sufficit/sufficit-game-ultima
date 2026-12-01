@@ -2,93 +2,41 @@
 (function (root) {
     'use strict';
 
-    function leafAnchors(positions, uvs, triangles) {
-        const anchors = Float32Array.from(positions);
-        if (!uvs) return anchors;
-        const parents = Int32Array.from({ length: positions.length / 3 }, (_, i) => i);
-        function find(i) {
-            while (parents[i] !== i) {
-                parents[i] = parents[parents[i]];
-                i = parents[i];
-            }
-            return i;
-        }
-        const leaves = new Set();
-        for (let i = 0; i < triangles.length; i += 3) {
-            const a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
-            // The pinned atlas reserves its first eighth for stems and berries.
-            if (Math.min(uvs[a * 2 + 1], uvs[b * 2 + 1], uvs[c * 2 + 1]) < .125) continue;
-            parents[find(b)] = find(a);
-            parents[find(c)] = find(a);
-            leaves.add(a).add(b).add(c);
-        }
-        const bases = new Map();
-        for (const index of leaves) {
-            const group = find(index), v = uvs[index * 2 + 1], offset = index * 3;
-            let base = bases.get(group);
-            // The bottom edge of the card meets the stem. Average its corners.
-            if (!base || v > base.v) bases.set(group, base = { v, x: 0, y: 0, z: 0, count: 0 });
-            if (v !== base.v) continue;
-            base.x += positions[offset];
-            base.y += positions[offset + 1];
-            base.z += positions[offset + 2];
-            base.count++;
-        }
-        for (const index of leaves) {
-            const base = bases.get(find(index)), offset = index * 3;
-            anchors[offset] = base.x / base.count;
-            anchors[offset + 1] = base.y / base.count;
-            anchors[offset + 2] = base.z / base.count;
-        }
-        return anchors;
+    // The engine (WorldShrubContact) finds each leaf's stem attachment.
+    function leafAnchors(terrain, positions, uvs, triangles) {
+        if (!uvs) return Float32Array.from(positions);
+        return Float32Array.from(terrain.ShrubLeafAnchors(Float64Array.from(positions), Float64Array.from(uvs), Int32Array.from(triangles)));
     }
 
-    function create(B, prototype) {
+    // The engine (WorldShrubContact) tracks the pressure per shrub; this only gathers positions and writes the buffers.
+    function create(B, prototype, terrain) {
         prototype.registerInstancedBuffer('gardenShrubContact', 4);
         prototype.instancedBuffers.gardenShrubContact = new B.Vector4(0, 0, 0, 0);
         const extents = prototype.getBoundingInfo().boundingBox.extendSize;
-        const states = new WeakMap();
+        const contact = terrain.CreateShrubContact();
+        const buffers = new WeakMap();
         return (actors, dt) => {
-            const positions = Array.from(actors, actor => actor.isEnabled() ? actor.position : null).filter(Boolean);
+            const bodies = [];
+            for (const actor of actors) if (actor.isEnabled()) bodies.push(actor.position.x, actor.position.y, actor.position.z);
+            const shrubs = [], values = [];
             for (const shrub of prototype.instances) {
                 if (shrub.isDisposed() || !shrub.isEnabled()) continue;
-                const { x, y, z } = shrub.position;
-                const contactRadius = Math.max(extents.x * shrub.scaling.x, extents.z * shrub.scaling.z) + .26;
-                const top = y + extents.y * 2 * shrub.scaling.y;
-                let nearest, distance = contactRadius;
-                for (const actor of positions) {
-                    if (actor.y > top + .12 || actor.y + 1.25 < y) continue;
-                    const d = Math.hypot(actor.x - x, actor.z - z);
-                    if (d < distance) { distance = d; nearest = actor; }
-                }
-                let state = states.get(shrub);
-                if (!state && !nearest) continue;
-                if (!state) {
-                    const buffer = new B.Vector4(0, 0, 0, (x * 2.36 + z * 7.05) % (2 * Math.PI));
-                    state = { buffer, touching: false };
-                    states.set(shrub, state);
+                shrubs.push(shrub);
+                const { position: p, scaling: s } = shrub;
+                values.push(shrub.uniqueId, p.x, p.y, p.z, shrub.rotation.y, s.x, s.y, s.z);
+            }
+            if (!shrubs.length) return;
+            const states = terrain.UpdateShrubContacts(contact, Float64Array.from(bodies), Float64Array.from(values),
+                extents.x, extents.y, extents.z, dt);
+            for (let i = 0; i < states.length; i += 5) {
+                const shrub = shrubs[states[i]];
+                let buffer = buffers.get(shrub);
+                if (!buffer) {
+                    buffer = new B.Vector4(0, 0, 0, 0);
+                    buffers.set(shrub, buffer);
                     shrub.instancedBuffers.gardenShrubContact = buffer;
                 }
-                const { buffer } = state;
-                const blend = 1 - Math.exp(-dt * (nearest ? 18 : 3.6));
-                const pressure = nearest ? Math.min(1, (contactRadius - distance) / .29) : 0;
-                if (nearest) {
-                    const sin = Math.sin(shrub.rotation.y), cos = Math.cos(shrub.rotation.y);
-                    const dx = nearest.x - x, dz = nearest.z - z;
-                    const localX = (dx * cos - dz * sin) / shrub.scaling.x;
-                    const localZ = (dx * sin + dz * cos) / shrub.scaling.z;
-                    if (!state.touching && buffer.z < .12) {
-                        buffer.x = localX;
-                        buffer.y = localZ;
-                        buffer.w = (buffer.w + 2.399963) % (2 * Math.PI);
-                    } else {
-                        buffer.x += (localX - buffer.x) * blend;
-                        buffer.y += (localZ - buffer.y) * blend;
-                    }
-                }
-                state.touching = !!nearest;
-                buffer.z += (pressure - buffer.z) * blend;
-                if (!nearest && buffer.z < .002) buffer.z = 0;
+                buffer.set(states[i + 1], states[i + 2], states[i + 3], states[i + 4]);
             }
         };
     }

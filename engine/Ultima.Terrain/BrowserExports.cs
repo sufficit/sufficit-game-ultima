@@ -22,6 +22,7 @@ internal static partial class BrowserExports
         _volumes = new(_surface);
         _palette = new(_surface);
         _grassFootprints = new();
+        _worldEdits = new();
     }
 
     [JSExport]

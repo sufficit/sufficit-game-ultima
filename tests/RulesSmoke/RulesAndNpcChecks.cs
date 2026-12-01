@@ -18,6 +18,11 @@ internal static class RulesAndNpcChecks
         WorldFramePacingChecks.Run(Check);
         TerrainPngChecks.Run(Check);
         TerrainGroundComposerChecks.Run(Check);
+        WorldEditJournalChecks.Run(Check);
+        TerrainGrassModelChecks.Run(Check);
+        TerrainLawnChecks.Run(Check);
+        WorldShrubContactChecks.Run(Check);
+        MapRevisionGateChecks.Run(Check);
         WorldBuildToolChecks.Run(Check);
         TerrainScatterPlanChecks.Run(Check);
         WorldInteractionChecks.Run(Check);

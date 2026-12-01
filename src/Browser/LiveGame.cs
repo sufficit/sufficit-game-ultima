@@ -6,7 +6,7 @@ using Microsoft.JSInterop;
 
 namespace Ultima.Browser;
 
-public sealed partial class LiveGame(HttpClient http, IJSRuntime js)
+public sealed partial class LiveGame(HttpClient http, IJSRuntime js, Ultima.Rules.MapRevisionGate maps)
 {
     private string _api = "";
     private string? _token;
@@ -108,6 +108,7 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js)
         _token = _id = null;
         _rejoin = false;
         _lastPose = null;
+        maps.Reset();
         await js.InvokeVoidAsync("game.live.setSession", _lifetime, (object?)null);
     }
 
@@ -149,8 +150,9 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js)
         {
             case "snapshot":
                 await ApplyCharactersAsync(message.Characters);
-                if (await js.InvokeAsync<bool>("game.live.needsMapForSnapshot", _lifetime, message.MapRevision, message.Jobs))
-                    _ = RefreshMapAsync();
+                if (maps.NeedsMap(message.MapRevision)) _ = RefreshMapAsync();
+                else if (maps.Shows(message.MapRevision) && message.Jobs is { } jobs)
+                    await js.InvokeVoidAsync("game.setMapJobs", _lifetime, (object)jobs);
                 break;
             case "join" when message.Character?.Id is { } id && id != _id:
                 await js.InvokeVoidAsync("game.addRemote", _lifetime, id, message.Character.Name);
@@ -166,8 +168,7 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js)
                 break;
             case "world_edited" when message.Op is { ValueKind: JsonValueKind.Object } op &&
                 op.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.String && kind.ValueEquals("customize"):
-                if (!await js.InvokeAsync<bool>("game.live.paintPlacementUpdate", _lifetime, op))
-                    _ = RefreshMapAsync();
+                if (!await PaintPlacementUpdateAsync(op)) _ = RefreshMapAsync();
                 break;
             case "job_started" or "job_done" or "job_cancelled" or "map_edited" or "world_edited":
                 _ = RefreshMapAsync();
@@ -213,7 +214,27 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js)
             HasVolumeTunnels = supported;
             VolumeTunnelsChanged?.Invoke(supported);
         }
-        await js.InvokeVoidAsync("game.live.paintMap", _lifetime, map);
+        if (maps.Accept(map?.Revision)) await js.InvokeVoidAsync("game.live.paintMap", _lifetime, map);
+    }
+
+    // A placement update applies only as the next revision (MapRevisionGate); otherwise the full map reloads.
+    private async Task<bool> PaintPlacementUpdateAsync(JsonElement op)
+    {
+        long? revision = op.TryGetProperty("rev", out var rev) && rev.TryGetInt64(out var value) ? value : null;
+        switch (maps.Reserve(revision))
+        {
+            case Ultima.Rules.MapUpdate.Shown:
+                return true;
+            case Ultima.Rules.MapUpdate.Reload:
+                return false;
+        }
+        try
+        {
+            if ((await js.InvokeAsync<JsonElement>("game.applyWorldOp", _lifetime, op)).ValueKind == JsonValueKind.True) return true;
+        }
+        catch (JSException) { /* The next full map can recover a failed operation. */ }
+        maps.Release(revision!.Value);
+        return false;
     }
 
     private async Task<T?> SendAsync<T>(string method, string path, object? data, int seconds)

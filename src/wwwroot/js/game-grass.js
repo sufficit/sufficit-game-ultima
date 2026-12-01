@@ -99,8 +99,21 @@
         return material;
     }
 
-    function makeTile(B, scene, material, samples, tx, tz, size, distant, quality, source, groundAt) {
-        const { roots, ...geometry } = source ? root.UltimaLawn.build(source, samples, groundAt) : root.UltimaGrassModel.build(samples, distant ? 'far' : quality, groundAt);
+    // The engine (TerrainGrassModel) builds the ribbons: [vertices, indices] as uint32, then positions, normals,
+    // colours and roots as float32, then uint16 indices.
+    function grassGeometry(terrain, samples, tier, groundAt) {
+        const bytes = terrain.BuildGrassClumps(Float64Array.from(samples), tier, !!groundAt);
+        const aligned = bytes.byteOffset % 4 ? bytes.slice() : bytes;
+        const { buffer, byteOffset } = aligned;
+        const [vertices, indices] = new Uint32Array(buffer, byteOffset, 2);
+        let offset = byteOffset + 8;
+        const floats = count => { const view = new Float32Array(buffer, offset, count); offset += count * 4; return view; };
+        const positions = floats(vertices * 3), normals = floats(vertices * 3), colors = floats(vertices * 4), roots = floats(vertices * 3);
+        return { positions, normals, colors, roots, indices: new Uint16Array(buffer, offset, indices) };
+    }
+
+    function makeTile(B, scene, terrain, material, samples, tx, tz, size, distant, quality, source, groundAt) {
+        const { roots, ...geometry } = source ? root.UltimaLawn.build(terrain, source, samples) : grassGeometry(terrain, samples, distant ? 'far' : quality, groundAt);
         const mesh = new B.Mesh((source ? 'lawn-tile:' : distant ? 'grass-distant:' : 'grass-tile:') + keyOf(tx, tz), scene);
         const vertices = new B.VertexData();
         Object.assign(vertices, geometry);
@@ -174,7 +187,7 @@
                 if (!next) return false;
                 syncPalette();
                 const samples = terrain.BuildGrassTile(next.x, next.z, subdivisions, worldHalf, size);
-                const mesh = samples.length ? makeTile(B, scene, material, samples, next.x, next.z, size, distant, quality, source, groundAt) : null;
+                const mesh = samples.length ? makeTile(B, scene, terrain, material, samples, next.x, next.z, size, distant, quality, source, groundAt) : null;
                 if (mesh && !distant) {
                     mesh.metadata.wind = Float64Array.from(wind);
                     mesh.metadata.targetWind = Float64Array.from(wind);

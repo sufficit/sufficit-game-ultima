@@ -9,7 +9,6 @@
     const profileStorageKey = 'ultima-character-profile:' + api;
     let token = null;
     let bridge;
-    let mapRevision = -1;
 
     window.addEventListener('pagehide', () => {
         if (!token) { return; }
@@ -32,7 +31,6 @@
             try { localStorage.setItem(profileStorageKey, value); } catch { /* Storage can be disabled. */ }
         },
         setSession(value) {
-            if (!value) mapRevision = -1;
             token = value;
             try {
                 if (token) { sessionStorage.setItem('ultima-live-token', token); }
@@ -50,31 +48,8 @@
                 game.updateRemote(ch.id, ch.x, ch.z, ch.yaw);
             }
         },
-        needsMapForSnapshot(revision, jobs) {
-            if (!Number.isSafeInteger(revision) || mapRevision < 0 || revision > mapRevision) return true;
-            if (revision === mapRevision && Array.isArray(jobs)) game.setMapJobs(jobs);
-            return false;
-        },
-        async paintPlacementUpdate(op) {
-            if (!Number.isSafeInteger(op?.rev) || op.rev < 0 || mapRevision < 0) return false;
-            if (op.rev <= mapRevision) return true;
-            if (op.rev !== mapRevision + 1) return false;
-
-            // Reserve the revision before sending the operation to the renderer.
-            // A snapshot queued during the worker reply must not revert this edit.
-            const previous = mapRevision;
-            mapRevision = op.rev;
-            try {
-                if (await game.applyWorldOp(op) === true) return true;
-            } catch { /* The next full map can recover a failed operation. */ }
-            if (mapRevision === op.rev) mapRevision = previous;
-            return false;
-        },
+        // The revision order is decided in C# (MapRevisionGate) before a map reaches the renderer.
         paintMap(map) {
-            if (Number.isSafeInteger(map?.revision)) {
-                if (map.revision < mapRevision) return;
-                mapRevision = map.revision;
-            }
             game.setMapTiles(map?.tiles || {});
             game.setMapJobs(map?.jobs || []);
             game.setWorldEdits(map?.edits || [], map?.revision ?? undefined);

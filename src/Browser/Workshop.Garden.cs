@@ -127,7 +127,9 @@ public sealed partial class Workshop
             count.TryGetInt32(out var applied) && applied > 0;
         if (result.TryGetProperty("map", out var map))
         {
-            try { await js.InvokeVoidAsync("game.live.paintMap", token, map); }
+            long? revision = map.ValueKind == JsonValueKind.Object && map.TryGetProperty("revision", out var rev) &&
+                rev.TryGetInt64(out var value) ? value : null;
+            try { if (maps.Accept(revision)) await js.InvokeVoidAsync("game.live.paintMap", token, map); }
             catch (JSException) when (!token.IsCancellationRequested)
             {
                 // The server receipt remains authoritative when the local refresh fails.

@@ -123,7 +123,6 @@
     // ---------- Ruído de Perlin 2D (valor/gradiente) ----------
     const lerp = (a, b, t) => a + (b - a) * t;
 
-    const SLOPE_SAMPLE_RADIUS = 0.7;
     let terrain;
     function terrainHeight(x, z) { return terrain.Height(x, z); }
 
@@ -211,42 +210,24 @@
     let hasSoilCuts = false;
     let editsAppliedRev = -1;              // revisão do servidor já refletida no terreno
 
-    // Ops de edição (F4): esculturas somam altura com falloff suave; pinturas trocam o
-    // material do solo num raio. terrainHeight as incorpora — jogador, câmera,
-    // espalhamento e chunks passam a respeitar as edições automaticamente.
-    const worldSculpts = [];
-    const worldPaints = [];
-    const worldTunnels = [];
-    const worldCarves = [];   // F5b base: grutas {x,z,r,y0,y1} — piso absoluto + rocha
-    const paletteMaterials = ['grass', 'dirt', 'sand', 'rock', 'snow', 'water'];
+    // The engine (WorldEditJournal) keeps the surface edits (sculpts, paints, carves, tunnels), applies them to the
+    // surface and reports the dirtied brushes; this file rebuilds the chunks they touch. Cached flags avoid a call per
+    // frame: worldHasGeometry (sculpts, carves or tunnels) and worldHasTunnels.
+    let worldHasGeometry = false, worldHasTunnels = false;
     let paletteDirty = false;
     const SOIL_RADIUS = 1;
     const collectedIds = new Set();
     function surfaceResourceId(kind, op) { return kind + ':' + (op.rev ?? [op.x, op.z, op.r].join(',')); }
 
+    // After the engine applied geometry edits: the camera geometry changed and the cached flags follow the journal.
     function syncTerrainEdits() {
         cameraGeometryRevision++;
-        const values = [];
-        for (const op of worldSculpts) { values.push(0, op.x, op.z, op.r, op.dh); }
-        for (const op of worldCarves) { values.push(1, op.x, op.z, op.r, op.y0); }
-        terrain.SetEdits(new Float64Array(values));
-        const volumes = [];
-        for (const op of worldTunnels) {
-            volumes.push(op.radius, op.points.length);
-            for (const point of op.points) { volumes.push(point.x, point.y, point.z); }
-        }
-        terrain.SetVolumes(new Float64Array(volumes));
+        [worldHasGeometry, worldHasTunnels] = Array.from(terrain.WorldEditState(), Boolean);
     }
 
     function syncPalette() {
         if (!paletteDirty) { return; }
-        const values = [];
-        for (const op of worldPaints) {
-            if (op.mat === 'water' && collectedIds.has(surfaceResourceId('water', op))) { continue; }
-            const material = paletteMaterials.indexOf(op.mat);
-            if (material >= 0) { values.push(op.x, op.z, op.r, material); }
-        }
-        terrain.SetPaints(new Float64Array(values));
+        terrain.SyncWorldPaints(Array.from(collectedIds));
         paletteDirty = false;
     }
 
@@ -258,7 +239,7 @@
     const CHUNK_CACHE_WAIT_MS = 250;
 
     function usesBaseMesh() {
-        return !hasSoilCuts && !worldSculpts.length && !worldCarves.length && !worldTunnels.length;
+        return !hasSoilCuts && !worldHasGeometry;
     }
 
     async function loadBaseMesh(cx, cz) {
@@ -417,7 +398,7 @@
         vd.uvs = values.subarray(3 + vertices * 6, indexStart);
         const indices = words.subarray(indexStart, indexStart + count);
         vd.indices = vertices > 65535 ? indices : Uint16Array.from(indices);
-        const volume = worldTunnels.length > 0 && terrain.HasVolume(cx, cz);
+        const volume = worldHasTunnels && terrain.HasVolume(cx, cz);
         mesh.metadata = { volume, terrainPositions: vd.positions, terrainIndices: cellCount ? indices : null,
             terrainCells: cellCount ? words.subarray(indexStart + count) : null,
             meshSource: fromCache ? 'opfs' : 'generated' };
@@ -509,43 +490,37 @@
     // (A paleta e o grão do chão vivem na textura de cada chunk — paintChunkTexture.)
 
     // ---------- Aplicação de edições e objetos plantados (F4/F6) ----------
-    function recordSurfaceEdit(op) {
-        if (op.kind === 'sculpt') { worldSculpts.push(op); }
-        else if (op.kind === 'paint') {
-            worldPaints.push(op);
-            paletteDirty = true;
-        }
-        else if (op.kind === 'carve') { worldCarves.push(op); }
-        else if (op.kind === 'tunnel' && Array.isArray(op.points) && op.points.length >= 2) { worldTunnels.push(op); }
-        else { return false; }
-        return true;
-    }
-
     function applySurfaceEdit(op) {
-        if (!recordSurfaceEdit(op)) { return false; }
-        if (op.kind !== 'paint') { syncTerrainEdits(); }
-        for (const ch of chunkMap.values()) {
-            if (brushTouchesChunk(ch, op)) { refreshChunk(ch, op.kind !== 'paint'); }
-        }
-        if (op.mat === 'water' || op.kind !== 'paint') { syncWaterDiscs(); }
+        const brush = terrain.ApplyWorldEdit(JSON.stringify(op));
+        if (!brush.length) { return false; }
+        const geometry = brush[3] > 0;
+        if (geometry) { syncTerrainEdits(); } else { paletteDirty = true; }
+        refreshTouchedChunks(brush);
+        if (op.mat === 'water' || geometry) { syncWaterDiscs(); }
         if (op.kind === 'sculpt' || op.kind === 'carve') { syncCarveRoofs(); }
         if (op.kind === 'carve') { syncCarveScenery(); }
         return true;
     }
 
-    function brushTouchesChunk({ cx, cz }, { x, z, r }) {
-        // Uma edição fora da malha ainda pode alterar a faixa de filtragem
-        // e a amostragem de inclinação na textura vizinha.
-        const textureMargin = (PALETTE_GUTTER + 1) * CHUNK / CHUNK_TEX + SLOPE_SAMPLE_RADIUS;
-        const reach = CHUNK / 2 + r + textureMargin;
-        return Math.abs(cx * CHUNK - x) <= reach && Math.abs(cz * CHUNK - z) <= reach;
+    // Brushes come from the engine as [x, z, r, changes geometry] each; WorldEditJournal.TouchesChunk keeps the margin for
+    // the texture filtering band and the slope sampling.
+    function refreshTouchedChunks(brushes) {
+        for (const ch of chunkMap.values()) {
+            let touched = false, geometry = false;
+            for (let i = 0; i < brushes.length; i += 4) {
+                if (!terrain.WorldEditTouchesChunk(ch.cx, ch.cz, brushes[i], brushes[i + 1], brushes[i + 2])) continue;
+                touched = true;
+                geometry ||= brushes[i + 3] > 0;
+            }
+            if (touched) { refreshChunk(ch, geometry); }
+        }
     }
 
     const queuedVolumeRefreshes = new Map();
 
     function refreshChunk(ch, geometryChanged) {
         if (geometryChanged && (ch.mesh.metadata?.volume ||
-            (worldTunnels.length > 0 && terrain.HasVolume(ch.cx, ch.cz)))) {
+            (worldHasTunnels && terrain.HasVolume(ch.cx, ch.cz)))) {
             const key = chunkKey(ch.cx, ch.cz);
             if (queuedVolumeRefreshes.has(key)) return;
             queuedVolumeRefreshes.set(key, ch);
@@ -576,7 +551,7 @@
     }
 
     let gardenWater;
-    function syncWaterDiscs() { gardenWater?.sync(worldPaints); }
+    function syncWaterDiscs() { gardenWater?.sync(JSON.parse(terrain.WorldWaterPaints())); }
 
     const updateDistantWind = G.UltimaCanopy.createLegacyWind(
         () => [], () => glbRegistry);
@@ -588,7 +563,7 @@
         cameraGeometryRevision++;
         cameraObstaclesDirty = true;
         for (const roof of carveRoofs.splice(0)) { roof.dispose(); }
-        for (const op of worldCarves) {
+        for (const op of JSON.parse(terrain.WorldCarves())) {
             const segments = 24;
             if (!terrain.CanCoverCarve(op.x, op.z, op.r, op.y1)) { continue; }
             if (!carveRock) {
@@ -662,7 +637,7 @@
     const cameraTrace = { from: BABYLON.Vector3.Zero(), to: BABYLON.Vector3.Zero(), revision: -1, limit: 0 };
 
     function playerFloor(x, z) {
-        return worldTunnels.length && player
+        return worldHasTunnels && player
             ? terrain.VolumeFloor(x, z, player.position.y, playerBody.kneeHeight)
             : terrainHeight(x, z);
     }
@@ -727,7 +702,7 @@
         let distance = cameraRay.length;
         // The engine (PlayerCameraTrace) marches the drawn ground and tunnels from the nearest mesh hit.
         const limit = terrain.TraceCameraGround(from.x, from.y, from.z, direction.x, direction.y, direction.z,
-            length, distance, worldTunnels.length > 0, player ? player.position.y : NaN);
+            length, distance, worldHasTunnels, player ? player.position.y : NaN);
         cameraTrace.from.copyFrom(from);
         cameraTrace.to.copyFrom(to);
         cameraTrace.revision = cameraGeometryRevision;
@@ -837,7 +812,7 @@
 
     function updateGatherableVisibility(mesh, resource) {
         const { x, z } = mesh.position;
-        const cut = resource.scattered && worldCarves.some(op => Math.hypot(x - op.x, z - op.z) < op.r);
+        const cut = resource.scattered && worldHasGeometry && terrain.WorldCutsScenery(x, z);
         const enabled = !cut && !collectedIds.has(resource.id);
         if (mesh.isEnabled(false) !== enabled) {
             mesh.setEnabled(enabled);
@@ -872,10 +847,7 @@
         syncCarveScenery();
         if (newCuts.length) {
             syncWaterDiscs();
-            for (const ch of chunkMap.values()) {
-                const touched = newCuts.filter(cut => brushTouchesChunk(ch, cut));
-                if (touched.length) { refreshChunk(ch, touched.some(cut => cut.geometryChanged)); }
-            }
+            refreshTouchedChunks(newCuts.flatMap(cut => [cut.x, cut.z, cut.r, cut.geometryChanged ? 1 : 0]));
         }
     }
 
@@ -980,7 +952,7 @@
 
     // The engine (TerrainVisibleGround) interpolates the drawn chunk triangles.
     function visibleGroundHeight(x, z, exterior = false) {
-        return terrain.VisibleGroundHeight(x, z, exterior, worldTunnels.length && player ? player.position.y : NaN);
+        return terrain.VisibleGroundHeight(x, z, exterior, worldHasTunnels && player ? player.position.y : NaN);
     }
 
     function highlightCollectionGround(point) {
@@ -1046,20 +1018,10 @@
     function setWorldEdits(edits, revision) {
         if (revision !== undefined && revision === editsAppliedRev) { return; }
         if (revision !== undefined) { editsAppliedRev = revision; }
-        const dirty = [...worldSculpts, ...worldPaints, ...worldCarves, ...worldTunnels];
-        worldSculpts.length = 0;
-        worldPaints.length = 0;
+        const dirty = terrain.ReplaceWorldEdits(JSON.stringify(edits || []));
         paletteDirty = true;
-        worldCarves.length = 0;
-        worldTunnels.length = 0;
-        for (const op of edits || []) {
-            if (recordSurfaceEdit(op)) { dirty.push(op); }
-        }
         syncTerrainEdits();
-        for (const ch of chunkMap.values()) {
-            const touched = dirty.filter(op => brushTouchesChunk(ch, op));
-            if (touched.length) { refreshChunk(ch, touched.some(op => op.kind !== 'paint')); }
-        }
+        refreshTouchedChunks(dirty);
         syncWaterDiscs();
         syncCarveRoofs();
         syncCarveScenery();
@@ -1833,7 +1795,7 @@
         const bytes = await fetchVerifiedGlb(entry);
         if (entry.id === 'flora.lawn-strip') {
             const mesh = await importGlbProto(entry.id, bytes, null);
-            try { gardenGrass.registerLawn(G.UltimaLawn.template(BABYLON, mesh)); }
+            try { gardenGrass.registerLawn(G.UltimaLawn.template(BABYLON, mesh, terrain)); }
             finally { mesh.dispose(); }
             glbStatus.loaded.push(entry.id);
             return;
@@ -2319,7 +2281,7 @@
         // The engine replaces this direction with the aim yaw in the close view.
         const { x: fx, z: fz } = ix || iz || analogX || analogZ ? camera.getForwardRay().direction : { x: 0, z: 0 };
         const [nextX, nextZ, yaw, travelled] = terrain.MovePlayer(x, y, z, player.rotation.y, fx, fz, ix, iz, analogX, analogZ,
-            !!pad[6], delta, worldTunnels.length > 0);
+            !!pad[6], delta, worldHasTunnels);
         player.position.x = nextX;
         player.position.z = nextZ;
         player.rotation.y = yaw;
@@ -2366,7 +2328,7 @@
             frame = terrain.AnimateCharacter(x, y, z, root.rotation.y,
                 rig.gaitPhase, rig.gaitWeight, rig.clock, rig.speaking, action?.elapsed ?? 0, action?.duration ?? 0,
                 distance, delta, root.name.length, listening, frozen, action?.bend ?? 0, action?.reach ?? 0,
-                rig.legs.length > 0, root === player, worldTunnels.length > 0);
+                rig.legs.length > 0, root === player, worldHasTunnels);
         }
         const [phase, weight] = frame;
         const clock = frame[12], speech = frame[13], elapsed = frame[14], previous = frame[15], progress = frame[16];
@@ -2420,7 +2382,7 @@
             const [leftSupport, rightSupport, floor] = terrain.SolvePlayerSupport(frame, root.rotation.y, FOOT_GAP);
             cameraFloor = floor;
             playerPosture = rig.skinPreview
-                ? terrain.AdvancePlayerPosture(root.position.x, root.position.z, cameraFloor, delta, frame[0], frame[1], worldTunnels.length > 0)
+                ? terrain.AdvancePlayerPosture(root.position.x, root.position.z, cameraFloor, delta, frame[0], frame[1], worldHasTunnels)
                 : null;
             if (leftSupport > leftFloor || rightSupport > rightFloor || playerPosture?.[2] > 0) {
                 angles = terrain.SolveSupportedLegs(ground, root.position.y, delta,
@@ -2619,7 +2581,7 @@
         if (stepSurfacesDirty) syncStepSurfaces();
         const { x, y, z } = player.position;
         const step = attempt => terrain.ShortenedStepAttempt(attempt, leg.side, x, y, z, player.rotation.y,
-            forward, lateral, lift, pitch, yaw, worldTunnels.length > 0);
+            forward, lateral, lift, pitch, yaw, worldHasTunnels);
         if (!step(0).length) return;
         const hip = leg.hip.rotationQuaternion.clone(), knee = leg.knee.rotation.x, roll = leg.hipRoll.rotation.z;
         const ankle = leg.ankle.rotationQuaternion.clone();
