@@ -132,24 +132,29 @@
         };
     }
 
-    // The bare foot is longer than the boot at the big toe, which showed through the leather.
-    // The boots are always worn, so the body drops the triangles carried by the toe bones.
-    function hideToes(BABYLON, container, skeleton) {
-        const toes = new Set(['ball_l', 'ball_r'].map(name => skeleton.bones.findIndex(bone => bone.name === name)));
+    // The complete body used to stay under the garments and showed through them: the big toe
+    // through the boot tip, the knees through the trousers when kneeling. Trousers and boots are
+    // always worn, so the body drops the triangles they cover: every triangle on a toe bone, and
+    // those wholly on the thigh, calf and foot bones (the border with the pelvis stays).
+    function hideCoveredSkin(BABYLON, container, skeleton) {
+        const index = names => new Set(names.flatMap(name => ['_l', '_r'].map(side =>
+            skeleton.bones.findIndex(bone => bone.name === name + side))));
+        const toes = index(['ball']), legs = index(['ball', 'foot', 'calf', 'thigh']);
         const { MatricesIndicesKind, MatricesWeightsKind } = BABYLON.VertexBuffer;
         for (const mesh of container.meshes) {
             if (mesh.material?.name !== 'avatar-skin' || !mesh.isVerticesDataPresent(MatricesIndicesKind)) continue;
             const joints = mesh.getVerticesData(MatricesIndicesKind), weights = mesh.getVerticesData(MatricesWeightsKind);
-            const onToe = vertex => {
-                let lead = 0;
-                for (let slot = 1; slot < 4; slot++) if (weights[vertex * 4 + slot] > weights[vertex * 4 + lead]) lead = slot;
-                return toes.has(joints[vertex * 4 + lead]);
+            const lead = vertex => {
+                let slot = 0;
+                for (let other = 1; other < 4; other++) if (weights[vertex * 4 + other] > weights[vertex * 4 + slot]) slot = other;
+                return joints[vertex * 4 + slot];
             };
             const indices = mesh.getIndices(), kept = [];
-            for (let i = 0; i < indices.length; i += 3)
-                if (!onToe(indices[i]) && !onToe(indices[i + 1]) && !onToe(indices[i + 2])) kept.push(indices[i], indices[i + 1], indices[i + 2]);
+            for (let i = 0; i < indices.length; i += 3) {
+                const bones = [lead(indices[i]), lead(indices[i + 1]), lead(indices[i + 2])];
+                if (!bones.some(bone => toes.has(bone)) && !bones.every(bone => legs.has(bone))) kept.push(indices[i], indices[i + 1], indices[i + 2]);
+            }
             if (kept.length < indices.length) mesh.setIndices(kept);
-            mesh.metadata = { ...mesh.metadata, hiddenToeTriangles: (indices.length - kept.length) / 3 };
         }
     }
 
@@ -278,7 +283,7 @@
             // restFit: { joints, segments, solve } from the engine's supine fit (PlayerRestFit).
             const restOnFloor = root.UltimaCharacterRestPose.bind(BABYLON, skeleton, visual, rig.root, restFit);
             const alignFeet = fitLegs(BABYLON, rig, visual, targets, solveLegs);
-            hideToes(BABYLON, container, skeleton);
+            hideCoveredSkin(BABYLON, container, skeleton);
 
             // Let Babylon deform the display mesh. The procedural rig still provides all contacts and hitboxes.
             for (const mesh of container.meshes) {

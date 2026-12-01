@@ -80,8 +80,8 @@ internal static partial class PlayerOutfitPosture
             }
             """);
         var garmentNames = new[] { "outfit-shirt", "outfit-trousers", "outfit-boots" };
-        // The body keeps every triangle except the 2,740 on the toe bones, which the boots cover.
-        Check(layers.TryGetValue("avatar-skin", out var body) && body is { Indices: 45_780, Opaque: true } &&
+        // The body keeps every triangle except the 5,964 on the leg and toe bones, under trousers and boots.
+        Check(layers.TryGetValue("avatar-skin", out var body) && body is { Indices: 36_108, Opaque: true } &&
             garmentNames.All(name => layers.TryGetValue(name, out var layer) && layer is { SameGeometry: false, Opaque: true }),
             "Opaque garments have independent geometry over the complete player skin.", layers);
         Check(garmentNames.Take(2).All(name => layers[name].Morph == "fabric-drape"),
