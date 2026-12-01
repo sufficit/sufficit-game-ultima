@@ -27,6 +27,7 @@ internal static class RulesAndNpcChecks
         WorldCanopyBendChecks.Run(Check);
         WorldFootstepsChecks.Run(Check);
         WorldPlacementTransformChecks.Run(Check);
+        WorldAssetCanonChecks.Run(Check);
         WorldBuildToolChecks.Run(Check);
         TerrainScatterPlanChecks.Run(Check);
         WorldInteractionChecks.Run(Check);

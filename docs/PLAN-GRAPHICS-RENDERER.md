@@ -222,11 +222,18 @@ until the maintainer says otherwise:
      tint and yaw come from `WorldPlacementTransform`, as in the Babylon.js
      game. The Babylon.js import turns glTF content half a turn when it
      converts it to its left-handed space; in this mirrored scene that is a
-     half turn under the placement's yaw (derived, not yet checked against a
-     Babylon.js capture). `graphics-game` plants a catalog rock through the
-     server and waits for it, in the worker and on the main thread.
-   - Not yet: lanterns and their point lights, uploaded assets, tint,
-     collectible highlights and a visual comparison of the orientation.
+     half turn under the placement's yaw. `graphics-game` plants a catalog rock
+     through the server and waits for it, in the worker and on the main thread.
+   - Parity: every prototype is normalized as the Babylon.js game does
+     (`WorldAssetCanon`, moved out of `game-core.js`: largest side = the
+     asset's canonical size, base centred). The `placement-parity` scenario
+     plants a log, a stump and a rock with different yaws and scales and
+     compares their world boxes, measured as Babylon.js measures instances;
+     all three agree within 1 mm, which confirms the half turn. It also found
+     a Babylon.js bug: the rock prototype kept the glTF root quaternion, so
+     planted rocks ignored their yaw; the normalized prototype now drops it.
+   - Not yet: lanterns and their point lights, uploaded assets, tint and
+     collectible highlights.
 5. Pending. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.
 6. Pending. Lighting and weather: sun and moon, sky, fog, rain, wet ground,
@@ -251,5 +258,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 4, compare the placement orientation with Babylon.js,
-then lanterns; checkpoint 5 remote avatars.
+Next action: checkpoint 4, lanterns and their lights; checkpoint 5 remote
+avatars.

@@ -16,6 +16,7 @@ try
     {
         "remote-performance" or "camera-performance" or "browser-resources" when RemotePerformance.UsesSwiftShader => RemotePerformance.SwiftShaderArgs,
         "hud-status" when browserArgs.Length == 0 => HudStatus.DefaultBrowserArgs,
+        "placement-parity" when browserArgs.Length == 0 => PlacementParity.DefaultBrowserArgs,
         _ => browserArgs
     };
     using var playwright = await Playwright.CreateAsync();
@@ -84,6 +85,9 @@ try
             break;
         case "graphics":
             await Graphics.RunAsync(browser);
+            break;
+        case "placement-parity":
+            await PlacementParity.RunAsync(browser);
             break;
         case "graphics-game":
             await GraphicsGameStreaming.RunAsync(browser);
@@ -158,7 +162,7 @@ try
             await DialogLogLive.RunAsync(browser);
             break;
         default:
-            throw new ArgumentException("Cenários disponíveis: collision, graphics-game, graphics-timing, step, clock, backpack, camera-streaming, camera-performance, terrain-cache, terrain-seams, garden, tunnel, world-undo, graphics, model-preview, crowd, remote-performance, declarative-windows, hud-status, browser-services, local-preferences, mobile-layout, input-devices, dialog-log, office, camera-views, humanoid-body, character-profile, real-guardian, hosted-guardian, guardian-turn-acceptance, guardian-cpu-tools, shared-environment.");
+            throw new ArgumentException("Cenários disponíveis: collision, placement-parity, graphics-game, graphics-timing, step, clock, backpack, camera-streaming, camera-performance, terrain-cache, terrain-seams, garden, tunnel, world-undo, graphics, model-preview, crowd, remote-performance, declarative-windows, hud-status, browser-services, local-preferences, mobile-layout, input-devices, dialog-log, office, camera-views, humanoid-body, character-profile, real-guardian, hosted-guardian, guardian-turn-acceptance, guardian-cpu-tools, shared-environment.");
     }
     return 0;
 }

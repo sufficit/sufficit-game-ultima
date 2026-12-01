@@ -1758,11 +1758,13 @@
         merged.refreshBoundingInfo();
         if (scaleM === null) { merged.setEnabled(false); return merged; }
         const { minimum: min, maximum: max } = merged.getBoundingInfo().boundingBox;
-        const maxDim = Math.max(max.x - min.x, max.y - min.y, max.z - min.z) || 1;
-        const k = scaleM / maxDim;
+        const [k, offsetX, offsetY, offsetZ] = terrain.NormalizeAsset(scaleM, min.x, min.y, min.z, max.x, max.y, max.z);
         merged.scaling.setAll(k);
-        merged.position.set(-(min.x + max.x) / 2 * k, -min.y * k, -(min.z + max.z) / 2 * k);
+        merged.position.set(offsetX, offsetY, offsetZ);
         merged.bakeCurrentTransformIntoVertices();
+        // A leftover quaternion from the glTF root makes instances ignore rotation.y (placement yaw).
+        merged.rotationQuaternion = null;
+        merged.rotation.setAll(0);
         merged.refreshBoundingInfo();
         merged.name = 'glb-' + id;
         merged.isVisible = false;
@@ -1770,23 +1772,23 @@
         return merged;
     }
 
-    // Como cada asset entra no mundo: escala canônica (scaleM), sombra e espalhamento
+    // Como cada asset entra no mundo: sombra e espalhamento (a escala canônica vem do motor, WorldAssetCanon),
     // reusando os colocadores resumíveis (mesmos filtros de trilha/altitude/inclinação).
     const glbPlacements = {
-        'scenery.bush': { scaleM: 0.95, shadows: true, place: (p) => batchedSteps('arbustos', makeInstancePlacer(p, 120, { minScale: 0.7, maxScale: 1.5, maxAlt: 15, maxSlope: 0.55, sink: 0.02, minR: 5 })) },
-        'flora.flowers': { scaleM: 0.55, shadows: false, place: (p) => batchedSteps('flores', makeInstancePlacer(p, 160, { minScale: 0.7, maxScale: 1.3, maxAlt: 12, maxSlope: 0.5, sink: 0.01, minR: 4.5 })) },
-        'flora.mushroom': { scaleM: 0.32, shadows: false, place: (p) => batchedSteps('cogumelos', makeInstancePlacer(p, 60, { minScale: 0.7, maxScale: 1.6, maxAlt: 12, maxSlope: 0.5, sink: 0.01, minR: 5 })) },
-        'flora.fern': { scaleM: 1.15, shadows: false, place: (p) => batchedSteps('samambaias', makeInstancePlacer(p, 80, { minScale: 0.7, maxScale: 1.4, maxAlt: 14, maxSlope: 0.55, sink: 0.02, minR: 5 })) },
-        'prop.log': { scaleM: 2.3, shadows: true, place: (p) => batchedSteps('troncos', makeInstancePlacer(p, 14, { minScale: 0.8, maxScale: 1.3, maxAlt: 15, maxSlope: 0.4, sink: 0.06, minR: 6 })) },
-        'prop.stump': { scaleM: 0.75, shadows: true, place: (p) => batchedSteps('tocos', makeInstancePlacer(p, 16, { minScale: 0.8, maxScale: 1.4, maxAlt: 16, maxSlope: 0.45, sink: 0.04, minR: 6 })) }
+        'scenery.bush': { shadows: true, place: (p) => batchedSteps('arbustos', makeInstancePlacer(p, 120, { minScale: 0.7, maxScale: 1.5, maxAlt: 15, maxSlope: 0.55, sink: 0.02, minR: 5 })) },
+        'flora.flowers': { shadows: false, place: (p) => batchedSteps('flores', makeInstancePlacer(p, 160, { minScale: 0.7, maxScale: 1.3, maxAlt: 12, maxSlope: 0.5, sink: 0.01, minR: 4.5 })) },
+        'flora.mushroom': { shadows: false, place: (p) => batchedSteps('cogumelos', makeInstancePlacer(p, 60, { minScale: 0.7, maxScale: 1.6, maxAlt: 12, maxSlope: 0.5, sink: 0.01, minR: 5 })) },
+        'flora.fern': { shadows: false, place: (p) => batchedSteps('samambaias', makeInstancePlacer(p, 80, { minScale: 0.7, maxScale: 1.4, maxAlt: 14, maxSlope: 0.55, sink: 0.02, minR: 5 })) },
+        'prop.log': { shadows: true, place: (p) => batchedSteps('troncos', makeInstancePlacer(p, 14, { minScale: 0.8, maxScale: 1.3, maxAlt: 15, maxSlope: 0.4, sink: 0.06, minR: 6 })) },
+        'prop.stump': { shadows: true, place: (p) => batchedSteps('tocos', makeInstancePlacer(p, 16, { minScale: 0.8, maxScale: 1.4, maxAlt: 16, maxSlope: 0.45, sink: 0.04, minR: 6 })) }
     };
 
     // Alternativas low-poly (fase 5): assumem o espalhamento com as mesmas regras e
     // contagens dos modelos procedurais que substituem — o mundo fica igual em forma.
     const glbAltPlacements = {
-        'flora.pine': { scaleM: 7.0, shadows: true, place: (p) => batchedSteps('árvores low-poly', makeTreePlacer([p], 0.12, 64, 0.28)) },
-        'rock.boulder2': { scaleM: 1.9, shadows: true, place: (p) => batchedSteps('pedras low-poly', makeInstancePlacer(p, 26, { minScale: 0.6, maxScale: 2.2, maxAlt: 26, maxSlope: 0.9, sink: -0.18, minR: 6 })) },
-        'scenery.grass2': { scaleM: 0.55, shadows: false, place: (p) => batchedSteps('grama low-poly', makeInstancePlacer(p, 420, { minScale: 0.7, maxScale: 1.5, maxAlt: 14, maxSlope: 0.55, sink: 0, minR: 4.5 })) }
+        'flora.pine': { shadows: true, place: (p) => batchedSteps('árvores low-poly', makeTreePlacer([p], 0.12, 64, 0.28)) },
+        'rock.boulder2': { shadows: true, place: (p) => batchedSteps('pedras low-poly', makeInstancePlacer(p, 26, { minScale: 0.6, maxScale: 2.2, maxAlt: 26, maxSlope: 0.9, sink: -0.18, minR: 6 })) },
+        'scenery.grass2': { shadows: false, place: (p) => batchedSteps('grama low-poly', makeInstancePlacer(p, 420, { minScale: 0.7, maxScale: 1.5, maxAlt: 14, maxSlope: 0.55, sink: 0, minR: 4.5 })) }
     };
 
     // Um asset do catálogo: rede/hash fora da fila (I/O), o espalhamento (CPU real:
@@ -1804,7 +1806,8 @@
             glbStatus.loaded.push(entry.id);
             return;
         }
-        const proto = await importGlbProto(entry.id, bytes, (alt || cfg)?.scaleM ?? (entry.id === 'scenery.bush-lod2' ? glbPlacements['scenery.bush'].scaleM : 1));
+        // The engine (WorldAssetCanon) holds each asset's canonical size.
+        const proto = await importGlbProto(entry.id, bytes, terrain.AssetCanonicalSize(entry.id));
         const shrub = entry.id === 'scenery.bush' || entry.id === 'scenery.bush-lod2';
         if (shrub) G.UltimaCanopy.prepareShrub(BABYLON, proto, entry.id === 'scenery.bush');
         glbRegistry.set(entry.id, { proto: proto, entry: entry });

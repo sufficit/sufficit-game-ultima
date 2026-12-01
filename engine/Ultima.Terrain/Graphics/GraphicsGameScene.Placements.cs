@@ -37,7 +37,7 @@ internal sealed partial class GraphicsGameScene
                     wanted.Add((uid, asset, p.Clone()));
         var loaded = new List<(string Uid, Node Node)>();
         foreach (var (uid, asset, placement) in wanted)
-            if (await AssetAsync(asset) is { } source) loaded.Add((uid, Place(source, placement)));
+            if (await AssetAsync(asset) is { } source) loaded.Add((uid, Place(source, WorldAssetCanon.Size(asset), placement)));
         // A newer map arrived while assets loaded: it replaces this one.
         if (revision != _placementRevision) return;
         foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
@@ -47,15 +47,17 @@ internal sealed partial class GraphicsGameScene
 
     // The engine and Babylon.js are left-handed and Babylon.js turns glTF content half a turn when it converts it; in
     // this mirrored scene that leaves a half turn under the placement's own yaw (see the plan, checkpoint 4).
-    private static Node Place(Scene source, JsonElement p)
+    private static Node Place(Scene source, double size, JsonElement p)
     {
         var parameters = p.TryGetProperty("parameters", out var values) ? values : default;
         double Parameter(string name) =>
             parameters.ValueKind == JsonValueKind.Object && parameters.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number
                 ? v.GetDouble() : double.NaN;
+        // The prototype is normalized as in the Babylon.js game (WorldAssetCanon): largest side = canonical size, base centred.
         var bounds = source.ComputeBounds();
+        var canon = WorldAssetCanon.Normalize(size, bounds.Min.X, bounds.Min.Y, bounds.Min.Z, bounds.Max.X, bounds.Max.Y, bounds.Max.Z);
         var transform = WorldPlacementTransform.Resolve(Number(p, "scale"), Number(p, "rot"), Parameter("scaleX"), Parameter("scaleY"),
-            Parameter("scaleZ"), Parameter("heightM"), Parameter("tintRgb"), Parameter("rotationY"), bounds.Max.Y - bounds.Min.Y);
+            Parameter("scaleZ"), Parameter("heightM"), Parameter("tintRgb"), Parameter("rotationY"), (bounds.Max.Y - bounds.Min.Y) * canon[0]);
         double x = Number(p, "x"), z = Number(p, "z"), y = Number(p, "y");
         var ground = double.IsFinite(y) && y != 0 ? y : BrowserExports.Height(x, z);
         var node = new Node("place-" + Text(p, "uid"))
@@ -65,7 +67,12 @@ internal sealed partial class GraphicsGameScene
             Scale = new((float)transform[0], (float)transform[1], (float)transform[2]),
         };
         var turned = node.AddChild(new Node("handedness") { Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI) });
-        foreach (var root in source.Nodes) turned.AddChild(Clone(root));
+        var normalized = turned.AddChild(new Node("canon")
+        {
+            Translation = new((float)canon[1], (float)canon[2], (float)canon[3]),
+            Scale = new Vector3((float)canon[0]),
+        });
+        foreach (var root in source.Nodes) normalized.AddChild(Clone(root));
         return node;
     }
 
