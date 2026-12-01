@@ -145,13 +145,26 @@ until the maintainer says otherwise:
    - CPU: the Graphics frame costs about a tenth of the Babylon.js scene
      frame on the CPU, but the scenes differ (Graphics draws 55 terrain and
      player draws; Babylon.js draws the full garden with 75 active meshes).
-   - GPU: Graphics already spends four times the Babylon.js garden on the
-     terrain alone. The output pass, a full-screen pass that samples the
-     shadow map, the environment cube and depth besides the HDR colour,
-     takes more than half of it. Its cost and the options that reduce it
-     (fog, ambient occlusion and the other output effects) are a
-     Sufficit.Graphics question to agree with the session that owns the
-     frame builder before checkpoint 3 adds content.
+   - GPU: Graphics spent four times the Babylon.js garden on the terrain
+     alone, and the output pass took more than half of it. Without vsync
+     (`--disable-gpu-vsync --disable-frame-rate-limit`) the times stayed the
+     same (Graphics about 99 FPS, Babylon.js 367 FPS), so it was not a
+     presentation wait, and the scene sets no `Weather`, so no volumetric
+     fog. Turning the library's ambient occlusion off cut the output pass
+     from 5.5 to 0.6 ms and the frame from 9.5 to 4.5 ms; bloom costs
+     0.4 ms. The Babylon.js standard profile has no SSAO, so the scene now
+     leaves ambient occlusion off. After that, on the AOT build: Graphics
+     4.5 to 4.6 ms of GPU per frame in both hosts (192 FPS in the worker
+     without vsync) against 2.2 to 2.6 ms for the Babylon.js garden
+     (359 FPS). Passes: cascade shadow 0.6, opaque 2.8, bloom 0.4 to 0.5
+     and output 0.6 ms.
+   - The remaining gap is the opaque pass: the 5 by 5 chunk window draws
+     204,800 terrain triangles without level of detail. Chunk streaming and
+     terrain detail belong to checkpoint 3.
+   - Library findings for the session that owns Sufficit.Graphics: the
+     ambient occlusion pass has its own pass kind but its GPU time was
+     reported inside the output pass, and at 1280 × 720 on an integrated
+     GPU it costs about 4.9 ms.
    - The Babylon.js main-thread game chose WebGL 2 on this machine, so the
      comparison mixes WebGL and WebGPU; its worker mode is not measured
      here because the instrumentation would have to run inside the worker.
@@ -183,5 +196,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: agree on the output pass cost in Sufficit.Graphics, then
-checkpoint 3, terrain.
+Next action: checkpoint 3, terrain (chunk streaming and terrain detail
+first, since the opaque pass is the remaining GPU gap).

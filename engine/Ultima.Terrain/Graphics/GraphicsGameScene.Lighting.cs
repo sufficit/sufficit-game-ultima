@@ -29,6 +29,9 @@ internal sealed partial class GraphicsGameScene
         lighting.SkyColor = new(.62f, .72f, .86f);
         lighting.GroundColor = new(.32f, .30f, .24f);
         lighting.Shadows = _light[WorldLighting.Shadows] > 0;
+        // The Babylon.js standard profile has no SSAO, and the library's ambient occlusion took 4.9 of 9.5 GPU ms at
+        // 1280 × 720 on an integrated GPU (checkpoint 2), so this scene matches the standard profile and leaves it off.
+        lighting.AmbientOcclusion = 0;
         lighting.Background = new((float)_light[WorldLighting.FogColor], (float)_light[WorldLighting.FogColor + 1],
             (float)_light[WorldLighting.FogColor + 2]);
     }
