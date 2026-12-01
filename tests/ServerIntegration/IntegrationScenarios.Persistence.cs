@@ -92,6 +92,8 @@ internal static partial class IntegrationScenarios
             await h.Json(url, command, new JsonObject { ["action"] = "undo_surface", ["edit"] = removed["edit"]!.DeepClone() }, a);
             tunnel = await h.Json(url, command, corridor, b);
 
+            await RelocationIntegration.VerifyAsync(h, url, a, b);
+
             final = await h.Json(url, "/v1/game/map");
             Check(Flag(final["volumeTunnels"]), "corredores volumétricos anunciados", final["volumeTunnels"]);
             // Só as edições dos jogadores têm "edit": a cristalização de chunk vem em nome da Guardiã.

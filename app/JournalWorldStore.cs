@@ -204,6 +204,11 @@ sealed class JournalWorldStore : IWorldStore
                 st.SurfaceEdits.Add((JsonObject)o.DeepClone());
                 if (J.TryInt(o["rev"], out var revE) && revE > st.Revision) st.Revision = (int)Math.Min(int.MaxValue, revE);
                 break;
+            case "relocate":   // one record per scattered object: the latest position replaces the previous one
+                st.SurfaceEdits.RemoveAll(change => J.Str(change["kind"]) == "relocate" && J.Str(change["id"]) == J.Str(o["id"]));
+                st.SurfaceEdits.Add((JsonObject)o.DeepClone());
+                if (J.TryInt(o["rev"], out var revM) && revM > st.Revision) st.Revision = (int)Math.Min(int.MaxValue, revM);
+                break;
             case "place":
             {
                 var p = Placement.FromJson(o);

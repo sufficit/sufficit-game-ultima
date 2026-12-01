@@ -82,6 +82,9 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
 
     private async Task SendWorldEditAsync(JsonElement? operation, bool undo, CancellationToken token)
     {
+        // A carried object is already on the ground locally; without a server that shares it, nothing is reported.
+        var relocation = operation is { ValueKind: JsonValueKind.Object } sent && sent.TryGetProperty("action", out var action) &&
+            action.ValueKind == JsonValueKind.String && action.ValueEquals("relocate");
         await _editGate.WaitAsync(token);
         try
         {
@@ -93,7 +96,7 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
             }
             if (string.IsNullOrEmpty(endpoint.Token))
             {
-                Status?.Invoke("Conecte-se ao servidor do jogo para editar o mundo.");
+                if (!relocation) Status?.Invoke("Conecte-se ao servidor do jogo para editar o mundo.");
                 return;
             }
 
@@ -108,6 +111,7 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
             var result = await SendAsync<Reply>(endpoint, HttpMethod.Post, "/v1/game/command", content, 15, token);
             if (result?.Error is { Length: > 0 } error)
             {
+                if (relocation && error == "unknown_action") return;
                 Status?.Invoke($"Edição recusada: {error}.");
                 return;
             }
@@ -132,6 +136,7 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
             _surfaceEdits.TryPop(out _);
             Status?.Invoke("A edição já foi removida do mundo.");
         }
+        catch (WorkshopException ex) when (relocation && ex.Code == "unknown_action") { }
         catch (Exception ex) when (!token.IsCancellationRequested) { Status?.Invoke($"Edição falhou: {ex.Message}"); }
         finally { _editGate.Release(); }
     }

@@ -815,7 +815,8 @@
             trackObstacle(mesh, obstacle.proto, obstacle.label, obstacle.fixedRadius, obstacle.footprint);
         },
         notice: message => dotnet.invokeMethodAsync('OnBackpackStatus', message),
-        getWorldTime: () => worldTimeAnchor ? worldTimeAnchor.epoch + performance.now() - worldTimeAnchor.monotonic : Date.now()
+        getWorldTime: () => worldTimeAnchor ? worldTimeAnchor.epoch + performance.now() - worldTimeAnchor.monotonic : Date.now(),
+        share: op => { if (typeof host.worldOp === 'function') host.worldOp(op); }
     });
     const resourceLabels = new Map([
         ['tree.pine', 'Pinheiro'], ['flora.pine', 'Pinheiro'],
@@ -1050,6 +1051,7 @@
         syncWaterDiscs();
         syncCarveRoofs();
         syncCarveScenery();
+        gardenCarry.setRelocations(edits);
     }
 
     const { applyPlacementOp, setPlacements, updateGardenLights, flushPendingPlacements, nearbyLantern } =
@@ -1063,6 +1065,7 @@
         if (!op) return false;
         if (op.kind === 'place' || op.kind === 'remove' || op.kind === 'customize') return applyPlacementOp(op);
         if (op.rev !== undefined) { editsAppliedRev = op.rev; }
+        if (op.kind === 'relocate') return gardenCarry.relocate(op);
         return applySurfaceEdit(op);
     }
 

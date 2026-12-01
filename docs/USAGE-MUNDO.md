@@ -28,6 +28,21 @@ O raio fica entre 1,8 e 3 m. Cada ponto indica a altura da superfície
 escolhida. O servidor deriva os pontos internos abaixo dela e registra
 toda a trajetória como um lote no journal.
 
+## Objetos carregados
+
+Um objeto do cenário solto no chão passa a valer para todos os jogadores.
+Ao soltar, o jogo envia
+`{"action":"relocate","id":"scenery:…","asset":"flora.mushroom","x":…,"y":…,"z":…,"rot":…}`.
+O servidor aceita objetos espalhados do cenário, a até 6 m do personagem, e
+guarda um registro por objeto: a posição mais recente substitui a anterior.
+
+Uma planta arrancada envia também `hollow`, com a posição e o raio do solo
+exposto. O servidor mantém o primeiro `hollow` do objeto e grava a hora em
+que a planta saiu. A grama fecha o solo exposto da borda para o centro:
+7 dias sem mudança e depois 2,5 cm por semana.
+
+Sem conexão com o servidor do jogo, o objeto muda de lugar só nesta sessão.
+
 ## Catálogo de cada instalação
 
 | Variável | Efeito |

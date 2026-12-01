@@ -1,8 +1,8 @@
 (function (scope) {
     'use strict';
 
-    scope.createGardenCarry = function (B, { getEngine, getPlayer, getFloor, obstacles, suspendObstacle, restoreObstacle, notice, getWorldTime }) {
-        const candidates = new Map();
+    scope.createGardenCarry = function (B, { getEngine, getPlayer, getFloor, obstacles, suspendObstacle, restoreObstacle, notice, getWorldTime, share }) {
+        const candidates = new Map(), scattered = new Map(), relocations = new Map();
         const kinds = new Map();
         const eye = B.Vector3.Zero(), direction = B.Vector3.Zero(), handPosition = B.Vector3.Zero();
         const palms = [B.Vector3.Zero(), B.Vector3.Zero()], hollows = [], profiles = new Map();
@@ -27,10 +27,13 @@
             const grip = getEngine().CarryGripRadius(kind, gripReach(mesh, box), Math.min(halfX, halfZ));
             const item = { mesh, resource, kind, halfX, halfZ, height, massKg, root, grip, bottom: box.minimum.y * mesh.scaling.y };
             candidates.set(mesh, item);
+            scattered.set(resource.id, item);
             mesh.onDisposeObservable.addOnce(() => {
                 candidates.delete(mesh);
+                if (scattered.get(resource.id) === item) scattered.delete(resource.id);
                 if (target === item) end();
             });
+            if (relocations.has(resource.id)) relocate(relocations.get(resource.id));
         }
 
         // Widest horizontal reach of the model around the height where the hands close, measured once per model.
@@ -71,26 +74,65 @@
             return soil;
         }
 
-        // The clod travels with the plant from then on. The ground keeps the hollow it left.
-        function uproot(item) {
-            const { mesh, root: [radius, depth], bottom } = item;
-            const scene = mesh.getScene(), scale = mesh.scaling;
-            const ball = B.MeshBuilder.CreateSphere('garden-root-ball', { diameter: 2, segments: 8 }, scene);
+        // The clod travels with the plant from then on.
+        function rootBall(item) {
+            const { mesh, root: [radius, depth], bottom } = item, scale = mesh.scaling;
+            const ball = B.MeshBuilder.CreateSphere('garden-root-ball', { diameter: 2, segments: 8 }, mesh.getScene());
             ball.parent = mesh;
             ball.scaling.set(radius / Math.abs(scale.x), depth / Math.abs(scale.y), radius / Math.abs(scale.z));
             ball.position.set(0, (bottom - depth * .45) / scale.y, 0);
-            const hollow = B.MeshBuilder.CreateDisc('garden-root-hollow', { radius: radius * 1.25, tessellation: 14 }, scene);
+            item.rootBall = dress(ball, mesh);
+        }
+
+        // The ground keeps the hollow the plant left: { x, y, z, r } and the world time it came out.
+        function bare(item, origin, since) {
+            item.hollow?.dispose();
+            const hollow = B.MeshBuilder.CreateDisc('garden-root-hollow', { radius: origin.r, tessellation: 14 }, item.mesh.getScene());
             hollow.rotation.x = Math.PI / 2;
-            hollow.position.set(mesh.position.x, mesh.position.y + bottom + .012, mesh.position.z);
-            for (const part of [ball, hollow]) {
-                part.material = soilMaterial(scene);
-                part.layerMask = mesh.layerMask;
-                part.isPickable = false;
+            hollow.position.set(origin.x, origin.y, origin.z);
+            item.hollow = dress(hollow, item.mesh);
+            item.origin = origin;
+            hollows.push({ mesh: hollow, radius: origin.r, since });
+            item.mesh.onDisposeObservable.addOnce(() => hollow.dispose());
+        }
+
+        function dress(part, mesh) {
+            part.material = soilMaterial(mesh.getScene());
+            part.layerMask = mesh.layerMask;
+            part.isPickable = false;
+            return part;
+        }
+
+        function uproot(item) {
+            const { mesh, root: [radius], bottom } = item;
+            rootBall(item);
+            bare(item, { x: mesh.position.x, y: mesh.position.y + bottom + .012, z: mesh.position.z, r: radius * 1.25 }, getWorldTime());
+        }
+
+        // Shared world record of a carried object: where it stands now and the bare soil it left.
+        function relocate(op) {
+            relocations.set(op.id, op);
+            const item = scattered.get(op.id);
+            if (!item || item === target) return false;
+            const { mesh, resource } = item;
+            if (op.hollow && !(item.shared === op.hollow.at)) {
+                item.shared = op.hollow.at;
+                bare(item, op.hollow, op.hollow.at * 1000);
             }
-            item.rootBall = ball;
-            item.hollow = hollow;
-            hollows.push({ mesh: hollow, radius: radius * 1.25, since: getWorldTime() });
-            mesh.onDisposeObservable.addOnce(() => hollow.dispose());
+            if (item.root && !item.rootBall) rootBall(item);
+            resource.detached = true;
+            if (mesh.position.x === op.x && mesh.position.y === op.y && mesh.position.z === op.z) return true;
+            const obstacle = suspendObstacle(mesh);
+            mesh.position.set(op.x, op.y, op.z);
+            mesh.rotation.set(0, op.rot, 0);
+            mesh.computeWorldMatrix(true);
+            restoreObstacle(mesh, obstacle);
+            return true;
+        }
+
+        function setRelocations(edits) {
+            for (const op of edits ?? []) if (op.kind === 'relocate') relocate(op);
+            regrow();
         }
 
         function end() {
@@ -158,7 +200,12 @@
                 notice('Não há espaço para colocar o objeto aqui.');
                 return;
             }
-            place(px, floor - bottom, pz, yaw, true);
+            // The journal keeps millimetres; placing the same values keeps every client identical.
+            const { resource, origin } = target, spot = [px, floor - bottom, pz].map(value => Math.round(value * 1000) / 1000);
+            place(spot[0], spot[1], spot[2], yaw, true);
+            // Everyone sees the object where it was put down, and the soil a plant left bare.
+            share?.({ action: 'relocate', id: resource.id, asset: resource.asset, x: spot[0], y: spot[1], z: spot[2], rot: yaw,
+                hollow: origin ?? undefined });
             notice('Objeto colocado no chão.');
         }
 
@@ -289,12 +336,12 @@
             if (target.uprooted) {
                 target.rootBall.dispose();
                 target.hollow.dispose();
-                target.rootBall = target.hollow = null;
+                target.rootBall = target.hollow = target.origin = null;
             }
             place(x, y, z, target.yawFrom, target.resource.detached);
         }
 
-        return { register, toggle, applyPose, interrupt, active: () => target !== null, barePatches: regrow,
+        return { register, toggle, applyPose, interrupt, active: () => target !== null, barePatches: regrow, relocate, setRelocations,
             status: () => target && { id: target.resource.id, asset: target.resource.asset, attached,
                 massKg: target.massKg, effort: target.effort, rootBall: !!target.rootBall,
                 grip: target.grip, handGap: target.gap } };
