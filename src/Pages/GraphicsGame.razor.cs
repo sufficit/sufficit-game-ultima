@@ -18,6 +18,9 @@ public partial class GraphicsGame : IAsyncDisposable
     private ElementReference _canvas;
     private IJSObjectReference? _module;
     private bool _onMainThread;
+    private WebGpuViewOptions _options = GraphicsGameScene.OptionsFor(false);
+    private WebGpuRenderer? _renderer;
+    private DotNetObjectReference<GraphicsGame>? _self;
     private bool _ready;
     private string? _unavailable;
 
@@ -26,22 +29,26 @@ public partial class GraphicsGame : IAsyncDisposable
 
     protected override void OnInitialized()
     {
-        _onMainThread = new Uri(Navigation.Uri).Query.Contains("render=main", StringComparison.Ordinal);
+        var query = new Uri(Navigation.Uri).Query;
+        _onMainThread = query.Contains("render=main", StringComparison.Ordinal);
         if (!_onMainThread) return;
+        _options = GraphicsGameScene.OptionsFor(query.Contains("gpuTiming=1", StringComparison.Ordinal));
         _main = new GraphicsGameScene();
         _scene = _main.Scene;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _onMainThread) return;
+        if (!firstRender) return;
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
-        await _module.InvokeVoidAsync("start", _canvas);
+        if (_onMainThread) await _module.InvokeVoidAsync("exposeMain", _self = DotNetObjectReference.Create(this));
+        else await _module.InvokeVoidAsync("start", _canvas);
     }
 
     private Task ReadyAsync(WebGpuRenderer renderer)
     {
         _main?.Attach(renderer);
+        _renderer = renderer;
         _ready = true;
         return Task.CompletedTask;
     }
@@ -51,6 +58,10 @@ public partial class GraphicsGame : IAsyncDisposable
         _main?.Advance(seconds);
         return ValueTask.CompletedTask;
     }
+
+    /// <summary>Renderer statistics for the page probe (see GraphicsGameScene.StatsJson).</summary>
+    [JSInvokable]
+    public async Task<string?> Stats() => _renderer is { } renderer ? GraphicsGameScene.StatsJson(await renderer.StatsAsync()) : null;
 
     private void Unavailable(WebGpuAvailability availability) => _unavailable = availability.ToString();
 
@@ -68,6 +79,7 @@ public partial class GraphicsGame : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _self?.Dispose();
         if (_module is null) return;
         try
         {

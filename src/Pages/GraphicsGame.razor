@@ -16,7 +16,7 @@
     else if (_scene is not null)
     {
         <div style="width:100%;height:100%" @onkeydown="KeyDown" @onkeyup="KeyUp" @onpointermove="PointerMove" @onwheel="Wheel" tabindex="0">
-            <WebGpuView Scene="_scene" Options="GraphicsGameScene.Options" FrameCamera="false" OnReady="ReadyAsync" OnFrame="UpdateFrame"
+            <WebGpuView Scene="_scene" Options="_options" FrameCamera="false" OnReady="ReadyAsync" OnFrame="UpdateFrame"
                         OnUnavailable="Unavailable" />
         </div>
         <output data-graphics-game="main" hidden data-ready="@_ready"></output>

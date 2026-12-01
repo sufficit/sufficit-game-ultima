@@ -11,7 +11,7 @@ self.addEventListener('message', async (e) => {
     if (msg.type === 'init') {
         try {
             const ready = await engine;
-            await ready.StartGraphics(msg.canvas, hostModule, msg.size.width, msg.size.height, msg.size.ratio);
+            await ready.StartGraphics(msg.canvas, hostModule, msg.size.width, msg.size.height, msg.size.ratio, !!msg.gpuTiming);
             exports = ready;
             self.postMessage({ type: 'ready' });
         } catch (error) {
@@ -20,7 +20,8 @@ self.addEventListener('message', async (e) => {
         return;
     }
     if (!exports) return;
-    if (msg.type === 'size') exports.ResizeGraphics(msg.width, msg.height, msg.ratio);
+    if (msg.type === 'stats') self.postMessage({ type: 'stats', id: msg.id, json: await exports.GraphicsStats() });
+    else if (msg.type === 'size') exports.ResizeGraphics(msg.width, msg.height, msg.ratio);
     else if (msg.type === 'key') exports.GraphicsKey(msg.code, msg.down);
     else if (msg.type === 'drag') exports.GraphicsDrag(msg.dx, msg.dy);
     else if (msg.type === 'wheel') exports.GraphicsWheel(msg.delta);

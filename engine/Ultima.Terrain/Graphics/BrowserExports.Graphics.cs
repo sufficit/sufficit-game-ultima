@@ -14,10 +14,11 @@ internal static partial class BrowserExports
     /// <paramref name="hostModuleUrl"/> is the absolute URL of the library's worker host module.
     /// </summary>
     [JSExport]
-    internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio)
+    internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio,
+        bool gpuTiming)
     {
         var scene = new GraphicsGameScene();
-        var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.Options, seconds =>
+        var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.OptionsFor(gpuTiming), seconds =>
         {
             scene.Advance(seconds);
             return ValueTask.CompletedTask;
@@ -27,6 +28,11 @@ internal static partial class BrowserExports
         await renderer.LoadAsync(scene.Scene, frameCamera: false);
         (_graphicsScene, _graphicsRenderer) = (scene, renderer);
     }
+
+    /// <summary>Renderer statistics as JSON (see GraphicsGameScene.StatsJson), or null before the renderer starts.</summary>
+    [JSExport]
+    internal static async Task<string?> GraphicsStats() =>
+        _graphicsRenderer is { } renderer ? GraphicsGameScene.StatsJson(await renderer.StatsAsync()) : null;
 
     [JSExport]
     internal static void ResizeGraphics(double width, double height, double pixelRatio) =>

@@ -1,8 +1,17 @@
 // Page side of the Sufficit.Graphics game scene in a dedicated worker (docs/PLAN-GRAPHICS-RENDERER.md): transfers the
 // canvas, reports its size and forwards keyboard, drag and wheel input. The worker sets
-// document.documentElement.dataset.graphicsGame to "ready" or to the start error.
+// document.documentElement.dataset.graphicsGame to "ready" or to the start error. In both modes
+// globalThis.ultimaGraphicsStats() resolves the renderer statistics (fps, C# and encode time, GPU time with ?gpuTiming=1).
 let worker = null;
 let detach = null;
+let statsId = 0;
+const pendingStats = new Map();
+const gpuTiming = new URLSearchParams(location.search).get('gpuTiming') === '1';
+
+// Main-thread mode: the Blazor page answers through its .NET reference.
+export function exposeMain(page) {
+    globalThis.ultimaGraphicsStats = () => page.invokeMethodAsync('Stats').then((json) => json && JSON.parse(json));
+}
 
 export function start(canvas) {
     const off = canvas.transferControlToOffscreen();
@@ -11,9 +20,18 @@ export function start(canvas) {
     worker.addEventListener('message', (e) => {
         const msg = e.data || {};
         if (msg.type === 'ready') document.documentElement.dataset.graphicsGame = 'ready';
+        else if (msg.type === 'stats') {
+            pendingStats.get(msg.id)?.(msg.json && JSON.parse(msg.json));
+            pendingStats.delete(msg.id);
+        }
         else if (msg.type === 'fatal') document.documentElement.dataset.graphicsGame = 'error: ' + msg.message;
     });
-    worker.postMessage({ type: 'init', canvas: off, size: size() }, [off]);
+    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming }, [off]);
+    globalThis.ultimaGraphicsStats = () => new Promise((resolve) => {
+        const id = ++statsId;
+        pendingStats.set(id, resolve);
+        worker?.postMessage({ type: 'stats', id });
+    });
     const observer = new ResizeObserver(() => worker?.postMessage({ type: 'size', ...size() }));
     observer.observe(canvas);
     const key = (down) => (e) => { if (!e.repeat || !down) worker?.postMessage({ type: 'key', code: e.code, down }); };

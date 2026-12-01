@@ -93,7 +93,7 @@ until the maintainer says otherwise:
    hosting measurements.
    Delivered in `1d31ab4`, `ca85cab` and `aec2b72`; the live page walks
    with the engine camera.
-2. In progress. Hosting. Decided by the maintainer on 2026-11-30: the game
+2. Done. Hosting. Decided by the maintainer on 2026-11-30: the game
    renders in a dedicated worker by default, with a parameter to render on
    the main thread instead (as `?render=main` does today). Sufficit.Graphics
    creates its renderer through Blazor (`IJSRuntime`, an `ElementReference`
@@ -122,8 +122,39 @@ until the maintainer says otherwise:
    2.3 s on the real GPU. The first worker load right after the deploy failed
    on a 503 and a stale integrity digest for `Ultima.wasm` while the CDN
    caught up, and passed on the next two loads.
-   Measurements, including GPU timing (`WebGpuViewOptions.GpuTiming`)
-   against Babylon.js, are still to do.
+   Measurements (2026-12-01): `?gpuTiming=1` turns on
+   `WebGpuViewOptions.GpuTiming` on `/graphics-game` in both hosts, and
+   `globalThis.ultimaGraphicsStats()` returns frame rate, C#, encode and GPU
+   milliseconds per pass (`GraphicsGameScene.StatsJson`). The
+   `graphics-timing` scenario reads it in the worker and on the main thread
+   and reads the Babylon.js game (`gfx=padrao`, main thread) through
+   `EngineInstrumentation` and `SceneInstrumentation`. Local AOT build, real
+   GPU (AMD RDNA 2 integrated, RADV), 1280 × 720, pixel ratio 1, two runs:
+
+   | Path | Ready | FPS | CPU per frame | GPU per frame |
+   | --- | --- | --- | --- | --- |
+   | Graphics, worker | 0.8 to 0.9 s | 60 | C# 0.13 to 0.17 ms, encode 0.25 to 0.37 ms | 9.5 to 9.7 ms |
+   | Graphics, main | 0.6 s | 60 | C# 0.16 to 0.18 ms, encode 0.34 to 0.36 ms | 9.6 ms |
+   | Babylon.js, main (WebGL 2) | 1.8 to 2.0 s | 60 | scene 1.4 to 1.6 ms | 2.2 ms |
+
+   Graphics GPU passes: cascade shadow 0.6 to 0.9 ms, opaque 2.8 to 3.0 ms,
+   bloom 0.4 to 0.7 ms and output 5.5 to 5.7 ms. Findings:
+   - Hosting costs nothing measurable: worker and main draw the same frame
+     in the same GPU time, and the worker keeps the page thread free, so the
+     worker stays the default.
+   - CPU: the Graphics frame costs about a tenth of the Babylon.js scene
+     frame on the CPU, but the scenes differ (Graphics draws 55 terrain and
+     player draws; Babylon.js draws the full garden with 75 active meshes).
+   - GPU: Graphics already spends four times the Babylon.js garden on the
+     terrain alone. The output pass, a full-screen pass that samples the
+     shadow map, the environment cube and depth besides the HDR colour,
+     takes more than half of it. Its cost and the options that reduce it
+     (fog, ambient occlusion and the other output effects) are a
+     Sufficit.Graphics question to agree with the session that owns the
+     frame builder before checkpoint 3 adds content.
+   - The Babylon.js main-thread game chose WebGL 2 on this machine, so the
+     comparison mixes WebGL and WebGPU; its worker mode is not measured
+     here because the instrumentation would have to run inside the worker.
 3. Pending. Terrain: chunk streaming, ground textures and paints, carves and
    tunnels, the visible-ground registry (`TerrainVisibleGround`).
 4. Pending. Placements and props: catalog glTF assets, instancing, lanterns
@@ -152,4 +183,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 2, the worker host in Sufficit.Graphics.
+Next action: agree on the output pass cost in Sufficit.Graphics, then
+checkpoint 3, terrain.

@@ -12,8 +12,9 @@ internal sealed partial class GraphicsGameScene
 {
     private const int ChunkRadius = 2;
 
-    /// <summary>Renderer options shared by both hosts.</summary>
-    internal static WebGpuViewOptions Options { get; } = new() { SampleCount = 1, ShadowMapSize = 1024, Ground = false };
+    /// <summary>Renderer options shared by both hosts; <paramref name="gpuTiming"/> measures GPU time per pass.</summary>
+    internal static WebGpuViewOptions OptionsFor(bool gpuTiming) =>
+        new() { SampleCount = 1, ShadowMapSize = 1024, Ground = false, GpuTiming = gpuTiming };
 
     private WebGpuRenderer? _renderer;
     private double _now;
