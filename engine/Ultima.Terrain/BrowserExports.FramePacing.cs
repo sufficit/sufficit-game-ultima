@@ -10,9 +10,8 @@ internal static partial class BrowserExports
     [JSExport]
     internal static bool ConfigureFramePacing(string graphicsStyle)
     {
-        var standard = graphicsStyle is "padrao" or "terreno";
-        _framePacing = new(graphicsStyle == "economico", standard);
-        return standard;
+        _framePacing = WorldFramePacing.ForProfile(graphicsStyle);
+        return _framePacing.UsesStandardBudget;
     }
 
     [JSExport]

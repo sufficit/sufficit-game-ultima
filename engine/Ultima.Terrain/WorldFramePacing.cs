@@ -13,6 +13,11 @@ internal sealed class WorldFramePacing(bool economy, bool standard)
     private readonly WorldGraphicsBudget? _economy = economy ? new() : null;
     private readonly WorldFluidityBudget? _standard = standard ? new() : null;
 
+    internal static WorldFramePacing ForProfile(string graphicsStyle) =>
+        new(graphicsStyle == "economico", graphicsStyle == "padrao");
+
+    internal bool UsesStandardBudget => _standard is not null;
+
     internal bool Capped(bool software) => software || _economy is not null;
 
     // Whether this frame submits a draw. Capped rendering waits for its interval, within 1 ms of jitter.

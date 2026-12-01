@@ -50,6 +50,11 @@ internal static partial class WorldFramePacingChecks
         var economy = new WorldFramePacing(true, false);
         var standard = new WorldFramePacing(false, true);
         var full = new WorldFramePacing(false, false);
+        var terrain = WorldFramePacing.ForProfile("terreno");
+        check("Light Terrain keeps the full viewport DPR while Standard adapts the whole scene",
+            !terrain.UsesStandardBudget && terrain.Ratio(1200, 720, 2, false) == 2 &&
+            terrain.ResolutionScale(false) == 1 && !terrain.AfterDraw(100, 50, 40, true, false) &&
+            WorldFramePacing.ForProfile("padrao").UsesStandardBudget);
         check("Capped rendering waits for its draw interval while other profiles draw every frame",
             !economy.DrawDue(100, 80, true, false) && economy.DrawDue(100, 100 - 1000.0 / 30 + 1, true, false) &&
             !economy.DrawDue(100, 40, false, false) && economy.DrawDue(100, double.NegativeInfinity, false, false) &&

@@ -305,8 +305,10 @@ character detail alongside the frame timings.
 
 #### Scene groups and selective quality
 
-The **Terreno leve** preset keeps the Standard frame pacing and enables
-the selective ground-cover rule in `WorldTerrainQuality` (C#).
+The **Terreno leve** preset enables the selective ground-cover rule in
+`WorldTerrainQuality` (C#). Hardware rendering uses the full viewport
+device pixel ratio, antialiasing and the full-resolution post-processing
+path. Software rendering retains its fallback limits.
 
 | Group | Detail policy |
 | --- | --- |
