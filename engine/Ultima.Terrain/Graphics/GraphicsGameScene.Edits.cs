@@ -18,6 +18,7 @@ internal sealed partial class GraphicsGameScene
                 break;
             }
         }
+        InvalidateGrass(brushes);
         SyncWater();
         CutScenery();
         EditRevision++;

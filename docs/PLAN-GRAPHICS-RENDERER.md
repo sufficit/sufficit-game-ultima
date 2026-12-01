@@ -357,7 +357,17 @@ until the maintainer says otherwise:
      measured).
 7. Pending. Camera and queries: camera mesh hits, picking for collection and
    building, step surfaces and camera obstacles from the Graphics scene.
-8. Pending. Grass, lawn and canopy, with the session that owns them.
+8. In progress. Grass, lawn and canopy, with the session that owns them.
+   - Near grass done (`GraphicsGameScene.Grass.cs`): 8 m tiles of the
+     engine's blade ribbons (`BuildGrassTile`, `TerrainGrassModel`), streamed
+     one per frame around the player and released behind, dropped where a
+     surface edit touches them, bent by the renderer's wind. It uses the
+     engine's constrained profile (compact ribbons, 15 clumps per tile edge),
+     so the blades are sparse without the planted lawn. `graphics-game`
+     waits for the tiles in both modes; the worker read 38 fps on the test
+     GPU with the machine under load (no comparison before the grass).
+   - Not yet: the distant ring, the planted lawn, the range fade, wetness,
+     footprints and shrub contact, the canopy.
 9. Pending. Renderer-neutral test probes; every Chromium scenario passes on
    the Graphics path in worker or main mode as decided in checkpoint 2.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.

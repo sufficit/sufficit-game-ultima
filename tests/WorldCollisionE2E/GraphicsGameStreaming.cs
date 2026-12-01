@@ -51,6 +51,16 @@ internal static partial class GraphicsGameStreaming
             await page.ScreenshotAsync(new() { Path = capture });
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("scenery").GetInt32() >= 520,
             "the garden scenery, pines and boulders are scattered", 90_000);
+        try
+        {
+            await WaitAsync(async () => (await StatsAsync(page)).GetProperty("grass").GetInt32() >= 8,
+                "grass tiles grow around the player", 60_000);
+        }
+        catch
+        {
+            Console.WriteLine("DIAG " + (await StatsAsync(page)).ToString() + " ERRORS " + string.Join(" | ", errors));
+            throw;
+        }
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("characters").GetInt32() >= 3,
             "the player, the Guardian and the companion have bodies from the model descriptors", 30_000);
         var companion = (await StatsAsync(page)).GetProperty("wanderer");
