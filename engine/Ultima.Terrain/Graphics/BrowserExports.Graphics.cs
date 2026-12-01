@@ -34,6 +34,10 @@ internal static partial class BrowserExports
     internal static async Task<string?> GraphicsStats() =>
         _graphicsRenderer is { } renderer && _graphicsScene is { } scene ? scene.StatsJson(await renderer.StatsAsync()) : null;
 
+    /// <summary>Hands the decoded ground material tiles to the scene (js/graphics-ground-tiles.js).</summary>
+    [JSExport]
+    internal static void GraphicsGroundTiles(byte[] tiles, int tileSize) => _graphicsScene?.UseGroundTiles(tiles, tileSize);
+
     [JSExport]
     internal static void ResizeGraphics(double width, double height, double pixelRatio) =>
         _graphicsRenderer?.ResizeAsync(width, height, pixelRatio);

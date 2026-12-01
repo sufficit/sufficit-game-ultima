@@ -23,8 +23,6 @@ internal static class GraphicsGameStreaming
             "the statistics probe is available");
         var start = await StatsAsync(page);
         Check(start.GetProperty("chunks").GetInt32() == 25, "the first frame has the 5 by 5 terrain window", start.ToString());
-        if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE") is { Length: > 0 } capture)
-            await page.ScreenshotAsync(new() { Path = capture });
 
         await page.Locator(MainThread ? "div[tabindex]" : "canvas[data-graphics-game]").FocusAsync();
         await page.Keyboard.DownAsync("ShiftLeft");
@@ -44,6 +42,8 @@ internal static class GraphicsGameStreaming
         var settled = await StatsAsync(page);
         var chunks = settled.GetProperty("chunks").GetInt32();
         Check(chunks is >= 25 and <= 49, "the window follows the player and drops chunks left behind", settled.ToString());
+        if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE") is { Length: > 0 } capture)
+            await page.ScreenshotAsync(new() { Path = capture });
         Check(errors.IsEmpty, "no page errors while streaming", errors);
         Log(new { scenario = "graphics-game", mode = Mode, start = start.ToString(), moved = moved.ToString(), settled = settled.ToString() });
     }

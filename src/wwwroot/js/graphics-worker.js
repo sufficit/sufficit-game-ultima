@@ -14,6 +14,9 @@ self.addEventListener('message', async (e) => {
             await ready.StartGraphics(msg.canvas, hostModule, msg.size.width, msg.size.height, msg.size.ratio, !!msg.gpuTiming);
             exports = ready;
             self.postMessage({ type: 'ready' });
+            // The detailed ground follows once the tiles decode; the palette ground shows meanwhile.
+            const { loadGroundTiles, tileSize } = await import('./graphics-ground-tiles.js');
+            ready.GraphicsGroundTiles(await loadGroundTiles(new URL('../', self.location.href)), tileSize);
         } catch (error) {
             self.postMessage({ type: 'fatal', message: String(error?.message ?? error) });
         }

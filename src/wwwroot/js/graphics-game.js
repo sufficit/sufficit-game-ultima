@@ -8,7 +8,11 @@ let statsId = 0;
 const pendingStats = new Map();
 const gpuTiming = new URLSearchParams(location.search).get('gpuTiming') === '1';
 
-// Main-thread mode: the Blazor page answers through its .NET reference.
+// Main-thread mode: the Blazor page answers through its .NET reference and receives the decoded ground tiles.
+import { tileSize } from './graphics-ground-tiles.js';
+export { loadGroundTiles } from './graphics-ground-tiles.js';
+export const groundTileSize = () => tileSize;
+
 export function exposeMain(page) {
     globalThis.ultimaGraphicsStats = () => page.invokeMethodAsync('Stats').then((json) => json && JSON.parse(json));
 }

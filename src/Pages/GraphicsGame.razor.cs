@@ -41,7 +41,13 @@ public partial class GraphicsGame : IAsyncDisposable
     {
         if (!firstRender) return;
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
-        if (_onMainThread) await _module.InvokeVoidAsync("exposeMain", _self = DotNetObjectReference.Create(this));
+        if (_onMainThread)
+        {
+            await _module.InvokeVoidAsync("exposeMain", _self = DotNetObjectReference.Create(this));
+            var tileSize = await _module.InvokeAsync<int>("groundTileSize");
+            var tiles = await _module.InvokeAsync<byte[]>("loadGroundTiles", Navigation.BaseUri);
+            _main?.UseGroundTiles(tiles, tileSize);
+        }
         else await _module.InvokeVoidAsync("start", _canvas);
     }
 

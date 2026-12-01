@@ -47,6 +47,22 @@ internal sealed partial class GraphicsGameScene
     // Same palette texture as the Babylon.js chunks: 128 texels for the 32 m chunk (0.25 m each) plus a 4 texel gutter
     // sampled from the neighbours, so edges match across chunks.
     private const int PaletteTexels = 128, PaletteGutter = 4;
+    // With the material tiles the texture is 512 texels plus a 16 texel gutter (DETAIL_TEX in the Babylon.js game).
+    private const int DetailTexels = 512, DetailGutter = PaletteGutter * DetailTexels / PaletteTexels, GroundMaterials = 2;
+
+    private byte[]? _groundTiles;
+    private int _tileSize;
+
+    /// <summary>
+    /// Switches the ground to the detailed materials: grass and dirt tiles (RGBA, <paramref name="tileSize"/> squared each)
+    /// blended by the palette masks. Rebuilds the window so every chunk gets the new texture.
+    /// </summary>
+    internal void UseGroundTiles(byte[] tiles, int tileSize)
+    {
+        (_groundTiles, _tileSize) = (tiles, tileSize);
+        foreach (var key in _chunks.Keys.ToArray()) RemoveChunk(key);
+        FillTerrain();
+    }
 
     /// <summary>Chunks currently in the scene.</summary>
     internal int ChunkCount => _chunks.Count;
@@ -57,12 +73,17 @@ internal sealed partial class GraphicsGameScene
         while (StreamTerrain()) { }
     }
 
-    // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour.
-    // Babylon.js uploads its canvas flipped (invertY), so V is mirrored here to sample the same texels.
-    private static Material ChunkMaterial(int cx, int cz)
+    // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour, with
+    // the material tiles once they are loaded. Babylon.js uploads its canvas flipped (invertY), so V is mirrored here to
+    // sample the same texels.
+    private Material ChunkMaterial(int cx, int cz)
     {
-        const int size = PaletteTexels + 2 * PaletteGutter;
-        var pixels = BrowserExports.RasterizePalette(cx, cz, PaletteTexels, PaletteGutter, false);
+        var detailed = _groundTiles is not null;
+        var (texels, gutter) = detailed ? (DetailTexels, DetailGutter) : (PaletteTexels, PaletteGutter);
+        var size = texels + 2 * gutter;
+        var pixels = BrowserExports.RasterizePalette(cx, cz, PaletteTexels, PaletteGutter, detailed);
+        if (detailed)
+            pixels = TerrainGroundComposer.Compose(pixels, PaletteTexels + 2 * PaletteGutter, _groundTiles, _tileSize, GroundMaterials, size);
         var image = new Image { Name = $"palette-{cx}-{cz}", MimeType = "image/png", Data = TerrainPng.Encode(pixels, size, size) };
         var texture = new Texture
         {
@@ -70,7 +91,7 @@ internal sealed partial class GraphicsGameScene
             Image = image,
             Sampler = new Sampler { WrapS = TextureWrap.ClampToEdge, WrapT = TextureWrap.ClampToEdge },
         };
-        const float scale = (float)PaletteTexels / size, offset = (float)PaletteGutter / size;
+        float scale = (float)texels / size, offset = (float)gutter / size;
         return new Material
         {
             Name = $"ground-{cx}-{cz}",

@@ -191,8 +191,18 @@ until the maintainer says otherwise:
    - Seen in the capture: the background shows the environment map with a
      ground disc above the horizon instead of a sky; that belongs to
      checkpoint 6.
-   - Next: the detail ground materials (lawn and stony path textures
-     blended by the palette masks), world paints and carves, tunnels.
+   - Detail ground done: `js/graphics-ground-tiles.js` lets the browser
+     decode the grass and dirt WebP tiles (64 texels per 4 m, as the
+     Babylon.js game) in the worker or on the page, and
+     `TerrainGroundComposer` composes each chunk as the Babylon.js canvas
+     does: the palette scaled to 512 texels plus a 16 texel gutter with
+     bilinear filtering, each tile repeated over it and blended by its
+     palette mask. The window is rebuilt once the tiles arrive; until then
+     the palette ground shows. `graphics-game` and `graphics-timing` passed
+     on the AOT build (GPU about 5 ms).
+   - Not yet: the lawn and stony surface layers that `game-ground-lawn.js`
+     adds in Babylon.js (owned by the grass session), world paint updates
+     after start, carves and tunnels.
 4. Pending. Placements and props: catalog glTF assets, instancing, lanterns
    and point lights, collectible highlights.
 5. Pending. Characters: skinned player and NPCs, authored poses, garments,
@@ -219,4 +229,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 3, detail ground materials.
+Next action: checkpoint 3, world paints and carves after start, then
+tunnels.

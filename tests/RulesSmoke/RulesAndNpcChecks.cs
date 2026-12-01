@@ -17,6 +17,7 @@ internal static class RulesAndNpcChecks
         WorldPeerMessagesChecks.Run(Check);
         WorldFramePacingChecks.Run(Check);
         TerrainPngChecks.Run(Check);
+        TerrainGroundComposerChecks.Run(Check);
         WorldBuildToolChecks.Run(Check);
         TerrainScatterPlanChecks.Run(Check);
         WorldInteractionChecks.Run(Check);
