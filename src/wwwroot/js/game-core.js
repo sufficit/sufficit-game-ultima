@@ -814,7 +814,8 @@
             obstacles.set(mesh, obstacle);
             trackObstacle(mesh, obstacle.proto, obstacle.label, obstacle.fixedRadius, obstacle.footprint);
         },
-        notice: message => dotnet.invokeMethodAsync('OnBackpackStatus', message)
+        notice: message => dotnet.invokeMethodAsync('OnBackpackStatus', message),
+        getWorldTime: () => worldTimeAnchor ? worldTimeAnchor.epoch + performance.now() - worldTimeAnchor.monotonic : Date.now()
     });
     const resourceLabels = new Map([
         ['tree.pine', 'Pinheiro'], ['flora.pine', 'Pinheiro'],
@@ -3238,6 +3239,7 @@
         applyWorldOp(op) { return applyWorldOp(op); },
         setCollectedResources(entries) { setCollectedResources(entries); },
         carryStatus() { return gardenCarry.status(); },
+        carryBarePatches() { return gardenCarry.barePatches(); },
         windDebugMode(enabled) { return windDebug = enabled ?? windDebug; },
         setDustSettings(options) {
             dustSettings = options;

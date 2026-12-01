@@ -49,5 +49,15 @@ internal static class WorldAssetPhysics
         return 2.0 / 3 * Math.PI * radius * radius * depth * RootSoilDensity;
     }
 
+    // Turf closes bare soil from the edge: runners need about a week to root, then creep inward.
+    private const double RegrowthLagDays = 7, RegrowthPerDay = .025 / 7;
+
+    /// <summary>
+    /// Radius in metres still bare after the given days where a plant was uprooted. The surrounding grass
+    /// takes the patch back at roughly 2.5 cm a week, so a hand-wide hollow closes in about a month.
+    /// </summary>
+    internal static double BarePatchRadius(double radius, double days) => !(radius > 0) || !double.IsFinite(days) ? 0 :
+        Math.Max(0, radius - RegrowthPerDay * Math.Max(0, days - RegrowthLagDays));
+
     internal static double Weight(double mass) => PlayerSegmentMass.Gravity * mass;
 }

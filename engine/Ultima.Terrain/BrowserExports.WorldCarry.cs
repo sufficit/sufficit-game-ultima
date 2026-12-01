@@ -5,7 +5,7 @@ namespace Ultima.Terrain;
 internal static partial class BrowserExports
 {
     private static readonly WorldCarry Carry = new();
-    private static readonly double[] CarryPose = new double[8];
+    private static readonly double[] CarryPose = new double[WorldCarry.PoseLength];
 
     [JSExport]
     internal static int CarryKind(string asset) => WorldAssetPhysics.Kind(asset);
@@ -22,6 +22,17 @@ internal static partial class BrowserExports
         return [radius, depth, WorldAssetPhysics.RootBallMass(halfX, halfZ, height)];
     }
 
+    /// <summary>Radius in metres still bare where a plant was uprooted, after the given days.</summary>
+    [JSExport]
+    internal static double CarryBarePatch(double radius, double days) => WorldAssetPhysics.BarePatchRadius(radius, days);
+
+    [JSExport]
+    internal static double CarryGripRadius(int kind, double reach, double depth) => WorldCarry.GripRadius(kind, reach, depth);
+
+    [JSExport]
+    internal static double CarryGripClosure(double inward, double reach, double applied, double shoulderHalf, double palmHalf) =>
+        WorldCarry.GripClosure(inward, reach, applied, shoulderHalf, palmHalf);
+
     [JSExport]
     internal static int SelectCarryObject(double x, double y, double z, double yaw, double[] candidates) =>
         WorldCarry.Select(x, y, z, yaw, candidates);
@@ -31,11 +42,11 @@ internal static partial class BrowserExports
         _posture.Target is PlayerPosture.Kind.Standing or PlayerPosture.Kind.Crouching;
 
     [JSExport]
-    internal static double BeginCarry(int kind, double mass)
+    internal static double BeginCarry(int kind, double mass, double grip)
     {
         var arms = (_body.UpperArmScale + _body.ForearmScale) * .5;
         var capacity = WorldCarry.Capacity(_body.Mass, arms, _posture.JumpVigor);
-        if (!Carry.TryBegin(kind, mass, capacity)) return -1;
+        if (!Carry.TryBegin(kind, mass, capacity, grip)) return -1;
         AuthoredLayers.Gestures.Reset();
         _movement.CarryEffort = Carry.Effort;
         _posture.JumpLoadScale = WorldCarry.JumpScale(Carry.Effort);

@@ -22,7 +22,7 @@ internal static class WorldCarryChecks
             WorldCarry.Select(0, 0, 10, 0, items) == -1);
 
         var carry = new WorldCarry();
-        Span<double> pose = stackalloc double[8];
+        Span<double> pose = stackalloc double[WorldCarry.PoseLength];
         carry.TryBegin(2, .1, 50);
         carry.Advance(.32, pose);
         check("arrancar espera o personagem alcançar a planta", pose[0] == 0 && pose[1] > .45);
@@ -30,8 +30,35 @@ internal static class WorldCarryChecks
         check("o objeto é levantado progressivamente", pose[0] == 1 && pose[5] is > 0 and < .4);
         carry.Advance(.5, pose);
         check("pose estabiliza com os itens nas mãos", pose[0] == 1 && pose[1] < .001 && pose[3] < -.9 && pose[5] == 1 && pose[7] > 0);
+        var wideCurl = pose[7];
+        check("as mãos já fecharam quando o objeto sai do chão e a palma encosta nele",
+            pose[8] == 1 && Math.Abs(pose[9] - .102) < 1e-10);
         carry.End();
         check("soltar libera as mãos", !carry.Active && !carry.Attached);
+        carry.TryBegin(2, .1, 50, .004);
+        carry.Advance(2, pose);
+        check("um caule fino aproxima as palmas e fecha mais os dedos",
+            Math.Abs(pose[9] - .040) < 1e-10 && pose[7] > wideCurl + .15);
+        carry.End();
+        // Palm 7 cm outside the shoulder line and 38.5 cm ahead, shoulders 19 cm from the body axis.
+        var closure = WorldCarry.GripClosure(-.07, .385, 0, .19, .075);
+        var reach = double.Hypot(.07, .385);
+        check("o ombro gira até a palma chegar à largura do objeto",
+            closure is > .4 and < .6 &&
+            Math.Abs(.19 - reach * Math.Sin(Math.Atan2(-.07, .385) + closure) - .075) < 1e-10 &&
+            Math.Abs(WorldCarry.GripClosure(reach * Math.Sin(Math.Atan2(-.07, .385) + .05),
+                reach * Math.Cos(Math.Atan2(-.07, .385) + .05), .05, .19, .075) - closure) < 1e-10 &&
+            WorldCarry.GripClosure(-.07, .385, 0, .19, .26) is > -.01 and < .01 &&
+            WorldCarry.GripClosure(-.07, .385, 0, .19, .9) == -.35 && WorldCarry.GripClosure(0, 0, 0, .19, .1) == 0);
+        check("os caules de um arbusto são juntados nas mãos e um objeto solto é seguro pelo lado estreito",
+            WorldCarry.GripRadius(2, .42, .30) == .10 && WorldCarry.GripRadius(2, .058, .20) == .058 &&
+            WorldCarry.GripRadius(1, 1.26, .21) == .21 && WorldCarry.GripRadius(1, .9, .9) == .24 &&
+            WorldCarry.GripRadius(2, 0, .2) == .018);
+        check("a grama retoma o solo exposto em semanas, da borda para o centro",
+            WorldAssetPhysics.BarePatchRadius(.10, 0) == .10 && WorldAssetPhysics.BarePatchRadius(.10, 7) == .10 &&
+            WorldAssetPhysics.BarePatchRadius(.10, 21) is > .049 and < .051 &&
+            WorldAssetPhysics.BarePatchRadius(.10, 35) < 1e-12 && WorldAssetPhysics.BarePatchRadius(.25, 60) > 0 &&
+            WorldAssetPhysics.BarePatchRadius(.25, 77) < 1e-12 && WorldAssetPhysics.BarePatchRadius(.10, double.NaN) == 0);
 
         var site = WorldCarry.DropSite(2, 3, Math.PI / 2, .2, 1.2);
         check("solta um tronco de lado e à frente do jogador",
@@ -72,7 +99,7 @@ internal static class WorldCarryChecks
             !heavy.TryBegin(1, largeStone, capacity) && !heavy.Active &&
             light.TryBegin(1, stone, capacity) && heavy.TryBegin(1, log, capacity) &&
             heavy.Effort > light.Effort);
-        Span<double> lightPose = stackalloc double[8], heavyPose = stackalloc double[8];
+        Span<double> lightPose = stackalloc double[WorldCarry.PoseLength], heavyPose = stackalloc double[WorldCarry.PoseLength];
         light.Advance(.40, lightPose);
         heavy.Advance(.40, heavyPose);
         check("carga pesada demora mais para sair do chão", lightPose[0] == 1 && heavyPose[0] == 0);

@@ -5,7 +5,9 @@ internal sealed class WorldCarry
 {
     internal const int CandidateStride = 7, ObstacleStride = 6;
     private const double Reach = 1.34, PlaceClearance = .52, MaximumGroundDelta = .27;
-    private double _elapsed, _duration;
+    private const double PalmDepth = .022, DefaultGrip = .08, MinimumGrip = .018, MaximumGrip = .30;
+    internal const int PoseLength = 10;
+    private double _elapsed, _duration, _grip = DefaultGrip;
 
     /// <summary>
     /// Each candidate is centre XYZ, horizontal reach allowance, largest dimension, height and kind.
@@ -45,12 +47,14 @@ internal sealed class WorldCarry
     internal static double Capacity(double bodyMass, double armScale, double vigor) =>
         bodyMass * .68 * Math.Clamp(armScale, .7, 1.4) * (.8 + .2 * Math.Clamp(vigor, 0, 1));
 
-    internal bool TryBegin(int kind, double mass, double capacity)
+    /// <summary>Grip is the object's horizontal radius at hand height, in metres.</summary>
+    internal bool TryBegin(int kind, double mass, double capacity, double grip = DefaultGrip)
     {
         if (Active || kind is not (1 or 2) || !double.IsFinite(mass) || mass <= 0 ||
             !double.IsFinite(capacity) || mass > capacity) return false;
         Effort = WorldAssetPhysics.Weight(mass) / WorldAssetPhysics.Weight(capacity);
         _elapsed = 0;
+        _grip = double.IsFinite(grip) ? Math.Clamp(grip, MinimumGrip, MaximumGrip) : DefaultGrip;
         _duration = (kind == 2 ? .72 : .56) + .72 * Effort;
         return true;
     }
@@ -63,7 +67,30 @@ internal sealed class WorldCarry
 
     internal static double JumpScale(double effort) => 1 - .42 * effort;
 
-    /// <summary>Returns attachment, torso bend, shoulder pitch, elbow pitch, arm blend, lift blend, wrist pitch and curl.</summary>
+    /// <summary>
+    /// Radius the hands close on, from the model's horizontal reach at hand height and its shallow half extent.
+    /// The stems of a plant are gathered into the hands; a loose object is held across its narrow side.
+    /// </summary>
+    internal static double GripRadius(int kind, double reach, double depth) => kind == 2
+        ? Math.Clamp(reach, MinimumGrip, .10)
+        : Math.Clamp(Math.Min(reach, depth), MinimumGrip, .24);
+
+    /// <summary>
+    /// Yaw that brings one palm onto the object. Inward and reach locate the palm from its shoulder in the
+    /// horizontal plane, applied is the yaw already in that measure, and the halves are distances from the body axis.
+    /// </summary>
+    internal static double GripClosure(double inward, double reach, double applied, double shoulderHalf, double palmHalf)
+    {
+        var arm = double.Hypot(inward, reach);
+        if (!(arm > .05)) return 0;
+        var wanted = Math.Asin(Math.Clamp((shoulderHalf - palmHalf) / arm, -.9, .9));
+        return Math.Clamp(wanted - (Math.Atan2(inward, reach) - applied), -.35, .80);
+    }
+
+    /// <summary>
+    /// Returns attachment, torso bend, shoulder pitch, elbow pitch, arm blend, lift blend, wrist pitch, curl,
+    /// hand closure blend and the palm distance from the body axis.
+    /// </summary>
     internal void Advance(double delta, Span<double> pose)
     {
         _elapsed = Math.Min(_duration, _elapsed + Math.Max(0, delta));
@@ -77,7 +104,10 @@ internal sealed class WorldCarry
         pose[4] = PlayerPose.SmoothStep(0, .26, progress);
         pose[5] = PlayerPose.SmoothStep(.48, 1, progress);
         pose[6] = .04;
-        pose[7] = (.26 + .18 * Effort) * grip;
+        // Fingers wrap further around a thin stem than around a wide body.
+        pose[7] = (.26 + .18 * Effort + .34 * (1 - PlayerPose.SmoothStep(.03, .12, _grip))) * grip;
+        pose[8] = PlayerPose.SmoothStep(.14, .48, progress);
+        pose[9] = _grip + PalmDepth;
     }
 
     /// <summary>Drop centre and horizontal half extents for an object held across the avatar's front.</summary>

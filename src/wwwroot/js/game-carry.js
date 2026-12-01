@@ -1,12 +1,14 @@
 (function (scope) {
     'use strict';
 
-    scope.createGardenCarry = function (B, { getEngine, getPlayer, getFloor, obstacles, suspendObstacle, restoreObstacle, notice }) {
+    scope.createGardenCarry = function (B, { getEngine, getPlayer, getFloor, obstacles, suspendObstacle, restoreObstacle, notice, getWorldTime }) {
         const candidates = new Map();
         const kinds = new Map();
         const eye = B.Vector3.Zero(), direction = B.Vector3.Zero(), handPosition = B.Vector3.Zero();
+        const palms = [B.Vector3.Zero(), B.Vector3.Zero()], hollows = [], profiles = new Map();
+        const PALM = .075, DAY = 86400000;
         const ray = new B.Ray(eye, direction);
-        let target = null, attached = false, settled = false;
+        let target = null, attached = false, settled = false, posed = null, tended = 0;
         const mix = (from, to, weight) => B.Scalar.Lerp(from, to, weight);
         const kilos = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
@@ -22,12 +24,41 @@
             // A rooted plant comes out with its clod of earth: [radius, depth, kilograms].
             const root = kind === 2 ? getEngine().CarryRootBall(halfX, halfZ, height) : null;
             const massKg = getEngine().CarryMass(resource.asset, 2 * halfX, height, 2 * halfZ) + (root ? root[2] : 0);
-            const item = { mesh, resource, kind, halfX, halfZ, height, massKg, root, bottom: box.minimum.y * mesh.scaling.y };
+            const grip = getEngine().CarryGripRadius(kind, gripReach(mesh, box), Math.min(halfX, halfZ));
+            const item = { mesh, resource, kind, halfX, halfZ, height, massKg, root, grip, bottom: box.minimum.y * mesh.scaling.y };
             candidates.set(mesh, item);
             mesh.onDisposeObservable.addOnce(() => {
                 candidates.delete(mesh);
                 if (target === item) end();
             });
+        }
+
+        // Widest horizontal reach of the model around the height where the hands close, measured once per model.
+        function gripReach(mesh, box) {
+            const source = mesh.sourceMesh ?? mesh;
+            if (!profiles.has(source)) {
+                const positions = source.getVerticesData(B.VertexBuffer.PositionKind);
+                const from = box.minimum.y + .18 * (box.maximum.y - box.minimum.y), to = box.minimum.y + .38 * (box.maximum.y - box.minimum.y);
+                let reach = 0;
+                for (let i = 0; positions && i < positions.length; i += 3) {
+                    if (positions[i + 1] >= from && positions[i + 1] <= to) reach = Math.max(reach, Math.hypot(positions[i], positions[i + 2]));
+                }
+                profiles.set(source, reach);
+            }
+            return profiles.get(source) * Math.max(Math.abs(mesh.scaling.x), Math.abs(mesh.scaling.z)) || Infinity;
+        }
+
+        // Grass takes the bare soil back from the edge over real weeks of world time.
+        function regrow() {
+            const now = getWorldTime(), engine = getEngine();
+            for (let i = hollows.length - 1; i >= 0; i--) {
+                const { mesh, radius, since } = hollows[i];
+                const bare = mesh.isDisposed() ? 0 : engine.CarryBarePatch(radius, (now - since) / DAY);
+                if (bare > 0) { mesh.scaling.setAll(bare / radius); continue; }
+                mesh.dispose();
+                hollows.splice(i, 1);
+            }
+            return hollows.map(({ mesh, radius }) => radius * mesh.scaling.x);
         }
 
         let soil = null;
@@ -58,6 +89,7 @@
             }
             item.rootBall = ball;
             item.hollow = hollow;
+            hollows.push({ mesh: hollow, radius: radius * 1.25, since: getWorldTime() });
             mesh.onDisposeObservable.addOnce(() => hollow.dispose());
         }
 
@@ -65,6 +97,8 @@
             if (target) target.resource.carrying = false;
             target = null;
             attached = settled = false;
+            for (const shoulder of posed?.shoulders ?? []) shoulder.rotation.y = 0;
+            posed = null;
             getEngine().EndCarry();
         }
 
@@ -152,24 +186,56 @@
                 return;
             }
             const kind = item.resource.detached ? 1 : item.kind;
-            const effort = engine.BeginCarry(kind, item.massKg);
+            const effort = engine.BeginCarry(kind, item.massKg, item.grip);
             const weight = kilos.format(item.massKg) + ' kg';
             if (effort < 0) {
                 notice(item.resource.item + ' pesa cerca de ' + weight + ' e está pesado demais para levantar.');
                 return;
             }
             target = item;
+            // A second lift of the same object starts from its own reach, not from the last settled pose.
+            target.closure = target.settledPose = null;
             target.resource.carrying = true;
             target.effort = effort;
             const action = kind === 2 ? 'Arrancando ' : 'Pegando ';
             notice(action + target.resource.item + ' · ≈ ' + weight + ' · esforço ' + Math.round(effort * 100) + '%');
         }
 
+        const at = node => (node.computeWorldMatrix(true), node.absolutePosition);
+        // Palm centre and shoulder of the drawn body when it has one; the rig's forearm line otherwise.
+        function palm(rig, side) {
+            const hand = rig.skinHands?.[side];
+            if (hand) {
+                hand.knuckle ??= hand.getChildTransformNodes(true).find(node => node.name.startsWith('middle_01'));
+                return at(hand.knuckle).addToRef(at(hand), palms[side]).scaleInPlace(.5);
+            }
+            const elbow = at(rig.elbows[side]), wrist = at(rig.wrists[side]);
+            return wrist.subtractToRef(elbow, palms[side]).normalize().scaleInPlace(PALM).addInPlace(wrist);
+        }
+        const shoulderOf = (rig, side) => at(rig.skinHands?.[side]?.parent.parent ?? rig.shoulders[side]);
+
+        // Turn each shoulder until its palm rests on the object instead of hanging beside it.
+        function closeHands(rig, weight, palmHalf) {
+            const yaw = rig.root.rotation.y, sin = Math.sin(yaw), cos = Math.cos(yaw), engine = getEngine();
+            const left = shoulderOf(rig, 0), right = shoulderOf(rig, 1);
+            const shoulderHalf = Math.hypot(right.x - left.x, right.z - left.z) * .5;
+            for (let side = 0; side < 2; side++) {
+                const origin = side === 0 ? left : right, sign = side === 0 ? 1 : -1;
+                const { x, z } = palm(rig, side), dx = x - origin.x, dz = z - origin.z;
+                const closure = engine.CarryGripClosure(sign * (dx * cos - dz * sin), dx * sin + dz * cos,
+                    target.closure[side] * sign, shoulderHalf, palmHalf);
+                target.closure[side] = sign * closure * weight;
+            }
+        }
+
         function applyPose(rig, delta) {
+            if (hollows.length && ++tended >= 600) { tended = 0; regrow(); }
             if (!target || rig.wrists.length !== 2) return;
             if (!target.mesh.isEnabled()) { end(); return; }
             const pose = target.settledPose ?? getEngine().AdvanceCarry(delta);
-            const [join, bend, shoulder, elbow, blend, lift, wristPitch, curl] = pose;
+            const [join, bend, shoulder, elbow, blend, lift, wristPitch, curl, close, palmHalf] = pose;
+            posed = rig;
+            target.closure ??= [0, 0];
             rig.upper.rotation.x += bend;
             for (let side = 0; side < 2; side++) {
                 const upper = rig.shoulders[side], lower = rig.elbows[side], wrist = rig.wrists[side];
@@ -183,6 +249,9 @@
                     }
                 }
             }
+            if (!settled) closeHands(rig, close, palmHalf);
+            rig.shoulders[0].rotation.y = target.closure[0];
+            rig.shoulders[1].rotation.y = target.closure[1];
             if (!join) return true;
             const { mesh, halfX, halfZ, height, bottom } = target;
             if (!attached) {
@@ -195,11 +264,10 @@
                 if (target.uprooted) uproot(target);
                 attached = true;
             }
-            const [left, right] = rig.wrists;
-            left.computeWorldMatrix(true);
-            right.computeWorldMatrix(true);
-            const a = left.absolutePosition, b = right.absolutePosition, yaw = rig.root.rotation.y;
-            const outside = Math.min(.16, Math.min(halfX, halfZ) * .32);
+            // The object sits between the palms. Only a deep one is pushed out to clear the chest.
+            const a = palm(rig, 0), b = palm(rig, 1), yaw = rig.root.rotation.y;
+            const outside = Math.max(0, Math.min(halfX, halfZ) - .22);
+            target.gap = Math.hypot(a.x - b.x, a.z - b.z) * .5 - target.grip;
             handPosition.set((a.x + b.x) * .5 + Math.sin(yaw) * outside, (a.y + b.y) * .5 - height * .28 - bottom,
                 (a.z + b.z) * .5 + Math.cos(yaw) * outside);
             B.Vector3.LerpToRef(target.liftFrom, handPosition, lift, mesh.position);
@@ -226,8 +294,9 @@
             place(x, y, z, target.yawFrom, target.resource.detached);
         }
 
-        return { register, toggle, applyPose, interrupt, active: () => target !== null,
+        return { register, toggle, applyPose, interrupt, active: () => target !== null, barePatches: regrow,
             status: () => target && { id: target.resource.id, asset: target.resource.asset, attached,
-                massKg: target.massKg, effort: target.effort, rootBall: !!target.rootBall } };
+                massKg: target.massKg, effort: target.effort, rootBall: !!target.rootBall,
+                grip: target.grip, handGap: target.gap } };
     };
 })(globalThis);
