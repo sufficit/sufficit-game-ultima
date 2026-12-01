@@ -34,6 +34,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Player motion and clothing review](activities/202611302200-player-motion-and-clothing-review.md).
 - [Standard rendering fluidity](activities/202611302124-standard-rendering-fluidity.md).
 - [Guardian turn recovery](PLAN-GUARDIAN-TURN-RECOVERY.md).
+- [Guardian storage acknowledgment recovery](PLAN-GUARDIAN-COMMIT-ACK.md).
 - [Dirt path material and footsteps](activities/202611301530-dirt-path-effects.md).
 - [Visible boot prints](activities/202611301610-dirt-print-visibility.md).
 - [Boot impressions in mud](activities/202611301618-mud-tracks.md).

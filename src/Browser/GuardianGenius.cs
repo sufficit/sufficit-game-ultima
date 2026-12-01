@@ -23,9 +23,12 @@ public sealed partial class GuardianGenius(IJSRuntime js) : IAsyncDisposable
         var requestId = Guid.NewGuid().ToString("N");
         try
         {
-            return await runtime.StreamEventsTurnAsync(id, turnId, prompt, text, InferAsync,
+            var result = await runtime.StreamEventsTurnAsync(id, turnId, prompt, text, InferAsync,
                 static (_, _) => ValueTask.CompletedTask,
                 interpret is null ? null : (answer, _) => ValueTask.FromResult<string?>(interpret(answer)), token);
+            return result.Status == ConversationTurnStatus.CommitUnconfirmed
+                ? await ConfirmSavedReplyAsync(module, id, result, token)
+                : result;
         }
         finally
         {

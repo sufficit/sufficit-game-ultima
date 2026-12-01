@@ -124,6 +124,8 @@ public sealed partial class Workshop
                 return new(turn.Reply!, source, KeepDraft: proposal is not null || needsClarification, Proposal: proposal,
                     QualityOutcome: needsClarification ? "no_change" : null, HistoryStatus: turn.Status)
                     { NeedsClarification = needsClarification };
+            if (turn.Status is ConversationTurnStatus.CommitUnconfirmed)
+                return UnconfirmedGuardianReply(source);
             if (turn.Status is ConversationTurnStatus.IncompleteResponse)
                 return GuardianTurnResult.Retry(
                     "A IA local interrompeu a resposta antes de concluir. Nenhuma alteração foi aplicada.", source)

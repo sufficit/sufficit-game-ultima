@@ -78,7 +78,33 @@ internal static class GuardianTurnAcceptance
                 """), "A truncated answer is not recorded in Guardian history.");
             await page.EvaluateAsync("() => delete window.guardianPartial");
 
+            await page.EvaluateAsync("() => { window.guardianSaveFault = 'absent'; window.guardianFaultGenerations = 0; window.guardianFaultSaveAttempts = 0; }");
+            await draft.FillAsync(reject.GetProperty("input").GetString()!);
+            await page.EvaluateAsync("value => window.guardianAmount = value", reject.GetProperty("amount").GetInt32());
+            await send.ClickAsync();
+            await line.GetByText("Não consegui confirmar se a resposta foi salva.", new() { Exact = false })
+                .WaitForAsync(new() { Timeout = 12000 });
+            Check(await page.EvaluateAsync<bool>("""
+                async () => {
+                    const module = await import('./js/guardian-genius.mjs');
+                    return window.guardianFaultGenerations === 1 && window.guardianFaultSaveAttempts === 1
+                        && await module.load(module.guardianConversationId()) === null;
+                }
+                """), "An unconfirmed write without a record leaves history empty and runs inference only once.");
+            Check(await draft.InputValueAsync() == reject.GetProperty("input").GetString()
+                && !await confirm.IsVisibleAsync() && await ReadStateAsync(uid) == beforeTruncated,
+                "An unknown commit keeps the draft, offers no confirmation and leaves the world unchanged.");
+
+            await page.EvaluateAsync("() => { window.guardianSaveFault = 'committed'; window.guardianFaultGenerations = 0; window.guardianFaultSaveAttempts = 0; }");
             await AskAsync(reject);
+            Check(await page.EvaluateAsync<bool>("""
+                async () => {
+                    const module = await import('./js/guardian-genius.mjs');
+                    const saved = JSON.parse(await module.load(module.guardianConversationId()));
+                    return window.guardianFaultGenerations === 1 && window.guardianFaultSaveAttempts === 1
+                        && saved.revision === 1 && saved.turns.length === 1 && !!saved.turns[0].assistant;
+                }
+                """), "A committed reply and its proposal are recovered without another inference or save.");
             var original = await ReadStateAsync(uid);
             await confirm.ClickAsync();
             await line.GetByText(reply, new() { Exact = true }).WaitForAsync();
@@ -192,6 +218,16 @@ internal static class GuardianTurnAcceptance
     private const string ConcurrentSaveFixture = """
 
         export async function save(id, revision, json, metadata) {
+            if (window.guardianSaveFault || window.guardianFaultSaveAttempts !== undefined) {
+                window.guardianFaultSaveAttempts = (window.guardianFaultSaveAttempts ?? 0) + 1;
+                const fault = window.guardianSaveFault;
+                window.guardianSaveFault = null;
+                if (fault) {
+                    if (fault === 'committed' && !await saveOriginal(id, revision, json, metadata))
+                        throw new Error('The fixture expected an IndexedDB commit before withholding the acknowledgment.');
+                    return new Promise(() => {});
+                }
+            }
             if (metadata !== null && window.guardianConcurrent) {
                 window.guardianConcurrent = false;
                 const proposal = JSON.parse(metadata);
@@ -216,6 +252,8 @@ internal static class GuardianTurnAcceptance
             game.live.token = () => {{JsonSerializer.Serialize(token)}};
             game.aiCpu.status = () => ({ state: 'ready', modelKey: 'lfm350' });
             game.aiCpu.garden = () => {
+                if (window.guardianFaultGenerations !== undefined) window.guardianFaultGenerations++;
+
                 const text = JSON.stringify({ content: window.guardianPartial, calls: [{
                     id: 'garden-fixture-call', type: 'function', function: {
                         name: 'customize_model',

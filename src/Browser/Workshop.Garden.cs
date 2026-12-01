@@ -99,12 +99,17 @@ public sealed partial class Workshop
             ConversationTurnStatus.IncompleteResponse =>
                 GuardianTurnResult.Retry("A IA local interrompeu a resposta antes de concluir. Tente novamente.", source)
                     with { HistoryStatus = result.Status, QualityOutcome = "generation_failed" },
+            ConversationTurnStatus.CommitUnconfirmed => UnconfirmedGuardianReply(source),
             ConversationTurnStatus.Conflict or ConversationTurnStatus.Cancelled =>
                 GuardianTurnResult.Retry("Não consegui concluir o pedido. Tente novamente.", source)
                     with { HistoryStatus = result.Status },
             _ => null
         };
     }
+
+    private static GuardianTurnResult UnconfirmedGuardianReply(string source) =>
+        GuardianTurnResult.Retry("Não consegui confirmar se a resposta foi salva. Confira a conversa antes de enviar novamente.", source)
+            with { HistoryStatus = ConversationTurnStatus.CommitUnconfirmed };
 
     private async Task<ConversationTurnResult> GenerateLocalAsync(Guid turnId, string prompt, string text,
         string engine, CancellationToken token, Func<string, string>? interpret = null)

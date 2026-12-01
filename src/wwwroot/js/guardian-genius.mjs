@@ -63,6 +63,17 @@ export async function load(id) {
     });
 }
 
+// Reconciliation must not run the legacy migration performed by load.
+export async function loadSaved(id) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(sessions, 'readonly');
+        const read = tx.objectStore(sessions).get(id);
+        tx.oncomplete = () => resolve(read.result?.json ?? null);
+        tx.onabort = () => reject(tx.error || new Error('A leitura do diálogo foi interrompida.'));
+    });
+}
+
 export async function save(id, revision, json, metadata = null) {
     const db = await open();
     return new Promise((resolve, reject) => {
