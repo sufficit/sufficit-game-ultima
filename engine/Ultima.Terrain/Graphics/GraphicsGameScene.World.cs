@@ -4,7 +4,7 @@ internal sealed partial class GraphicsGameScene
 {
     /// <summary>
     /// One entry point for the live world (GraphicsWorldView): "edits" (surface edit list), "placements" (placement list)
-    /// or "remotes" (remote player updates), each as server JSON, "models" (one C# model descriptor) "weather" (an engine weather id) and the game page's calls: "frozen" ([frozen, speaker]), "speech" ([speaker, length]), "reset", "build" ({mode, asset, r, dh, mat}) and "time" (Unix ms).
+    /// or "remotes" (remote player updates), each as server JSON, "models" (one C# model descriptor) "weather" (an engine weather id) and the game page's calls: "frozen" ([frozen, speaker]), "speech" ([speaker, length]), "reset", "view" (next camera view), "build" ({mode, asset, r, dh, mat}) and "time" (Unix ms).
     /// </summary>
     internal Task ApplyWorldAsync(string kind, string json)
     {
@@ -18,6 +18,7 @@ internal sealed partial class GraphicsGameScene
             case "frozen": SetFrozen(json); return Task.CompletedTask;
             case "speech": Speak(json); return Task.CompletedTask;
             case "reset": ResetPlayer(); return Task.CompletedTask;
+            case "view": CycleView(); return Task.CompletedTask;
             case "build": SetBuildMode(json); return Task.CompletedTask;
             case "time": SyncWorldTime(json); return Task.CompletedTask;
             default: return Task.CompletedTask;

@@ -47,6 +47,7 @@ internal sealed partial class GraphicsGameScene
         BrowserExports.StopPlayer();
         BrowserExports.ResetCamera(0);
         (_alpha, _beta, _radius) = (-Math.PI / 2, 1.12, 7.5);
+        _view = 0;
         PlacePlayer();
     }
 

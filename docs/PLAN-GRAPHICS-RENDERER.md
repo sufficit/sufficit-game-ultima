@@ -249,6 +249,11 @@ until the maintainer says otherwise:
      answer goes to the page as the world command. `graphics-host` raises
      the ground with a click and waits for the edit to return through the
      live session.
+   - Camera views done: V and the page's button cycle the engine's views
+     (`CycleCameraView`): first person from `FirstPersonView` with the body
+     hidden, and the close view pulled in by the ground trace. The orbit
+     camera is pointed from an eye to a target for both. `graphics-host`
+     cycles the three views.
    - Not yet: collecting, the tunnel guide, the pointer highlight, camera
      mesh hits, step surfaces and camera obstacles.
 8. In progress. Grass, lawn and canopy, with the session that owns them.
@@ -279,7 +284,7 @@ until the maintainer says otherwise:
      scenario walks to the Guardian, waits for the page's hint and the
      world clock, presses E and checks the scene froze facing her.
    - Not yet: the scenarios themselves on this path, and everything the
-     page asks of the scene besides those calls (collecting, camera views, graphics options, station selection, animation sounds).
+     page asks of the scene besides those calls (collecting, graphics options, station selection, animation sounds).
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
      routed to the scene's remote bodies, without a scenario yet.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
@@ -297,5 +302,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 7, collecting on the Graphics path, then the camera
-views and the graphics options.
+Next action: checkpoint 7, collecting on the Graphics path (needs the action
+clips), then the graphics options.

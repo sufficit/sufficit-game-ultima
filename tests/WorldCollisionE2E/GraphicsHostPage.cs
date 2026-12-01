@@ -56,6 +56,17 @@ internal static class GraphicsHostPage
         await WaitAsync(async () => (await Stats(page)).GetProperty("edits").GetInt32() > edits,
             "a click with the raise tool edits the world through the server", 45_000);
         await page.EvaluateAsync("() => window.game.build.mode('off')");
+        // V cycles the camera views of the engine: first person, close, and back to the orbit.
+        foreach (var (view, label) in new[] { (1, "first"), (2, "close"), (0, "orbit") })
+        {
+            await page.Keyboard.PressAsync("KeyV");
+            await WaitAsync(async () => (await Stats(page)).GetProperty("view").GetInt32() == view, $"V switches to camera view {view}", 15_000);
+            if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_VIEWS") is { Length: > 0 } directory)
+            {
+                await page.WaitForTimeoutAsync(800);
+                await page.ScreenshotAsync(new() { Path = Path.Combine(directory, $"view-{label}.png") });
+            }
+        }
         var near = (await Stats(page)).GetProperty("player");
         if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE") is { Length: > 0 } capture) await page.ScreenshotAsync(new() { Path = capture });
         Check(errors.IsEmpty, "no page errors on the game page", errors);

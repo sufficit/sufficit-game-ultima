@@ -64,6 +64,7 @@ export function start(canvas, page, host = false) {
         if (host && down && !e.repeat && e.code === 'Escape') page?.invokeMethodAsync('Close');
         if (down && typing(e)) return;
         if (host && down && !e.repeat && e.code === 'KeyE') page?.invokeMethodAsync('Interact');
+        if (host && down && !e.repeat && e.code === 'KeyV') world('view', '');
         if (!e.repeat || !down) worker?.postMessage({ type: 'key', code: e.code, down });
     };
     if (host && globalThis.game) {
@@ -119,6 +120,7 @@ function hostCall(method, args) {
     else if (method === 'setWeather') world('weather', String(args[0]));
     else if (method === 'characterDialogueLine') world('speech', JSON.stringify(args));
     else if (method === 'resetPlayer') world('reset', '');
+    else if (method === 'input.cycleCameraView') world('view', '');
     else if (method === 'syncWorldTime') world('time', String(args[0]));
     // Peer-to-peer players (net.js) are remote bodies like the live session's.
     else if (method === 'addRemote') world('remotes', JSON.stringify([{ op: 'add', id: 'p2p-' + args[0], name: args[1] }]));

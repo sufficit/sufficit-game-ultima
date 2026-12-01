@@ -311,7 +311,7 @@
     const editable = (el) => !!(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)));
 
     function deliver(method, args) {
-        if (mode === 'main' && core) { core.input[method].apply(null, args); }
+        if (window.game.renderHost) { window.game.renderHost('input.' + method, args); } else if (mode === 'main' && core) { core.input[method].apply(null, args); }
         else if (worker) { worker.postMessage({ type: 'input', method: method, args: args }); }
     }
 
