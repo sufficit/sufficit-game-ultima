@@ -39,6 +39,7 @@ export function start(canvas, page, host = false) {
             if (host) page?.invokeMethodAsync('Ready');
         }
         else if (msg.type === 'pose') page?.invokeMethodAsync('Pose', msg.pose[0], msg.pose[1], msg.pose[2]);
+        else if (msg.type === 'worldOp' && host) page?.invokeMethodAsync('WorldCommand', JSON.parse(msg.json));
         else if (msg.type === 'tick' && host) page?.invokeMethodAsync('Tick', ...msg.tick.slice(0, 4), !!msg.tick[4], !!msg.tick[5]);
         else if (msg.type === 'stats') {
             pendingStats.get(msg.id)?.(msg.json && JSON.parse(msg.json));
@@ -60,12 +61,25 @@ export function start(canvas, page, host = false) {
     // Typing in a field of the page must not walk the character.
     const typing = (e) => !!e.target?.closest?.('input, textarea, select, [contenteditable]');
     const key = (down) => (e) => {
+        if (host && down && !e.repeat && e.code === 'Escape') page?.invokeMethodAsync('Close');
         if (down && typing(e)) return;
         if (host && down && !e.repeat && e.code === 'KeyE') page?.invokeMethodAsync('Interact');
-        if (host && down && !e.repeat && e.code === 'Escape') page?.invokeMethodAsync('Close');
         if (!e.repeat || !down) worker?.postMessage({ type: 'key', code: e.code, down });
     };
-    if (host && globalThis.game) globalThis.game.renderHost = hostCall;
+    if (host && globalThis.game) {
+        globalThis.game.renderHost = hostCall;
+        globalThis.game.queryHost = hostQuery;
+    }
+    // A press and release without a drag is a click for the current tool (terrain and object modes).
+    let pressed = null;
+    const press = (e) => { pressed = { x: e.clientX, y: e.clientY }; };
+    const release = (e) => {
+        if (!host || !pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 4) return;
+        const box = canvas.getBoundingClientRect();
+        worker?.postMessage({ type: 'click', x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height, aspect: box.width / box.height });
+    };
+    canvas.addEventListener('pointerdown', press);
+    canvas.addEventListener('pointerup', release);
     const keyDown = key(true), keyUp = key(false);
     const move = (e) => { if (e.buttons) worker?.postMessage({ type: 'drag', dx: e.movementX, dy: e.movementY }); };
     const wheel = (e) => { e.preventDefault(); worker?.postMessage({ type: 'wheel', delta: e.deltaY }); };
@@ -79,12 +93,24 @@ export function start(canvas, page, host = false) {
         window.removeEventListener('keyup', keyUp);
         canvas.removeEventListener('pointermove', move);
         canvas.removeEventListener('wheel', wheel);
+        canvas.removeEventListener('pointerdown', press);
+        canvas.removeEventListener('pointerup', release);
     };
 }
 
 // The game page by its canvas id (Index with ?renderer=graphics).
 export function startHost(canvasId, page) {
     start(document.getElementById(canvasId), page, true);
+}
+
+// Questions the page asks through window.game; the tool selection is the only one this scene answers.
+function hostQuery(method, args) {
+    if (method !== 'build.mode') return Promise.resolve(null);
+    const mode = args?.[0] || 'off';
+    world('build', JSON.stringify({ mode, ...(args?.[1] ?? {}) }));
+    const canvas = document.getElementById('game-canvas');
+    if (canvas) canvas.style.cursor = mode !== 'off' ? 'crosshair' : '';
+    return Promise.resolve(mode);
 }
 
 // Calls the page makes through window.game that this scene understands; the rest has no Graphics counterpart yet.

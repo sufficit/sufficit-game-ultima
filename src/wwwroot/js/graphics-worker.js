@@ -43,4 +43,8 @@ self.addEventListener('message', async (e) => {
     else if (msg.type === 'key') exports.GraphicsKey(msg.code, msg.down);
     else if (msg.type === 'drag') exports.GraphicsDrag(msg.dx, msg.dy);
     else if (msg.type === 'wheel') exports.GraphicsWheel(msg.delta);
+    else if (msg.type === 'click') {
+        const op = exports.GraphicsClick(msg.x, msg.y, msg.aspect);
+        if (op) self.postMessage({ type: 'worldOp', json: op });
+    }
 });

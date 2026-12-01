@@ -292,7 +292,7 @@
     // Diagnóstico com resposta (status/report/get) — Promise no modo worker,
     // valor direto no modo main (scripts de validação esperam qualquer um).
     function query(method, args) {
-        if (mode === 'main' && core) {
+        if (window.game.queryHost) { return window.game.queryHost(method, args); } if (mode === 'main' && core) {
             const parts = method.split('.');
             let obj = core;
             for (const part of parts.slice(0, -1)) { obj = obj[part]; }

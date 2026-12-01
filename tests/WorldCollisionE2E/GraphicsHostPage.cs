@@ -16,7 +16,7 @@ internal static class GraphicsHostPage
         page.PageError += (_, error) => errors.Enqueue(error);
         var site = new Uri(Environment.GetEnvironmentVariable("ULTIMA_SITE") ?? "https://sufficit.github.io/sufficit-game-ultima/");
         var api = Environment.GetEnvironmentVariable("ULTIMA_API") ?? "http://127.0.0.1:19999";
-        await page.GotoAsync(new Uri(site, "?renderer=graphics&live=0&rede=0&api=" + Uri.EscapeDataString(api)).AbsoluteUri);
+        await page.GotoAsync(new Uri(site, "?renderer=graphics&rede=0&api=" + Uri.EscapeDataString(api)).AbsoluteUri);
         await WaitAsync(() => page.EvaluateAsync<bool>("() => document.documentElement.dataset.graphicsGame === 'ready'"),
             "the Graphics scene starts in the game page", 120_000);
         static Task<JsonElement> Stats(IPage p) => p.EvaluateAsync<JsonElement>("() => globalThis.ultimaGraphicsStats()");
@@ -44,6 +44,18 @@ internal static class GraphicsHostPage
             var stats = await Stats(page);
             return stats.GetProperty("frozen").GetBoolean() && stats.GetProperty("partner").GetString() == "npc";
         }, "E opens the conversation and the scene freezes facing the Guardian", 30_000);
+        // Leaving the conversation, the raise tool and a click on the ground send a world command; the live session
+        // brings the edit back to the scene.
+        await page.Keyboard.PressAsync("Escape");
+        await WaitAsync(async () => !(await Stats(page)).GetProperty("frozen").GetBoolean(), "Escape closes the conversation", 30_000);
+        var edits = (await Stats(page)).GetProperty("edits").GetInt32();
+        await page.EvaluateAsync("() => window.game.build.mode('raise', { r: 2 })");
+        await WaitAsync(async () => (await Stats(page)).GetProperty("buildMode").GetString() == "raise", "the page's tool reaches the scene", 15_000);
+        var box = await page.Locator("#game-canvas").BoundingBoxAsync();
+        await page.Mouse.ClickAsync((float)(box!.X + box.Width * .5), (float)(box.Y + box.Height * .82));
+        await WaitAsync(async () => (await Stats(page)).GetProperty("edits").GetInt32() > edits,
+            "a click with the raise tool edits the world through the server", 45_000);
+        await page.EvaluateAsync("() => window.game.build.mode('off')");
         var near = (await Stats(page)).GetProperty("player");
         if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE") is { Length: > 0 } capture) await page.ScreenshotAsync(new() { Path = capture });
         Check(errors.IsEmpty, "no page errors on the game page", errors);

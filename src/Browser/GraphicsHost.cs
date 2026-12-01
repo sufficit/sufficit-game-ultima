@@ -22,6 +22,8 @@ public sealed class GraphicsHost(GameInterop game)
         if (wandererNear != _wandererNear) game.OnWandererNear(_wandererNear = wandererNear);
     }
 
+    [JSInvokable] public Task WorldCommand(System.Text.Json.JsonElement operation) => game.OnWorldCommand(operation);
+
     [JSInvokable] public void Interact() => game.OnInteract(null);
 
     [JSInvokable] public void Close() => game.OnClose();

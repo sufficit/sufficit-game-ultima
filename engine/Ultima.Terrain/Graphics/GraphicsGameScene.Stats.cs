@@ -34,6 +34,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"frozen\":").Append(_frozen ? "true" : "false").Append(",\"partner\":\"").Append(_partner).Append('"');
         json.Append(",\"clock\":").Append(double.IsFinite(_epochAnchor) ? "true" : "false");
         json.Append(",\"labels\":").Append(LabelCount);
+        json.Append(",\"buildMode\":\"").Append(BuildMode).Append('"');
         json.Append(",\"water\":").Append(WaterCount);
         json.Append(",\"weather\":").Append(WeatherJson());
         json.Append(",\"gait\":").Append(Number(PlayerGait));

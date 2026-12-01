@@ -239,8 +239,18 @@ until the maintainer says otherwise:
    - Not yet: the sky dome, the moon's phase, the current scrolling the
      ripples, wind on catalog shrubs, and the GPU cost of the fog (not
      measured).
-7. Pending. Camera and queries: camera mesh hits, picking for collection and
-   building, step surfaces and camera obstacles from the Graphics scene.
+7. In progress. Camera and queries: camera mesh hits, picking for collection
+   and building, step surfaces and camera obstacles from the Graphics scene.
+   - Tool clicks done (`GraphicsGameScene.Build.cs`): the page's
+     `game.build.mode` selects the engine's tool through
+     `window.game.queryHost`; a press and release without a drag casts the
+     camera's ray (`ScreenRay`, `Scene.Raycast`) at the terrain chunks, or at
+     the placements for the remove tool, and the engine's `BuildClick`
+     answer goes to the page as the world command. `graphics-host` raises
+     the ground with a click and waits for the edit to return through the
+     live session.
+   - Not yet: collecting, the tunnel guide, the pointer highlight, camera
+     mesh hits, step surfaces and camera obstacles.
 8. In progress. Grass, lawn and canopy, with the session that owns them.
    - Near grass done (`GraphicsGameScene.Grass.cs`): 8 m tiles of the
      engine's blade ribbons (`BuildGrassTile`, `TerrainGrassModel`), streamed
@@ -269,8 +279,7 @@ until the maintainer says otherwise:
      scenario walks to the Guardian, waits for the page's hint and the
      world clock, presses E and checks the scene froze facing her.
    - Not yet: the scenarios themselves on this path, and everything the
-     page asks of the scene besides those calls (build mode, collecting,
-     camera views, graphics options, station selection, animation sounds).
+     page asks of the scene besides those calls (collecting, camera views, graphics options, station selection, animation sounds).
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
      routed to the scene's remote bodies, without a scenario yet.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
@@ -288,5 +297,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 7, picking on the Graphics path (collecting and build
-mode), then the camera views.
+Next action: checkpoint 7, collecting on the Graphics path, then the camera
+views and the graphics options.
