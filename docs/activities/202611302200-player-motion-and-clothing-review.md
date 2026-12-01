@@ -79,7 +79,8 @@ Seen in the same footage, on the default shirt and on `?outfit=hoodie`.
    views of the run and the jump.
 4. The trousers read as one baggy volume: no knee or thigh definition, and
    in dark colours the legs disappear, which hides the gait.
-5. `?outfit=hoodie` shows a long-sleeved top with no visible hood.
+5. `?outfit=hoodie` shows a long-sleeved top with no visible hood. (Wrong: seen only from the
+   front. The lowered hood rests on the upper back; see the scarf and hem record.)
 6. Shirt and trouser colours change between sessions; the head is bald and
    the face has no visible features at play distance.
 
