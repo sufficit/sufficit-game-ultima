@@ -27,7 +27,8 @@ internal static class PlayerOutfitPreview
                     const body = byMaterial('avatar-skin');
                     const shirt = byMaterial('outfit-shirt');
                     const hood = byMaterial('outfit-hood');
-                    return [body?.getTotalIndices() === 54000, shirt?.skeleton === body?.skeleton,
+                    // 54,000 indices of the body without the 2,740 toe triangles the boots cover.
+                    return [body?.getTotalIndices() === 45780, shirt?.skeleton === body?.skeleton,
                         !!hood, !!hood?.isEnabled(), !!hood && hood.skeleton === body?.skeleton,
                         !!scene.getMeshByName('outfit-scarf-collar')];
                 }
