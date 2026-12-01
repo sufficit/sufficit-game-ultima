@@ -8,7 +8,7 @@ Improve the default graphics profile on integrated GPUs. Aim for sustained
    pixel budget, adaptive scale and cheaper post-processing.
 2. Verified — Validate the graphics controller, release build, and equivalent
    worker and main-thread garden workloads on the integrated GPU.
-3. In progress — Publish to GitHub Pages and verify the live revision.
+3. Blocked — Concurrent pushes have superseded the Pages builds before deployment.
 
 Acceptance requires an uncapped standard render loop, preserved quality
 profiles and gameplay, measured frame cadence, and a verified Pages build.
@@ -63,3 +63,10 @@ The [Pages run for df806a4](https://github.com/sufficit/sufficit-game-ultima/act
 was superseded by [a descendant run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46541918019)
 with the fluidity changes intact. The rollout remains open until the published
 revision and the running application are verified.
+
+The descendant build completed the source checks and terrain compilation,
+then another main push superseded it during the Blazor build. Its
+[successor](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46542527736)
+still contains the rendering changes. The public site was still serving
+`47f2d7b` at the last check. The local Release preview served both the
+adaptive budget and the deferred-resize fix.
