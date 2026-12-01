@@ -1,10 +1,20 @@
 <div class="touch-controls" aria-label="Controles táteis">
     <div class="touch-left-controls">
-        @* data-key buttons press and release the same keys as the keyboard: G dances, H cycles gestures. *@
+        @* One wheel holds the character actions: hold, drag to an action and release (touch-wheel.js).
+           Each action sends the same key as the keyboard. Positions stay fixed so the gesture can be learned. *@
         <div class="touch-poses">
-            <button class="touch-key touch-pose" type="button" data-key="KeyG" aria-label="Dançar">Dançar</button>
-            <button class="touch-key touch-pose" type="button" data-key="KeyH" aria-label="Fazer um gesto">Gesto</button>
-            <button class="touch-key touch-pose" type="button" data-key="KeyR" aria-label="Pegar ou soltar objeto">Pegar</button>
+            <button id="touch-wheel" class="touch-pose" type="button" aria-haspopup="menu" aria-expanded="false"
+                    aria-controls="touch-wheel-menu" aria-label="Ações do personagem: segure e arraste">Ações</button>
+        </div>
+        <div id="touch-wheel-menu" class="touch-wheel" role="menu" aria-label="Ações do personagem" hidden>
+            <span class="touch-wheel__hub" aria-hidden="true">✕</span>
+            <button class="touch-wheel__slice" type="button" role="menuitem" data-wheel-key="KeyR" aria-label="Pegar ou soltar objeto">Pegar</button>
+            <button class="touch-wheel__slice" type="button" role="menuitem" data-wheel-key="KeyG" aria-label="Dançar">Dançar</button>
+            <button class="touch-wheel__slice" type="button" role="menuitem" data-wheel-key="KeyH" aria-label="Fazer um gesto">Gesto</button>
+            <button class="touch-wheel__slice" type="button" role="menuitem" data-wheel-key="KeyF" aria-label="Sentar ou levantar">Sentar</button>
+            <button class="touch-wheel__slice" type="button" role="menuitem" data-wheel-key="KeyZ" aria-label="Deitar ou levantar">Deitar</button>
+            <button class="touch-wheel__slice" type="button" role="menuitem" data-wheel-key="KeyX" aria-label="Rastejar ou levantar">Rastejar</button>
+            <button class="touch-wheel__slice" type="button" role="menuitem" data-wheel-key="KeyC" aria-label="Agachar ou levantar">Agachar</button>
         </div>
         <div id="move-stick" class="touch-stick" aria-label="Analógico para andar"><span id="move-thumb"></span><small>ANDAR</small></div>
     </div>

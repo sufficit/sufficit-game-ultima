@@ -1,0 +1,42 @@
+/* Radial action wheel (touch-wheel.js). The wheel is centred on the finger; slices sit on a circle. */
+.touch-wheel {
+    --wheel-radius: 104px;
+    position: fixed; z-index: 30; width: 0; height: 0; pointer-events: none;
+}
+.touch-wheel[hidden] { display: none; }
+.touch-wheel::before {
+    content: ""; position: absolute; left: 0; top: 0;
+    width: calc(2 * var(--wheel-radius) + 84px); aspect-ratio: 1; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: color-mix(in srgb, var(--sui-surface, #111a14) 62%, transparent);
+    border: 1px solid var(--ultima-glass-border, rgba(61, 81, 66, .7));
+    backdrop-filter: blur(3px);
+}
+.touch-wheel__hub {
+    position: absolute; left: 0; top: 0; width: 56px; aspect-ratio: 1; border-radius: 50%;
+    transform: translate(-50%, -50%); display: grid; place-items: center;
+    border: 2px dashed var(--ultima-glass-border, rgba(61, 81, 66, .7));
+    color: var(--sui-text-secondary, #a9b8ab); font-size: 1.1rem; line-height: 1;
+}
+.touch-wheel__slice {
+    position: absolute; left: calc(var(--wheel-x) * var(--wheel-radius)); top: calc(var(--wheel-y) * var(--wheel-radius));
+    transform: translate(-50%, -50%); min-width: 76px; height: 46px; padding: 0 .7rem; border-radius: 23px;
+    font-size: .74rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; touch-action: none;
+    border: 2px solid var(--ultima-glass-border, rgba(61, 81, 66, .7));
+    background: var(--sui-surface-2, #18241c); color: var(--sui-text-primary, #e9f1e7);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.touch-wheel__slice.is-selected {
+    border-color: var(--ultima-gold, #d9c37a); background: var(--ultima-gold, #d9c37a); color: #14180f;
+    transform: translate(-50%, -50%) scale(1.12);
+}
+.touch-wheel.is-latched .touch-wheel__slice { pointer-events: auto; cursor: pointer; }
+.touch-wheel__slice:focus-visible { outline: var(--sui-focus-ring); outline-offset: var(--sui-focus-offset); }
+@media (prefers-reduced-motion: no-preference) {
+    .touch-wheel__slice { transition: transform .08s ease-out, background-color .08s ease-out; }
+}
+/* Short landscape phones: a tighter wheel still fits above the sticks. */
+@media (pointer: coarse) and (max-height: 480px) {
+    .touch-wheel { --wheel-radius: 88px; }
+    .touch-wheel__slice { height: 42px; min-width: 70px; }
+}

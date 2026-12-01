@@ -60,10 +60,15 @@ internal static partial class PlayerPoses
         await page.Keyboard.PressAsync("c");
         await SettledAsync();
 
-        // The touch Dançar button sends the same G key as the keyboard.
-        var dance = page.Locator(".touch-key[data-key=KeyG]");
-        await dance.DispatchEventAsync("pointerdown", new { pointerId = 7, pointerType = "touch", bubbles = true });
-        await dance.DispatchEventAsync("pointerup", new { pointerId = 7, pointerType = "touch", bubbles = true });
+        // Holding the touch wheel and dragging to Dançar, the second of seven actions clockwise from the top,
+        // sends the same G key as the keyboard when the finger lifts.
+        var wheel = page.Locator("#touch-wheel");
+        await wheel.DispatchEventAsync("pointerdown", new { pointerId = 7, pointerType = "touch", bubbles = true, clientX = 300, clientY = 300 });
+        await wheel.DispatchEventAsync("pointermove", new { pointerId = 7, pointerType = "touch", bubbles = true, clientX = 378, clientY = 238 });
+        Check(await page.Locator(".touch-wheel__slice.is-selected").GetAttributeAsync("data-wheel-key") == "KeyG",
+            "Dragging up and to the right selects Dançar on the action wheel.");
+        await wheel.DispatchEventAsync("pointerup", new { pointerId = 7, pointerType = "touch", bubbles = true, clientX = 378, clientY = 238 });
+        Check(await page.Locator("#touch-wheel-menu").IsHiddenAsync(), "The action wheel closes when the finger lifts.");
         await page.WaitForTimeoutAsync(1200);
         var first = await RenderAsync<Pose>(page, Sample);
         var handTravel = 0d;

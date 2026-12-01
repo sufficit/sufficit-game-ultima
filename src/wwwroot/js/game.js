@@ -315,7 +315,7 @@
         else if (worker) { worker.postMessage({ type: 'input', method: method, args: args }); }
     }
 
-    // inputModules: { attachMouseLook, attachGamepad } from mouse-look.js and gamepad-input.js.
+    // inputModules: { attachMouseLook, attachGamepad, attachTouchWheel } from mouse-look.js, gamepad-input.js and touch-wheel.js.
     function setupInput(canvas, inputModules) {
         mouseLook = inputModules.attachMouseLook(canvas, (x, y) => deliver('camera', [x, y, 0]), clear);
         window.addEventListener('keydown', function (e) {
@@ -378,10 +378,9 @@
                 deliver('inputMode', ['touch']);
                 deliver('key', [button.dataset.key, true]);
             });
-            for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
-                button.addEventListener(type, function () { deliver('key', [button.dataset.key, false]); });
-            }
+            for (const type of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(type, () => deliver('key', [button.dataset.key, false]));
         }
+        inputModules.attachTouchWheel({ trigger: document.getElementById('touch-wheel'), menu: document.getElementById('touch-wheel-menu'), deliver });
         const cancelBtn = document.getElementById('touch-cancel');
         if (cancelBtn) {
             cancelBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); deliver('inputMode', ['touch']); postEventToDotnet('OnClose', []); });
@@ -601,7 +600,7 @@
                 return Promise.resolve(false);
             }
             const version = '?v=' + encodeURIComponent(buildStamp());
-            const inputModules = { ...await import('./mouse-look.js' + version), ...await import('./gamepad-input.js' + version) };
+            const inputModules = { ...await import('./mouse-look.js' + version), ...await import('./gamepad-input.js' + version), ...await import('./touch-wheel.js' + version) };
             const walk = authoredScene?.walk;
             const defaultPose = walk ? { x: walk.x, z: walk.z, ry: walk.yaw }
                 : authoredScene ? { x: authoredScene.camera.targetX, z: authoredScene.camera.targetZ, ry: 0 }

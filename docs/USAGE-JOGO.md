@@ -11,13 +11,19 @@ aproxima de um personagem ou objeto.
 | Andar | WASD | Analógico esquerdo ou direcional | Analógico esquerdo na tela |
 | Correr | Shift enquanto anda | Analógico esquerdo até o fim | Analógico esquerdo até o fim |
 | Pular | Espaço | X / □ | Botão Pular |
-| Agachar, rastejar, deitar ou sentar | C, X, Z ou F | | |
-| Dançar | G | Y / △ | Botão Dançar |
-| Fazer um gesto | H | LB / L1 | Botão Gesto |
+| Agachar, rastejar, deitar ou sentar | C, X, Z ou F | | Roda **Ações** |
+| Dançar | G | Y / △ | Roda **Ações** |
+| Fazer um gesto | H | LB / L1 | Roda **Ações** |
 | Ajustar a câmera | Setas direcionais ou arrastar com o mouse | Analógico direito | Analógico direito na tela |
 | Aproximar ou afastar | Roda do mouse | | |
 | Conversar ou examinar | E | A / ✕ | Botão A |
 | Fechar o diálogo | Esc | B / ○ | Botão B |
+
+No toque, o botão **Ações** abre uma roda com Pegar, Dançar, Gesto, Sentar,
+Deitar, Rastejar e Agachar. Segure o botão, arraste na direção da ação e solte.
+Soltar sem arrastar depois de segurar cancela. Um toque rápido deixa a roda
+aberta: toque na ação, ou fora da roda para fechar. As ações ficam sempre na
+mesma posição.
 
 O pulo tem preparação: o personagem flexiona as pernas por um décimo de
 segundo, sobe com os braços à frente e dobra os joelhos ao pousar. Espaço
