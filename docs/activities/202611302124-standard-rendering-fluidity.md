@@ -1,20 +1,22 @@
 # Standard rendering fluidity
 
-Improve the default graphics profile on integrated GPUs. Aim for sustained
-60 FPS at a representative garden workload and use faster displays to test
-90 FPS where the renderer can keep up.
+## Investigation
 
-1. Verified — Check the measured costs and implement a standard-profile
-   pixel budget, adaptive scale and cheaper post-processing.
-2. Verified — Validate the graphics controller, release build, and equivalent
-   worker and main-thread garden workloads on the integrated GPU.
-3. Blocked — Concurrent pushes have superseded the Pages builds before deployment.
+The Standard profile rendered a high-DPI 1200 × 720 viewport at
+2400 × 1440 with four-sample MSAA, bloom and sharpening. The first
+integrated GPU measurements showed that shading and post-processing cost
+dominated the frame budget.
 
-Acceptance requires an uncapped standard render loop, preserved quality
-profiles and gameplay, measured frame cadence, and a verified Pages build.
-Record the achievable frame rates and any limits of the test setup.
+## Changes
 
-Next action: verify the GitHub Pages build that includes the final quality floor.
+Standard uses a 1280 × 720 pixel-area budget, keeps the extra post-process
+passes in the high-quality profiles, and adjusts its canvas scale in
+response to sustained frame pressure. The 70% scale floor preserves grass
+and avatar detail. Resizing runs before the next frame encodes draw
+commands. WebGL handles WebGPU adapters with fewer than nine vertex-buffer
+bindings.
+
+## Validation and delivery
 
 Local validation: 49 JavaScript tests, RulesSmoke, and a Release publish
 passed. Chromium WebGL 2 recognized AMD Radeon integrated graphics (RADV).
@@ -59,14 +61,17 @@ floor and display pacing disabled averaged 73.9–74.1 FPS in the worker
 and 90.3–93.4 FPS on the main thread. P95 inter-frame times remained
 18.6–24.3 ms, so the throughput results do not validate sustained 90 FPS.
 
-The [Pages run for df806a4](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46541717680)
-was superseded by [a descendant run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46541918019)
-with the fluidity changes intact. The rollout remains open until the published
-revision and the running application are verified.
+Earlier Pages runs were superseded by newer commits. The
+[successful Pages run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46542527736)
+deployed build `99a5787`, which includes all three rendering changes.
+The public index, build manifest, and versioned renderer scripts matched.
+The public browser smoke test loaded the avatar, rendered both weather
+scenarios, and resized in both rendering modes without page errors.
 
-The descendant build completed the source checks and terrain compilation,
-then another main push superseded it during the Blazor build. Its
-[successor](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46542527736)
-still contains the rendering changes. The public site was still serving
-`47f2d7b` at the last check. The local Release preview served both the
-adaptive budget and the deferred-resize fix.
+| WebGL 2 on the reference integrated GPU | Clear camera motion | Walking in heavy rain |
+| --- | ---: | ---: |
+| Worker | 59.4 FPS (p95 18.6 ms) | 57.7 FPS (p95 22 ms) |
+| Main thread | 59 FPS (p95 20.9 ms) | 57 FPS (p95 24.6 ms) |
+
+The [sustained FPS goals](../../ARCHITECTURE.md#rendering-performance-targets)
+remain the reference for future rendering work.

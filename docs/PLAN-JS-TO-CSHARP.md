@@ -258,8 +258,8 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
      `browser-services` (worker and main), `crowd` and `office-table-jump`
      (worker) passed. `shared-environment` needs a loopback server and was
      only run locally.
-   - #15 and #16 wait: `graphics-budget.js` and the draw pacing are being
-     reworked by the render fluidity plan (`PLAN-RENDER-FLUIDITY.md`); they
+   - #15 and #16 wait: `graphics-budget.js` and the draw pacing were
+     updated in [standard rendering fluidity](activities/202611302124-standard-rendering-fluidity.md); they
      move to C# once that work settles.
 8. Pending. Validate, publish and convert this plan into an activity.
 
