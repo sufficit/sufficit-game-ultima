@@ -21,6 +21,13 @@ internal static partial class GraphicsGameStreaming
         // The other player joins the shared world and appears in the scene.
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("remotes").GetInt32() >= 1,
             "the Graphics scene shows the other player", 30_000);
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("labels").GetInt32() >= 1,
+            "the other player has a name label", 30_000);
+        if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_LABEL") is { Length: > 0 } labelCapture)
+        {
+            await page.WaitForTimeoutAsync(1500);
+            await page.ScreenshotAsync(new() { Path = labelCapture });
+        }
         using var command = new HttpRequestMessage(HttpMethod.Post, "/v1/game/command")
         {
             Content = Body(new

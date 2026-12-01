@@ -81,6 +81,7 @@ internal sealed partial class GraphicsGameScene
         Scene.Nodes.Remove(old);
         var node = Body(old.Name, model);
         (node.Translation, node.Rotation) = (old.Translation, old.Rotation);
+        MoveLabel(old, node);
         return node;
     }
 

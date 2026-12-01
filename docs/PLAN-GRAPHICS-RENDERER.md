@@ -205,10 +205,14 @@ until the maintainer says otherwise:
      positions, so the player collides with both NPCs. `graphics-game` waits
      for three bodies, for the companion to move and for the player's gait
      while walking, in both modes.
+   - Name labels done (`GraphicsGameScene.Labels.cs`, `GraphicsLabelFont`):
+     a plate above each remote player with the name in the scene's own 5 by
+     7 pixel font (accents dropped), turned to the camera every frame.
+     `graphics-game` waits for the other player's label.
    - Not yet: the anatomy packet rig (hip roll, `LegRotations`, chest and
      clavicles), foot support on steps (`SolvePlayerSupport`), posture and
      carry poses, actions, the player's body profile and skinned avatar,
-     garments, labels, dialogue with the NPCs, the crowd.
+     garments, the crowd.
 6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet
    ground, from `WorldLighting`; water and wind.
    - Weather done: each frame the engine's lighting frame sets the library's
@@ -266,8 +270,9 @@ until the maintainer says otherwise:
      world clock, presses E and checks the scene froze facing her.
    - Not yet: the scenarios themselves on this path, and everything the
      page asks of the scene besides those calls (build mode, collecting,
-     camera views, graphics options, station selection, animation sounds,
-     the peer-to-peer avatars).
+     camera views, graphics options, station selection, animation sounds).
+     Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
+     routed to the scene's remote bodies, without a scenario yet.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
 10b. Pending. Multitasking, requested by the maintainer on 2026-11-30 ("e multi task também se possível").
    Two routes, measured before choosing:
@@ -283,5 +288,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, name labels, then collecting and build mode on the
-Graphics path (picking, checkpoint 7).
+Next action: checkpoint 7, picking on the Graphics path (collecting and build
+mode), then the camera views.

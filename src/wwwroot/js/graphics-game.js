@@ -94,6 +94,10 @@ function hostCall(method, args) {
     else if (method === 'characterDialogueLine') world('speech', JSON.stringify(args));
     else if (method === 'resetPlayer') world('reset', '');
     else if (method === 'syncWorldTime') world('time', String(args[0]));
+    // Peer-to-peer players (net.js) are remote bodies like the live session's.
+    else if (method === 'addRemote') world('remotes', JSON.stringify([{ op: 'add', id: 'p2p-' + args[0], name: args[1] }]));
+    else if (method === 'removeRemote') world('remotes', JSON.stringify([{ op: 'remove', id: 'p2p-' + args[0] }]));
+    else if (method === 'updateRemote') world('remotes', JSON.stringify([{ op: 'pose', id: 'p2p-' + args[0], x: args[1], z: args[2], yaw: args[3] }]));
 }
 
 // Live world updates (C# GraphicsWorldView) for the rendering worker: kind is edits, placements or remotes.

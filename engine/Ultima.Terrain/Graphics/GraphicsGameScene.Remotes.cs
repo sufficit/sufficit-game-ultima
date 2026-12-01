@@ -56,6 +56,7 @@ internal sealed partial class GraphicsGameScene
         node.Translation = ToGraphics(x, BrowserExports.Height(x, z) + StandGap, z);
         _remotes[id] = (serial, node);
         _remoteNodes[serial] = node;
+        SetLabel(node, name);
     }
 
     private void RemoveRemote(string id)
@@ -64,6 +65,7 @@ internal sealed partial class GraphicsGameScene
         BrowserExports.RemoveRemoteAvatar(remote.Serial);
         _remoteNodes.Remove(remote.Serial);
         _rigs.Remove(remote.Node);
+        RemoveLabel(remote.Node);
         Scene.Nodes.Remove(remote.Node);
     }
 
