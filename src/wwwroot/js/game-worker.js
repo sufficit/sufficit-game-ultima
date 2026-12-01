@@ -14,6 +14,7 @@ importScripts('character-arm-clearance.js' + V);
 importScripts('character-skin-preview.js' + V);
 importScripts('environment-geometry.js' + V);
 importScripts('game-placements.js' + V);
+importScripts("game-carry.js" + V);
 importScripts('game-shrub-contact.js' + V);
 importScripts('game-shrub-material.js' + V);
 importScripts('game-vegetation-view.js' + V);

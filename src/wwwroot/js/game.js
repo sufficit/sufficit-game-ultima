@@ -307,7 +307,7 @@
     }
 
     // ---------- Input capturado aqui e entregue ao core (qualquer modo) ----------
-    const gameCodes = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Space', 'KeyC', 'KeyX', 'KeyZ', 'KeyF', 'KeyG', 'KeyH'];
+    const gameCodes = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Space', 'KeyC', 'KeyX', 'KeyZ', 'KeyF', 'KeyG', 'KeyH', 'KeyR'];
     const editable = (el) => !!(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)));
 
     function deliver(method, args) {
@@ -371,7 +371,7 @@
         if (action) {
             action.addEventListener('pointerdown', function (e) { e.preventDefault(); deliver('inputMode', ['touch']); deliver('action', []); });
         }
-        // Touch buttons with data-key hold the matching keyboard key (jump, dance, gesture).
+        // Touch buttons with data-key forward the matching keyboard key.
         for (const button of document.querySelectorAll('.touch-key[data-key]')) {
             button.addEventListener('pointerdown', function (e) {
                 e.preventDefault();

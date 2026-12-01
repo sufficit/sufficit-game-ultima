@@ -618,9 +618,10 @@
         for (let i = 0; i < values.length; i += 3) circles.push({ x: values[i], z: values[i + 1], radius: values[i + 2] });
         mesh.computeWorldMatrix(true);
         const { minimumWorld, maximumWorld } = mesh.getBoundingInfo().boundingBox;
-        obstacles.set(mesh, { circles, minY, maxY, minimumWorld, maximumWorld, label });
+        const tracked = obstacles.has(mesh);
+        obstacles.set(mesh, { circles, minY, maxY, minimumWorld, maximumWorld, label, proto, fixedRadius, footprint });
         collidersDirty = stepSurfacesDirty = true;
-        mesh.onDisposeObservable.addOnce(() => {
+        if (!tracked) mesh.onDisposeObservable.addOnce(() => {
             obstacles.delete(mesh);
             collidersDirty = stepSurfacesDirty = true;
         });
@@ -797,6 +798,24 @@
     }
 
     const gatherableMeshes = new Map();
+    const gardenCarry = globalThis.createGardenCarry(BABYLON, {
+        getEngine: () => terrain, getPlayer: () => player, getFloor: playerFloor, obstacles,
+        suspendObstacle(mesh) {
+            const obstacle = obstacles.get(mesh);
+            if (obstacle) {
+                obstacles.delete(mesh);
+                collidersDirty = stepSurfacesDirty = true;
+            }
+            return obstacle;
+        },
+        restoreObstacle(mesh, obstacle) {
+            if (!obstacle) return;
+            // The original disposal callback still owns this mesh.
+            obstacles.set(mesh, obstacle);
+            trackObstacle(mesh, obstacle.proto, obstacle.label, obstacle.fixedRadius, obstacle.footprint);
+        },
+        notice: message => dotnet.invokeMethodAsync('OnBackpackStatus', message)
+    });
     const resourceLabels = new Map([
         ['tree.pine', 'Pinheiro'], ['flora.pine', 'Pinheiro'],
         ['rock.boulder', 'Pedra'], ['rock.boulder2', 'Pedra'],
@@ -808,15 +827,16 @@
     ]);
 
     function trackGatherable(mesh, id, asset, scattered, brush) {
-        const resource = { id, item: resourceLabels.get(asset) || asset, scattered, brush };
+        const resource = { id, asset, item: resourceLabels.get(asset) || asset, scattered, brush };
         gatherableMeshes.set(mesh, resource);
         mesh.onDisposeObservable.addOnce(() => gatherableMeshes.delete(mesh));
         updateGatherableVisibility(mesh, resource);
+        gardenCarry.register(mesh, resource);
     }
 
     function updateGatherableVisibility(mesh, resource) {
         const { x, z } = mesh.position;
-        const cut = resource.scattered && worldHasGeometry && terrain.WorldCutsScenery(x, z);
+        const cut = resource.scattered && !resource.carrying && !resource.detached && worldHasGeometry && terrain.WorldCutsScenery(x, z);
         const enabled = !cut && !collectedIds.has(resource.id);
         if (mesh.isEnabled(false) !== enabled) {
             mesh.setEnabled(enabled);
@@ -857,7 +877,7 @@
 
     function collectionTarget(sx, sy) {
         const hit = scene.pick(sx, sy, mesh => mesh.isEnabled() && (mesh.isVisible || mesh.metadata?.grassResource) &&
-            (gatherableMeshes.has(mesh) || mesh.name.startsWith('ground-')));
+            ((gatherableMeshes.has(mesh) && !gatherableMeshes.get(mesh).carrying) || mesh.name.startsWith('ground-')));
         if (!hit?.hit || !hit.pickedPoint) { return null; }
 
         const point = hit.pickedPoint, origin = player.position;
@@ -2284,7 +2304,7 @@
     // The engine resolves the clip, including the fallback table and authored durations (PlayerActions).
     function playCharacterAction(name, point, target = null) {
         const rig = characterRigs.get(player);
-        if (!rig || frozen) return;
+        if (!rig || frozen || gardenCarry.active()) return;
         const model = modelRegistry.get('character.villager')?.desc.actions?.[name];
         const json = terrain.BeginPlayerAction(name, model ? JSON.stringify(model) : '', !!rig.skinPreview);
         if (!json) return;
@@ -2340,6 +2360,7 @@
         }
         rigRenderer.applyUpperBody(rig, frame, root === player);
         if (root === player && playerPosture) rigRenderer.applyPosture(rig, playerPosture);
+        if (root === player && gardenCarry.applyPose(rig, delta)) activeDrawUntil = performance.now() + 180;
     }
 
     function checkNear() {
@@ -2988,6 +3009,10 @@
     // A ponte do navegador entrega a mesma entrada ao motor nos dois modos.
     const input = {
         key(code, down) {
+            if (code === 'KeyR') {
+                if (down) input.carry();
+                return;
+            }
             if ((!frozen || !down) && terrain?.SetPlayerInputKey(code, !!down)) { inputDirty = true; }
         },
         stick(which, x, y) {
@@ -2999,7 +3024,7 @@
             if (state & 2) { setActiveInput('gamepad'); }
         },
         padDisconnected() { if (activeInput === 'gamepad') { setActiveInput('keyboard'); } },
-        // Flags from PlayerGamepadButtons.Events: 1 interact, 2 close, 4 camera, 8 pressed, 16 keys changed.
+        // Flags from PlayerGamepadButtons.Events: 1 interact, 2 close, 4 camera, 8 pressed, 16 keys changed, 32 carry.
         padButtons(mask) {
             const events = terrain?.SetPlayerInputButtons(mask) ?? 0;
             if (events & 16) { inputDirty = true; }
@@ -3007,6 +3032,7 @@
             if (events & 1) { interact(); }
             if (events & 4) { input.cycleCameraView(false); }
             if (events & 2) { dotnet.invokeMethodAsync('OnClose'); }
+            if (events & 32) { input.carry(); }
         },
         camera(dx, dy, wheel, deltaMode) { camPending.dx += dx || 0; camPending.dy += dy || 0; camPending.wheel += (wheel || 0) * (deltaMode === 1 ? 40 : 1); },
         cycleCameraView(capture = true) {
@@ -3019,6 +3045,10 @@
             sceneShadows?.splitFrustum?.();
         },
         action() { interact(); },
+        carry() {
+            if (!player || frozen || preview || authored || buildMode !== 'off' || characterRigs.get(player)?.action) return;
+            gardenCarry.toggle();
+        },
         terrainClick(sx, sy) { terrainClickImpl(sx, sy); },
         terrainHover(point) { setCollectionPointer(point); },
         cancel() { dotnet.invokeMethodAsync('OnClose'); },
@@ -3142,6 +3172,7 @@
             if (rig) { rig.speaking = Math.max(0.65, Math.min(3.2, length * 0.038)); }
         },
         resetPlayer() {
+            gardenCarry.interrupt();
             resetPlayerGait();
             if (player) { placePlayer(defaultSpawn.x, defaultSpawn.z); player.rotation.y = defaultSpawn.ry; }
             if (camera) {
@@ -3154,6 +3185,7 @@
         },
         teleportToGuardian() {
             if (!player || !camera) return false;
+            gardenCarry.interrupt();
             resetPlayerGait();
             placePlayer(NPC_POSITION.x, NPC_POSITION.z + 2.0);
             player.rotation.y = Math.PI;
@@ -3188,6 +3220,7 @@
         setPlacements(list) { setPlacements(list); },
         applyWorldOp(op) { return applyWorldOp(op); },
         setCollectedResources(entries) { setCollectedResources(entries); },
+        carryStatus() { return gardenCarry.status(); },
         windDebugMode(enabled) { return windDebug = enabled ?? windDebug; },
         setDustSettings(options) {
             dustSettings = options;

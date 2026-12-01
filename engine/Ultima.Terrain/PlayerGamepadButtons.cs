@@ -3,7 +3,7 @@ namespace Ultima.Terrain;
 /// <summary>
 /// Turns the standard-mapping gamepad button mask into game events. Bit n of the mask is
 /// button n: A (0) interacts, B (1) or Start (9) closes a dialog, R3 (11) cycles the camera,
-/// and X (2), Y (3) and LB (4) hold the Space, G and H keys (jump, dance and gesture).
+/// RB (5) carries or sets down an object, and X (2), Y (3) and LB (4) hold the Space, G and H keys (jump, dance and gesture).
 /// The directional pad reaches the game through the stick axes instead.
 /// </summary>
 internal sealed class PlayerGamepadButtons
@@ -19,9 +19,10 @@ internal sealed class PlayerGamepadButtons
         Pressed = 8,
         // A held key changed and the movement input must be read again.
         KeysChanged = 16,
+        Carry = 32,
     }
 
-    private const int A = 0, B = 1, X = 2, Y = 3, LeftBumper = 4, Start = 9, RightStick = 11;
+    private const int A = 0, B = 1, X = 2, Y = 3, LeftBumper = 4, RightBumper = 5, Start = 9, RightStick = 11;
     private static readonly (int Button, string Code)[] KeyButtons = [(X, "Space"), (Y, "KeyG"), (LeftBumper, "KeyH")];
     private int _previous;
 
@@ -35,6 +36,7 @@ internal sealed class PlayerGamepadButtons
         _previous = mask;
         var events = Events.None;
         if (Has(pressed, A)) events |= Events.Interact;
+        if (Has(pressed, RightBumper)) events |= Events.Carry;
         if (Has(pressed, B) || Has(pressed, Start)) events |= Events.Close;
         if (Has(pressed, RightStick)) events |= Events.CycleCamera;
         if (pressed != 0) events |= Events.Pressed;

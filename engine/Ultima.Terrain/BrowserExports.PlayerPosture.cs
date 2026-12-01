@@ -49,6 +49,7 @@ internal static partial class BrowserExports
     {
         if (code is not ("Space" or "KeyC" or "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH")) return false;
         if (!_movement.NaturalGait || (!down && code != "Space")) return true;
+        if (Carry.Active && code is "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH") return true;
         if (code == "KeyH")
         {
             _posture.StopDancing();
