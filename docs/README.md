@@ -24,7 +24,6 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 
 - [Genius local no Ultima](PLAN-GENIUS-LOCAL.md) — integração da Guardiã com sessões e inferência local.
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
-- [Advanced live graphics controls](PLAN-ADVANCED-GRAPHICS.md).
 - [Guardian local tool generalization](PLAN-GUARDIAN-LOCAL-GENERALIZATION.md).
 - [Selective terrain quality](activities/202611302210-selective-terrain-quality.md).
 - [Terrain visual fidelity](activities/202611302232-terrain-visual-fidelity.md).
@@ -71,6 +70,8 @@ Os registros preservam as referências técnicas do estudo do lineage-rust e
 as medições de cada entrega.
 
 ## Atividades (`activities/`)
+
+- [Advanced live graphics controls](activities/202612010010-advanced-graphics-controls.md).
 
 - [Live graphics controls](activities/202611302328-live-graphics-controls.md).
 
