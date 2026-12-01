@@ -315,7 +315,7 @@ internal static partial class BrowserExports
                     delta > 0 ? distance / delta : 0);
                 if (pivot >= 1) result[0] = PlayerFeet.PivotExitPhase;
             }
-            else if (PlayerFeet.Apply(feet, contact, result[0], _spacing, _shoeOffset, delta, softSwing: naturalGait) && !naturalGait)
+            else if (PlayerFeet.Apply(feet, contact, result[0], _spacing, _shoeOffset, delta, softSwing: naturalGait, PlayerPose.StanceShare(naturalGait, speed, walkSpeed, runSpeed)) && !naturalGait)
                 _movement.Trip(0.7);
             PlayerPose.Brace(result, _movement.Recover(delta));
         }

@@ -48,11 +48,18 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
         return travelled;
     }
 
+    // Metres the running body rises at the middle of a flight at the full running pace, and the
+    // height added to both feet and the hips in the current frame.
+    internal const double FlightHeight = .06;
+    internal double Flight { get; private set; }
+
     // feet mantém os canais da marcha. extra contém deslocamento lateral e giro de cada sola.
     internal bool Apply(Span<double> feet, Span<double> extra, double phase, double spacing, double shoeOffset,
-        double delta = 0, bool softSwing = false)
+        double delta = 0, bool softSwing = false, double stanceShare = .5)
     {
         var (sin, cos) = Math.SinCos(_yaw);
+        var span = 2 * stanceShare;
+        Flight = 0;
         var resuming = _resting || _pivoting;
         _pivoting = false;
         if (!_moving)
@@ -72,7 +79,7 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
             var offset = 4 * i;
             var side = i == 0 ? -spacing : spacing;
             var cycle = (phase / Math.PI + 0.5 + i) % 2;
-            var swing = cycle > 1;
+            var swing = cycle > span;
             var (x, z) = _aimed ? AimStep(side, shoeOffset, feet[offset], sin, cos)
                 : (_x + feet[offset + 2], _z + feet[offset + 3]);
             var yaw = _yaw;
@@ -88,13 +95,13 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
 
             if (swing)
             {
-                var swingPhase = cycle - 1;
+                var swingPhase = (cycle - span) / (2 - span);
                 if (!_ready || resuming) contact.SwingStart = swingPhase;
                 else if (!contact.Swing) contact.SwingStart = 0;
                 var progress = (swingPhase - contact.SwingStart) / (1 - contact.SwingStart);
                 var blend = SwingBlend(progress, softSwing);
                 // Aterrissagem na ponta do próximo apoio, adiantada pela distância que ainda falta.
-                var lead = (_aimed ? AimedStride : Stride) * (0.25 + 0.5 * (1 - swingPhase));
+                var lead = (_aimed ? AimedStride : Stride) * (stanceShare / 2 + (1 - stanceShare) * (1 - swingPhase));
                 // The natural gait lands closer under the hips (PlayerPose.HipLead).
                 if (softSwing && !_aimed) lead -= PlayerPose.HipLead * Math.Clamp(strideScale, .75, 1.35);
                 var (landingX, landingZ) = _aimed ? AimStep(side, shoeOffset, lead, sin, cos)
@@ -137,6 +144,16 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
                 pitch = 1.5 * lift;
             }
             WriteFoot(feet, extra, i, side, shoeOffset, sin, cos, new(x, z, yaw, lift, pitch));
+        }
+        // Between running steps both feet are in the air: the body rises on a short arc and the feet
+        // rise with it. The arc peaks in the middle of the flight and grows with the running share.
+        var flight = stanceShare < .5 ? (phase / Math.PI + .5) % 1 : 0;
+        if (flight > span && _ready && !resuming)
+        {
+            Flight = FlightHeight * (1 - span) / (1 - 2 * PlayerPose.RunStanceShare) * gaitBlend
+                * Math.Sin(Math.PI * (flight - span) / (1 - span));
+            feet[1] += Flight;
+            feet[5] += Flight;
         }
         _ready = true;
         var crossed = KeepFeetApart(feet, extra, spacing, sin, cos, _feet[0].Swing ? 0 : 1);

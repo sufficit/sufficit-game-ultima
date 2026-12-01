@@ -31,7 +31,8 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - Player motion and clothing: [review](activities/202611302200-player-motion-and-clothing-review.md),
   [hip vault](activities/202611302330-walking-hip-vault.md), [heel-off](activities/202612010030-heel-off.md),
   [hip lead](activities/202612010130-hip-lead.md), [first step](activities/202612010330-first-step-from-rest.md),
-  [run and jump arms](activities/202612010430-run-and-jump-arms.md), [scarf and hem](activities/202612010530-scarf-and-hem.md).
+  [run and jump arms](activities/202612010430-run-and-jump-arms.md), [scarf and hem](activities/202612010530-scarf-and-hem.md),
+  [run flight](activities/202612010630-run-flight.md).
 - [Standard rendering fluidity](activities/202611302124-standard-rendering-fluidity.md).
 - [Guardian turn recovery](PLAN-GUARDIAN-TURN-RECOVERY.md).
 - [Guardian storage acknowledgment recovery](activities/202612010041-guardian-commit-ack.md).

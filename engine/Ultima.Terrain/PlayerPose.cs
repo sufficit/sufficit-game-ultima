@@ -64,19 +64,31 @@ internal static class PlayerPose
     // trailing leg the extra reach. Scaled with the leg.
     internal const double HipLead = .045;
 
+    // Share of the gait cycle each foot spends on the ground at the running pace. Below one half,
+    // both feet are in the air between steps. Walking and the marker gait keep one half.
+    internal const double RunStanceShare = .36;
+
+    internal static double StanceShare(bool naturalGait, double speed, double walkSpeed, double runSpeed) =>
+        naturalGait ? Lerp(.5, RunStanceShare, SmoothStep(walkSpeed, runSpeed, speed)) : .5;
+
     internal static void FootTargets(Span<double> output, double yaw, double phase, double weight,
         double speed, double spacing, double shoeOffset, double strideLength = StrideLength,
         double walkSpeed = PlayerMovement.WalkSpeed, double runSpeed = PlayerMovement.RunSpeed, bool softSwing = false, double liftScale = 1)
     {
         var run = SmoothStep(walkSpeed, runSpeed, speed);
         var (sine, cosine) = Math.SinCos(yaw);
+        var stance = StanceShare(softSwing, speed, walkSpeed, runSpeed);
+        var span = 2 * stance;
+        var swingSlope = -2 * (1 - stance) / stance;
         for (var i = 0; i < 2; i++)
         {
             var cycle = (phase / Math.PI + 0.5 + i) % 2;
-            var swing = cycle > 1;
-            var t = cycle - (swing ? 1 : 0);
-            // During stance, the foot moves back by the distance the body advances.
-            var forward = strideLength / 4 * (swing ? -1 - 2 * t + t * t * (12 - 8 * t) : 1 - 2 * t);
+            var swing = cycle > span;
+            var t = swing ? (cycle - span) / (2 - span) : cycle / span;
+            // During stance, the foot moves back by the distance the body advances. The swing
+            // returns it with the same speed at both ends, whatever share of the cycle it takes.
+            var forward = strideLength * stance / 2 * (swing
+                ? -4 * t * t * t + 6 * t * t - 1 + swingSlope * t * (2 * t * t - 3 * t + 1) : 1 - 2 * t);
             if (softSwing) forward -= HipLead * liftScale * weight;
             var arc = Math.Sin(Math.PI * t);
             // Active hip and knee lift builds earlier in swing, and tapers smoothly

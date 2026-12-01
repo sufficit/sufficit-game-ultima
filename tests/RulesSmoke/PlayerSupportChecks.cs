@@ -299,6 +299,22 @@ internal static class PlayerSupportChecks
         PlayerPose.FootTargets(before, 0, .5 * Math.PI - .01, 1, 1.75, .09, .05);
         check("The marker gait keeps a flat stance foot", before[1] == 0 && before[8] == 0);
 
+        // Natural run at 4.15 m/s: each foot is on the ground for 36 % of the cycle.
+        Span<double> run = stackalloc double[10];
+        int airborne = 0, samples = 400;
+        double jump = 0, previousForward = double.NaN;
+        for (var k = 0; k < samples; k++)
+        {
+            PlayerPose.FootTargets(run, 0, k * Math.Tau / samples, 1, 4.15, .09, .05, 1.6, 1.75, 4.15, softSwing: true);
+            if (run[1] > 1e-6 && run[5] > 1e-6) airborne++;
+            if (!double.IsNaN(previousForward)) jump = Math.Max(jump, Math.Abs(run[0] - previousForward));
+            previousForward = run[0];
+        }
+        check("The natural run leaves both feet in the air between steps and keeps the foot path continuous",
+            airborne is > 100 and < 300 && jump < .03 && PlayerPose.StanceShare(true, 1.75, 1.75, 4.15) == .5 &&
+            Math.Abs(PlayerPose.StanceShare(true, 4.15, 1.75, 4.15) - PlayerPose.RunStanceShare) < 1e-9 &&
+            PlayerPose.StanceShare(false, 4.15, 1.75, 4.15) == .5);
+
         // Cycle of each foot at the start phase: below 1 is stance, above 1 is swing (PlayerPose.FootTargets).
         static double Cycle(double phase, int foot) => (phase / Math.PI + .5 + foot) % 2;
         var startLeft = PlayerFootContacts.StartPhase(3);
