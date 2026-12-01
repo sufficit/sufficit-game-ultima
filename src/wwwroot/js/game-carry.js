@@ -19,13 +19,46 @@
             const box = (mesh.sourceMesh ?? mesh).getBoundingInfo().boundingBox;
             const halfX = box.extendSize.x * Math.abs(mesh.scaling.x), halfZ = box.extendSize.z * Math.abs(mesh.scaling.z);
             const height = box.extendSize.y * 2 * Math.abs(mesh.scaling.y);
-            const massKg = getEngine().CarryMass(resource.asset, 2 * halfX, height, 2 * halfZ);
-            const item = { mesh, resource, kind, halfX, halfZ, height, massKg, bottom: box.minimum.y * mesh.scaling.y };
+            // A rooted plant comes out with its clod of earth: [radius, depth, kilograms].
+            const root = kind === 2 ? getEngine().CarryRootBall(halfX, halfZ, height) : null;
+            const massKg = getEngine().CarryMass(resource.asset, 2 * halfX, height, 2 * halfZ) + (root ? root[2] : 0);
+            const item = { mesh, resource, kind, halfX, halfZ, height, massKg, root, bottom: box.minimum.y * mesh.scaling.y };
             candidates.set(mesh, item);
             mesh.onDisposeObservable.addOnce(() => {
                 candidates.delete(mesh);
                 if (target === item) end();
             });
+        }
+
+        let soil = null;
+        function soilMaterial(scene) {
+            if (soil) return soil;
+            soil = new B.PBRMaterial('garden-root-soil', scene);
+            soil.albedoColor = new B.Color3(.40, .27, .17).toLinearSpace();
+            soil.metallic = 0;
+            soil.roughness = .96;
+            return soil;
+        }
+
+        // The clod travels with the plant from then on. The ground keeps the hollow it left.
+        function uproot(item) {
+            const { mesh, root: [radius, depth], bottom } = item;
+            const scene = mesh.getScene(), scale = mesh.scaling;
+            const ball = B.MeshBuilder.CreateSphere('garden-root-ball', { diameter: 2, segments: 8 }, scene);
+            ball.parent = mesh;
+            ball.scaling.set(radius / Math.abs(scale.x), depth / Math.abs(scale.y), radius / Math.abs(scale.z));
+            ball.position.set(0, (bottom - depth * .45) / scale.y, 0);
+            const hollow = B.MeshBuilder.CreateDisc('garden-root-hollow', { radius: radius * 1.25, tessellation: 14 }, scene);
+            hollow.rotation.x = Math.PI / 2;
+            hollow.position.set(mesh.position.x, mesh.position.y + bottom + .012, mesh.position.z);
+            for (const part of [ball, hollow]) {
+                part.material = soilMaterial(scene);
+                part.layerMask = mesh.layerMask;
+                part.isPickable = false;
+            }
+            item.rootBall = ball;
+            item.hollow = hollow;
+            mesh.onDisposeObservable.addOnce(() => hollow.dispose());
         }
 
         function end() {
@@ -158,6 +191,8 @@
                 target.pickable = mesh.isPickable;
                 mesh.isPickable = false;
                 target.obstacle = suspendObstacle(mesh);
+                target.uprooted = !!target.root && !target.rootBall;
+                if (target.uprooted) uproot(target);
                 attached = true;
             }
             const [left, right] = rig.wrists;
@@ -182,11 +217,17 @@
             if (!target) return;
             if (!attached) { end(); return; }
             const { x, y, z } = target.liftFrom;
+            // Put back before it was carried away: the plant is in the ground again.
+            if (target.uprooted) {
+                target.rootBall.dispose();
+                target.hollow.dispose();
+                target.rootBall = target.hollow = null;
+            }
             place(x, y, z, target.yawFrom, target.resource.detached);
         }
 
         return { register, toggle, applyPose, interrupt, active: () => target !== null,
             status: () => target && { id: target.resource.id, asset: target.resource.asset, attached,
-                massKg: target.massKg, effort: target.effort } };
+                massKg: target.massKg, effort: target.effort, rootBall: !!target.rootBall } };
     };
 })(globalThis);

@@ -14,6 +14,14 @@ internal static partial class BrowserExports
     internal static double CarryMass(string asset, double width, double height, double depth) =>
         WorldAssetPhysics.Mass(asset, width, height, depth);
 
+    /// <summary>Root ball of an uprooted plant: radius, depth in metres and mass in kilograms.</summary>
+    [JSExport]
+    internal static double[] CarryRootBall(double halfX, double halfZ, double height)
+    {
+        var (radius, depth) = WorldAssetPhysics.RootBall(halfX, halfZ, height);
+        return [radius, depth, WorldAssetPhysics.RootBallMass(halfX, halfZ, height)];
+    }
+
     [JSExport]
     internal static int SelectCarryObject(double x, double y, double z, double yaw, double[] candidates) =>
         WorldCarry.Select(x, y, z, yaw, candidates);

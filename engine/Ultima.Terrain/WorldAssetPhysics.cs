@@ -28,5 +28,26 @@ internal static class WorldAssetPhysics
         return volume * asset.Density * asset.Fill;
     }
 
+    // Moist garden soil held together by the roots, in kg/m³.
+    private const double RootSoilDensity = 1300;
+
+    /// <summary>
+    /// Clod of earth that comes out with an uprooted plant: horizontal radius and depth in metres,
+    /// from the plant's scaled half extents and height. A plant pulled from the ground brings its
+    /// roots and the soil they hold; it does not come out as clean stems.
+    /// </summary>
+    internal static (double Radius, double Depth) RootBall(double halfX, double halfZ, double height)
+    {
+        var radius = Math.Clamp(.34 * Math.Max(halfX, halfZ), .045, .20);
+        return (radius, Math.Clamp(.55 * radius + .08 * height, .04, .16));
+    }
+
+    /// <summary>Kilograms of the root ball, taken as a half ellipsoid of soil.</summary>
+    internal static double RootBallMass(double halfX, double halfZ, double height)
+    {
+        var (radius, depth) = RootBall(halfX, halfZ, height);
+        return 2.0 / 3 * Math.PI * radius * radius * depth * RootSoilDensity;
+    }
+
     internal static double Weight(double mass) => PlayerSegmentMass.Gravity * mass;
 }

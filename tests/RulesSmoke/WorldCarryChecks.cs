@@ -9,6 +9,12 @@ internal static class WorldCarryChecks
             WorldAssetPhysics.Kind("scenery.bush") == 2 && WorldAssetPhysics.Kind("tree.pine") == 0 &&
             WorldAssetPhysics.Kind("prop.lantern") == 0);
         CheckLoad(check);
+        var (ballRadius, ballDepth) = WorldAssetPhysics.RootBall(.30, .26, .62);
+        var ballMass = WorldAssetPhysics.RootBallMass(.30, .26, .62);
+        var (seedlingRadius, _) = WorldAssetPhysics.RootBall(.04, .04, .10);
+        check("uma planta arrancada traz um torrão proporcional, com peso de terra",
+            ballRadius is > .09 and < .12 && ballDepth is > .09 and < .13 && ballMass is > 2 and < 5 &&
+            seedlingRadius == .045 && WorldAssetPhysics.RootBall(2, 2, 2).Radius == .20);
         double[] items = [0, .3, -.6, .2, .4, .5, 2, 0, .3, 2.4, .6, .9, .6, 1,
             0, 1.7, .7, .3, .8, .3, 2, 0, .3, 1.2, .25, .5, .55, 2, 0, .5, .6, .7, 2, 1.5, 1];
         check("carregar escolhe o objeto alcançável à frente e ignora o grande demais",

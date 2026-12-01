@@ -51,7 +51,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Guardian on Sufficit AI](activities/202611292105-guardian-sufficit-ai.md).
 - [Player movement follow-up](PLAN-PLAYER-MOVEMENT-FOLLOWUP.md).
 - [Player poses](PLAN-PLAYER-POSES.md).
-- [Carry garden objects](activities/202612010945-carry-garden-objects.md), [object mass and carrying effort](activities/202612011016-carry-object-mass.md).
+- [Carry garden objects](activities/202612010945-carry-garden-objects.md), [object mass and carrying effort](activities/202612011016-carry-object-mass.md), [root ball](activities/202612011130-root-ball.md).
 - [Game rendering with Sufficit.Graphics](PLAN-GRAPHICS-RENDERER.md).
 - [Remaining JavaScript to C#](PLAN-JS-REMAINDER.md).
 
