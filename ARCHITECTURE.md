@@ -303,6 +303,19 @@ Record software-renderer runs and tests with display pacing disabled as
 separate measurements. When reducing render cost, check visible terrain and
 character detail alongside the frame timings.
 
+#### Scene groups and selective quality
+
+The **Terreno leve** preset keeps the Standard frame pacing and enables
+the selective ground-cover rule in `WorldTerrainQuality` (C#).
+
+| Group | Detail policy |
+| --- | --- |
+| Procedural grass and lawn | Full nearby blade geometry, planted lawn, chosen density and existing footprint, rain and wind response. Detailed procedural grass starts its crossfade at 12.8 m and finishes at 20 m for human vision, versus 19.2 m and 30 m in Standard. The distant grass horizon stays at 72 m. |
+| Ground, paths and underground surfaces | Preserve mesh, materials, edits, pick surfaces and collisions. Profile these as separate work when terrain is the bottleneck. |
+| Water and weather | Preserve flow, lighting, rain and local wind settings. |
+| Trees, shrubs, rocks and decorative extras | Keep their own render rules and existing LODs. |
+| Player, NPCs, objectives and interactable objects | Preserve models, animation, visibility and gameplay behavior. Ground-cover blades are a visual layer separate from collectible objects. |
+
 ## Guardiã e edição por API
 
 A Guardiã usa o provedor pronto na GPU ou CPU do jogador ou a IA configurada

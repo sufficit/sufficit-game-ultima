@@ -23,4 +23,13 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] BuildGrassTile(int tileX, int tileZ, int subdivisions, double worldHalf, int tileSize)
         => _palette.BuildGrassTile(tileX, tileZ, subdivisions, worldHalf, tileSize);
+
+    // Near/horizon distances in metres, samples per tile edge, lawn range and samples, compact ribbon flag.
+    [JSExport]
+    internal static double[] GrassQuality(string species, string density, bool constrained, string graphicsStyle)
+    {
+        var detail = WorldTerrainQuality.Grass(species, density, constrained, graphicsStyle);
+        return [detail.NearRange, detail.Horizon, detail.NearDivisions, detail.FarDivisions,
+            detail.LawnRange, detail.LawnDivisions, detail.Compact ? 1 : 0];
+    }
 }

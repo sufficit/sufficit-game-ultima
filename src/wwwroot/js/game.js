@@ -71,7 +71,7 @@
 
     const GRAPHICS_PREF_KEY = 'ultima.graficos';
     function graphicsStyle(value) {
-        return value === 'economico' || value === 'pbr' || value === 'cinema' ? value : 'padrao';
+        return ['economico', 'terreno', 'pbr', 'cinema'].includes(value) ? value : 'padrao';
     }
     function graphicsPref() {
         try { return graphicsStyle(qs2.get('gfx') || localStorage.getItem(GRAPHICS_PREF_KEY)); }

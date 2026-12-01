@@ -10,6 +10,19 @@ internal static class GrassTileChecks
         check("Elf vision extends all scenery detail bands", elf.Zip(human).All(pair => pair.First > pair.Second));
         check("Economy reduces grass detail and horizon ranges",
             WorldVision.DetailRanges("homo-sapiens", true).Take(2).Zip(human).All(pair => pair.First < pair.Second));
+        foreach (var density in new[] { "normal", "dense", "very-dense" })
+        {
+            var standard = WorldTerrainQuality.Grass("homo-sapiens", density, false, "padrao");
+            var selective = WorldTerrainQuality.Grass("homo-sapiens", density, false, "terreno");
+            var nearRange = selective.NearRange;
+            selective.NearRange = standard.NearRange;
+            check($"Selective terrain changes only the grass crossfade range for {density}",
+                nearRange == 20 && standard.NearRange == 30 && selective == standard);
+        }
+        check("Selective terrain preserves the species vision multiplier",
+            Math.Abs(WorldTerrainQuality.Grass("elf", "dense", false, "terreno").NearRange - 28) < .0001);
+        check("Constrained renderers continue to use compact grass",
+            WorldTerrainQuality.Grass("homo-sapiens", "dense", true, "terreno") == (20, 52, 17, 12, 5.5, 5, true));
 
         var surface = new TerrainSurface(flatHeight: 0);
         var palette = new TerrainPalette(surface);

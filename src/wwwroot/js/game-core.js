@@ -39,7 +39,7 @@
     const graphicsStyle = host.graphics || 'padrao';
     const economy = graphicsStyle === 'economico';
     // Draw pacing and adaptive resolution live in the engine (WorldFramePacing), configured at boot.
-    const standardProfile = graphicsStyle === 'padrao';
+    let standardProfile = false;
     const usePbr = graphicsStyle === 'pbr' || graphicsStyle === 'cinema';
     const graphicsEffects = { csm: false, ssao: false, depthOfField: false };
     // id do modelo procedural -> id do asset GLB que o substitui no estilo lowpoly
@@ -2177,7 +2177,8 @@
             gardenWater = G.UltimaWater.create(BABYLON, scene, terrain, surfaceResourceId, trackGatherable);
             const groundAt = (x, z) => visibleGroundHeight(x, z, true);
             pathEffects = G.UltimaPathEffects.create(BABYLON, scene, terrain, groundAt, cappedRendering(), dustSettings);
-            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, cappedRendering(), syncPalette, playerBody.species, host.grassDensity, groundAt, pathEffects.touch, vegetationView);
+            const grassQuality = terrain.GrassQuality(playerBody.species, host.grassDensity ?? '', cappedRendering(), graphicsStyle);
+            gardenGrass = G.UltimaGrass.create(BABYLON, scene, terrain, WORLD_HALF, grassQuality, syncPalette, groundAt, pathEffects.touch, vegetationView);
             scene.registerBeforeRender(function () {
                 gardenWater.update(drawDeltaMs / 1000);
                 updateWeather();
@@ -2899,7 +2900,7 @@
                 terrain = await host.terrainRuntime;
             }
             terrain.Reset(!!authored);
-            terrain.ConfigureFramePacing(economy, standardProfile);
+            standardProfile = terrain.ConfigureFramePacing(graphicsStyle);
             [hudTickMs, hudMarkerRange] = terrain.HudSampling();
             const { body, anatomy } = JSON.parse(terrain.ConfigurePlayer(JSON.stringify(host.bodyProfile ?? null)));
             playerBody = body;

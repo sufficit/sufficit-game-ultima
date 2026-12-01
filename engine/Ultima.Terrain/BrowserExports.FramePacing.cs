@@ -8,7 +8,12 @@ internal static partial class BrowserExports
     private static WorldFramePacing _framePacing = new(false, false);
 
     [JSExport]
-    internal static void ConfigureFramePacing(bool economy, bool standard) => _framePacing = new(economy, standard);
+    internal static bool ConfigureFramePacing(string graphicsStyle)
+    {
+        var standard = graphicsStyle is "padrao" or "terreno";
+        _framePacing = new(graphicsStyle == "economico", standard);
+        return standard;
+    }
 
     [JSExport]
     internal static bool FrameDrawDue(double frameStart, double lastDrawAt, bool active, bool software) =>

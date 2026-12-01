@@ -212,15 +212,14 @@
             try { root.localStorage?.setItem(densityKey, density); } catch { /* Private storage. */ }
             return density;
         },
-        create(B, scene, terrain, worldHalf, capped, syncPalette, species, density, groundAt, contact, visibility) {
-            const [range, far] = terrain.VisionDetailRanges(species, capped);
+        create(B, scene, terrain, worldHalf, quality, syncPalette, groundAt, contact, visibility) {
+            const [range, far, divisions, farDivisions, lawnRange, lawnDivisions, compact] = quality;
             const footprints = root.UltimaGrassContacts.create(B, scene, terrain, contact);
             const view = { x: 0, z: 0, range, far, wetness: 0, lawnRange: 0, footprints };
             const material = materialFor(B, scene, view, false);
             const horizon = materialFor(B, scene, view, true);
-            const divisions = (capped ? [15, 17, 19] : [20, 22, 24])[levels.indexOf(normalize(density))];
-            const nearTiles = streamTiles(B, scene, terrain, worldHalf, material, 8, divisions, range, 0, syncPalette, groundAt, capped ? 'compact' : 'full');
-            const farTiles = streamTiles(B, scene, terrain, worldHalf, horizon, 24, capped ? 12 : 15, far, range * .64, syncPalette, groundAt);
+            const nearTiles = streamTiles(B, scene, terrain, worldHalf, material, 8, divisions, range, 0, syncPalette, groundAt, compact ? 'compact' : 'full');
+            const farTiles = streamTiles(B, scene, terrain, worldHalf, horizon, 24, farDivisions, far, range * .64, syncPalette, groundAt);
             let lawnTiles, lawnMaterial;
             const animatedMeshes = () => [...nearTiles.meshes(), ...(lawnTiles?.meshes() ?? [])];
             let previous = 0, lastWind = new Float64Array(8), frame = 0;
@@ -232,10 +231,9 @@
                     lawnMaterial.diffuseTexture.hasAlpha = true;
                     lawnMaterial.transparencyMode = B.Material.MATERIAL_ALPHATEST;
                     lawnMaterial.alphaCutOff = source.cutoff;
-                    const densityIndex = levels.indexOf(normalize(density));
-                    view.lawnRange = capped ? 5.5 : 8;
+                    view.lawnRange = lawnRange;
                     lawnTiles = streamTiles(B, scene, terrain, worldHalf, lawnMaterial, 4,
-                        (capped ? 4 : 5) + densityIndex, view.lawnRange, 0, syncPalette, groundAt, null, source);
+                        lawnDivisions, view.lawnRange, 0, syncPalette, groundAt, null, source);
                 },
                 update(eye, rain, time, daylight, player, rigs) {
                     view.x = eye.x;
