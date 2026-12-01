@@ -28,13 +28,10 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Selective terrain quality](activities/202611302210-selective-terrain-quality.md).
 - [Terrain visual fidelity](activities/202611302232-terrain-visual-fidelity.md).
 - [JavaScript logic to C#](activities/202611302218-js-to-csharp.md).
-- [Scarf shape and hem drag](activities/202612010530-scarf-and-hem.md).
-- [Arms in the run and in the jump](activities/202612010430-run-and-jump-arms.md).
-- [First step from rest](activities/202612010330-first-step-from-rest.md).
-- [Hips ahead of the feet midpoint](activities/202612010130-hip-lead.md).
-- [Heel-off in the natural gait](activities/202612010030-heel-off.md).
-- [Walking hips vault over the stance leg](activities/202611302330-walking-hip-vault.md).
-- [Player motion and clothing review](activities/202611302200-player-motion-and-clothing-review.md).
+- Player motion and clothing: [review](activities/202611302200-player-motion-and-clothing-review.md),
+  [hip vault](activities/202611302330-walking-hip-vault.md), [heel-off](activities/202612010030-heel-off.md),
+  [hip lead](activities/202612010130-hip-lead.md), [first step](activities/202612010330-first-step-from-rest.md),
+  [run and jump arms](activities/202612010430-run-and-jump-arms.md), [scarf and hem](activities/202612010530-scarf-and-hem.md).
 - [Standard rendering fluidity](activities/202611302124-standard-rendering-fluidity.md).
 - [Guardian turn recovery](PLAN-GUARDIAN-TURN-RECOVERY.md).
 - [Guardian storage acknowledgment recovery](activities/202612010041-guardian-commit-ack.md).
