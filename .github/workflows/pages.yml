@@ -12,7 +12,10 @@ permissions:
 
 concurrency:
   group: pages-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # A push to main must not cancel the publication already running: with several pushes an hour
+  # no deploy finished. The run in progress completes, and the newest pending run replaces older
+  # pending ones. Pull requests still cancel their own superseded runs.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   file-size:
