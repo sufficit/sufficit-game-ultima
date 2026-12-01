@@ -2,8 +2,11 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // The spike lights the scene at a fixed noon so captures compare; the game uses the world clock.
+    // The scene lights a fixed world instant so captures compare (?at=<epoch ms>, a summer noon by default).
     private static readonly long Noon = new DateTimeOffset(2026, 12, 21, 15, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
+    /// <summary>World instant the sky and sun follow, in Unix milliseconds.</summary>
+    internal double WorldEpochMs { get; set; } = Noon;
 
     // The lighting frame is calibrated for Babylon.js, whose intensities are unitless. These scales map it onto the
     // PBR renderer; first pass against the Babylon.js look, see the plan.
@@ -16,7 +19,7 @@ internal sealed partial class GraphicsGameScene
     private void ApplyLighting(double now)
     {
         if (_renderer is null) return;
-        _lighting.Advance(now, Noon, 16, 0, 0, _light);
+        _lighting.Advance(now, WorldEpochMs, 16, 0, 0, _light);
         if (_light[WorldLighting.Changed] == 0) return;
         var lighting = _renderer.Lighting;
         const int sky = WorldLighting.Sky;

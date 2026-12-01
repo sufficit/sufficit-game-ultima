@@ -15,9 +15,10 @@ internal static partial class BrowserExports
     /// </summary>
     [JSExport]
     internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio,
-        bool gpuTiming, string assetBase)
+        bool gpuTiming, string assetBase, double epochMs)
     {
         var scene = new GraphicsGameScene { AssetBase = assetBase };
+        if (double.IsFinite(epochMs)) scene.WorldEpochMs = epochMs;
         var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.OptionsFor(gpuTiming), seconds =>
         {
             scene.Advance(seconds);

@@ -37,6 +37,11 @@ public partial class GraphicsGame : IAsyncDisposable
         if (!_onMainThread) return;
         _options = GraphicsGameScene.OptionsFor(query.Contains("gpuTiming=1", StringComparison.Ordinal));
         _main = new GraphicsGameScene { AssetBase = Navigation.BaseUri };
+        if (System.Web.HttpUtility.ParseQueryString(query).Get("at") is { } at && double.TryParse(at, out var epoch))
+            _main.WorldEpochMs = epoch;
+        if (System.Web.HttpUtility.ParseQueryString(query).Get("lampScale") is { } lamp &&
+            float.TryParse(lamp, System.Globalization.CultureInfo.InvariantCulture, out var scale))
+            _main.LampScale = scale;
         _scene = _main.Scene;
     }
 
@@ -91,6 +96,10 @@ public partial class GraphicsGame : IAsyncDisposable
         }
         catch (OperationCanceledException) { }
     }
+
+    /// <summary>Test hook for world updates on the main thread (see GraphicsGameScene.ApplyWorldAsync).</summary>
+    [JSInvokable]
+    public Task World(string kind, string json) => _main?.ApplyWorldAsync(kind, json) ?? Task.CompletedTask;
 
     /// <summary>Renderer statistics for the page probe (see GraphicsGameScene.StatsJson).</summary>
     [JSInvokable]

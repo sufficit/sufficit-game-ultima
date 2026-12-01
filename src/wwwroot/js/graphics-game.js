@@ -7,6 +7,8 @@ let detach = null;
 let statsId = 0;
 const pendingStats = new Map();
 const gpuTiming = new URLSearchParams(location.search).get('gpuTiming') === '1';
+// ?at=<epoch ms> fixes the world instant the scene lights (captures and calibration).
+const epoch = Number(new URLSearchParams(location.search).get('at')) || NaN;
 
 // Main-thread mode: the Blazor page answers through its .NET reference and receives the decoded ground tiles.
 import { tileSize } from './graphics-ground-tiles.js';
@@ -15,6 +17,7 @@ export const groundTileSize = () => tileSize;
 
 export function exposeMain(page) {
     globalThis.ultimaGraphicsStats = () => page.invokeMethodAsync('Stats').then((json) => json && JSON.parse(json));
+    globalThis.ultimaGraphicsWorld = (kind, json) => page.invokeMethodAsync('World', kind, json);
 }
 
 export function start(canvas, page) {
@@ -31,7 +34,9 @@ export function start(canvas, page) {
         }
         else if (msg.type === 'fatal') document.documentElement.dataset.graphicsGame = 'error: ' + msg.message;
     });
-    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming }, [off]);
+    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming, epoch }, [off]);
+    // Test hook: the same world updates the live session sends (kind: edits, placements, remotes).
+    globalThis.ultimaGraphicsWorld = (kind, json) => worker?.postMessage({ type: 'world', kind, json });
     globalThis.ultimaGraphicsStats = () => new Promise((resolve) => {
         const id = ++statsId;
         pendingStats.set(id, resolve);

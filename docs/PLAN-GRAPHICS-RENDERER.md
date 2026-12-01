@@ -238,12 +238,22 @@ until the maintainer says otherwise:
      a point light with the lamp colour and 7 m range, and switches them each
      frame with `WorldLanterns` (enabled, output, sensor distance to the
      player). `graphics-game` places a lantern through the server and waits for
-     it to shine, in the worker and on the main thread. The light intensity
-     maps the Babylon.js unitless value onto candela with a factor of 1, still
-     to be calibrated against a capture; remote avatars do not trip sensors
-     yet.
-   - Not yet: uploaded assets, tint, collectible highlights and the lantern
-     brightness calibration.
+     it to shine, in the worker and on the main thread. Remote players trip the sensors
+     too (checkpoint 5).
+   - Lantern brightness: the `lantern-parity` scenario measures, at night from
+     the spawn view, the mean luminance a lit lantern adds (one renderer per
+     browser: software WebGPU frames do not reach Playwright screenshots, and
+     the library has no pixel readback). Babylon.js: +0.043. The Graphics
+     figure cannot be compared directly, because its initial camera sits lower
+     (the player capsule hides the lantern) and its night is lighter (0.152
+     against 0.083 mean luminance). Babylon.js point lights on standard
+     materials fade linearly to their range without the PBR 1/π, so matching
+     the ground light 1.6 to 3.5 m from the post takes 6 to 17 times the
+     unitless value; the scene uses 10, and the capture shows a comparable
+     warm pool (+0.010 with the lantern half hidden).
+   - Parity gaps found while calibrating: the initial camera height and the
+     night lighting level; both need their own pass (checkpoints 6 and 7).
+   - Not yet: uploaded assets, tint and collectible highlights.
 5. In progress. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.
    - Remote players done as capsules: the live session's joins, leaves and
