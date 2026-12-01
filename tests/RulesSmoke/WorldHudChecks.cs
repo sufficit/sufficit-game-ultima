@@ -43,6 +43,13 @@ internal static class WorldHudChecks
             tile[trail] == 100 && tile[trail + 1] == 92 && tile[trail + 2] == 63 &&
             tile[high] == 81 && tile[high + 1] == 99 && tile[high + 2] == 59);
 
+        var moved = WorldHud.RadarRefresh(13, -3.9, 8, 0, 100, 3000, out var centreX, out var centreZ);
+        var still = WorldHud.RadarRefresh(9, 3.9, 8, 0, 100, 3000, out _, out _);
+        var stale = WorldHud.RadarRefresh(9, 3.9, 8, 0, 3000, 3000, out _, out _);
+        check("The radar tile follows an 8 m grid and refreshes every 3 s",
+            moved && centreX == 16 && centreZ == 0 && !still && stale && WorldHud.RadarRefreshMs == 3000 &&
+            WorldHud.TickMs == 200 && WorldHud.MarkerRange == 36);
+
         double[] cells = [0, 0, .05, 0, 9, 0, 3, 0, 18, 0, 0, -6, 27, 0, 12, 16];
         var arrows = WorldHud.WindArrows(cells);
         check("Wind arrows skip calm cells, keep unit directions and band light, moderate and strong wind",

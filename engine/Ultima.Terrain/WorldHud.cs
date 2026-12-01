@@ -5,6 +5,11 @@ namespace Ultima.Terrain;
 internal static class WorldHud
 {
     internal const double GardenRange = 36;
+    internal const double TickMs = 200;
+    internal const double RadarGrid = 8;
+    internal const double RadarRefreshMs = 3000;
+    // Other avatars appear on the radar within the garden range.
+    internal const double MarkerRange = GardenRange;
     internal const int RadarSamples = 25;
     internal const int ReadingsSize = 8;
     internal const int ArrowStride = 6;
@@ -13,6 +18,16 @@ internal static class WorldHud
     // Half width of the radar in metres: fixed in the garden, a room fits 48% of its largest side.
     internal static double RadarRange(double roomSpan) =>
         double.IsNaN(roomSpan) ? GardenRange : Math.Clamp(roomSpan * .48, 4, 18);
+
+    // The terrain tile follows the player on an 8 m grid and refreshes every 3 s for edits to the ground.
+    // Returns whether a new tile is due and its centre.
+    internal static bool RadarRefresh(double x, double z, double lastX, double lastZ, double nowMs, double nextMs,
+        out double centreX, out double centreZ)
+    {
+        centreX = Math.Floor(x / RadarGrid + .5) * RadarGrid;
+        centreZ = Math.Floor(z / RadarGrid + .5) * RadarGrid;
+        return centreX != lastX || centreZ != lastZ || nowMs >= nextMs;
+    }
 
     // Compass bearing in degrees, clockwise from north.
     internal static double Bearing(double east, double north) =>

@@ -236,9 +236,14 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
      `declarative-windows` (worker and main) passed the speech check locally
      and then failed at the Guardian retry message, which fails the same way
      on the live build without this change.
+   - #10 done: the tick interval, the radar marker range and the radar tile
+     refresh (8 m grid, every 3 s) come from `WorldHud` (`HudSampling`,
+     `RadarRefresh`). RulesSmoke `WorldHudChecks`; `clock` (worker and main)
+     passed locally.
    - #15 and #16 wait: `graphics-budget.js` and the draw pacing are being
      reworked by the render fluidity plan (`PLAN-RENDER-FLUIDITY.md`); they
      move to C# once that work settles.
 8. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 7, tick sampling (#10) and the smaller items.
+Next action: checkpoint 7, the smaller items, then #15 and #16 once the
+render fluidity work settles.

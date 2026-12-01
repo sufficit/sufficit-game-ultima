@@ -25,7 +25,6 @@
     let playerBody, playerAnatomy;
     // Alvo da câmera fica na altura do peito (o root do personagem agora é os pés).
     const CAM_UP = new BABYLON.Vector3(0, PLAYER_HEIGHT / 2, 0);
-    const TICK_MS = 200;
     // Zona morta radial dos sticks virtuais de toque (o gamepad usa a mesma em PlayerMovement.Stick, C#).
     // Orçamento de CPU por frame para subir modelos (texturas, malhas, scatter). Referência:
     // lineage-rust amortiza a entrada de personagens com 4 ms/frame (CHARACTER_BUDGET_MS).
@@ -62,7 +61,9 @@
     let groundLight = null;
     let rainLevel = 0, daylight = 1, windLevel = 0.06, localWind = [0, 0, .06], localBearing = 0, naturalLight = 0;
     let skySample = null;
-    let worldTimeAnchor = null, radarX, radarZ, nextRadar = 0, windDebug = false;
+    let worldTimeAnchor = null, radarX = NaN, radarZ = NaN, nextRadar = 0, windDebug = false;
+    // HUD sampling from the engine (WorldHud): tick interval and radar marker range, read once the engine is up.
+    let hudTickMs = Infinity, hudMarkerRange = 0;
     let rainParticles = null, gardenCanopy, gardenGrass, pathEffects;
     let dustSettings = host.dustSettings;
     let player = null;
@@ -2851,7 +2852,7 @@
     }
 
     function tick(nowMs) {
-        if (nowMs - lastTick < TICK_MS) { return; }
+        if (nowMs - lastTick < hudTickMs) { return; }
         lastTick = nowMs;
         if (dotnet && player) {
             const fin = (v) => (Number.isFinite(v) ? v : 0);
@@ -2861,7 +2862,7 @@
             if (!authored) updateGardenLights();
             const { x, z } = player.position, yaw = player.rotation.y;
             const epoch = worldTimeAnchor ? worldTimeAnchor.epoch + nowMs - worldTimeAnchor.monotonic : Date.now();
-            const markers = Array.from(remotes.values(), ({ avatar, visible }) => visible && Math.hypot(avatar.position.x - x, avatar.position.z - z) <= 36 ? [avatar.position.x, avatar.position.z, 1] : null).filter(Boolean);
+            const markers = Array.from(remotes.values(), ({ avatar, visible }) => visible && Math.hypot(avatar.position.x - x, avatar.position.z - z) <= hudMarkerRange ? [avatar.position.x, avatar.position.z, 1] : null).filter(Boolean);
             let radar = null, windRadar = null;
             if (!authored) {
                 localWind = terrain.SampleWind(x, z, epoch / 1000, windLevel);
@@ -2870,10 +2871,10 @@
                 gardenGrass.sampleWind(epoch / 1000, windLevel, localWind);
                 if (windDebug) windRadar = terrain.SampleWindRadar(x, z, epoch / 1000, windLevel);
                 for (const npc of [guardianRoot, wandererRoot]) if (npc) markers.push([npc.position.x, npc.position.z, 0]);
-                const cx = Math.round(x / 8) * 8, cz = Math.round(z / 8) * 8;
-                if (cx !== radarX || cz !== radarZ || nowMs >= nextRadar) {
-                    radarX = cx; radarZ = cz; nextRadar = nowMs + 3000;
-                    radar = [cx, cz, terrain.SampleRadarTile(cx, cz)];
+                const refresh = terrain.RadarRefresh(x, z, radarX, radarZ, nowMs, nextRadar);
+                if (!Number.isNaN(refresh[0])) {
+                    [radarX, radarZ, nextRadar] = refresh;
+                    radar = [radarX, radarZ, terrain.SampleRadarTile(radarX, radarZ)];
                 }
             }
             // The engine (WorldHud) decides the range, bearings, compass points and colour bands; the HUD only draws.
@@ -2900,6 +2901,7 @@
                 terrain = await host.terrainRuntime;
             }
             terrain.Reset(!!authored);
+            [hudTickMs, hudMarkerRange] = terrain.HudSampling();
             const { body, anatomy } = JSON.parse(terrain.ConfigurePlayer(JSON.stringify(host.bodyProfile ?? null)));
             playerBody = body;
             cameraClearance = terrain.CameraClearance();
