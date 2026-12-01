@@ -30,7 +30,10 @@ internal static partial class PlayerPoses
             const knees = ['calf_l', 'calf_r'].map(name => rig.bones.find(bone => bone.name === name)
                 .getTransformNode().computeWorldMatrix(true).getTranslation().y);
             return { headY: head.y, headZ: head.z, headWorldY: headWorld.y, kneeY: Math.min(...knees), leftHand: [left.x, left.y, left.z], rightHand: [right.x, right.y, right.z],
-                footY: feet.map(foot => foot.y), armGap };
+                footY: feet.map(foot => foot.y), armGap,
+                kneeX: ['l', 'r'].map(side => local('calf_' + side).x),
+                fingerY: ['l', 'r'].map(side => local('middle_03_' + side).y),
+                ankleY: ['l', 'r'].map(side => local('foot_' + side).y) };
         }
         """;
 
@@ -50,8 +53,10 @@ internal static partial class PlayerPoses
         Check(stand.HeadWorldY - crouch.HeadWorldY > .45 && crouch.HeadZ - stand.HeadZ > .03 &&
             crouch.FootY.All(y => Math.Abs(y - stand.FootY.Min()) < .03),
             "The authored crouch lowers and leans the upper body while both feet stay on the ground.", new { stand, crouch });
-        Check(crouch.ArmGap > .055 && crouch.LeftHand[2] > .17 && crouch.RightHand[2] > .17,
-            "The crouched skin keeps the arms apart and in front of the body.", crouch);
+        Check(HandsDown(crouch) && crouch.LeftHand[0] < crouch.KneeX[0] - .035 &&
+            crouch.RightHand[0] > crouch.KneeX[1] + .035 && crouch.FingerY.Zip(crouch.AnkleY, (finger, ankle) => finger - ankle)
+            .All(clearance => clearance is > 0 and < .23),
+            "The crouched hands hang outside the knees with fingertips directed down toward the floor.", crouch);
         await page.Keyboard.PressAsync("c");
         await SettledAsync();
 
@@ -127,8 +132,25 @@ internal static partial class PlayerPoses
         var risen = await SettledAsync();
         Check(lowestKnee < .12 && stand.HeadWorldY - lowestHead > .35 && Math.Abs(risen.HeadWorldY - stand.HeadWorldY) < .05,
             "Digging kneels to the ground and stands up again.", new { lowestKnee, lowestHead, stand, risen });
+
+        await page.Keyboard.PressAsync("c");
+        await SettledAsync();
+        await page.Keyboard.DownAsync("w");
+        var swing = new double[10];
+        for (var i = 0; i < swing.Length; i++)
+        {
+            await page.WaitForTimeoutAsync(130);
+            var step = await RenderAsync<Pose>(page, Sample);
+            Check(HandsDown(step), "The arms stay down and apart while walking crouched.", step);
+            swing[i] = step.LeftHand[2] - step.RightHand[2];
+        }
+        await page.Keyboard.UpAsync("w");
+        Check(swing.Min() < -.06 && swing.Max() > .06, "The crouched arms swing independently with the steps.", swing);
+        await page.Keyboard.PressAsync("c");
+        var uncrouched = await SettledAsync();
+        Check(Math.Abs(uncrouched.HeadY - stand.HeadY) < .05, "Leaving the walking crouch restores standing height.", uncrouched);
         Check(errors.IsEmpty, "Browser errors in the pose scenario.", errors);
-        Log(new { build, mode = Mode, stand, crouch, handTravel, after, folded, released, lowestKnee, lowestHead });
+        Log(new { build, mode = Mode, stand, crouch, handTravel, after, folded, released, lowestKnee, lowestHead, swing });
 
         // Waits until the head stops moving between two samples.
         async Task<Pose> SettledAsync()
@@ -144,6 +166,10 @@ internal static partial class PlayerPoses
             return pose;
         }
     }
+
+    private static bool HandsDown(Pose pose) => pose.ArmGap > .16 &&
+        pose.LeftHand[0] < -.10 && pose.RightHand[0] > .10 &&
+        pose.FingerY[0] < pose.LeftHand[1] - .09 && pose.FingerY[1] < pose.RightHand[1] - .09;
 
     private static double Distance(double[] a, double[] b) => Math.Sqrt(a.Zip(b, (x, y) => (x - y) * (x - y)).Sum());
 }

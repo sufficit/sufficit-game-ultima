@@ -186,7 +186,7 @@
     // Authored actions such as kneeling also pose the legs, after the contact solve.
     const POSED_LEGS = new Set(['thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r']);
     // Values before the joint data in each authored frame: pose, pelvis and leg weights.
-    const POSE_HEADER = 3;
+    const POSE_HEADER = 4;
 
     // poseJoints lists the joints of each authored pose frame in order (PlayerAuthoredPoses.Joints).
     // setBindRotations receives each pose joint's actor-space bind rotation (x, y, z, w; NaN if absent).
@@ -236,6 +236,7 @@
                 binding.bind = binding.rest.clone();
                 binding.poseIndex = poseJoints.findIndex(name => name.toLowerCase() === binding.name.toLowerCase());
                 binding.posedLeg = POSED_LEGS.has(binding.name);
+                binding.posedArm = !!binding.armRest || binding.name.startsWith('clavicle_');
                 // Lower each arm from the source A-pose around actor Z before applying gait deltas.
                 if (binding.armRest) binding.rest.multiplyToRef(BABYLON.Matrix.RotationZ(binding.armRest), binding.rest);
                 // The source forearms start flexed. Keep a slight bend when the hands hang at rest.
@@ -273,7 +274,7 @@
                 mesh.visibility = 0;
                 shadows?.removeShadowCaster(mesh);
             }
-            // authored: [pose weight, pelvis weight, leg weight, (x, y, z, w) per pose joint..., pelvis x, y, z], or null.
+            // authored: [pose weight, pelvis weight, leg weight, arm weight, rotations..., pelvis translation], or null.
             // Turns the driven actor-space rotation toward the posed rotation from the engine.
             function blendPose(binding, authored, weight) {
                 const offset = POSE_HEADER + binding.poseIndex * 4;
@@ -310,7 +311,8 @@
                     }
                     inverseRest.multiplyToRef(actorLocal, transform);
                     rest.multiplyToRef(transform, desired);
-                    if (poseWeight > 0 && binding.poseIndex >= 0 && !binding.posedLeg) blendPose(binding, authored, poseWeight);
+                    const weight = binding.posedArm ? authored?.[3] ?? 0 : poseWeight;
+                    if (weight > 0 && binding.poseIndex >= 0 && !binding.posedLeg) blendPose(binding, authored, weight);
                     target.parent.computeWorldMatrix(true).invertToRef(parentInverse);
                     desired.multiplyToRef(actorWorld, transform);
                     transform.multiplyToRef(parentInverse, desired);

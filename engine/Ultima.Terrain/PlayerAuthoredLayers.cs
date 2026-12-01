@@ -3,14 +3,14 @@ namespace Ultima.Terrain;
 /// <summary>
 /// Composes the authored pose sent to the skin each frame: a garden action, otherwise a dance or
 /// gesture over the crouch clips. Frame layout: [0] upper-body pose weight, [1] pelvis translation
-/// weight, [2] leg weight, then <see cref="PlayerAuthoredPoses.Stride"/> values with an actor-space
+/// weight, [2] leg weight, [3] arm weight, then <see cref="PlayerAuthoredPoses.Stride"/> values with an actor-space
 /// rotation (x, y, z, w) per joint and the pelvis translation in metres. A joint whose skin bind is
 /// known carries its posed rotation (bind followed by the clip delta); otherwise it carries the delta. Legs use the clip only
 /// during actions; otherwise they keep the gameplay contact solve.
 /// </summary>
 internal sealed partial class PlayerAuthoredLayers
 {
-    internal const int Header = 3;
+    internal const int Header = 4;
     // The source crouch is a hunched sneak. The Innerscene neck is longer than the source's,
     // so the full spine flexion folds the head down to the knees. Keep part of it.
     internal const double CrouchTorsoFlexion = .6;
@@ -44,7 +44,7 @@ internal sealed partial class PlayerAuthoredLayers
         if (getUp > 0)
         {
             // The legs and the pelvis height come from the clip until the gait takes over.
-            (Frame[0], Frame[1], Frame[2]) = (getUp, getUp, getUp);
+            (Frame[0], Frame[1], Frame[2], Frame[3]) = (getUp, getUp, getUp, getUp);
             return;
         }
 
@@ -54,7 +54,7 @@ internal sealed partial class PlayerAuthoredLayers
             _overlay.CopyTo(frame);
             // Walking during an action keeps the feet on the contact solve.
             var standing = 1 - PlayerPose.SmoothStep(.05, .4, speed);
-            (Frame[0], Frame[1], Frame[2]) = (action, action * standing, action * standing);
+            (Frame[0], Frame[1], Frame[2], Frame[3]) = (action, action * standing, action * standing, action);
             return;
         }
 
@@ -63,6 +63,7 @@ internal sealed partial class PlayerAuthoredLayers
             : (Gestures.Shown, Gestures.Weight, Gestures.Clock);
         var weight = Math.Max(crouch, overlayWeight);
         Frame[2] = 0;
+        Frame[3] = overlayWeight;
         if (weight <= 0 || overlay is null && crouch <= 0)
         {
             Frame[0] = Frame[1] = 0;
@@ -79,13 +80,19 @@ internal sealed partial class PlayerAuthoredLayers
                 PlayerAuthoredPoses.Sample(PlayerAuthoredPoses.CrouchFwd, _crouchClock, _overlay);
                 PlayerAuthoredPoses.Blend(frame, _overlay, moving);
             }
-            // Pelvis, spine_01, spine_03 and head. The arms keep their actor-space pose.
+            // Pelvis, spine_01, spine_03 and head. The player rig supplies relaxed arms and gait swing.
             for (var joint = 0; joint < 4; joint++) PlayerAuthoredPoses.Soften(frame, joint, CrouchTorsoFlexion);
         }
         if (overlay is not null && overlayWeight > 0)
         {
             PlayerAuthoredPoses.Sample(overlay, overlayClock, _overlay, overlay != PlayerAuthoredPoses.Yes);
-            if (crouch > 0) PlayerAuthoredPoses.Blend(frame, _overlay, overlayWeight / (overlayWeight + crouch));
+            if (crouch > 0)
+            {
+                PlayerAuthoredPoses.Blend(frame, _overlay, overlayWeight / (overlayWeight + crouch));
+                // Only the fading gesture supplies arm targets, from clavicle through wrist on each side.
+                _overlay.AsSpan(4 * 4, 4 * 4).CopyTo(frame[(4 * 4)..]);
+                _overlay.AsSpan(11 * 4, 4 * 4).CopyTo(frame[(11 * 4)..]);
+            }
             else _overlay.CopyTo(frame);
         }
         Frame[0] = weight;

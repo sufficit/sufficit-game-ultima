@@ -50,6 +50,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Guardian on Sufficit AI](activities/202611292105-guardian-sufficit-ai.md).
 - [Player movement follow-up](PLAN-PLAYER-MOVEMENT-FOLLOWUP.md).
 - [Player poses](PLAN-PLAYER-POSES.md).
+- [Relaxed crouching hands](PLAN-CROUCH-HANDS.md).
 - [Game rendering with Sufficit.Graphics](PLAN-GRAPHICS-RENDERER.md).
 - [Remaining JavaScript to C#](PLAN-JS-REMAINDER.md).
 

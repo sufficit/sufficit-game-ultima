@@ -19,7 +19,7 @@ internal static class PlayerActionPoseChecks
         var start = layers.Advance(1d / 60, 0, posture, 0).ToArray();
         var middle = layers.Advance(1d / 60, .5, posture, 0).ToArray();
         check("Digging kneels at the marker with the legs and pelvis from the clip",
-            start[0] == 0 && middle[0] == 1 && middle[1] == 1 && middle[2] == 1 && middle[^2] < -.4);
+            start[0] == 0 && middle[0] == 1 && middle[1] == 1 && middle[2] == 1 && middle[3] == 1 && middle[^2] < -.4);
         var walking = layers.Advance(1d / 60, .5, posture, 1).ToArray();
         check("Walking during an action returns the legs to the contact solve", walking[0] == 1 && walking[2] == 0);
         // With a skin bind, each joint carries bind followed by delta, as the renderer's matrix product.
@@ -30,12 +30,15 @@ internal static class PlayerActionPoseChecks
         layers.SetBind(binds);
         layers.BeginAction("dig", naturalGait: true);
         var posed = layers.Advance(1d / 60, .5, posture, 0).ToArray();
-        var delta = new System.Numerics.Quaternion((float)middle[3], (float)middle[4], (float)middle[5], (float)middle[6]);
+        const int joint = PlayerAuthoredLayers.Header;
+        var delta = new System.Numerics.Quaternion((float)middle[joint], (float)middle[joint + 1],
+            (float)middle[joint + 2], (float)middle[joint + 3]);
         System.Numerics.Matrix4x4.Decompose(System.Numerics.Matrix4x4.CreateFromQuaternion(bind) *
             System.Numerics.Matrix4x4.CreateFromQuaternion(delta), out _, out var expected, out _);
-        var dot = Math.Abs(expected.X * posed[3] + expected.Y * posed[4] + expected.Z * posed[5] + expected.W * posed[6]);
+        var dot = Math.Abs(expected.X * posed[joint] + expected.Y * posed[joint + 1] +
+            expected.Z * posed[joint + 2] + expected.W * posed[joint + 3]);
         check("The engine composes the skin bind with the clip delta like the renderer's matrices",
-            dot > .9999 && middle[7] == posed[7] && middle[8] == posed[8]);
+            dot > .9999 && middle[joint + 4] == posed[joint + 4] && middle[joint + 5] == posed[joint + 5]);
         var model = new Ultima.Models.Core.ActionClip(.6, .2, .5, [new("hit", .4, "collect")]);
         check("Action clips prefer the model package, fall back to the engine table and take the authored duration",
             PlayerActions.Resolve("dig", null, 0) == PlayerActions.Fallback["dig"] &&
