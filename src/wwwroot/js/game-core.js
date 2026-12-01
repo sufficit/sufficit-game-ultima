@@ -1427,19 +1427,21 @@
     // de espalhamento em lotes.
     const modelPlacements = {
         'tree.pine': function* (protos, desc) {
-            yield* batchedSteps('árvores', makeTreePlacer(protos, desc.groundSink || 0, 64, desc.collisionRadius || 0.3));
+            yield* batchedSteps('árvores', makeTreePlacer(protos, desc.groundSink || 0, terrain.SceneryScatter('tree.pine')[0], desc.collisionRadius || 0.3));
         },
         // Pedras: mesmas regras do protótipo antigo (26 por grupo, escala 0,6–2,2,
         // centro afundado 0,25 m no terreno).
         'rock.boulder': function* (protos, desc) {
             for (const proto of protos) {
-                yield* batchedSteps('pedras', makeInstancePlacer(proto, 26, { minScale: 0.6, maxScale: 2.2, maxAlt: 26, maxSlope: 0.9, sink: -0.25, minR: 6, radius: desc.collisionRadius, label: 'Pedra' }));
+                const [count, minScale, maxScale, maxAlt, maxSlope, sink, minR] = terrain.SceneryScatter('rock.boulder');
+                yield* batchedSteps('pedras', makeInstancePlacer(proto, count, { minScale, maxScale, maxAlt, maxSlope, sink, minR, radius: desc.collisionRadius, label: 'Pedra' }));
                 yield* batchedSteps('pedras soltas', makeInstancePlacer(proto, 0, { looseStones: true }));
             }
         },
         // Tufos de grama: mesmas 420 posições/regras do protótipo antigo (vale, solo de grama).
         'scenery.grass': function* (protos) {
-            yield* batchedSteps('grama', makeInstancePlacer(protos[0], 420, { minScale: 0.7, maxScale: 1.5, maxAlt: 14, maxSlope: 0.55, sink: 0, minR: 4.5 }));
+            const [count, minScale, maxScale, maxAlt, maxSlope, sink, minR] = terrain.SceneryScatter('scenery.grass');
+            yield* batchedSteps('grama', makeInstancePlacer(protos[0], count, { minScale, maxScale, maxAlt, maxSlope, sink, minR }));
         }
     };
 

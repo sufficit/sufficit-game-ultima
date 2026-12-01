@@ -27,6 +27,7 @@ public partial class GraphicsGame : IAsyncDisposable
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private Ultima.Browser.LiveGame Live { get; set; } = default!;
+    [Inject] private Ultima.Models.ModelLoader Models { get; set; } = default!;
 
     private readonly CancellationTokenSource _lifetime = new();
 
@@ -69,6 +70,14 @@ public partial class GraphicsGame : IAsyncDisposable
         }
         else await _module.InvokeVoidAsync("start", _canvas, _self = DotNetObjectReference.Create(this));
         _ = Live.RunAsync(_lifetime.Token);
+        // The C# model packages (pines, boulders) reach the scene as descriptors; provisional markers are not drawn.
+        Models.Register = async (json, placeholder) =>
+        {
+            if (placeholder) return;
+            if (_main is { } scene) await scene.ApplyWorldAsync("models", json);
+            else await _module!.InvokeVoidAsync("world", "models", json);
+        };
+        _ = Models.LoadAllAsync(_lifetime.Token);
         if (_onMainThread) _ = ReportPoseAsync(_lifetime.Token);
     }
 

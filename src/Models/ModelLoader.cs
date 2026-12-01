@@ -143,8 +143,15 @@ public sealed class ModelLoader(HttpClient http, IJSRuntime js)
         }
     }
 
-    private Task RegisterAsync(ModelDescriptor d, bool placeholder) =>
-        js.InvokeVoidAsync("game.models.register", ModelJsonContext.Serialize(d), placeholder).AsTask();
+    /// <summary>
+    /// Where descriptors go: the Babylon.js game's generic renderer unless a page sets another sink (the
+    /// Sufficit.Graphics scene). Receives the descriptor JSON and whether it is a provisional marker.
+    /// </summary>
+    public Func<string, bool, Task>? Register { get; set; }
+
+    private Task RegisterAsync(ModelDescriptor d, bool placeholder) => Register is { } register
+        ? register(ModelJsonContext.Serialize(d), placeholder)
+        : js.InvokeVoidAsync("game.models.register", ModelJsonContext.Serialize(d), placeholder).AsTask();
 
     /// <summary>
     /// Variação paramétrica (PLAN-PLAYER-ASSETS, fase 2): reconstrói um modelo já carregado

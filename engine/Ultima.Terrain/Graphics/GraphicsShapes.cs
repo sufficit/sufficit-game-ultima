@@ -29,6 +29,62 @@ internal static class GraphicsShapes
         return new MeshPrimitive { Positions = [.. positions], Normals = [.. normals], Indices = [.. indices], Material = material };
     }
 
+    /// <summary>
+    /// Smooth cylinder or cone along Y, centred on the origin, with UVs (u around, v up) for the engine's bark and
+    /// foliage textures; the model descriptors' trunks and crowns use it.
+    /// </summary>
+    internal static MeshPrimitive SmoothCylinder(float height, float bottomRadius, float topRadius, int sides, Material? material)
+    {
+        var positions = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var indices = new List<uint>();
+        float half = height / 2, slope = (bottomRadius - topRadius) / height;
+        for (var i = 0; i <= sides; i++)
+        {
+            var angle = MathF.Tau * i / sides;
+            float c = MathF.Cos(angle), s = MathF.Sin(angle);
+            var normal = Vector3.Normalize(new Vector3(c, slope, s));
+            positions.Add(new(c * bottomRadius, -half, s * bottomRadius));
+            positions.Add(new(c * topRadius, half, s * topRadius));
+            normals.AddRange([normal, normal]);
+            uvs.AddRange([new((float)i / sides, 0), new((float)i / sides, 1)]);
+        }
+        for (uint i = 0; i < sides; i++)
+        {
+            uint b0 = i * 2, t0 = b0 + 1, b1 = b0 + 2, t1 = b0 + 3;
+            Oriented(positions, indices, b0, b1, t1, normals[(int)b0] + normals[(int)b1]);
+            Oriented(positions, indices, b0, t1, t0, normals[(int)b0] + normals[(int)b1]);
+        }
+        foreach (var (radius, y, normal) in new[] { (bottomRadius, -half, -Vector3.UnitY), (topRadius, half, Vector3.UnitY) })
+        {
+            if (radius <= 0) continue;
+            var centre = (uint)positions.Count;
+            positions.Add(new(0, y, 0));
+            normals.Add(normal);
+            uvs.Add(new(.5f, .5f));
+            for (var i = 0; i <= sides; i++)
+            {
+                var angle = MathF.Tau * i / sides;
+                positions.Add(new(MathF.Cos(angle) * radius, y, MathF.Sin(angle) * radius));
+                normals.Add(normal);
+                uvs.Add(new(.5f + MathF.Cos(angle) / 2, .5f + MathF.Sin(angle) / 2));
+            }
+            for (uint i = 0; i < sides; i++) Oriented(positions, indices, centre, centre + 1 + i, centre + 2 + i, normal);
+        }
+        var primitive = new MeshPrimitive { Positions = [.. positions], Normals = [.. normals], Indices = [.. indices], Material = material };
+        primitive.TexCoords.Add([.. uvs]);
+        return primitive;
+    }
+
+    // Adds a triangle wound counter-clockwise as seen from the side its normal points to.
+    private static void Oriented(List<Vector3> positions, List<uint> indices, uint a, uint b, uint c, Vector3 normal)
+    {
+        var face = Vector3.Cross(positions[(int)b] - positions[(int)a], positions[(int)c] - positions[(int)a]);
+        if (Vector3.Dot(face, normal) >= 0) indices.AddRange([a, b, c]);
+        else indices.AddRange([a, c, b]);
+    }
+
     // Counter-clockwise front faces seen from outside, as glTF expects.
     private static void Quad(List<Vector3> positions, List<Vector3> normals, List<uint> indices, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
     {

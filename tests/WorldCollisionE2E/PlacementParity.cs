@@ -52,7 +52,13 @@ internal static class PlacementParity
         Log(new { scenario = "placement-parity", placements = report, scattered });
     }
 
-    private static readonly string[] ScatterAssets = ["prop.log", "prop.stump", "flora.fern"];
+    // Scatter key in the Graphics statistics and the Babylon.js mesh of its first copy.
+    private static readonly Dictionary<string, string> ScatterMeshes = new()
+    {
+        ["prop.log"] = "glb-prop.log-i0", ["prop.stump"] = "glb-prop.stump-i0", ["flora.fern"] = "glb-flora.fern-i0",
+        ["tree.pine"] = "tree-tree.pine-trunk-0", ["rock.boulder"] = "model-rock.boulder-stone-i0",
+    };
+    private static readonly string[] ScatterAssets = [.. ScatterMeshes.Keys];
     private static Dictionary<string, double[]> _babylonScatter = [], _graphicsScatter = [];
 
     private static async Task PlantAsync(Uri api)
@@ -98,16 +104,16 @@ internal static class PlacementParity
             }
             """)).Count >= Placements.Length, "the Babylon.js game placed the assets", 90_000);
         await WaitAsync(async () => (_babylonScatter = await page.EvaluateAsync<Dictionary<string, double[]>>("""
-            ids => {
+            names => {
                 const scene = globalThis.BABYLON?.EngineStore?.LastCreatedScene;
                 const result = {};
-                for (const id of ids) {
-                    const mesh = scene?.getMeshByName('glb-' + id + '-i0');
+                for (const [id, name] of Object.entries(names)) {
+                    const mesh = scene?.getMeshByName(name);
                     if (mesh) result[id] = [mesh.position.x, mesh.position.y, mesh.position.z, mesh.scaling.x, mesh.scaling.y, mesh.rotation.y];
                 }
                 return result;
             }
-            """, ScatterAssets)).Count >= ScatterAssets.Length, "the Babylon.js game scattered the scenery", 90_000);
+            """, ScatterMeshes)).Count >= ScatterAssets.Length, "the Babylon.js game scattered the scenery", 90_000);
         await page.CloseAsync();
         return bounds!;
     }

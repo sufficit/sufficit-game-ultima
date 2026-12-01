@@ -277,10 +277,21 @@ until the maintainer says otherwise:
      draws bushes, flowers, mushrooms, ferns, logs and stumps (450 copies)
      with one instanced node per asset. `placement-parity` compares the first
      copy of three assets (position, scales, yaw: equal within 5e-6) and
-     `graphics-game` waits for at least 300 copies in both modes. Pines,
-     rocks and grass tufts come from the C# model descriptors (checkpoint 5
-     work); copies inside carves are not hidden yet, and wind and shrub
-     contact are not applied.
+     `graphics-game` waits for at least 300 copies in both modes. Copies
+     inside carves are not hidden yet, and wind and shrub contact are not
+     applied.
+   - Pines and boulders done from the C# model descriptors: the page loads
+     them with `ModelLoader` and sends each one through the `models` world
+     kind; `GraphicsModelBuilder` merges a descriptor group into one mesh
+     (engine modifiers, engine bark, foliage and rock textures as PNG) and
+     the scene scatters 64 pines and 26 boulders with the `WorldSceneryPlan`
+     entries that `game-core.js` now reads too. `placement-parity` compares
+     the first pine and the first boulder as well, and `graphics-game` waits
+     for at least 520 copies. Differences from Babylon.js: spheres are UV
+     spheres instead of icospheres, there are no bump maps, grass tufts are
+     not drawn (they are invisible prototypes in Babylon.js too) and the
+     loose stones are not ported. The pines' shadows lower the noon
+     `light-parity` reading from .267 to .253 (Babylon.js: .263).
    - Fog was checked and is not the gap it seemed: the Babylon.js EXP2 fog
      leaves 72% of the terrain visible at 80 m; the trees hide the distance.
    - Not yet: uploaded assets, tint and collectible highlights.

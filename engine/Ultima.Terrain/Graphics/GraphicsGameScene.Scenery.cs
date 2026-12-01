@@ -26,12 +26,18 @@ internal sealed partial class GraphicsGameScene
             if (await AssetAsync(id) is { } source) Scene.Add(ScatterNode(source, id));
     }
 
-    private Node ScatterNode(Scene source, string id)
+    private Node ScatterNode(Scene source, string id) => new("scatter-" + id)
     {
-        var settings = WorldSceneryPlan.Settings(id);
+        Mesh = BakePrototype(source, WorldAssetCanon.Size(id), WorldSceneryPlan.SeedId(id)),
+        Instances = Scatter("instances", WorldSceneryPlan.SeedId(id), WorldSceneryPlan.Settings(id), id),
+    };
+
+    // Runs one scatter (kind: instances or tree) with the engine's plan and returns its instances. settings is
+    // [count, min scale, max scale, max altitude, max slope, sink, min radius], NaN where the kind's default applies.
+    private NodeInstances Scatter(string kind, string seedId, double[] settings, string key)
+    {
         Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
-        TerrainScatterPlan.Fill(plan, "instances", WorldSceneryPlan.SeedId(id), settings[0], settings[6], settings[3], settings[4],
-            settings[1], settings[2], settings[5]);
+        TerrainScatterPlan.Fill(plan, kind, seedId, settings[0], settings[6], settings[3], settings[4], settings[1], settings[2], settings[5]);
         double state = plan[0], total = plan[1], remaining = plan[2];
         var translations = new List<Vector3>();
         var rotations = new List<Quaternion>();
@@ -46,18 +52,14 @@ internal sealed partial class GraphicsGameScene
             if (last == 3) break;
             for (var i = 3; i < last; i += 6)
             {
-                if (translations.Count == 0) _firstScatter[id] = values[i..(i + 6)];
+                if (translations.Count == 0) _firstScatter[key] = values[i..(i + 6)];
                 translations.Add(ToGraphics(values[i], values[i + 1], values[i + 2]));
                 scales.Add(new((float)values[i + 3], (float)values[i + 4], (float)values[i + 3]));
                 rotations.Add(Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-values[i + 5]));
             }
         }
         SceneryCount += translations.Count;
-        return new Node("scatter-" + id)
-        {
-            Mesh = BakePrototype(source, WorldAssetCanon.Size(id), WorldSceneryPlan.SeedId(id)),
-            Instances = new NodeInstances(translations.ToArray(), rotations.ToArray(), scales.ToArray()),
-        };
+        return new NodeInstances(translations.ToArray(), rotations.ToArray(), scales.ToArray());
     }
 
     // One mesh in prototype space: every node's geometry moved by its world matrix, the WorldAssetCanon normalization
