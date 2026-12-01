@@ -253,6 +253,11 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
      (`WaterCurrent`), the dig and gather sounds are generated noise, and
      the grass seed shapes the generated blades. They move with the renderer
      migration (`PLAN-GRAPHICS-RENDERER.md`) instead of being split now.
+   - Live verification: Pages deployed `99a5787` (the intermediate runs were
+     cancelled by newer pushes). Against it `clock`, `local-preferences` and
+     `browser-services` (worker and main), `crowd` and `office-table-jump`
+     (worker) passed. `shared-environment` needs a loopback server and was
+     only run locally.
    - #15 and #16 wait: `graphics-budget.js` and the draw pacing are being
      reworked by the render fluidity plan (`PLAN-RENDER-FLUIDITY.md`); they
      move to C# once that work settles.
