@@ -385,8 +385,8 @@ internal static partial class BrowserExports
         var rightForearm = result[2] + result[11] + gait[9];
         gait[10] = LeftArmSwing.Advance(leftForearm, delta);
         gait[11] = RightArmSwing.Advance(rightForearm, delta);
-        LeftArmSwing.AdvanceFingers(leftForearm, delta, gait[12..15]);
-        RightArmSwing.AdvanceFingers(rightForearm, delta, gait[15..18]);
+        LeftArmSwing.AdvanceFingers(leftForearm, delta, gait[12..15], PlayerGaitPose.RunFist(naturalGait, gaitWeight, speed, walkSpeed, runSpeed));
+        RightArmSwing.AdvanceFingers(rightForearm, delta, gait[15..18], PlayerGaitPose.RunFist(naturalGait, gaitWeight, speed, walkSpeed, runSpeed));
         if (naturalGait && _posture.CanBalance)
         {
             LimbPendulums.Apply(_body, result, gait, Balance.Lean.Y, delta);

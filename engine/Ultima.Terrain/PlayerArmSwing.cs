@@ -4,7 +4,7 @@ internal sealed class PlayerArmSwing
 {
     private double _upperArm, _elbow;
     private double _forearm, _wrist;
-    private double _hand, _base, _middle, _tip;
+    private double _hand, _base, _middle, _tip, _curl;
 
     // Local flexion is negative around the rig's X axis. A slowly following
     // upper-arm reference gives the forearm its own phase at the elbow.
@@ -31,21 +31,23 @@ internal sealed class PlayerArmSwing
 
     // The angles are local offsets in radians. Each stage follows the
     // preceding one, so motion arrives at the tips last.
-    internal void AdvanceFingers(double forearm, double delta, Span<double> offsets)
+    // curl closes every finger joint by the same angle, as in the loose fist of a run.
+    internal void AdvanceFingers(double forearm, double delta, Span<double> offsets, double curl = 0)
     {
         var hand = forearm + _wrist;
         var step = Math.Clamp(delta, 0, .05);
+        _curl = Damp(_curl, curl, 8, step);
         _hand = Damp(_hand, hand, 14, step);
         _base = Damp(_base, Math.Clamp((hand - _hand) * .32, -.055, .055), 16, step);
         _middle = Damp(_middle, _base * .68, 14, step);
         _tip = Damp(_tip, _middle * .74, 12, step);
-        offsets[0] = _base;
-        offsets[1] = _middle;
-        offsets[2] = _tip;
+        offsets[0] = _base + _curl;
+        offsets[1] = _middle + _curl;
+        offsets[2] = _tip + _curl;
     }
 
     private static double Damp(double value, double target, double rate, double step)
         => value + (target - value) * (1 - Math.Exp(-rate * step));
 
-    internal void Reset() => (_upperArm, _elbow, _forearm, _wrist, _hand, _base, _middle, _tip) = (0, 0, 0, 0, 0, 0, 0, 0);
+    internal void Reset() => (_upperArm, _elbow, _forearm, _wrist, _hand, _base, _middle, _tip, _curl) = (0, 0, 0, 0, 0, 0, 0, 0, 0);
 }

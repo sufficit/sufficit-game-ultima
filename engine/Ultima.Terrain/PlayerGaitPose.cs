@@ -3,6 +3,12 @@ namespace Ultima.Terrain;
 internal static class PlayerGaitPose
 {
     internal const int ChannelCount = 18;
+    // Radians each finger joint closes at the full running pace: a loose fist instead of an open hand.
+    internal const double RunFingerCurl = .75;
+
+    internal static double RunFist(bool naturalGait, double weight, double speed, double walkSpeed, double runSpeed) =>
+        naturalGait ? RunFingerCurl * weight * PlayerPose.SmoothStep(walkSpeed, runSpeed, speed) : 0;
+
     // Radians the running arm swing is centred behind the shoulder.
     internal const double RunArmBias = .35;
 
