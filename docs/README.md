@@ -52,7 +52,6 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Guardian on Sufficit AI](activities/202611292105-guardian-sufficit-ai.md).
 - [Player movement follow-up](PLAN-PLAYER-MOVEMENT-FOLLOWUP.md).
 - [Player poses](PLAN-PLAYER-POSES.md).
-- [Player balance through turns](PLAN-TURN-BALANCE.md).
 - [Game rendering with Sufficit.Graphics](PLAN-GRAPHICS-RENDERER.md).
 - [Remaining JavaScript to C#](PLAN-JS-REMAINDER.md).
 
@@ -74,6 +73,8 @@ Os registros preservam as referências técnicas do estudo do lineage-rust e
 as medições de cada entrega.
 
 ## Atividades (`activities/`)
+
+- [Player balance through turns](activities/202612010851-player-turn-balance.md).
 
 - [Relaxed crouching hands](activities/202612010042-relaxed-crouching-hands.md).
 
