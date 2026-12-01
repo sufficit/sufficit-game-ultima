@@ -32,7 +32,7 @@ internal static class PlayerJumpChecks
         check("The legs load and the arms swing back before the feet leave the ground",
             Math.Abs(frames * Step - PlayerPosture.TakeoffDelay) <= 2 * Step && loadedDip > .10 && loadedArms > .15);
 
-        double apex = 0, raisedArms = 0, risingTuck = 0, fallingTuck = 1, lastHeight = 0;
+        double apex = 0, raisedArms = 0, risingTuck = 0, fallingTuck = 1, lastHeight = 0, landingArms = 0;
         var airFrames = 0;
         while (posture.Airborne && airFrames < 200)
         {
@@ -44,11 +44,13 @@ internal static class PlayerJumpChecks
             if (posture.VerticalSpeed > 0) risingTuck = Math.Max(risingTuck, pose[6]);
             else if (pose[1] < .12) fallingTuck = Math.Min(fallingTuck, pose[6]);
             lastHeight = pose[1];
+            landingArms = pose[10];
         }
         check("The jump keeps its height and flight time",
             apex is > .60 and < .64 && Math.Abs(airFrames * Step - 2 * PlayerPosture.TakeoffSpeed / 9.8) < .03);
         check("The arms rise and the knees tuck in flight, then the legs open for the ground",
             raisedArms < -.6 && risingTuck > .6 && fallingTuck < .12 && lastHeight < .06);
+        check("The arms are back at the sides before the landing", landingArms > -.1);
 
         var landingDip = 0d;
         var settle = 0;

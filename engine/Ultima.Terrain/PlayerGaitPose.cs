@@ -3,6 +3,8 @@ namespace Ultima.Terrain;
 internal static class PlayerGaitPose
 {
     internal const int ChannelCount = 18;
+    // Radians the running arm swing is centred behind the shoulder.
+    internal const double RunArmBias = .35;
 
     // These presentation channels follow the same phase as the foot cycle.
     // At phase zero the left foot supports the body. A quarter cycle later
@@ -16,7 +18,8 @@ internal static class PlayerGaitPose
         var transfer = weight * cosine;
         var chestYaw = weight * Math.Sin(phase - .20) * (.095 + .025 * run);
         var rebound = weight * Math.Sin(phase - .38);
-        var elbowBend = weight * (.18 + .65 * run);
+        // A running arm pumps with the elbow near a right angle; a straighter arm reads as a reach.
+        var elbowBend = weight * (.18 + 1.15 * run);
         var elbowSwing = rebound * (.12 + .10 * run);
 
         pose[0] = -stride * (.075 + .035 * run); // Pelvis yaw, radians.
@@ -45,6 +48,10 @@ internal static class PlayerGaitPose
         double speed, double height, double walkSpeed, double runSpeed)
     {
         var walk = 1 - PlayerPose.SmoothStep(walkSpeed, runSpeed, speed);
+        // With the elbow bent for the run, the swing centres behind the shoulder: the hand travels
+        // between the hip and the chest instead of reaching forward. Positive swings the arm back.
+        pose[10] += RunArmBias * (1 - walk) * weight;
+        pose[11] += RunArmBias * (1 - walk) * weight;
         if (weight == 0 || walk == 0) return;
 
         Span<double> clip = stackalloc double[PlayerAuthoredWalk.Channels];

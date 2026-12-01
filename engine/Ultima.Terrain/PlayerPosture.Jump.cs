@@ -76,7 +76,9 @@ internal sealed partial class PlayerPosture
             _landing = -1;
             var rise = Math.Clamp(_verticalSpeed / TakeoffSpeed, 0, 1);
             var fall = Math.Clamp(-_verticalSpeed / TakeoffSpeed, 0, 1);
-            armTarget = -0.35 - 0.85 * rise - 0.20 * fall;
+            // The arms rise with the ascent, return to the sides at the apex and trail slightly
+            // behind in the fall. Held forward through the whole flight they read as a reach.
+            armTarget = -1.25 * Math.Sqrt(rise) + 0.15 * fall;
         }
         else
         {
