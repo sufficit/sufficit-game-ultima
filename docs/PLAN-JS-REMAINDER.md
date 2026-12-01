@@ -34,7 +34,11 @@ Those files shrink to thin calls; the decisions move.
    and the Guardian workshop; `live.js` only paints, node test moved to `MapRevisionGateChecks`). Kept as browser
    glue: the preference whitelists in `game.js` (read before the runtime is up), the pointer lock and gamepad polling
    (the engine already maps the buttons), and `room-presence` (WebRTC message routing).
-4. Pending. Guardian memory modules, with the sessions that own the Guardian plans.
+4. Deferred to the Guardian sessions. `guardian-memory.mjs` (the /lembrar and /memorias replies and the prompt
+   wrapping), `local-storage-memory.mjs` (search scoring) and `guardian-genius.mjs` (conversation ids and legacy
+   adoption over IndexedDB) hold movable logic, but the memory provider is a JavaScript plugin interface by design
+   and these files changed three to four hours before this checkpoint under the open Guardian plans. They move when
+   those plans settle.
 5. In progress. Logic left inside the Babylon.js scene files. Done: lamp receivers (`WorldLampReceivers`, the 16 m
    lamp grid and the six/two closest lamps per mesh), canopy wind bend (`WorldCanopyBend`), boot prints and dust
    (`WorldFootsteps`, `TerrainTrackMasks`) and the placement transform (`WorldPlacementTransform`). The node tests that
@@ -44,4 +48,5 @@ Those files shrink to thin calls; the decisions move.
    the shoe lowest point, rain splashes, the legacy grass lean, remote frustum hysteresis and wetness colour ramps.
 6. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 5, then the renderer plan for the Babylon.js scene files.
+Next action: the Babylon.js scene files leave with the [renderer plan](PLAN-GRAPHICS-RENDERER.md) (checkpoints 3 to
+10 there); checkpoint 6 here once the live build is verified.
