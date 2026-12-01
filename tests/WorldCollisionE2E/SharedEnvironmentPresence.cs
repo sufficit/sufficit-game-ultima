@@ -54,8 +54,11 @@ internal static partial class SharedEnvironmentPresence
 
         async Task<string> IdentityAsync(IPage page)
         {
-            var info = await ReadAsync<Peer>(page, "() => game.net.info()");
-            Check(info.Room == room, "Expected shared room", info);
+            // The room is known once the multiplayer rules load from the C# runtime.
+            Peer? info = null;
+            await WaitAsync(async () => (info = await ReadAsync<Peer>(page, "() => game.net.info()")).Room is not null,
+                "The multiplayer room is ready.");
+            Check(info!.Room == room, "Expected shared room", info);
             return info.Id;
         }
 

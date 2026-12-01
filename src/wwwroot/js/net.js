@@ -5,7 +5,8 @@
     const FALLBACK_API = 'https://w-5bee2eba74174628a92a487c6a938f9b.run.sufficit.com.br';
     const qs = new URLSearchParams(location.search);
     const API = (qs.get('api') || window.ULTIMA_API || FALLBACK_API).replace(/\/+$/, '');
-    const room = ((qs.get('sala') || 'jardim').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24)) || 'jardim';
+    // Room, name, chat and offer retry limits come from C# (WorldPeerMessages), loaded by init().
+    let rules = null, room = 'jardim', offerRetryMs = 2500, offerRetryMax = 0;
     const enabled = qs.get('rede') !== '0' && !!window.RTCPeerConnection;
     // Identidade estável: sobrevive a F5. sessionStorage (por aba) tem prioridade; senão reaproveita
     // o ID salvo em localStorage, a menos que outra aba aberta o esteja usando (heartbeat).
@@ -32,8 +33,6 @@
         return id;
     })();
     const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
-    const OFFER_RETRY_MS = 2500;
-    const OFFER_RETRY_MAX = 24; // ~1 minuto tentando
 
     let dotnet = null, presence;
     let localStream = null;
@@ -44,10 +43,7 @@
     function status(state) {
         if (dotnet) { dotnet.invokeMethodAsync('OnNetStatus', state, conns.size).catch(() => {}); }
     }
-    // Nome: texto simples, sem controles, até 40 caracteres; vazio volta ao padrão.
-    function cleanName(v) {
-        return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
-    }
+    const cleanName = v => rules ? rules.PeerName(v == null ? '' : String(v)) : '';
     function playerName() {
         let saved = null;
         try { saved = localStorage.getItem('ultima-nome'); } catch (e) { /* sem storage */ }
@@ -110,7 +106,7 @@
         }
     }
     function sendChat(text) {
-        const clean = String(text || '').slice(0, 300);
+        const clean = rules ? rules.PeerChat(String(text || '')) : '';
         if (!clean) { return; }
         for (const c of conns.values()) {
             if (c.channel && c.channel.readyState === 'open') {
@@ -126,14 +122,14 @@
         const c = conns.get(pid);
         if (!c) { return; }
         if (msg.t === 'hi') {
-            c.name = String(msg.name || 'Jogador').slice(0, 40);
+            c.name = rules.RemotePeerName(msg.name == null ? '' : String(msg.name));
             if (window.game) { game.renameRemote(pid, c.name); }
         } else if (msg.t === 'pos') {
             presence.update(pid, c.name, msg);
         } else if (msg.t === 'bye') {
             dropPeer(pid, false);
         } else if (msg.t === 'chat') {
-            const text = String(msg.text || '').slice(0, 300);
+            const text = rules.PeerChat(String(msg.text || ''));
             if (text && dotnet) { dotnet.invokeMethodAsync('OnChat', c.name || 'Jogador', text); }
         }
     }
@@ -151,12 +147,12 @@
             tries += 1;
             const open = c.channel && c.channel.readyState === 'open';
             const answered = c.pc.remoteDescription && c.pc.remoteDescription.type === 'answer';
-            if (open || answered || stopped || tries > OFFER_RETRY_MAX) { stopOfferRetry(c); return; }
+            if (open || answered || stopped || tries > offerRetryMax) { stopOfferRetry(c); return; }
             const desc = c.pc.localDescription;
             if (desc && desc.type === 'offer' && !c.settingRemoteAnswerPending) {
                 sendSignal(pid, 'offer', toJs(desc));
             }
-        }, OFFER_RETRY_MS);
+        }, offerRetryMs);
     }
 
     function bindChannel(pid, channel) {
@@ -356,8 +352,12 @@
         setInterval(() => { if (!stopped) join(); }, 8000);
     }
     window.game.net = {
-        init(dotnetRef, environment) {
+        async init(dotnetRef, environment) {
             dotnet = dotnetRef;
+            const runtime = globalThis.getDotnetRuntime(0);
+            rules ??= (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).Ultima.Terrain.BrowserExports;
+            room = rules.PeerRoom(qs.get('sala') || '');
+            [offerRetryMs, offerRetryMax] = rules.PeerOfferRetry();
             if (!enabled) {
                 status('P2P desligado (?rede=0)');
                 return;
@@ -379,7 +379,7 @@
         sendPos,
         attachStream,
         detachStream,
-        info() { return { id: myId, playerUuid: game.player.uuid(), room: room, api: API, peers: Array.from(conns.keys()) }; },
+        info() { return { id: myId, playerUuid: game.player.uuid(), room: rules ? room : null, api: API, peers: Array.from(conns.keys()) }; },
         debug() {
             return {
                 id: myId, room: room, api: API, stopped: stopped,

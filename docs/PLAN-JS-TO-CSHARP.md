@@ -240,6 +240,13 @@ player over the internet: 3.3 s median in worker mode and 3.1 s in main.
      refresh (8 m grid, every 3 s) come from `WorldHud` (`HudSampling`,
      `RadarRefresh`). RulesSmoke `WorldHudChecks`; `clock` (worker and main)
      passed locally.
+   - Smaller item done: the room, player name, chat length and offer retry
+     limits of `net.js` come from `WorldPeerMessages`, loaded in
+     `game.net.init`; remote names are now cleaned like the local one.
+     `game.net.info()` reports the room once these rules load, and
+     `shared-environment` waits for it. RulesSmoke `WorldPeerMessagesChecks`;
+     `browser-services` (worker and main) and `shared-environment` (worker
+     and main, loopback server) passed locally.
    - #15 and #16 wait: `graphics-budget.js` and the draw pacing are being
      reworked by the render fluidity plan (`PLAN-RENDER-FLUIDITY.md`); they
      move to C# once that work settles.
