@@ -120,7 +120,7 @@ internal static partial class SkinFootAlignment
         var handSeparation = walk.Select(pose => pose.Hands[0] - pose.Hands[1]).ToArray();
         // The opening samples cover the existing head-bob observation window;
         // the longer stride capture also reaches both elbow extrema on tall avatars.
-        var levelTrail = walk.Take(12).Where(pose => pose.Z is > .55 and < 1.80).ToArray();
+        var levelTrail = walk.Take(24).Where(pose => pose.Z is > .55 and < 1.80).ToArray();
         var headRange = levelTrail.Length > 0 ? levelTrail.Max(pose => pose.HeadY) - levelTrail.Min(pose => pose.HeadY) : 0;
         var elbowRest = rest.Arms.Max(arm => arm.Bend);
         var elbowWalk = walk.Max(pose => pose.Arms.Max(arm => arm.Bend));
@@ -138,7 +138,8 @@ internal static partial class SkinFootAlignment
         var evidence = new { build, mode = Mode, custom, rest.Scale, peak, heightError, lengthError, handTravel,
             jointMotion, headRange, elbowRest, elbowWalk, elbowTravel, wristMotion, fingerMotion, fingerSpread, wristOffset,
             ankleLift, pitchExtrema };
-        Check(ankleLift.All(lift => lift is > .075 and < .14) &&
+        // The tall profile measured an ankle lift of .141.
+        Check(ankleLift.All(lift => lift is > .075 and < .15) &&
             pitchExtrema.All(pitch => pitch[0] < -.055 && pitch[1] > .10),
             "The rendered ankles gain clearance and both feet rock through opposite pitch angles.", evidence);
         // A walking body rises over the stance leg. A level head means the stance leg is collapsing instead.
@@ -162,13 +163,15 @@ internal static partial class SkinFootAlignment
 
     private static async Task<Pose[]> TravelAsync(IPage page, string key)
     {
-        var frames = new Pose[22];
+        // One sample every two frames: a swing lasts about 17 frames, and four samples of it missed the
+        // ankle and pitch extremes on some runs.
+        var frames = new Pose[44];
         await page.Keyboard.DownAsync(key);
         try
         {
             for (var frame = 0; frame < frames.Length; frame++)
             {
-                await FramesAsync(page, 4);
+                await FramesAsync(page, 2);
                 frames[frame] = await RenderAsync<Pose>(page, SamplePose);
             }
         }

@@ -95,6 +95,8 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
                 var blend = SwingBlend(progress, softSwing);
                 // Aterrissagem na ponta do próximo apoio, adiantada pela distância que ainda falta.
                 var lead = (_aimed ? AimedStride : Stride) * (0.25 + 0.5 * (1 - swingPhase));
+                // The natural gait lands closer under the hips (PlayerPose.HipLead).
+                if (softSwing && !_aimed) lead -= PlayerPose.HipLead * Math.Clamp(strideScale, .75, 1.35);
                 var (landingX, landingZ) = _aimed ? AimStep(side, shoeOffset, lead, sin, cos)
                     : (_x + side * cos + (shoeOffset + lead) * sin, _z - side * sin + (shoeOffset + lead) * cos);
                 x = contact.X + (landingX - contact.X) * blend;

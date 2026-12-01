@@ -10,7 +10,7 @@ internal sealed class PlayerSkinHeight
     // Share of the geometric drop of two straight legs that the hips follow. Slightly above 1 leaves
     // reach in reserve at the widest point of the stride, where a foot target on a slope would
     // otherwise pull the hips down within one frame.
-    internal const double VaultDepth = 1.1;
+    internal const double VaultDepth = .82;
     private double _height = double.NaN;
 
     internal void Reset() => _height = double.NaN;
