@@ -297,6 +297,14 @@ internal static class PlayerSupportChecks
         check("The sole is flat through the first half of stance", before[1] == 0 && before[8] == 0);
         PlayerPose.FootTargets(before, 0, .5 * Math.PI - .01, 1, 1.75, .09, .05);
         check("The marker gait keeps a flat stance foot", before[1] == 0 && before[8] == 0);
+
+        // Cycle of each foot at the start phase: below 1 is stance, above 1 is swing (PlayerPose.FootTargets).
+        static double Cycle(double phase, int foot) => (phase / Math.PI + .5 + foot) % 2;
+        var startLeft = PlayerFootContacts.StartPhase(3);
+        var startRight = PlayerFootContacts.StartPhase(6);
+        check("A start from rest plants one foot before mid-stance and swings the other from the same point",
+            Math.Abs(Cycle(startLeft, 1) - PlayerFootContacts.StartStance) < 1e-9 && Math.Abs(Cycle(startLeft, 0) - 1 - PlayerFootContacts.StartStance) < 1e-9 &&
+            Math.Abs(Cycle(startRight, 0) - PlayerFootContacts.StartStance) < 1e-9 && Math.Abs(Cycle(startRight, 1) - 1 - PlayerFootContacts.StartStance) < 1e-9);
     }
 
     private static void CheckGaitPose(Action<string, bool> check)

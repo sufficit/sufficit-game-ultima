@@ -280,6 +280,7 @@ internal static partial class BrowserExports
         var pivot = isPlayer ? _movement.PivotProgress : -1;
         if (isPlayer)
         {
+            if (naturalGait && pivot < 0 && !aimed && distance > 0 && PlayerFeet.Resting) phase = PlayerFootContacts.StartPhase(phase);
             var strideDistance = PlayerFeet.Begin(x, z, yaw, distance, aimed);
             if (pivot < 0) distance = strideDistance;
             if (naturalGait)

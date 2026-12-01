@@ -4,6 +4,18 @@ internal sealed partial class PlayerFootContacts
 {
     private const double RestStepDuration = 0.22;
     private bool _resting, _turningInPlace;
+    /// <summary>The feet are in the standing placement; the next step is a start from rest.</summary>
+    internal bool Resting => _resting;
+    /// <summary>
+    /// Gait phase for the first step from rest: one foot a little before the middle of its stance,
+    /// so it trails about as far as in a steady stride, and the other at the same point of its swing.
+    /// Resuming from the phase left by the last stop could leave a foot at the end of a swing, which
+    /// it then finished in a few frames. The nearer of the two phases keeps the lead foot alternating.
+    /// </summary>
+    internal static double StartPhase(double phase) => Math.Cos(phase - StartPhaseLeft) >= 0 ? StartPhaseLeft : StartPhaseLeft + Math.PI;
+
+    // Stance share already spent by the planted foot at the start, and the matching gait phase.
+    internal const double StartStance = .4, StartPhaseLeft = (StartStance + .5) * Math.PI;
     private int _restFirst;
     private double _restTime, _restYaw;
 
