@@ -19,6 +19,7 @@ internal static partial class BrowserExports
     {
         var scene = new GraphicsGameScene { AssetBase = assetBase };
         if (double.IsFinite(epochMs)) scene.WorldEpochMs = epochMs;
+        _ = scene.ScatterSceneryAsync();
         var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.OptionsFor(gpuTiming), seconds =>
         {
             scene.Advance(seconds);

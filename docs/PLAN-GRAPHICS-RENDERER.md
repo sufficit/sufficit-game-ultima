@@ -270,6 +270,19 @@ until the maintainer says otherwise:
      snowy terrain, not an environment disc; Babylon.js hides it with fog,
      which this scene lacks until checkpoint 6. The path also lacks the
      stony surface layer, which makes it lighter than in Babylon.js.
+   - Scattered scenery done for catalog assets: `WorldSceneryPlan` (moved out
+     of `game-core.js`) holds each asset's count and limits, and the positions
+     come from `TerrainScatter` with the seed of the prototype name. The scene
+     bakes each asset into one prototype mesh, as Babylon.js merges it, and
+     draws bushes, flowers, mushrooms, ferns, logs and stumps (450 copies)
+     with one instanced node per asset. `placement-parity` compares the first
+     copy of three assets (position, scales, yaw: equal within 5e-6) and
+     `graphics-game` waits for at least 300 copies in both modes. Pines,
+     rocks and grass tufts come from the C# model descriptors (checkpoint 5
+     work); copies inside carves are not hidden yet, and wind and shrub
+     contact are not applied.
+   - Fog was checked and is not the gap it seemed: the Babylon.js EXP2 fog
+     leaves 72% of the terrain visible at 80 m; the trees hide the distance.
    - Not yet: uploaded assets, tint and collectible highlights.
 5. In progress. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.

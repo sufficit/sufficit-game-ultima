@@ -10,6 +10,10 @@ internal static partial class BrowserExports
         double heightM, double tintRgb, double rotationY, double baseHeight) =>
         WorldPlacementTransform.Resolve(scale, rotation, scaleX, scaleY, scaleZ, heightM, tintRgb, rotationY, baseHeight);
 
+    // See WorldSceneryPlan.Settings: [count, min scale, max scale, max altitude, max slope, sink, min radius].
+    [JSExport]
+    internal static double[] SceneryScatter(string id) => WorldSceneryPlan.Settings(id);
+
     // See WorldAssetCanon.Size.
     [JSExport]
     internal static double AssetCanonicalSize(string id) => WorldAssetCanon.Size(id);

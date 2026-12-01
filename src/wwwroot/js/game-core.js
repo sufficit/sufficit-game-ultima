@@ -1801,13 +1801,18 @@
 
     // Como cada asset entra no mundo: sombra e espalhamento (a escala canônica vem do motor, WorldAssetCanon),
     // reusando os colocadores resumíveis (mesmos filtros de trilha/altitude/inclinação).
+    // The engine (WorldSceneryPlan) holds how many copies of each asset the garden scatters and within which limits.
+    const scatterInstances = label => proto => {
+        const [count, minScale, maxScale, maxAlt, maxSlope, sink, minR] = terrain.SceneryScatter(proto.name.slice(4));
+        return batchedSteps(label, makeInstancePlacer(proto, count, { minScale, maxScale, maxAlt, maxSlope, sink, minR }));
+    };
     const glbPlacements = {
-        'scenery.bush': { shadows: true, place: (p) => batchedSteps('arbustos', makeInstancePlacer(p, 120, { minScale: 0.7, maxScale: 1.5, maxAlt: 15, maxSlope: 0.55, sink: 0.02, minR: 5 })) },
-        'flora.flowers': { shadows: false, place: (p) => batchedSteps('flores', makeInstancePlacer(p, 160, { minScale: 0.7, maxScale: 1.3, maxAlt: 12, maxSlope: 0.5, sink: 0.01, minR: 4.5 })) },
-        'flora.mushroom': { shadows: false, place: (p) => batchedSteps('cogumelos', makeInstancePlacer(p, 60, { minScale: 0.7, maxScale: 1.6, maxAlt: 12, maxSlope: 0.5, sink: 0.01, minR: 5 })) },
-        'flora.fern': { shadows: false, place: (p) => batchedSteps('samambaias', makeInstancePlacer(p, 80, { minScale: 0.7, maxScale: 1.4, maxAlt: 14, maxSlope: 0.55, sink: 0.02, minR: 5 })) },
-        'prop.log': { shadows: true, place: (p) => batchedSteps('troncos', makeInstancePlacer(p, 14, { minScale: 0.8, maxScale: 1.3, maxAlt: 15, maxSlope: 0.4, sink: 0.06, minR: 6 })) },
-        'prop.stump': { shadows: true, place: (p) => batchedSteps('tocos', makeInstancePlacer(p, 16, { minScale: 0.8, maxScale: 1.4, maxAlt: 16, maxSlope: 0.45, sink: 0.04, minR: 6 })) }
+        'scenery.bush': { shadows: true, place: scatterInstances('arbustos') },
+        'flora.flowers': { shadows: false, place: scatterInstances('flores') },
+        'flora.mushroom': { shadows: false, place: scatterInstances('cogumelos') },
+        'flora.fern': { shadows: false, place: scatterInstances('samambaias') },
+        'prop.log': { shadows: true, place: scatterInstances('troncos') },
+        'prop.stump': { shadows: true, place: scatterInstances('tocos') }
     };
 
     // Alternativas low-poly (fase 5): assumem o espalhamento com as mesmas regras e
@@ -1815,10 +1820,10 @@
     const glbAltPlacements = {
         'flora.pine': { shadows: true, place: (p) => batchedSteps('árvores low-poly', makeTreePlacer([p], 0.12, 64, 0.28)) },
         'rock.boulder2': { shadows: true, *place(p) {
-            yield* batchedSteps('pedras low-poly', makeInstancePlacer(p, 26, { minScale: 0.6, maxScale: 2.2, maxAlt: 26, maxSlope: 0.9, sink: -0.18, minR: 6 }));
+            yield* scatterInstances('pedras low-poly')(p);
             yield* batchedSteps('pedras soltas', makeInstancePlacer(p, 0, { looseStones: true }));
         } },
-        'scenery.grass2': { shadows: false, place: (p) => batchedSteps('grama low-poly', makeInstancePlacer(p, 420, { minScale: 0.7, maxScale: 1.5, maxAlt: 14, maxSlope: 0.55, sink: 0, minR: 4.5 })) }
+        'scenery.grass2': { shadows: false, place: scatterInstances('grama low-poly') }
     };
 
     // Um asset do catálogo: rede/hash fora da fila (I/O), o espalhamento (CPU real:

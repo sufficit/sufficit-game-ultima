@@ -49,6 +49,8 @@ internal static partial class GraphicsGameStreaming
         Check(chunks is >= 25 and <= 49, "the window follows the player and drops chunks left behind", settled.ToString());
         if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE") is { Length: > 0 } capture)
             await page.ScreenshotAsync(new() { Path = capture });
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("scenery").GetInt32() >= 300,
+            "the garden scenery is scattered", 60_000);
         if (api is { Length: > 0 }) await CheckLiveEditAsync(page, new Uri(api));
         Check(errors.IsEmpty, "no page errors while streaming", errors);
         Log(new { scenario = "graphics-game", mode = Mode, start = start.ToString(), moved = moved.ToString(), settled = settled.ToString() });

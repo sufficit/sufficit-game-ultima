@@ -37,6 +37,7 @@ public partial class GraphicsGame : IAsyncDisposable
         if (!_onMainThread) return;
         _options = GraphicsGameScene.OptionsFor(query.Contains("gpuTiming=1", StringComparison.Ordinal));
         _main = new GraphicsGameScene { AssetBase = Navigation.BaseUri };
+        _ = _main.ScatterSceneryAsync();
         if (System.Web.HttpUtility.ParseQueryString(query).Get("at") is { } at && double.TryParse(at, out var epoch))
             _main.WorldEpochMs = epoch;
         if (System.Web.HttpUtility.ParseQueryString(query).Get("lampScale") is { } lamp &&

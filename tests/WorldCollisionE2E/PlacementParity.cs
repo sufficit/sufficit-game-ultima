@@ -37,8 +37,23 @@ internal static class PlacementParity
             report.Add(new { uid, babylon = box, graphics = other, error });
         }
         Check(babylon.Count == Placements.Length && matches, "placements occupy the same world box in both renderers", report);
-        Log(new { scenario = "placement-parity", placements = report });
+
+        // Scattered scenery: the first copy of each asset has the same position, scales and yaw in both renderers.
+        var scattered = new List<object>();
+        var same = _babylonScatter.Count == ScatterAssets.Length;
+        foreach (var (id, transform) in _babylonScatter)
+        {
+            var other = _graphicsScatter.GetValueOrDefault(id);
+            var error = other is null ? double.PositiveInfinity : transform.Zip(other, (a, b) => Math.Abs(a - b)).Max();
+            same &= error <= .002;
+            scattered.Add(new { id, babylon = transform, graphics = other, error });
+        }
+        Check(same, "scattered scenery starts at the same transform in both renderers", scattered);
+        Log(new { scenario = "placement-parity", placements = report, scattered });
     }
+
+    private static readonly string[] ScatterAssets = ["prop.log", "prop.stump", "flora.fern"];
+    private static Dictionary<string, double[]> _babylonScatter = [], _graphicsScatter = [];
 
     private static async Task PlantAsync(Uri api)
     {
@@ -82,6 +97,17 @@ internal static class PlacementParity
                 return result;
             }
             """)).Count >= Placements.Length, "the Babylon.js game placed the assets", 90_000);
+        await WaitAsync(async () => (_babylonScatter = await page.EvaluateAsync<Dictionary<string, double[]>>("""
+            ids => {
+                const scene = globalThis.BABYLON?.EngineStore?.LastCreatedScene;
+                const result = {};
+                for (const id of ids) {
+                    const mesh = scene?.getMeshByName('glb-' + id + '-i0');
+                    if (mesh) result[id] = [mesh.position.x, mesh.position.y, mesh.position.z, mesh.scaling.x, mesh.scaling.y, mesh.rotation.y];
+                }
+                return result;
+            }
+            """, ScatterAssets)).Count >= ScatterAssets.Length, "the Babylon.js game scattered the scenery", 90_000);
         await page.CloseAsync();
         return bounds!;
     }
@@ -97,8 +123,10 @@ internal static class PlacementParity
             if (stats.ValueKind != JsonValueKind.Object) return false;
             bounds = stats.GetProperty("placementBounds").EnumerateObject().Where(p => !p.Name.StartsWith('$'))
                 .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(v => v.GetDouble()).ToArray());
-            return bounds.Count >= Placements.Length;
-        }, "the Graphics scene placed the assets", 90_000);
+            _graphicsScatter = stats.GetProperty("scatter").EnumerateObject().Where(p => !p.Name.StartsWith('$'))
+                .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(v => v.GetDouble()).ToArray());
+            return bounds.Count >= Placements.Length && ScatterAssets.All(_graphicsScatter.ContainsKey);
+        }, "the Graphics scene placed and scattered the assets", 90_000);
         await page.CloseAsync();
         return bounds!;
     }
