@@ -64,9 +64,12 @@ panel. Adjust scene resolution, grass density, shadows and extra FXAA
 while the game runs. The browser saves these settings for the next visit.
 Select **Restaurar ajustes** to restore the defaults.
 
+**Sombras** controls projected shadows and the Cinematic profile's contact
+shadows. Projected sunlight shadows appear only while the sun is up.
+
 To change the startup profile, open **Perfil de inicialização**, select a
 profile and press **Recarregar para aplicar o perfil**. These profiles
-set up scene materials and effects during startup.
+set up the graphics context, scene materials and effects during startup.
 
 ## Coletar e modificar o jardim
 

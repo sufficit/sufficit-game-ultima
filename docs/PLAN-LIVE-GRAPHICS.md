@@ -3,17 +3,32 @@
 1. Verified — Locate the game panel, renderer controls, and browser preferences.
 2. Verified — Add a translucent graphics dialog and apply render scale, grass density, shadows and FXAA live.
 3. Verified — Validate both renderers, preference restoration and keyboard interaction.
-4. Waiting for deployment — Verify the public version.
+4. Verified — Reproduce the ineffective shadow toggle and trace startup profile dependencies.
+5. Verified — Toggle projected and contact shadows together, and let nearby grass receive projected shadows.
+6. Verified — Test both renderers in daylight and at night.
+7. In progress — Verify the public version.
 
 The scene remains visible and the live controls leave the running world in place.
 Startup profiles stay available for changing scene materials and render pipelines.
 
-Next action: verify the graphics popup once GitHub Pages serves a build
-that includes `b9106c0`. Successive pushes to `main` replaced the earlier
-workflow runs through Pages concurrency. The
-[latest tracked run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46558522869)
-includes the implementation. At the last check, Pages still served
-`4b02c8c`.
+Next action: confirm that Pages serves the corrected build and run the
+browser check on the public URL. Successive pushes to `main` replaced
+the earlier workflow runs through Pages concurrency.
+
+The Cinematic profile retained its contact-shadow passes with the
+switch off. At night, the world clock had already disabled solar
+shadows, so the switch made no visible change. Nearby grass also lacked
+the Babylon shadow-receiver flag. Presets choose context antialiasing,
+materials, and pipeline setup during startup.
+
+The fix leaves direct lighting intact and disables both the shadow map
+and all five Cinematic SSAO passes. The nearby lawn and procedural
+grass receive the sun's shadows, and cascades follow the active camera.
+In the Release build on WebGL 2, both render modes recorded no new
+shadow-map renders with the switch off. The SSAO prepass turned off and
+the original post-process order returned on re-enable. The same test
+checked ambient occlusion at night and projected shadows in the
+perspective camera without recreating the renderer.
 
 The dialog uses a native modal for keyboard focus and a Sufficit Blazor
 UI container and controls. The live preferences use versioned browser

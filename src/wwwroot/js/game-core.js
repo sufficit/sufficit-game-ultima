@@ -55,6 +55,7 @@
     let scene = null;
     let liveFxaa = [];
     let sceneShadows = null;
+    let contactShadows = null;
     let authoredGeometry = null;
     let weatherMode = host.weather || 'clear';
     let groundLight = null;
@@ -2130,7 +2131,7 @@
         let shadows;
         if (advancedGraphics && BABYLON.CascadedShadowGenerator?.IsSupported) {
             try {
-                shadows = new BABYLON.CascadedShadowGenerator(1024, sun, true, camera);
+                shadows = new BABYLON.CascadedShadowGenerator(1024, sun, true);
                 shadows.numCascades = 3;
                 shadows.shadowMaxZ = CHUNK;
                 shadows.stabilizeCascades = true;
@@ -2249,10 +2250,10 @@
         camera.target.copyFrom(player.position).addInPlace(CAM_UP);
         if (advancedGraphics && BABYLON.SSAO2RenderingPipeline?.IsSupported) {
             try {
-                const ao = new BABYLON.SSAO2RenderingPipeline('contact-ao', scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [camera]);
-                ao.samples = 8;
-                ao.totalStrength = 0.4;
-                ao.radius = 0.8;
+                contactShadows = new BABYLON.SSAO2RenderingPipeline('contact-ao', scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [camera]);
+                contactShadows.samples = 8;
+                contactShadows.totalStrength = 0.4;
+                contactShadows.radius = 0.8;
                 graphicsEffects.ssao = true;
             } catch (error) { console.warn('[gráficos] SSAO indisponível', error); }
         }
@@ -3064,6 +3065,7 @@
             cameraFrame = null;
             perspectiveCamera.layerMask = cameraView === 1 ? camera.layerMask & ~PLAYER_LAYER : camera.layerMask;
             scene.activeCamera = cameraView === 0 ? camera : perspectiveCamera;
+            sceneShadows?.splitFrustum?.();
         },
         action() { interact(); },
         terrainClick(sx, sy) { terrainClickImpl(sx, sy); },
@@ -3105,7 +3107,7 @@
             const quality = terrain.GrassQuality(playerBody.species, density, cappedRendering(), graphicsStyle);
             gardenGrass.setDensity(quality[2], quality[5]);
         }
-        scene.shadowsEnabled = shadows === '1' && !softwareRenderer;
+        setShadowsEnabled(shadows === '1' && !softwareRenderer);
         if (fxaa === '1' && !softwareRenderer && !liveFxaa.length)
             liveFxaa = [camera, perspectiveCamera].map(view => [new BABYLON.FxaaPostProcess('graphics-menu-fxaa', 1, view), view]);
         else if (fxaa !== '1' && liveFxaa.length) {
@@ -3116,6 +3118,20 @@
             ? [host.canvas.clientWidth, host.canvas.clientHeight, globalThis.devicePixelRatio]
             : [host.size?.width, host.size?.height, host.size?.dpr])));
         return true;
+    }
+
+    function setShadowsEnabled(enabled) {
+        scene.shadowsEnabled = enabled;
+        if (!contactShadows || graphicsEffects.ssao === enabled) return;
+        const manager = scene.postProcessRenderPipelineManager;
+        const update = enabled ? manager.enableEffectInPipeline : manager.disableEffectInPipeline;
+        // Keep the original effect slots so contact shadows compose before the cinematic colour passes.
+        for (const effect of [contactShadows.SSAOOriginalSceneColorEffect, contactShadows.SSAORenderEffect,
+            contactShadows.SSAOBlurHRenderEffect, contactShadows.SSAOBlurVRenderEffect, contactShadows.SSAOCombineRenderEffect]) {
+            update.call(manager, 'contact-ao', effect, [camera]);
+        }
+        scene.prePassRenderer?.markAsDirty();
+        graphicsEffects.ssao = enabled;
     }
 
     // No worker há dois assets.js (main e worker): o do MOTOR é o deste contexto.

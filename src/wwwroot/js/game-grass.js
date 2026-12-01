@@ -108,6 +108,7 @@
         mesh.setVerticesData('grassRoot', roots, false, 3);
         mesh.material = material;
         mesh.isPickable = false;
+        mesh.receiveShadows = !distant;
         mesh.metadata = { x: (tx + .5) * size, z: (tz + .5) * size, minX: tx * size, minZ: tz * size, inverseSize: 1 / size };
         // Expand culling bounds by the maximum horizontal wind deformation.
         const bounds = mesh.getBoundingInfo().boundingBox;
