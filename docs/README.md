@@ -69,6 +69,8 @@ as medições de cada entrega.
 
 ## Atividades (`activities/`)
 
+- [Live graphics controls](activities/202611302328-live-graphics-controls.md).
+
 - [Preserve leaf shape during shrub contact](activities/202611301501-shrub-contact-leaf-shape.md).
 
 - [Garden shrub leaf textures](activities/202611301453-shrub-leaf-textures.md).
