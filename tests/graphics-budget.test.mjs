@@ -70,6 +70,8 @@ test('Standard scales down after repeated misses and restores quality slowly', (
     budget.reset();
     frames(1000 / 30, 56);
     assert.equal(budget.scale, .70);
+    frames(1000 / 30, 100);
+    assert.equal(budget.scale, .70);
     frames(1000 / 60, 150);
     assert.equal(budget.scale, .70);
     frames(1000 / 60, 1000);
@@ -90,4 +92,14 @@ test('Standard needs a sustained high refresh cadence before targeting 90 FPS', 
     budget.reset();
     assert.equal(budget.targetFps, 60);
     assert.equal(budget.scale, .85);
+});
+
+test('Standard preserves detail when recurring short spikes leave the average near 60 FPS', () => {
+    const budget = createFluidity();
+    const frames = sampleFrames(budget);
+    for (let i = 0; i < 30; i++) {
+        frames(1000 / 60, 7);
+        frames(21, 1);
+    }
+    assert.equal(budget.scale, 1);
 });

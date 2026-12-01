@@ -14,7 +14,7 @@ Acceptance requires an uncapped standard render loop, preserved quality
 profiles and gameplay, measured frame cadence, and a verified Pages build.
 Record the achievable frame rates and any limits of the test setup.
 
-Next action: verify the current Pages release and close the rollout record.
+Next action: verify the GitHub Pages build that includes the final quality floor.
 
 Local validation: 49 JavaScript tests, RulesSmoke, and a Release publish
 passed. Chromium WebGL 2 recognized AMD Radeon integrated graphics (RADV).
@@ -39,3 +39,16 @@ test also reproduced a pre-existing nine-binding mesh failure on an adapter
 that supports eight vertex bindings. WebGL 2 now handles that adapter before
 the canvas is bound to WebGPU. Both browser entry points passed the real
 fallback check, including camera movement, rain and viewport resize.
+
+A fixed-scale pass at DPR 2 compared 1053 × 632 through 557 × 334.
+Reducing to the smallest buffer did not materially improve the normal
+main-thread frame rate and visibly degraded grass and avatar edges. The
+standard controller now stops at 70% of the starting dimensions and waits
+for both a slow average and repeated late frames before lowering resolution.
+
+The final local build passed 50 JavaScript tests and RulesSmoke. At the
+867 × 520 lower bound, WebGL 2 measured 53.6 FPS in clear weather and
+52.9 FPS while walking in heavy rain in the worker. The main thread
+measured 58.7 and 59.8 FPS in the same scenarios. Both viewport resize
+checks passed. Sustained 60 FPS in the worker and 90 FPS at normal refresh
+remain open performance targets.

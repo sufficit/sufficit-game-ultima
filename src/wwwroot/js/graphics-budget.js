@@ -4,7 +4,7 @@
     const scales = [1, .85, .70];
     const activeFrameMs = 1000 / 30;
     const idleFrameMs = 1000 / 15;
-    const fluidityScales = [1, .85, .70, .55, .45];
+    const fluidityScales = [1, .85, .70];
     const pixelBudget = 1280 * 720;
 
     function create() {
@@ -46,11 +46,11 @@
 
     function createFluidity() {
         let level = 0, targetFps = 60, fastStreak = 0, stableWindows = 0;
-        let startedAt = null, samples = 0, late = 0, busy = 0;
+        let startedAt = null, samples = 0, late = 0, busy = 0, elapsed = 0;
 
         function clearWindow(now = null) {
             startedAt = now;
-            samples = late = busy = 0;
+            samples = late = busy = elapsed = 0;
         }
 
         function reset() {
@@ -72,15 +72,19 @@
             startedAt ??= now;
             const frameMs = 1000 / targetFps;
             samples++;
+            elapsed += interval;
             if (interval > frameMs * 1.15) late++;
             if (submitMs > frameMs * .65) busy++;
             if (samples < 12 || now - startedAt < 900) return false;
 
             const previous = level;
-            if (late / samples >= .12) {
+            const pace = frameMs * samples / elapsed;
+            const lateShare = late / samples;
+            // Preserve detail when short timing spikes leave the average close to the target.
+            if (pace < .95 && lateShare >= .12) {
                 level = Math.min(fluidityScales.length - 1, level + 1);
                 stableWindows = 0;
-            } else if (late / samples <= .03 && busy / samples <= .05) {
+            } else if (pace >= .98 && lateShare <= .10 && busy / samples <= .05) {
                 if (++stableWindows >= 8) {
                     level = Math.max(0, level - 1);
                     stableWindows = 0;
