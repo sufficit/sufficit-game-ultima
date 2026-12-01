@@ -68,7 +68,8 @@
     const capture = {
         gait() {
             return {
-                ...deltaPose(), torsoYaw: torso.rotation.y,
+                ...deltaPose(), torsoYaw: torso.rotation.y, bend: torso.rotation.x, roll: torso.rotation.z,
+                armBrace: Math.max(node('player-shoulder-left').rotation.x, node('player-shoulder-right').rotation.x),
                 feet: ankles.map((ankle, i) => {
                     const knee = knees[i], hip = knee.parent;
                     const upper = knee.getAbsolutePosition().subtract(hip.getAbsolutePosition());

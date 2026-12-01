@@ -23,6 +23,8 @@ internal sealed partial class WorldCollision
         Log(new { turning });
         Check(turning.MaxSideSpeed < 1.1 && turning.V > WalkPace * .7, "orientação antes de acelerar lateralmente", turning);
         Check(turning.TurningFrames >= 2 && turning.TurnSlide < .012, "pé plantado durante a curva", turning);
+        Check(turning.PeakBend < .18 && turning.PeakRoll < .14 && turning.StrongestArmBrace > -.23,
+            "The torso and arms stay balanced through an unobstructed walking turn.", turning);
 
         await ResetAsync();
         await SettleAsync();

@@ -141,6 +141,7 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
         _ready = true;
         var crossed = KeepFeetApart(feet, extra, spacing, sin, cos, _feet[0].Swing ? 0 : 1);
         RememberFeet(feet, extra);
+        // This reports a redirected step. The natural gait anticipates clearance as part of swing.
         return crossed;
     }
 

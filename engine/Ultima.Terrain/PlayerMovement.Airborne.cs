@@ -30,6 +30,7 @@ internal sealed partial class PlayerMovement
         if (_airborne == airborne) return;
         _airborne = airborne;
         PivotProgress = -1;
+        TurnLean = 0;
         if (airborne) return;
 
         _speed = double.Hypot(_travelX, _travelZ);

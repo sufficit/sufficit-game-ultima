@@ -53,8 +53,11 @@ internal static partial class BrowserExports
     {
         var center = PlayerSegmentMass.Center(_body, pose, gait, PostureFrame[2]);
 
-        var left = new Vector2((float)pose[41], (float)(pose[28] + _body.ShoeOffset));
-        var right = new Vector2((float)pose[42], (float)(pose[33] + _body.ShoeOffset));
+        // The lateral channels are deviations from the hips' stance width.
+        var (leftX, leftZ) = PlayerLimbRetraction.SoleCentre(0, 0, 0, -1, _spacing, pose[41], pose[28], _shoeOffset, pose[39]);
+        var (rightX, rightZ) = PlayerLimbRetraction.SoleCentre(0, 0, 0, 1, _spacing, pose[42], pose[33], _shoeOffset, pose[40]);
+        var left = new Vector2((float)leftX, (float)leftZ);
+        var right = new Vector2((float)rightX, (float)rightZ);
         var leftPlanted = pose[29] < .012 && pose[27] >= pose[24] - _body.KneeHeight;
         var rightPlanted = pose[34] < .012 && pose[32] >= pose[24] - _body.KneeHeight;
         if (!leftPlanted) left = right;
@@ -80,9 +83,9 @@ internal static partial class BrowserExports
         var lean = Balance.Lean;
         // Keep the foot IK targets fixed while the torso and head absorb the correction.
         pose[2] += Math.Clamp(lean.Y * .65, -.32, .32);
-        pose[3] -= Math.Clamp(lean.X * .65, -.32, .32);
+        pose[3] -= Math.Clamp(lean.X * .65, -.32, .32) + _movement.TurnLean;
         pose[4] -= Math.Clamp(lean.Y * .48, -.23, .23);
-        pose[5] += Math.Clamp(lean.X * .48, -.23, .23);
+        pose[5] += Math.Clamp(lean.X * .48, -.23, .23) + _movement.TurnLean * .7;
         if (status == PlayerBalance.State.Stumbling)
         {
             var brace = Math.Min(.5, lean.Length() + .1);

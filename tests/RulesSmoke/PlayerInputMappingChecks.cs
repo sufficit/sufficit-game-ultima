@@ -33,5 +33,10 @@ internal static class PlayerInputMappingChecks
             Math.Abs(Math.IEEERemainder(turned - (-Math.PI + .1), Math.Tau)) < 1e-9 &&
             Math.Abs(PlayerTurn.Toward(0, 1, 0, 16)) < 1e-12 &&
             Math.Abs(PlayerTurn.Toward(0, 1, 1d / 60, 16) - (1 - Math.Exp(-16d / 60))) < 1e-12);
+        var mildTurn = PlayerTurn.TravelLean(0, 1.75, .04, 1.75, 1d / 60);
+        check("Ground travel leans into the curve and caps sharp bends",
+            mildTurn is > 0 and < .085 && PlayerTurn.TravelLean(0, 4, 4, 0, 1d / 60) == .085 &&
+            PlayerTurn.TravelLean(0, 4, -4, 0, 1d / 60) == -.085 &&
+            PlayerTurn.TravelLean(0, 0, 4, 0, 1d / 60) == 0);
     }
 }

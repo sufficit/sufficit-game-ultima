@@ -13,6 +13,17 @@ internal sealed partial class PlayerMovement
     internal const double JogStart = 0.70;
     internal const double RunStart = 0.98;
 
+    // Inward roll in radians, based on the resolved ground path.
+    internal double TurnLean { get; private set; }
+
+    private void SetGroundTravel(double x, double z, double delta, bool freeTurn)
+    {
+        if (delta <= 0) return;
+        var lean = NaturalGait && freeTurn ? PlayerTurn.TravelLean(_travelX, _travelZ, x, z, delta) : 0;
+        TurnLean += (lean - TurnLean) * (1 - Math.Exp(-12 * delta));
+        (_travelX, _travelZ) = (x, z);
+    }
+
     private void Steer(double headingX, double headingZ, double delta, bool snap)
     {
         if (snap || _speed < SteerSnapSpeed || (_directionX == 0 && _directionZ == 0))

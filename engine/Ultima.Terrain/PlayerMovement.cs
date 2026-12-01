@@ -65,6 +65,7 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
     internal void Stop()
     {
         _speed = 0;
+        TurnLean = 0;
         if (!_airborne) (_travelX, _travelZ) = (0, 0);
         PivotProgress = -1;
     }
@@ -139,7 +140,7 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
         var speed = pivoting ? Math.Min(_speed, targetSpeed) : _speed;
         if (speed <= 0)
         {
-            if (delta > 0) (_travelX, _travelZ) = (0, 0);
+            SetGroundTravel(0, 0, delta, freeTurn: false);
             return (x, z, yaw, 0);
         }
 
@@ -162,7 +163,7 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
             }
         }
         (nextX, nextZ, travelled) = ResolveCharacters(x, y, z, nextX, nextZ, travelled, delta, ground, volumes, hasTunnels);
-        if (delta > 0) (_travelX, _travelZ) = ((nextX - x) / delta, (nextZ - z) / delta);
+        if (delta > 0) SetGroundTravel((nextX - x) / delta, (nextZ - z) / delta, delta, !aiming && !pivoting);
         return (nextX, nextZ, yaw, travelled);
 
         (double X, double Z) Resolve(double dx, double dz)

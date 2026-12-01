@@ -26,6 +26,9 @@ internal sealed class GaitMetrics
     public int OverlapFrames { get; private set; }
     public double OverlapDistance { get; private set; }
     public double TorsoLag { get; private set; }
+    public double PeakBend { get; private set; }
+    public double PeakRoll { get; private set; }
+    public double StrongestArmBrace { get; private set; }
 
     public static GaitMetrics Measure(GaitFrame[] frames)
     {
@@ -69,6 +72,9 @@ internal sealed class GaitMetrics
         var feet = frames.SelectMany(frame => frame.Feet);
         result.MinPitch = feet.Min(foot => foot.Pitch);
         result.MaxPitch = feet.Max(foot => foot.Pitch);
+        result.PeakBend = frames.Max(frame => Math.Abs(frame.Bend));
+        result.PeakRoll = frames.Max(frame => Math.Abs(frame.Roll));
+        result.StrongestArmBrace = frames.Min(frame => frame.ArmBrace);
         result.KneeAlignment = frames.SelectMany(frame => frame.Feet
             .Where(foot => Math.Abs(foot.ToeSide(frame.Yaw)) > .45)
             .Select(foot => foot.Swivel * Math.Sign(foot.ToeSide(frame.Yaw)))).Append(0).Max();
