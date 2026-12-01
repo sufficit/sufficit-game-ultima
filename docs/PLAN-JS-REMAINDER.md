@@ -46,7 +46,10 @@ Those files shrink to thin calls; the decisions move.
    C# side. Left with the renderer on purpose, because they are per-frame writes to Babylon.js objects with little
    arithmetic or need the Babylon.js frustum per decision: grass tile streaming, the chunk window, finger binding,
    the shoe lowest point, rain splashes, the legacy grass lean, remote frustum hysteresis and wetness colour ramps.
-6. Pending. Validate, publish and convert this plan into an activity.
+6. Pending. Validate, publish and convert this plan into an activity. Live verification so far: Pages deployed
+   `dce864a` (checkpoints 1, 2, 3 and 5); against it `collision`, `backpack` and `tunnel` (worker and main), `step`,
+   `poses`, `terrain-cache`, `clock`, `browser-services` and `input-devices` (worker) passed. Local AOT runs before it
+   also passed `world-undo` (worker, loopback server).
 
 Next action: the Babylon.js scene files leave with the [renderer plan](PLAN-GRAPHICS-RENDERER.md) (checkpoints 3 to
 10 there); checkpoint 6 here once the live build is verified.
