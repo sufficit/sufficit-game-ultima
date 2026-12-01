@@ -13,6 +13,48 @@
         return new BABYLON.Color3(Math.min(1.35, wanted.r / image.r), Math.min(1.35, wanted.g / image.g), Math.min(1.35, wanted.b / image.b));
     }
 
+    // Hair and eyebrow images are grey, so the profile's hair colour is the colour drawn.
+    const HAIR_GAIN = 1.9;
+
+    function tintHair(BABYLON, container, colour) {
+        const tint = new BABYLON.Color3(colour.red, colour.green, colour.blue).toLinearSpace().scale(HAIR_GAIN);
+        for (const name of ['avatar-hair', 'avatar-brows']) {
+            const material = container.materials.find(item => item.name === name);
+            if (material) material.albedoColor = tint;
+        }
+    }
+
+    // The eye image has a brown iris. Its saturated pixels take the profile's eye colour at their own
+    // brightness; the white of the eye, its veins and the pupil are not saturated and stay.
+    function tintEyes(BABYLON, container, colour) {
+        const material = container.materials.find(item => item.name === 'avatar-eyes');
+        const source = material?.albedoTexture;
+        if (!source) return;
+        const apply = async () => {
+            const { width, height } = source.getSize();
+            const pixels = new Uint8Array((await source.readPixels()).buffer.slice(0));
+            const eye = [colour.red, colour.green, colour.blue];
+            for (let i = 0; i < pixels.length; i += 4) {
+                const r = pixels[i] / 255, g = pixels[i + 1] / 255, b = pixels[i + 2] / 255, peak = Math.max(r, g, b);
+                if (peak < .08) continue;
+                const saturation = (peak - Math.min(r, g, b)) / peak;
+                const weight = Math.min(1, Math.max(0, (saturation - .35) / .25));
+                if (weight === 0) continue;
+                const light = (.2126 * r + .7152 * g + .0722 * b) / .30;
+                for (let channel = 0; channel < 3; channel++) {
+                    const old = pixels[i + channel] / 255;
+                    pixels[i + channel] = Math.round(255 * Math.min(1, old + (eye[channel] * light - old) * weight));
+                }
+            }
+            const tinted = BABYLON.RawTexture.CreateRGBATexture(pixels, width, height, source.getScene(), true, false,
+                BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+            tinted.gammaSpace = source.gammaSpace;
+            tinted.name = 'avatar-eyes-tinted';
+            material.albedoTexture = material.emissiveTexture = tinted;
+        };
+        if (source.isReady()) void apply(); else source.onLoadObservable.addOnce(() => void apply());
+    }
+
     // The complete body used to stay under the garments and showed through them: the big toe
     // through the boot tip, the knees through the trousers when kneeling. Trousers and boots are
     // always worn, so the body drops the triangles they cover: every triangle on a toe bone, and
@@ -51,6 +93,8 @@
         const skin = container.materials.find(item => item.name === 'avatar-skin');
         const tone = rig.body.skin;
         if (skin && tone) skin.albedoColor = skinTint(BABYLON, tone, !!skin.albedoTexture);
+        if (rig.body.hair) tintHair(BABYLON, container, rig.body.hair);
+        if (rig.body.eyes) tintEyes(BABYLON, container, rig.body.eyes);
         if (!outfit[3]) return null;
         const scene = visual.getScene();
         const anchor = new BABYLON.TransformNode('outfit-scarf-anchor', scene);
@@ -90,5 +134,5 @@
         };
     }
 
-    root.UltimaCharacterAppearance = { dress, hideCoveredSkin, skinTint };
+    root.UltimaCharacterAppearance = { dress, hideCoveredSkin, skinTint, tintHair, tintEyes };
 })(globalThis);

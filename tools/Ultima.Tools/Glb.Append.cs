@@ -33,20 +33,24 @@ internal sealed partial class Glb
         return AppendAccessor(AppendView(bytes, type == "SCALAR" ? 34963 : 34962), 5123, values.Length / Components(type), type);
     }
 
-    /// <summary>Embeds an encoded image and returns the index of a texture that samples it with mipmaps.</summary>
-    internal int AppendTexture(string path, string name)
-    {
-        var mime = Path.GetExtension(path).ToLowerInvariant() switch
+    /// <summary>Embeds an encoded image file and returns the index of a texture that samples it with mipmaps.</summary>
+    internal int AppendTexture(string path, string name) => AppendTexture(File.ReadAllBytes(path), name,
+        Path.GetExtension(path).ToLowerInvariant() switch
         {
             ".png" => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
             _ => throw new InvalidDataException("Textures are embedded as PNG or JPEG.")
-        };
+        }, repeat: false);
+
+    /// <summary>Embeds an encoded image. A repeating texture tiles; otherwise it is clamped at the atlas border.</summary>
+    internal int AppendTexture(ReadOnlySpan<byte> image, string name, string mime, bool repeat)
+    {
         var images = List("images");
-        images.Add(new JsonObject { ["name"] = name, ["mimeType"] = mime, ["bufferView"] = AppendView(File.ReadAllBytes(path)) });
+        images.Add(new JsonObject { ["name"] = name, ["mimeType"] = mime, ["bufferView"] = AppendView(image) });
         var samplers = List("samplers");
-        // Linear filtering with mipmaps, clamped at the atlas border.
-        samplers.Add(new JsonObject { ["magFilter"] = 9729, ["minFilter"] = 9987, ["wrapS"] = 33071, ["wrapT"] = 33071 });
+        var wrap = repeat ? 10497 : 33071;
+        // Linear filtering with mipmaps.
+        samplers.Add(new JsonObject { ["magFilter"] = 9729, ["minFilter"] = 9987, ["wrapS"] = wrap, ["wrapT"] = wrap });
         var textures = List("textures");
         textures.Add(new JsonObject { ["source"] = images.Count - 1, ["sampler"] = samplers.Count - 1 });
         return textures.Count - 1;

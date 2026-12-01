@@ -75,10 +75,11 @@ GLBs are development inputs and are absent from the web build.
 
 ## MakeHuman skin and eyes
 
-The player avatar embeds a skin image, an eye image and an eye mesh from the
+The player avatar embeds a skin image, eyes, eyebrows, eyelashes and hair from the
 [MakeHuman system assets](https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip),
 released as CC0 in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier.
 Files and checksums are listed in the [character assets guide](characters/README.md#body-surface-skin-and-eyes).
+The parts are placed with MakeHuman's CC0 base mesh.
 
 ## Cattail Shoreline Strip
 

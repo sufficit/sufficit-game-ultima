@@ -91,6 +91,38 @@ fit it unchanged. From the
 The game tints the skin image by the player's skin tone relative to the image's
 mean colour ([character-appearance.js](../../src/wwwroot/js/character-appearance.js)).
 
+### Eyebrows, eyelashes and hair
+
+| Files in the pack | SHA-256 | Use |
+| --- | --- | --- |
+| `eyebrows/eyebrow001/eyebrow001.obj`, `.mhclo` and `eyebrow001.png` | `88b13146395133f3901715e11706cdfd293e5d6087ad7c5e01efe1485a26b513`, `54c8892c2ba577f4152d779ce1f20f7cd323beb8cbd9cb701796165c221b4f5b`, `9940f7d0b1b223709a19b05156ba6f6e9e4dbdbced02d7574f4d51d72c58967b` | Eyebrows, 192 triangles, grey 256 px image. |
+| `eyelashes/eyelashes01/eyelashes01.obj`, `.mhclo` and `eyelashes01.png` | `f78f5b93fea1946fcae103d32c4f082dd9612a1ec2e7e2f90b03ebe59b0baf20`, `5a86b29c15649273d723084954b7fa7bf199112571d4f58539b46734d397ee6b`, `4b69c0fff2648874460e9caf80c31413c444218a5c50afebc425aeaa65484a35` | Eyelashes, 368 triangles, 256 px image. |
+| `hair/short02/short02.obj`, `.mhclo` and `short02_diffuse.png` | `48f979114adfa712165a69cc55c45a70831af1fb3cba8e2a89120f0c87407b64`, `625736cdb73e6d094df6e5a2df18f371781f1d2cd37b0ae15795c5d7051c3ec2`, `47fe33831a3929567c733356dd66243116e05df2ace1f884ddca0080b728229f` | Short hair, 3,344 triangles, grey 1024 px image. |
+
+A part's OBJ is only its authoring pose, at its own scale. Its `.mhclo` file places
+each vertex on MakeHuman's base mesh
+([base.obj](https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/3dobjs/base.obj),
+CC0, SHA-256 `8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c`), and
+`avatar-part` applies it. The body's head is slightly larger than the base mesh's, so
+`--clearance` lifts vertices that would sink into it. Every part follows the head joint.
+
+```bash
+gray() { convert "$1" \( +clone -alpha extract $3 \) \( -clone 0 -alpha off -colorspace Gray -normalize \) \
+  -delete 0 +swap -alpha off -compose CopyOpacity -composite -resize "$4" "$2"; }
+gray short02_diffuse.png hair.png "" 1024x1024
+gray eyebrow001.png brows.png "-evaluate multiply 2.6" 256x256
+convert eyelashes01.png -resize 256x256 lashes.png
+part() { dotnet run --project tools/Ultima.Tools -c Release -- avatar-part "$@" --base base.obj; }
+part in.glb brows.glb --name avatar-brows --mesh eyebrow001.obj --fitting eyebrow001.mhclo --texture brows.png --clearance .0008
+part brows.glb lashes.glb --name avatar-lashes --mesh eyelashes01.obj --fitting eyelashes01.mhclo --texture lashes.png
+part lashes.glb out.glb --name avatar-hair --mesh short02.obj --fitting short02.mhclo --texture hair.png \
+  --alpha mask --cutoff .12 --roughness .55 --clearance .004
+```
+
+The hair and eyebrow images are grey: the game draws them in the profile's hair
+colour. The eye image keeps its brown iris; at load the game recolours its saturated
+pixels with the profile's eye colour and leaves the white of the eye and the pupil.
+
 To rebuild, reduce the source body in Blender 4.5 LTS: import the GLB with
 **Merge Vertices** on, add a Decimate modifier in Collapse mode with Triangulate
 on and a ratio of 32,000 over the triangle count, apply it, shade smooth, and

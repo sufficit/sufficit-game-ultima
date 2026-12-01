@@ -4,7 +4,7 @@ namespace Ultima.Tools;
 
 internal sealed partial class Glb
 {
-    /// <summary>Reads a float accessor as rows of SCALAR, VEC2, VEC3 or VEC4 components.</summary>
+    /// <summary>Reads a float accessor as rows of SCALAR, VEC2, VEC3, VEC4 or MAT4 components.</summary>
     internal float[][] ReadFloats(int index)
     {
         var type = Accessors[index]!["type"]!.GetValue<string>();
@@ -14,6 +14,7 @@ internal sealed partial class Glb
             "VEC2" => 2,
             "VEC3" => 3,
             "VEC4" => 4,
+            "MAT4" => 16,
             _ => throw new InvalidDataException($"Unsupported accessor type {type}.")
         };
         var (offset, stride, count) = ReadLayout(index, components * 4, type, 5126);
