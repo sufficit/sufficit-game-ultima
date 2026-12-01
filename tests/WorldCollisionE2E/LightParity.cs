@@ -45,6 +45,12 @@ internal static class LightParity
         var luminance = await LanternParity.LuminanceAsync(page, browser, .05, .40, .30, .80);
         if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_DIR") is { Length: > 0 } directory)
             await page.ScreenshotAsync(new() { Path = Path.Combine(directory, $"light-{(graphics ? "graphics" : "babylon")}-{instant:HHmm}.png") });
+        if (graphics)
+        {
+            // The sun disc follows the engine's sky: showing at noon, hidden at night.
+            var stats = await page.EvaluateAsync<System.Text.Json.JsonElement>("() => globalThis.ultimaGraphicsStats()");
+            Check(stats.GetProperty("sun").GetBoolean() == (instant == Day), "the sun disc shows by day only", new { instant, sun = stats.GetProperty("sun").ToString(), moon = stats.GetProperty("moon").ToString() });
+        }
         await page.CloseAsync();
         return luminance;
     }

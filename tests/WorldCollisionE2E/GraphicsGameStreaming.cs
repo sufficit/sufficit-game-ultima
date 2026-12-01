@@ -71,6 +71,7 @@ internal static partial class GraphicsGameStreaming
         }
         await CheckWeatherAsync(page);
         await CheckCarveAsync(page);
+        await CheckTintAsync(page);
         if (api is { Length: > 0 }) await CheckLiveEditAsync(page, new Uri(api));
         Check(errors.IsEmpty, "no page errors while streaming", errors);
         Log(new { scenario = "graphics-game", mode = Mode, start = start.ToString(), moved = moved.ToString(), settled = settled.ToString() });

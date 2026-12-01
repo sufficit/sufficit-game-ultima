@@ -295,7 +295,10 @@ until the maintainer says otherwise:
      `light-parity` reading from .267 to .253 (Babylon.js: .263).
    - Fog was checked and is not the gap it seemed: the Babylon.js EXP2 fog
      leaves 72% of the terrain visible at 80 m; the trees hide the distance.
-   - Not yet: uploaded assets, tint and collectible highlights.
+   - Tint done: a placement's `tintRgb` draws with tinted copies of the
+     asset's materials, built once per mesh and colour (`graphics-game`
+     places a red bush).
+   - Not yet: uploaded assets and collectible highlights.
 5. In progress. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.
    - Remote players done as capsules: the live session's joins, leaves and
@@ -345,7 +348,11 @@ until the maintainer says otherwise:
      other player paint water and waits for the surface.
    - The page applies the weather the player chose in the game's settings
      (`ultima.clima`), the preference the Babylon.js game reads.
-   - Not yet: sun and moon discs, the sky dome, the current scrolling the
+   - Sun and moon discs done (`GraphicsGameScene.Sky.cs`): glowing spheres
+     75 m from the camera along the engine's sky directions, shown by the
+     engine's levels; `light-parity` checks the sun shows by day only. The
+     renderer fogs them and the moon has no phase yet.
+   - Not yet: the sky dome, the moon's phase, the current scrolling the
      ripples, wind on catalog shrubs, and the GPU cost of the fog (not
      measured).
 7. Pending. Camera and queries: camera mesh hits, picking for collection and

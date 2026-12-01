@@ -53,7 +53,7 @@ internal sealed partial class GraphicsGameScene
 
     // The engine and Babylon.js are left-handed and Babylon.js turns glTF content half a turn when it converts it; in
     // this mirrored scene that leaves a half turn under the placement's own yaw (see the plan, checkpoint 4).
-    private static Node Place(Scene source, double size, JsonElement p)
+    private Node Place(Scene source, double size, JsonElement p)
     {
         var parameters = p.TryGetProperty("parameters", out var values) ? values : default;
         double Parameter(string name) =>
@@ -78,17 +78,18 @@ internal sealed partial class GraphicsGameScene
             Translation = new((float)canon[1], (float)canon[2], (float)canon[3]),
             Scale = new Vector3((float)canon[0]),
         });
-        foreach (var root in source.Nodes) normalized.AddChild(Clone(root));
+        foreach (var root in source.Nodes) normalized.AddChild(Clone(root, (int)transform[4]));
         return node;
     }
 
-    private static Node Clone(Node source)
+    private Node Clone(Node source, int tint)
     {
         var copy = new Node(source.Name)
         {
-            Translation = source.Translation, Rotation = source.Rotation, Scale = source.Scale, Mesh = source.Mesh, Visible = source.Visible,
+            Translation = source.Translation, Rotation = source.Rotation, Scale = source.Scale, Visible = source.Visible,
+            Mesh = source.Mesh is { } mesh && tint != WorldPlacementTransform.White ? Tinted(mesh, tint) : source.Mesh,
         };
-        foreach (var child in source.Children) copy.AddChild(Clone(child));
+        foreach (var child in source.Children) copy.AddChild(Clone(child, tint));
         return copy;
     }
 

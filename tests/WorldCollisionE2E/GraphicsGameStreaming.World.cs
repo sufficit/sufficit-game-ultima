@@ -36,4 +36,22 @@ internal static partial class GraphicsGameStreaming
         await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('edits', '[]')");
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("sceneryCut").GetInt32() == 0, "the scenery returns without the carve", 15_000);
     }
+
+    // A placement with a tint parameter draws with a tinted copy of the asset's materials.
+    private static async Task CheckTintAsync(IPage page)
+    {
+        var player = (await StatsAsync(page)).GetProperty("player");
+        var placement = System.Text.Json.JsonSerializer.Serialize(new[]
+        {
+            new { uid = "tint-check", asset = "scenery.bush", x = player[0].GetDouble() + 2, z = player[1].GetDouble(), parameters = new { tintRgb = 0xff2020 } },
+        });
+        await page.EvaluateAsync("json => globalThis.ultimaGraphicsWorld('placements', json)", placement);
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("tinted").GetInt32() >= 1, "a tinted placement gets its own materials", 20_000);
+        if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_TINT") is { Length: > 0 } capture)
+        {
+            await page.WaitForTimeoutAsync(1000);
+            await page.ScreenshotAsync(new() { Path = capture });
+        }
+        await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('placements', '[]')");
+    }
 }
