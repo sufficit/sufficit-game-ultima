@@ -42,7 +42,6 @@ internal sealed partial class GraphicsGameScene
     // The window the game streams around the player: 5 by 5 chunks, kept until a chunk is two chunks outside it.
     private const int ChunkView = 2;
 
-    private readonly TerrainSurface _surface = new();
     private readonly Dictionary<(int X, int Z), Node> _chunks = [];
     // Same palette texture as the Babylon.js chunks: 128 texels for the 32 m chunk (0.25 m each) plus a 4 texel gutter
     // sampled from the neighbours, so edges match across chunks.
@@ -124,9 +123,9 @@ internal sealed partial class GraphicsGameScene
             if (distance < best && !_chunks.ContainsKey(key)) (nearest, best) = (key, distance);
         }
         if (nearest is not { } chunk) return false;
-        var bytes = TerrainMesh.Build(_surface, chunk.X, chunk.Z);
-        // The camera trace follows the rendered triangles (TerrainVisibleGround), as in the Babylon.js game.
-        BrowserExports.RememberChunkMesh(chunk.X, chunk.Z, bytes);
+        // The engine's shared surface, with the world edits, sculpts and tunnels; Build also registers the rendered
+        // triangles for the camera trace (TerrainVisibleGround), as in the Babylon.js game.
+        var bytes = BrowserExports.Build(chunk.X, chunk.Z);
         var mesh = ChunkMesh(bytes, ChunkMaterial(chunk.X, chunk.Z), $"ground-{chunk.X}-{chunk.Z}");
         Scene.Meshes.Add(mesh);
         _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });

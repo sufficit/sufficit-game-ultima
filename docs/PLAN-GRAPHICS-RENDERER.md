@@ -200,6 +200,9 @@ until the maintainer says otherwise:
      palette mask. The window is rebuilt once the tiles arrive; until then
      the palette ground shows. `graphics-game` and `graphics-timing` passed
      on the AOT build (GPU about 5 ms).
+   - The chunks come from the engine's shared surface (`BrowserExports.Build`),
+     the same one the player height and collision use, so world sculpts,
+     carves and tunnels set on the engine reach the Graphics ground too.
    - Not yet: the lawn and stony surface layers that `game-ground-lawn.js`
      adds in Babylon.js (owned by the grass session), world paint updates
      after start, carves and tunnels.
@@ -229,5 +232,6 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 3, world paints and carves after start, then
-tunnels.
+Next action: checkpoint 3, move the world edit journal (`setWorldEdits`,
+`recordSurfaceEdit`, dirty chunks) from `game-core.js` to C# so both
+renderers apply edits the same way, then feed the Graphics page.
