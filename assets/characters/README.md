@@ -72,9 +72,44 @@ against the floor. The UUID selects garment colors and an optional scarf.
 is a CC0 derivative of the MakeHuman/MPFB anatomical base. The source file
 `human-base-rigged.glb` has SHA-256
 `f3cd655e44af0a79786b1b4349c4acf1ae342fe6bd0d5fc714e68470dea1b429`.
-The preview reduces the 107,024-triangle body to 18,000 triangles and adds
-5,260 garment triangles while retaining the 53-bone skeleton. The shirt has
+The body is the 107,024-triangle source reduced to 32,000 triangles as one
+closed surface, with 5,260 garment triangles and the 53-bone skeleton. The shirt has
 2,700 triangles and up to four normalized weights per vertex.
+
+### Body surface, skin and eyes
+
+The body keeps MakeHuman's texture layout and scale, so MakeHuman's CC0 assets
+fit it unchanged. From the
+[MakeHuman system assets (CC0)](https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip):
+
+| File in the pack | SHA-256 | Use |
+| --- | --- | --- |
+| `skins/young_caucasian_male/young_lightskinned_male_diffuse.png` | `862a26e335e958b70534cb5f0d7c47ef30ab148a56c42b3e9da969cf76f12963` | Skin image, embedded as a 2048 px JPEG. |
+| `eyes/materials/brown_eye.png` | `4659691c7295ad6206c78b003e5fd0e5f91dcd53032fa914a229bb48cabe424b` | Eye image, embedded as a 512 px JPEG. |
+| `eyes/low-poly/low-poly.obj` | `783fe1e6331162c876520b4c2bed7a8ca06354ca15497e8ebd68bb1b59f4d3de` | Eyeballs, 172 triangles, bound to the head joint. |
+
+The game tints the skin image by the player's skin tone relative to the image's
+mean colour ([character-appearance.js](../../src/wwwroot/js/character-appearance.js)).
+
+To rebuild, reduce the source body in Blender 4.5 LTS: import the GLB with
+**Merge Vertices** on, add a Decimate modifier in Collapse mode with Triangulate
+on and a ratio of 32,000 over the triangle count, apply it, shade smooth, and
+export the mesh and armature as GLB without animations. Welding on import joins
+the texture seams. Without it the two sides of each seam are reduced apart and
+the skin shows hairline cracks, as the previous 18,000-triangle body did.
+
+```bash
+convert young_lightskinned_male_diffuse.png -quality 88 -sampling-factor 4:2:0 skin.jpg
+convert brown_eye.png -background white -alpha remove -resize 512x512 -quality 90 eye.jpg
+dotnet run --project tools/Ultima.Tools -c Release -- avatar-body "assets/characters/$asset" body.glb "$build_dir/body-$asset"
+dotnet run --project tools/Ultima.Tools -c Release -- avatar-face "$build_dir/body-$asset" "$build_dir/$asset" \
+  --skin skin.jpg --eyes low-poly.obj --eye-texture eye.jpg
+```
+
+`avatar-body` replaces only the body surface and matches joints by name.
+`avatar-face` rebuilds the body normals, embeds the skin image and adds the
+eyes; it refuses a file that already has them. The eye mesh is in decimetres
+from MakeHuman's origin: `--lift` (0.846 m) and `--forward` place it.
 
 ### Process the fitted assets
 

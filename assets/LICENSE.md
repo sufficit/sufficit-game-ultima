@@ -73,6 +73,13 @@ GLBs are development inputs and are absent from the web build.
 | Universal Animation Library 2 Standard, `LayToIdle` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Opening supine pose layout, refit to contact points on the dressed Innerscene mesh. |
 | Universal Animation Library 2 Standard, `LayToIdle` (clip) | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Exported by `export-poses` into [PlayerAuthoredPoses.LayToIdle.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.LayToIdle.cs) and played when standing up from lying on the back. |
 
+## MakeHuman skin and eyes
+
+The player avatar embeds a skin image, an eye image and an eye mesh from the
+[MakeHuman system assets](https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip),
+released as CC0 in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier.
+Files and checksums are listed in the [character assets guide](characters/README.md#body-surface-skin-and-eyes).
+
 ## Cattail Shoreline Strip
 
 [tevy Cattail Shoreline Strip v1](https://tevy.dev/models/cattail-shoreline-strip)

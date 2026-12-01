@@ -12,6 +12,9 @@ if (args.Length == 0 || args[0] is "help" or "--help")
                      [--mode main|worker] [--chromium-args FLAGS] [model ...]
           serve DIR [--port N]
           garments SOURCE.glb OUTPUT.glb [--clearance METRES]
+          fit-garments SOURCE.glb OUTPUT.glb
+          avatar-body AVATAR.glb BODY.glb OUTPUT.glb
+          avatar-face SOURCE.glb OUTPUT.glb --skin IMAGE --eyes EYES.obj --eye-texture IMAGE [--lift METRES] [--forward METRES]
           inspect-rig SOURCE.glb
           export-poses SOURCE.glb --sha256 HASH --clips A,B --output DIR [--rate HZ]
         """);
@@ -31,6 +34,8 @@ try
         "serve" => await LocalSite.RunAsync(options, shutdown.Token),
         "garments" => GarmentBake.Run(options),
         "fit-garments" => GarmentFit.Run(options),
+        "avatar-body" => AvatarBody.Run(options),
+        "avatar-face" => AvatarFace.Run(options),
         "inspect-rig" => Glb.InspectRig(options),
         "export-poses" => PoseExport.Run(options),
         _ => throw new ArgumentException($"Unknown command: {args[0]}")

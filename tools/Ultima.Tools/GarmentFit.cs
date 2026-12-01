@@ -68,6 +68,17 @@ internal static partial class GarmentFit
         return 0;
     }
 
+    /// <summary>
+    /// Replaces a mesh's normals with area-weighted normals shared by every vertex at the same place and
+    /// returns its vertex count. Positions, texture coordinates, weights and topology stay.
+    /// </summary>
+    internal static int SmoothNormals(Glb glb, string name)
+    {
+        var surface = Load(glb, name);
+        Store(glb, surface);
+        return surface.Points.Length;
+    }
+
     private static Surface Load(Glb glb, string name)
     {
         var mesh = glb.Meshes.Single(mesh => mesh?["name"]?.GetValue<string>() == name)!;
