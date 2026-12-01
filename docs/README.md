@@ -53,7 +53,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
 - [Player poses](PLAN-PLAYER-POSES.md).
 - [Carry garden objects](activities/202612010945-carry-garden-objects.md), [object mass and carrying effort](activities/202612011016-carry-object-mass.md), [root ball](activities/202612011130-root-ball.md).
 - [Game rendering with Sufficit.Graphics](PLAN-GRAPHICS-RENDERER.md).
-- [Remaining JavaScript to C#](PLAN-JS-REMAINDER.md).
+- [Remaining JavaScript to C#](PLAN-JS-REMAINDER.md). [The engine as a base for other games](PLAN-ENGINE-FOR-OTHER-GAMES.md).
 
 As quatro frentes históricas estão registradas nas atividades de entrega.
 
