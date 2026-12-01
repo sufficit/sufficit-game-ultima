@@ -143,6 +143,21 @@ dotnet run --project tools/Ultima.Tools -c Release -- avatar-face "$build_dir/bo
 eyes; it refuses a file that already has them. The eye mesh is in decimetres
 from MakeHuman's origin: `--lift` (0.846 m) and `--forward` place it.
 
+### Cloth surface
+
+`avatar-fabric` gives the garments texture coordinates and a cloth normal map; it needs no input image.
+
+```bash
+dotnet run --project tools/Ultima.Tools -c Release -- avatar-fabric "assets/characters/$asset" "$build_dir/$asset"
+```
+
+Each garment is unwrapped as tubes, in metres: the torso around the body's vertical axis, each sleeve around
+its arm and each trouser leg and boot around its leg, by the joint a vertex follows most. A tube closes where
+a garment has a seam: under the arm, inside the leg and down one side of the torso. The patterns are generated
+by the tool, 256 px for 10 cm of cloth: plain weave for the shirt and hood, twill for the trousers and leather
+grain for the boots, each with the broad unevenness of worn fabric. The tool refuses a garment that already
+has texture coordinates, and the garment bake keeps them.
+
 ### Process the fitted assets
 
 The checked-in layered GLBs are the approved source meshes. Edit the shirt
