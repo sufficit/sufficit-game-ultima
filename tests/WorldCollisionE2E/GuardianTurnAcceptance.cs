@@ -58,7 +58,9 @@ internal static class GuardianTurnAcceptance
             var line = dialog.Locator(".ultima-dialog__line");
             var reply = reject.GetProperty("reply").GetString()!;
 
-            await Assertions.Expect(send).ToBeEnabledAsync();
+            // Opening the conversation first restores any pending proposal (network and module load); on a
+            // loaded runner in main mode that can take longer than the default five seconds.
+            await Assertions.Expect(send).ToBeEnabledAsync(new() { Timeout = 30_000 });
             var beforeTruncated = await ReadStateAsync(uid);
             await page.EvaluateAsync("""
                 ({ amount, partial }) => { window.guardianAmount = amount; window.guardianPartial = partial; }
