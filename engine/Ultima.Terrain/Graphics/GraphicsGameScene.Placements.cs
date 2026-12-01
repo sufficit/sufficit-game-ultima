@@ -9,8 +9,8 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Catalog assets (assets/assets.json, signed by SHA-256) placed on the shared map. Lanterns and assets outside the
-    // catalog (uploads) are not drawn yet.
+    // Catalog assets (assets/assets.json, signed by SHA-256) and garden lanterns placed on the shared map. Assets outside
+    // the catalog (uploads) are not drawn yet.
     private readonly Dictionary<string, Node> _placements = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Task<Scene?>> _assets = new(StringComparer.Ordinal);
     private Task<Dictionary<string, (string File, string Sha256)>>? _catalog;
@@ -33,15 +33,21 @@ internal sealed partial class GraphicsGameScene
         var wanted = new List<(string Uid, string Asset, JsonElement Placement)>();
         using (var document = JsonDocument.Parse(json))
             foreach (var p in document.RootElement.EnumerateArray())
-                if (Text(p, "uid") is { } uid && Text(p, "asset") is { } asset && asset != "prop.lantern")
+                if (Text(p, "uid") is { } uid && Text(p, "asset") is { } asset)
                     wanted.Add((uid, asset, p.Clone()));
         var loaded = new List<(string Uid, Node Node)>();
+        var lanterns = new List<(string Uid, JsonElement Placement)>();
         foreach (var (uid, asset, placement) in wanted)
-            if (await AssetAsync(asset) is { } source) loaded.Add((uid, Place(source, WorldAssetCanon.Size(asset), placement)));
+        {
+            if (asset == "prop.lantern") lanterns.Add((uid, placement));
+            else if (await AssetAsync(asset) is { } source) loaded.Add((uid, Place(source, WorldAssetCanon.Size(asset), placement)));
+        }
         // A newer map arrived while assets loaded: it replaces this one.
         if (revision != _placementRevision) return;
         foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
         _placements.Clear();
+        _lanterns.Clear();
+        foreach (var (uid, placement) in lanterns) loaded.Add((uid, PlaceLantern(placement)));
         foreach (var (uid, node) in loaded) _placements[uid] = Scene.Add(node);
     }
 

@@ -42,6 +42,17 @@ internal static partial class GraphicsGameStreaming
         Check(placed.IsSuccessStatusCode, "the server accepted the placement", await placed.Content.ReadAsStringAsync());
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("placements").GetInt32() >= 1,
             "the Graphics scene drew the placed catalog asset", 30_000);
+        // A garden lantern without a sensor shines as soon as it is placed.
+        using var lantern = new HttpRequestMessage(HttpMethod.Post, "/v1/game/command")
+        {
+            Content = Body(new { action = "place", asset = "prop.lantern", x = character.GetProperty("x").GetDouble() - 3,
+                z = character.GetProperty("z").GetDouble() + 3 })
+        };
+        lantern.Headers.Add("X-Game-Token", session.GetProperty("token").GetString());
+        var lamp = await http.SendAsync(lantern);
+        Check(lamp.IsSuccessStatusCode, "the server accepted the lantern", await lamp.Content.ReadAsStringAsync());
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("litLanterns").GetInt32() >= 1,
+            "the Graphics scene lit the placed lantern", 30_000);
         if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_PLACEMENT") is { Length: > 0 } capture)
             await page.ScreenshotAsync(new() { Path = capture });
     }

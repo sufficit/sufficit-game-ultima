@@ -1,0 +1,50 @@
+using System.Numerics;
+using Sufficit.Graphics;
+using Sufficit.Graphics.Assets;
+
+namespace Ultima.Terrain.Graphics;
+
+// Shapes the library's MeshBuilder lacks, built like the Babylon.js MeshBuilder ones the game used: a capped cylinder
+// or frustum along Y, centred on the origin, with flat side faces for low tessellations.
+internal static class GraphicsShapes
+{
+    internal static MeshPrimitive Cylinder(float height, float bottomRadius, float topRadius, int sides, Material material)
+    {
+        var positions = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var indices = new List<uint>();
+        float half = height / 2;
+        for (var i = 0; i < sides; i++)
+        {
+            float a0 = MathF.Tau * i / sides, a1 = MathF.Tau * (i + 1) / sides;
+            Vector3 b0 = new(MathF.Cos(a0) * bottomRadius, -half, MathF.Sin(a0) * bottomRadius);
+            Vector3 b1 = new(MathF.Cos(a1) * bottomRadius, -half, MathF.Sin(a1) * bottomRadius);
+            Vector3 t0 = new(MathF.Cos(a0) * topRadius, half, MathF.Sin(a0) * topRadius);
+            Vector3 t1 = new(MathF.Cos(a1) * topRadius, half, MathF.Sin(a1) * topRadius);
+            var normal = Vector3.Normalize(Vector3.Cross(t0 - b0, b1 - b0));
+            Quad(positions, normals, indices, b0, b1, t1, t0, normal);
+            Triangle(positions, normals, indices, new(0, half, 0), t1, t0, Vector3.UnitY);
+            Triangle(positions, normals, indices, new(0, -half, 0), b0, b1, -Vector3.UnitY);
+        }
+        return new MeshPrimitive { Positions = [.. positions], Normals = [.. normals], Indices = [.. indices], Material = material };
+    }
+
+    // Counter-clockwise front faces seen from outside, as glTF expects.
+    private static void Quad(List<Vector3> positions, List<Vector3> normals, List<uint> indices, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
+    {
+        var start = (uint)positions.Count;
+        positions.AddRange([a, b, c, d]);
+        normals.AddRange([normal, normal, normal, normal]);
+        indices.AddRange([start, start + 2, start + 1, start, start + 3, start + 2]);
+    }
+
+    private static void Triangle(List<Vector3> positions, List<Vector3> normals, List<uint> indices, Vector3 a, Vector3 b, Vector3 c, Vector3 normal)
+    {
+        var start = (uint)positions.Count;
+        positions.AddRange([a, b, c]);
+        normals.AddRange([normal, normal, normal]);
+        var face = Vector3.Cross(b - a, c - a);
+        if (Vector3.Dot(face, normal) >= 0) indices.AddRange([start, start + 1, start + 2]);
+        else indices.AddRange([start, start + 2, start + 1]);
+    }
+}

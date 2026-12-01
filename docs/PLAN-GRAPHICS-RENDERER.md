@@ -232,8 +232,18 @@ until the maintainer says otherwise:
      all three agree within 1 mm, which confirms the half turn. It also found
      a Babylon.js bug: the rock prototype kept the glTF root quaternion, so
      planted rocks ignored their yaw; the normalized prototype now drops it.
-   - Not yet: lanterns and their point lights, uploaded assets, tint and
-     collectible highlights.
+   - Lanterns done: the scene builds them with the Babylon.js measurements
+     (base, post, four-sided roof, glass box; the library has no cylinder, so
+     `GraphicsShapes.Cylinder` builds one), keeps a lit and an unlit glass and
+     a point light with the lamp colour and 7 m range, and switches them each
+     frame with `WorldLanterns` (enabled, output, sensor distance to the
+     player). `graphics-game` places a lantern through the server and waits for
+     it to shine, in the worker and on the main thread. The light intensity
+     maps the Babylon.js unitless value onto candela with a factor of 1, still
+     to be calibrated against a capture; remote avatars do not trip sensors
+     yet.
+   - Not yet: uploaded assets, tint, collectible highlights and the lantern
+     brightness calibration.
 5. Pending. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.
 6. Pending. Lighting and weather: sun and moon, sky, fog, rain, wet ground,
@@ -258,5 +268,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 4, lanterns and their lights; checkpoint 5 remote
-avatars.
+Next action: checkpoint 5, remote avatars (then the lantern brightness
+calibration and the remaining checkpoint 4 items).

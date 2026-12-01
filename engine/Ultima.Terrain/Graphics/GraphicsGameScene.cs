@@ -40,6 +40,7 @@ internal sealed partial class GraphicsGameScene
         MovePlayer(delta);
         StreamTerrain();
         AdvanceCamera(delta);
+        UpdateLanterns();
         ApplyLighting(_now);
     }
 }
