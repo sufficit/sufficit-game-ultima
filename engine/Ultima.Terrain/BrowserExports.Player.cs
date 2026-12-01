@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices.JavaScript;
 using System.Text.Json;
-
 using Ultima.Models.Core;
 
 namespace Ultima.Terrain;
@@ -37,6 +36,7 @@ internal static partial class BrowserExports
         _body = body;
         _characters = new();
         _movement = new(body.Height, body.KneeHeight, body.FloorOffset, _characters, body.ColliderRadius);
+        EndCarry();
         ResetPlayerPosture();
         (_kneeHeight, _footGap, _hipHeight, _femurLength, _tibiaLength, _ankleOffset, _spacing, _shoeOffset) =
             (body.KneeHeight, body.FloorOffset, body.HipHeight, body.FemurLength, body.TibiaLength, body.AnkleHeight + HumanoidBody.SoleClearance,

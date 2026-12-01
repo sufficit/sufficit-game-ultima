@@ -47,9 +47,9 @@ internal sealed partial class PlayerMovement
     // pace between walking and running. A slowed character only walks.
     private double TargetSpeed(double magnitude, double analog, bool sprint)
     {
-        if (SpeedScale != 1) return WalkingSpeed * magnitude * SpeedScale;
-        if (sprint) return RunningSpeed * magnitude;
-        return WalkingSpeed * magnitude +
-            (RunningSpeed - WalkingSpeed) * PlayerPose.SmoothStep(JogStart, RunStart, analog);
+        var walk = WalkingSpeed * magnitude;
+        var requested = SpeedScale != 1 ? walk * SpeedScale : sprint ? RunningSpeed * magnitude :
+            walk + (RunningSpeed - WalkingSpeed) * PlayerPose.SmoothStep(JogStart, RunStart, analog);
+        return CarryEffort == 0 ? requested : WorldCarry.LoadedSpeed(walk, requested, CarryEffort);
     }
 }

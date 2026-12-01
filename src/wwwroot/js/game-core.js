@@ -1434,6 +1434,7 @@
         'rock.boulder': function* (protos, desc) {
             for (const proto of protos) {
                 yield* batchedSteps('pedras', makeInstancePlacer(proto, 26, { minScale: 0.6, maxScale: 2.2, maxAlt: 26, maxSlope: 0.9, sink: -0.25, minR: 6, radius: desc.collisionRadius, label: 'Pedra' }));
+                yield* batchedSteps('pedras soltas', makeInstancePlacer(proto, 0, { looseStones: true }));
             }
         },
         // Tufos de grama: mesmas 420 posições/regras do protótipo antigo (vale, solo de grama).
@@ -1582,16 +1583,22 @@
         const asset = proto.name.startsWith('glb-') ? proto.name.slice(4)
             : proto.name.startsWith('model-rock.boulder-') ? 'rock.boulder' : 'scenery.grass';
         const solid = opts.radius > 0 || terrain.IsSolidAsset(asset);
-        return makeScatterPlacer(scatterPlan('instances', proto.name, count, opts), (values, i, placed) => {
-            const inst = proto.createInstance(proto.name + '-i' + placed);
+        const box = opts.looseStones ? proto.getBoundingInfo().boundingBox : null;
+        const seed = box ? proto.name + '-loose' : proto.name;
+        const plan = box ? terrain.LooseStoneScatterPlan(seed, 2 * Math.max(box.extendSize.x, box.extendSize.y, box.extendSize.z))
+            : scatterPlan('instances', seed, count, opts);
+        return makeScatterPlacer(plan, (values, i, placed) => {
+            const inst = proto.createInstance(seed + '-i' + placed);
             if (asset === "scenery.grass" || asset === "scenery.grass2") {
                 // Keep the existing resource ID and pick shape for collection mode.
                 inst.metadata = { grassResource: true };
                 inst.isVisible = false;
             }
             applyScatterTransform(inst, values, i);
-            trackGatherable(inst, 'scenery:' + proto.name + ':' + placed, asset, true);
-            if (opts.radius) { trackObstacle(inst, proto, opts.label, opts.radius * values[i + 3]); }
+            if (box) inst.position.y -= box.minimum.y * inst.scaling.y;
+            trackGatherable(inst, 'scenery:' + seed + ':' + placed, asset, true);
+            if (box) { trackObstacle(inst, proto, resourceLabels.get(asset), 0); }
+            else if (opts.radius) { trackObstacle(inst, proto, opts.label, opts.radius * values[i + 3]); }
             else if (solid) { trackGlbObstacle(inst, proto, asset); }
         });
     }
@@ -1807,7 +1814,10 @@
     // contagens dos modelos procedurais que substituem — o mundo fica igual em forma.
     const glbAltPlacements = {
         'flora.pine': { shadows: true, place: (p) => batchedSteps('árvores low-poly', makeTreePlacer([p], 0.12, 64, 0.28)) },
-        'rock.boulder2': { shadows: true, place: (p) => batchedSteps('pedras low-poly', makeInstancePlacer(p, 26, { minScale: 0.6, maxScale: 2.2, maxAlt: 26, maxSlope: 0.9, sink: -0.18, minR: 6 })) },
+        'rock.boulder2': { shadows: true, *place(p) {
+            yield* batchedSteps('pedras low-poly', makeInstancePlacer(p, 26, { minScale: 0.6, maxScale: 2.2, maxAlt: 26, maxSlope: 0.9, sink: -0.18, minR: 6 }));
+            yield* batchedSteps('pedras soltas', makeInstancePlacer(p, 0, { looseStones: true }));
+        } },
         'scenery.grass2': { shadows: false, place: (p) => batchedSteps('grama low-poly', makeInstancePlacer(p, 420, { minScale: 0.7, maxScale: 1.5, maxAlt: 14, maxSlope: 0.55, sink: 0, minR: 4.5 })) }
     };
 

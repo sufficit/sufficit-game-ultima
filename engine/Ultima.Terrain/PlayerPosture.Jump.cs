@@ -20,6 +20,7 @@ internal sealed partial class PlayerPosture
 
     internal bool PreparingJump => _takeoff >= 0;
     internal double JumpVigor { get; private set; } = 1;
+    internal double JumpLoadScale { get; set; } = 1;
 
     internal void SetJumpInput(bool down)
     {
@@ -44,7 +45,7 @@ internal sealed partial class PlayerPosture
     private void LaunchJump(PlayerJumpApproach approach)
     {
         var charge = Math.Clamp((_heldTime - TakeoffDelay) / (MaxChargeTime - TakeoffDelay), 0, 1);
-        _verticalSpeed = LaunchSpeed(charge, JumpVigor, (jumpRandom ?? Random.Shared).NextDouble(), approach);
+        _verticalSpeed = LaunchSpeed(charge, JumpVigor, (jumpRandom ?? Random.Shared).NextDouble(), approach) * JumpLoadScale;
         JumpVigor = Math.Max(0, JumpVigor - (.11 + .07 * charge));
         _takeoff = -1;
         _heldTime = 0;

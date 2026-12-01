@@ -7,13 +7,6 @@ internal sealed class WorldCarry
     private const double Reach = 1.34, PlaceClearance = .52, MaximumGroundDelta = .27;
     private double _elapsed, _duration;
 
-    internal static int Kind(string asset) => asset switch
-    {
-        "prop.log" or "prop.stump" or "rock.boulder" or "rock.boulder2" => 1,
-        "scenery.bush" or "flora.fern" or "flora.flowers" or "flora.mushroom" => 2,
-        _ => 0
-    };
-
     /// <summary>
     /// Each candidate is centre XYZ, horizontal reach allowance, largest dimension, height and kind.
     /// The renderer supplies visible, accessible candidates in stable order. Returns best index or -1.
@@ -46,14 +39,29 @@ internal sealed class WorldCarry
 
     internal bool Active => _duration > 0;
     internal bool Attached => Active && _elapsed >= _duration * .48;
+    internal double Effort { get; private set; }
 
-    internal void Begin(int kind)
+    /// <summary>Two-handed lifting capacity in kilograms. Arm scale describes the body profile, and vigor is normalized.</summary>
+    internal static double Capacity(double bodyMass, double armScale, double vigor) =>
+        bodyMass * .68 * Math.Clamp(armScale, .7, 1.4) * (.8 + .2 * Math.Clamp(vigor, 0, 1));
+
+    internal bool TryBegin(int kind, double mass, double capacity)
     {
+        if (Active || kind is not (1 or 2) || !double.IsFinite(mass) || mass <= 0 ||
+            !double.IsFinite(capacity) || mass > capacity) return false;
+        Effort = WorldAssetPhysics.Weight(mass) / WorldAssetPhysics.Weight(capacity);
         _elapsed = 0;
-        _duration = kind == 2 ? .72 : .56;
+        _duration = (kind == 2 ? .72 : .56) + .72 * Effort;
+        return true;
     }
 
-    internal void End() => (_elapsed, _duration) = (0, 0);
+    internal void End() => (_elapsed, _duration, Effort) = (0, 0, 0);
+
+    // The walk slows under load. Near capacity the available running pace converges on walking pace.
+    internal static double LoadedSpeed(double walk, double requested, double effort) =>
+        (requested - Math.Max(0, requested - walk) * PlayerPose.SmoothStep(.20, .84, effort)) * (1 - .39 * effort);
+
+    internal static double JumpScale(double effort) => 1 - .42 * effort;
 
     /// <summary>Returns attachment, torso bend, shoulder pitch, elbow pitch, arm blend, lift blend, wrist pitch and curl.</summary>
     internal void Advance(double delta, Span<double> pose)
@@ -63,13 +71,13 @@ internal sealed class WorldCarry
         var grip = PlayerPose.SmoothStep(.36, .85, progress);
         var bend = .59 * Math.Sin(Math.PI * progress);
         pose[0] = Attached ? 1 : 0;
-        pose[1] = bend;
+        pose[1] = bend * (1 + .12 * Effort) - .095 * Effort * grip;
         pose[2] = -.16 - .10 * grip;
         pose[3] = -.18 - .95 * grip;
         pose[4] = PlayerPose.SmoothStep(0, .26, progress);
         pose[5] = PlayerPose.SmoothStep(.48, 1, progress);
         pose[6] = .04;
-        pose[7] = .26 * grip;
+        pose[7] = (.26 + .18 * Effort) * grip;
     }
 
     /// <summary>Drop centre and horizontal half extents for an object held across the avatar's front.</summary>

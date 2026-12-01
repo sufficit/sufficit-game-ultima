@@ -10,7 +10,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static void ResetPlayerPosture()
     {
-        _posture = new();
+        _posture = new() { JumpLoadScale = WorldCarry.JumpScale(Carry.Effort) };
         AuthoredLayers.Reset();
         _outfit = new();
         Balance.ResetDynamics();

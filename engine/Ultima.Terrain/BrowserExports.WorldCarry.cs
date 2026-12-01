@@ -8,7 +8,11 @@ internal static partial class BrowserExports
     private static readonly double[] CarryPose = new double[8];
 
     [JSExport]
-    internal static int CarryKind(string asset) => WorldCarry.Kind(asset);
+    internal static int CarryKind(string asset) => WorldAssetPhysics.Kind(asset);
+
+    [JSExport]
+    internal static double CarryMass(string asset, double width, double height, double depth) =>
+        WorldAssetPhysics.Mass(asset, width, height, depth);
 
     [JSExport]
     internal static int SelectCarryObject(double x, double y, double z, double yaw, double[] candidates) =>
@@ -19,14 +23,24 @@ internal static partial class BrowserExports
         _posture.Target is PlayerPosture.Kind.Standing or PlayerPosture.Kind.Crouching;
 
     [JSExport]
-    internal static void BeginCarry(int kind)
+    internal static double BeginCarry(int kind, double mass)
     {
+        var arms = (_body.UpperArmScale + _body.ForearmScale) * .5;
+        var capacity = WorldCarry.Capacity(_body.Mass, arms, _posture.JumpVigor);
+        if (!Carry.TryBegin(kind, mass, capacity)) return -1;
         AuthoredLayers.Gestures.Reset();
-        Carry.Begin(kind);
+        _movement.CarryEffort = Carry.Effort;
+        _posture.JumpLoadScale = WorldCarry.JumpScale(Carry.Effort);
+        return Carry.Effort;
     }
 
     [JSExport]
-    internal static void EndCarry() => Carry.End();
+    internal static void EndCarry()
+    {
+        Carry.End();
+        _movement.CarryEffort = 0;
+        _posture.JumpLoadScale = 1;
+    }
 
     [JSExport]
     internal static double[] AdvanceCarry(double delta)

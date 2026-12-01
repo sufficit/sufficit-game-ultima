@@ -16,6 +16,9 @@ internal static class PlayerJumpPowerChecks
             held.LoadTime - PlayerPosture.MaxChargeTime <= Step);
         check("The launch impulse is frozen in flight even if the button is released and pressed again",
             held.FlightIsBallistic);
+        var loaded = Jump(new PlayerPosture(new Random(42)) { JumpLoadScale = WorldCarry.JumpScale(.65) }, 2);
+        check("A heavy load reduces launch height while keeping ballistic flight",
+            loaded.Height < held.Height * .6 && loaded.FlightIsBallistic);
 
         var freshMid = PlayerPosture.LaunchSpeed(.5, 1, .5);
         var fatiguedMid = PlayerPosture.LaunchSpeed(.5, .2, .5);

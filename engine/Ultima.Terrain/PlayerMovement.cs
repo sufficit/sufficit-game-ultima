@@ -6,6 +6,7 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
     internal const double RunSpeed = 6.5;
     internal bool NaturalGait { get; set; }
     internal double SpeedScale { get; set; } = 1;
+    internal double CarryEffort { get; set; }
     // Metres per second. The dressed avatar's walking pace is paired with
     // PlayerFootContacts.WalkStride so the cadence stays near 150 steps per minute.
     internal const double NaturalWalkSpeed = 1.75;

@@ -8,6 +8,7 @@
         const ray = new B.Ray(eye, direction);
         let target = null, attached = false, settled = false;
         const mix = (from, to, weight) => B.Scalar.Lerp(from, to, weight);
+        const kilos = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
         function register(mesh, resource) {
             // Workshop placements follow the shared world journal.
@@ -18,7 +19,8 @@
             const box = (mesh.sourceMesh ?? mesh).getBoundingInfo().boundingBox;
             const halfX = box.extendSize.x * Math.abs(mesh.scaling.x), halfZ = box.extendSize.z * Math.abs(mesh.scaling.z);
             const height = box.extendSize.y * 2 * Math.abs(mesh.scaling.y);
-            const item = { mesh, resource, kind, halfX, halfZ, height, bottom: box.minimum.y * mesh.scaling.y };
+            const massKg = getEngine().CarryMass(resource.asset, 2 * halfX, height, 2 * halfZ);
+            const item = { mesh, resource, kind, halfX, halfZ, height, massKg, bottom: box.minimum.y * mesh.scaling.y };
             candidates.set(mesh, item);
             mesh.onDisposeObservable.addOnce(() => {
                 candidates.delete(mesh);
@@ -116,10 +118,18 @@
                 notice('Aproxime-se e vire para um objeto que possa carregar.');
                 return;
             }
+            const kind = item.resource.detached ? 1 : item.kind;
+            const effort = engine.BeginCarry(kind, item.massKg);
+            const weight = kilos.format(item.massKg) + ' kg';
+            if (effort < 0) {
+                notice(item.resource.item + ' pesa cerca de ' + weight + ' e está pesado demais para levantar.');
+                return;
+            }
             target = item;
             target.resource.carrying = true;
-            engine.BeginCarry(target.resource.detached ? 1 : target.kind);
-            notice(target.kind === 2 && !target.resource.detached ? 'Arrancando ' + target.resource.item + '…' : 'Pegando ' + target.resource.item + '…');
+            target.effort = effort;
+            const action = kind === 2 ? 'Arrancando ' : 'Pegando ';
+            notice(action + target.resource.item + ' · ≈ ' + weight + ' · esforço ' + Math.round(effort * 100) + '%');
         }
 
         function applyPose(rig, delta) {
@@ -176,6 +186,7 @@
         }
 
         return { register, toggle, applyPose, interrupt, active: () => target !== null,
-            status: () => target && { id: target.resource.id, asset: target.resource.asset, attached } };
+            status: () => target && { id: target.resource.id, asset: target.resource.asset, attached,
+                massKg: target.massKg, effort: target.effort } };
     };
 })(globalThis);

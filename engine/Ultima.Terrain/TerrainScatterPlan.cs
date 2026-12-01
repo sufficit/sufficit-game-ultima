@@ -13,6 +13,12 @@ internal static class TerrainScatterPlan
     /// <summary>Attempts per requested instance; pines get a fixed budget.</summary>
     internal const int AttemptsPerInstance = 40, PineAttempts = 2400;
 
+    /// <summary>Loose stones use the source rock mesh scaled to a hand-sized span in metres.</summary>
+    internal static void LooseStones(Span<double> plan, string seedId, double prototypeSize)
+    {
+        Fill(plan, "instances", seedId, 20, 5, 12, .55, .20 / prototypeSize, .35 / prototypeSize, 0);
+    }
+
     /// <summary>32-bit FNV-1a over the UTF-16 code units of <paramref name="id"/>, as every client computes it.</summary>
     internal static uint SeedOf(string id)
     {

@@ -4,10 +4,11 @@ internal static class WorldCarryChecks
 {
     internal static void Run(Action<string, bool> check)
     {
-        check("carregar separa objetos soltos, plantas e árvores", WorldCarry.Kind("prop.log") == 1 &&
-            WorldCarry.Kind("rock.boulder") == 1 && WorldCarry.Kind("flora.fern") == 2 &&
-            WorldCarry.Kind("scenery.bush") == 2 && WorldCarry.Kind("tree.pine") == 0 &&
-            WorldCarry.Kind("prop.lantern") == 0);
+        check("carregar separa objetos soltos, plantas e árvores", WorldAssetPhysics.Kind("prop.log") == 1 &&
+            WorldAssetPhysics.Kind("rock.boulder") == 1 && WorldAssetPhysics.Kind("flora.fern") == 2 &&
+            WorldAssetPhysics.Kind("scenery.bush") == 2 && WorldAssetPhysics.Kind("tree.pine") == 0 &&
+            WorldAssetPhysics.Kind("prop.lantern") == 0);
+        CheckLoad(check);
         double[] items = [0, .3, -.6, .2, .4, .5, 2, 0, .3, 2.4, .6, .9, .6, 1,
             0, 1.7, .7, .3, .8, .3, 2, 0, .3, 1.2, .25, .5, .55, 2, 0, .5, .6, .7, 2, 1.5, 1];
         check("carregar escolhe o objeto alcançável à frente e ignora o grande demais",
@@ -16,7 +17,7 @@ internal static class WorldCarryChecks
 
         var carry = new WorldCarry();
         Span<double> pose = stackalloc double[8];
-        carry.Begin(2);
+        carry.TryBegin(2, .1, 50);
         carry.Advance(.32, pose);
         check("arrancar espera o personagem alcançar a planta", pose[0] == 0 && pose[1] > .45);
         carry.Advance(.08, pose);
@@ -42,5 +43,44 @@ internal static class WorldCarryChecks
         var held = buttons.Update(1 << 5, (_, _) => false);
         check("RB carrega ou solta uma vez por acionamento",
             pressed.HasFlag(PlayerGamepadButtons.Events.Carry) && !held.HasFlag(PlayerGamepadButtons.Events.Carry));
+    }
+
+    private static void CheckLoad(Action<string, bool> check)
+    {
+        var stone = WorldAssetPhysics.Mass("rock.boulder", .25, .18, .24);
+        var fern = WorldAssetPhysics.Mass("flora.fern", .25, .18, .24);
+        var log = WorldAssetPhysics.Mass("prop.log", .70, .58, 2.2);
+        var largeStone = WorldAssetPhysics.Mass("rock.boulder", .50, .36, .48);
+        check("massa usa volume e material e o peso usa a gravidade",
+            fern > 0 && stone > fern * 20 && log > stone && Math.Abs(largeStone - stone * 8) < 1e-10 &&
+            Math.Abs(WorldAssetPhysics.Weight(stone) / stone - 9.8) < .02 &&
+            WorldAssetPhysics.Mass("rock.boulder", double.NaN, 1, 1) == 0);
+
+        var capacity = WorldCarry.Capacity(70, 1, 1);
+        check("capacidade considera massa do corpo, braços e vigor",
+            capacity > log && capacity < largeStone && WorldCarry.Capacity(70, 1, .3) < capacity &&
+            WorldCarry.Capacity(55, .85, 1) < capacity && WorldCarry.Capacity(80, 1.15, 1) > capacity);
+        var light = new WorldCarry();
+        var heavy = new WorldCarry();
+        check("peso limita o que pode ser levantado sem equipar o objeto",
+            !heavy.TryBegin(1, largeStone, capacity) && !heavy.Active &&
+            light.TryBegin(1, stone, capacity) && heavy.TryBegin(1, log, capacity) &&
+            heavy.Effort > light.Effort);
+        Span<double> lightPose = stackalloc double[8], heavyPose = stackalloc double[8];
+        light.Advance(.40, lightPose);
+        heavy.Advance(.40, heavyPose);
+        check("carga pesada demora mais para sair do chão", lightPose[0] == 1 && heavyPose[0] == 0);
+        check("carga pesada reduz caminhada, corrida e impulso de salto",
+            WorldCarry.LoadedSpeed(1.75, 1.75, heavy.Effort) < WorldCarry.LoadedSpeed(1.75, 1.75, light.Effort) &&
+            WorldCarry.LoadedSpeed(1.75, 4.15, heavy.Effort) < WorldCarry.LoadedSpeed(1.75, 4.15, light.Effort) &&
+            WorldCarry.LoadedSpeed(1.75, 4.15, 0) == 4.15 && WorldCarry.JumpScale(heavy.Effort) < WorldCarry.JumpScale(light.Effort));
+        heavy.End();
+        check("soltar descarrega os controles e a pose", heavy.Effort == 0 && !heavy.Active);
+
+        Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
+        TerrainScatterPlan.LooseStones(plan, "rock-loose", 2);
+        check("pedras soltas têm escala própria para serem carregadas",
+            plan[TerrainScatterPlan.Total] == 20 && Math.Abs(plan[TerrainScatterPlan.MinScale] * 2 - .20) < 1e-10 &&
+            Math.Abs(plan[TerrainScatterPlan.MaxScale] * 2 - .35) < 1e-10);
     }
 }

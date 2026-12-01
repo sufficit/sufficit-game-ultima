@@ -32,6 +32,13 @@ internal static partial class BrowserExports
     }
 
     [JSExport]
+    internal static double[] LooseStoneScatterPlan(string seedId, double prototypeSize)
+    {
+        TerrainScatterPlan.LooseStones(ScatterPlanResult, seedId, prototypeSize);
+        return ScatterPlanResult;
+    }
+
+    [JSExport]
     internal static byte[] RasterizeBark(int size) => TerrainSceneryTextures.Bark(size);
 
     [JSExport]
