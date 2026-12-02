@@ -219,22 +219,21 @@
 
     function startWorker(canvas, spawn, terrainSettings, authoredScene, bodyProfile, liveGraphics) {
         const off = canvas.transferControlToOffscreen();
-        // Mesma versão dos scripts da página (?v=<build>): sem isso o cache HTTP
-        // (10 min) pode entregar um worker/motor antigos junto com o shell novo logo
-        // após uma publicação. O worker repassa a query aos próprios imports.
         worker = new Worker('js/game-worker.js?v=' + encodeURIComponent(buildStamp()));
         return new Promise(function (resolve, reject) {
-            // O "sinal de vida" só chega depois de baixar o Babylon (≈9 MB do CDN),
-            // aquecer o cache local e construir a cena: em rede lenta isso passa de
-            // 20 s. O prazo folgado evita recarregar o jogo no modo sem worker à toa.
+            // Allow for the initial Babylon download and scene construction.
             const fatal = setTimeout(function () { reject(new Error('worker não deu sinal de vida')); }, 120000);
-            worker.onmessage = function (e) { handleWorkerMessage(e.data, resolve, reject, fatal); };
+            const frame = window.UltimaWorkerFrames?.relay(window, worker);
+            worker.onmessage = function (e) {
+                if (e.data.type === 'requestWindowFrame') frame?.(e.data.id);
+                else handleWorkerMessage(e.data, resolve, reject, fatal);
+            };
             worker.onerror = function (e) {
                 clearTimeout(fatal);
                 reject(new Error('worker: ' + (e && e.message || 'erro')));
             };
             worker.postMessage(
-                { type: 'init', canvas: off, pageVisible: !document.hidden, size: canvasMetrics(canvas), build: buildStamp(), pageBase: location.href, scenery: sceneryPref(), graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity, liveGraphics, gpuOff: GPU_OFF, weather: weatherPref(), dustSettings: window.game.dust.get(), spawn, terrainSettings, authoredScene, bodyProfile, playerUuid: window.game.player.uuid(), baseUrl: document.baseURI },
+                { type: 'init', canvas: off, windowFrameClock: !!frame, pageVisible: !document.hidden, size: canvasMetrics(canvas), build: buildStamp(), pageBase: location.href, scenery: sceneryPref(), graphics: graphicsPref(), grassDensity: UltimaGrass.bootDensity, liveGraphics, gpuOff: GPU_OFF, weather: weatherPref(), dustSettings: window.game.dust.get(), spawn, terrainSettings, authoredScene, bodyProfile, playerUuid: window.game.player.uuid(), baseUrl: document.baseURI },
                 [off]);
         });
     }

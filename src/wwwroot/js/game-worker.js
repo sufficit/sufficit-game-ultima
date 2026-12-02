@@ -5,6 +5,8 @@
 // O shell cria este worker com ?v=<build>; os imports relativos herdam a query para
 // ficarem na MESMA versão dos scripts da página (e reaproveitar a entrada de cache).
 const V = location.search;
+importScripts('worker-frame-clock.js' + V);
+const windowFrames = typeof self.requestAnimationFrame === 'function' ? self.UltimaWorkerFrames.create(self) : null;
 importScripts('https://cdn.jsdelivr.net/npm/babylonjs@9.36.0/babylon.js');
 importScripts('assets.js' + V);
 importScripts('game-crowd.js' + V);
@@ -50,6 +52,7 @@ function varyModelViaShell(modelId, seed, detail) {
 // O bootstrap do .NET usa self.onmessage para distinguir seu worker auxiliar.
 self.addEventListener('message', function (e) {
     const msg = e.data || {};
+    if (msg.type === 'windowFrame') { windowFrames?.windowFrame(msg.id, msg.timestamp); return; }
     if (msg.type === 'varyResult') {
         const p = varyPending.get(msg.reqId);
         if (p) {
@@ -77,7 +80,7 @@ self.addEventListener('message', function (e) {
                 playerUuid: msg.playerUuid,
                 baseUrl: msg.baseUrl,
                 size: msg.size || null,
-                terrainRuntime,
+                terrainRuntime, windowFrames: msg.windowFrameClock ? windowFrames : null,
                 global: self,
                 dom: false,
                 postEvent: function (name, args) { self.postMessage({ type: 'event', name: name, args: args }); },

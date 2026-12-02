@@ -2932,6 +2932,7 @@
             } else {
                 engine = new BABYLON.Engine(host.canvas, antialias, { adaptToDeviceRatio, stencil: false });
             }
+            if (host.windowFrames) engine.customAnimationFrameRequester = host.windowFrames;
             buildScene(host.canvas);
             if (host.liveGraphics) applyGraphicsSettings(host.liveGraphics);
             else applySize(dom ? host.canvas.clientWidth : host.size?.width, dom ? host.canvas.clientHeight : host.size?.height,
