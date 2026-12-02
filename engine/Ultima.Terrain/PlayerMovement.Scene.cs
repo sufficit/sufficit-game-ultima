@@ -26,6 +26,19 @@ internal sealed partial class PlayerMovement
         }
     }
 
+    internal void CommitGripTravel(double x, double y, double z, double dx, double dz, double delta)
+    {
+        characters?.Set(PlayerCharacterSpace.Player, x + dx, y, z + dz);
+        if (delta > 0) SetGroundTravel(dx / delta, dz / delta, delta, freeTurn: false);
+    }
+
+    internal bool CanFollowGrip(double x, double y, double z, double nx, double nz, double ground, TerrainVolumes volumes, bool tunnels)
+    {
+        var allowed = ResolveMove(x, y, z, nx - x, nz - z, ground, volumes, tunnels);
+        if (double.Hypot(allowed.X - nx, allowed.Z - nz) > .00001) return false;
+        return characters?.Move(PlayerCharacterSpace.Player, x, y, z, nx, nz).Blocked != true;
+    }
+
     internal bool CanOccupyScenePosition(double x, double z, double ground)
     {
         if (x < _minX || x > _maxX || z < _minZ || z > _maxZ) return false;

@@ -1,7 +1,7 @@
 namespace Ultima.Terrain;
 
 /// <summary>Ground drag limits in metres, seconds, kilograms and newtons.</summary>
-internal static class WorldDrag
+internal static partial class WorldDrag
 {
     internal const double SlopeProbe = .30;
     private const double Reach = .82;
@@ -81,32 +81,4 @@ internal static class WorldDrag
         return true;
     }
 
-    // Rotate about the moving grip. The player and grip keep their relative pose.
-    internal static bool TryPivot(double x, double z, double yaw, double playerX, double playerZ,
-        double dx, double dz, double bottom, double top, double hx, double hz, ReadOnlySpan<double> obstacles,
-        out double nx, out double nz, out double turn)
-    {
-        var step = double.Hypot(dx, dz);
-        var radians = Math.Min(.08, 2 * step / Math.Max(.15, Math.Max(hx, hz)));
-        for (var sign = -1; sign <= 1; sign += 2)
-        {
-            turn = sign * radians;
-            var clear = true;
-            nx = x;
-            nz = z;
-            for (var sample = 1; sample <= 4; sample++)
-            {
-                var t = sample * .25;
-                var (s, c) = Math.SinCos(turn * t);
-                nx = x + dx * t + (x - playerX) * (c - 1) + (z - playerZ) * s;
-                nz = z + dz * t + (z - playerZ) * (c - 1) - (x - playerX) * s;
-                if (ClearTurn(x, z, yaw, nx, nz, yaw + turn * t, bottom, top, hx, hz, obstacles)) continue;
-                clear = false;
-                break;
-            }
-            if (clear) return true;
-        }
-        (nx, nz, turn) = (x, z, 0);
-        return false;
-    }
 }

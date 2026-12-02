@@ -28,6 +28,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] SolveGardenPalms(double[] arms)
     {
+        if (DragActive) _palmGrip = new((arms[9] + arms[24]) * .5, (arms[11] + arms[26]) * .5);
         // Shoulder, elbow, palm, surface target and elbow pole for each arm, in world metres.
         for (var side = 0; side < 2; side++)
             PlayerSkinLegs.Solve(arms.AsSpan(side * 15, 15), PalmSolve.AsSpan(side * 6, 6));

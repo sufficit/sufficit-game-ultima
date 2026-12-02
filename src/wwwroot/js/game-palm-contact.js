@@ -6,13 +6,16 @@ globalThis.createGardenPalmContact = function (B, getEngine) {
     const delta = new B.Quaternion(), local = new B.Quaternion();
     const at = node => (node.computeWorldMatrix(true), node.absolutePosition);
     let mesh, skin, arms, anchors, errors, fallback, enabled = false, markers = [];
-    let label, texture, lastReading;
+    let label, texture, lastReading, impactDot, turnArrow;
     function restore() {
         if (fallback) for (const [joint, rotation] of fallback) joint.rotation.copyFrom(rotation);
     }
     function hide() {
         for (const marker of markers) marker.dispose(false, true);
         markers = [];
+        impactDot?.dispose(false, true);
+        turnArrow?.dispose();
+        impactDot = turnArrow = null;
         label?.dispose(false, true);
         label = texture = lastReading = null;
     }
@@ -74,6 +77,29 @@ globalThis.createGardenPalmContact = function (B, getEngine) {
         m.material.emissiveColor = color;
         return m;
     }
+    function drawImpact(scene) {
+        const [hit, x, y, z, turn] = getEngine().GardenDragImpact();
+        if (hit && !impactDot) {
+            impactDot = marker(scene, 'Impacto da carga', .07, new B.Color3(1, .25, .1));
+            const arc = [];
+            for (let i = 0; i <= 10; i++) {
+                const angle = i * .15;
+                arc.push(new B.Vector3(.22 * Math.sin(angle), .04, .22 * Math.cos(angle)));
+            }
+            arc.push(new B.Vector3(.17, .04, .065), arc[10], new B.Vector3(.26, .04, .075));
+            turnArrow = B.MeshBuilder.CreateLines('Sentido do giro', { points: arc }, scene);
+            turnArrow.isPickable = false;
+            turnArrow.renderingGroupId = 2;
+            turnArrow.color = impactDot.material.emissiveColor;
+        }
+        if (!impactDot) return;
+        impactDot.setEnabled(!!hit);
+        turnArrow.setEnabled(!!hit && turn !== 0);
+        impactDot.position.set(x, y, z);
+        turnArrow.position.copyFrom(impactDot.position);
+        turnArrow.scaling.x = Math.sign(turn) || 1;
+    }
+
     function update(rig, load) {
         if (!load || !rig?.wrists?.length) { if (mesh) clear(); return; }
         const hands = rig.skinHands;
@@ -130,6 +156,7 @@ globalThis.createGardenPalmContact = function (B, getEngine) {
         if (enabled) {
             errors = getEngine().MeasureGardenPalms(differences);
             const scene = mesh.getScene();
+            drawImpact(scene);
             if (!label) {
                 label = B.MeshBuilder.CreatePlane('Distância das palmas', { width: .44, height: .085 }, scene);
                 label.isPickable = false;

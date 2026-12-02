@@ -99,13 +99,18 @@ internal static class WorldCarryChecks
         check("arrasto usa a pegada ao alcance e aceita empurrar e puxar",
             WorldDrag.InReach(0, .9, 0, .4, .35) && !WorldDrag.InReach(0, 1.3, 0, .4, .35) &&
             WorldDrag.GripInput(0, -1, 0, 1, 0, -1) == 1 && WorldDrag.GripInput(0, -1, 0, 1, 0, 1) == -1);
-        bool Pivot(double[] blocks, out double angle) =>
-            WorldDrag.TryPivot(0, 0, 0, 0, -.65, 0, .01, 0, .5, 1, .2, blocks, out _, out _, out angle);
-        check("empurrar gira em sentidos opostos quando uma das pontas encontra uma pedra",
-            Pivot([.8, 1.2, .2, .6, 0, 1], out var right) && right > 0 &&
-            Pivot([-1.2, -.8, .2, .6, 0, 1], out var left) && left < 0);
-        check("empurrar contra uma parede mantém a carga e a personagem no lugar",
-            !Pivot([-2, 2, .2, .6, 0, 1], out _));
+        WorldDrag.Impact Pivot(double[] blocks, double gripX = 0) =>
+            WorldDrag.Pivot(new(0, 0), 0, new(0, -.65), new(gripX, -.2), new(0, .01), 0, .5, 1, .2, blocks);
+        var right = Pivot([.8, 1.2, .2, .6, 0, 1]);
+        var left = Pivot([-1.2, -.8, .2, .6, 0, 1]);
+        check("impact on mirrored tips has mirrored support and torque",
+            right.Hit && Math.Abs(right.Contact.X - .8) < .00001 && right.Turn > 0 &&
+            Math.Abs(right.Turn + left.Turn) < 1e-8 && Math.Abs(right.Center.X + left.Center.X) < 1e-8);
+        check("a face supporting the push line produces no yaw",
+            Pivot([-2, 2, .2, .6, 0, 1]).Turn == 0 && Pivot([-.1,.1,.2,.6,0,1], .5).Turn < 0);
+        double[] two = [-1.1,-.8,.2,.5,0,1, .8,1.1,.2,.5,0,1];
+        check("simultaneous supports balance independently of obstacle order",
+            Pivot(two).Turn == 0 && Pivot([..two[6..], ..two[..6]]).Turn == 0);
         double[] obstacle = [.55, 1, -1, 1, 0, 1];
         check("a carga acompanha a superfície e não atravessa sólidos",
             Math.Abs(WorldDrag.Support(0, 0, 0, .5, .4, (x, _) => x * .1) - .05) < 1e-10 &&

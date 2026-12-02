@@ -70,6 +70,9 @@ jobs:
       - name: Publicar Blazor WebAssembly
         run: dotnet publish src/Ultima.csproj -c Release -o publish -p:UltimaAot=true
 
+      - name: Replay mirrored and centred log impacts against the release catalogs
+        run: bash scripts/test-contact-pivot.sh publish/wwwroot
+
       - name: Verify Guardian tool acceptance against an isolated world
         run: bash scripts/test-guardian-turn-acceptance.sh publish/wwwroot
 

@@ -28,6 +28,9 @@ try
     });
     switch (scenario)
     {
+        case "contact-pivot":
+            await ContactPivot.RunAsync(browser);
+            break;
         case "collision":
             var size = (Environment.GetEnvironmentVariable("ULTIMA_VIEWPORT") ?? "1200x720").Split('x');
             var page = await browser.NewPageAsync(new()

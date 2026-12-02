@@ -5,6 +5,10 @@ namespace Ultima.Terrain;
 internal static partial class BrowserExports
 {
     private static double _dragMass, _dragCapacity, _pushBlend;
+    private static WorldDrag.Point? _palmGrip;
+    private static readonly double[] ImpactDebug = new double[5];
+    [JSExport]
+    internal static double[] GardenDragImpact() => ImpactDebug;
     private static bool DragActive => _dragMass > 0;
     private static readonly double[] DragResult = new double[11];
     private static readonly double[] DragPose = [0, .38, -.40, -.43, .88, 0, .07, .44, 0, .12];
@@ -29,6 +33,7 @@ internal static partial class BrowserExports
     private static void EndGardenDrag()
     {
         if (!DragActive) return;
+        _palmGrip = null;
         _dragMass = _pushBlend = 0;
         _movement.Stop();
     }
@@ -40,6 +45,7 @@ internal static partial class BrowserExports
         double delta, bool tunnels, double[] obstacles)
     {
         Array.Clear(DragResult);
+        Array.Clear(ImpactDebug);
         DragResult[2] = bottom;
         var awayX = x - objectX;
         var awayZ = z - objectZ;
@@ -83,26 +89,40 @@ internal static partial class BrowserExports
         var baseY = bottom + Support(nx, nz) - previousSupport;
         if (!WorldDrag.Clear(objectX, objectZ, nx, nz, baseY, baseY + height, objectYaw, halfX, halfZ, obstacles))
         {
-            if (!pushing || !WorldDrag.TryPivot(objectX, objectZ, objectYaw, x, z, dx, dz, bottom,
-                bottom + height, halfX, halfZ, obstacles, out nx, out nz, out turn)) return StopDragMove();
+            if (!pushing) return StopDragMove();
+            var player = new WorldDrag.Point(x, z);
+            var impact = WorldDrag.Pivot(new(objectX, objectZ), objectYaw, player, _palmGrip ?? player,
+                new(dx, dz), baseY, baseY + height, halfX, halfZ, obstacles);
+            if (!impact.Hit) return StopDragMove();
+            ImpactDebug[0] = 1;
+            ImpactDebug[1] = impact.Contact.X;
+            ImpactDebug[2] = baseY + height * .5;
+            ImpactDebug[3] = impact.Contact.Z;
+            turn = impact.Turn;
+            if (turn == 0 || !_movement.CanFollowGrip(x, _posture.FeetAt(y), z, impact.Player.X, impact.Player.Z,
+                Floor(x, z), _volumes, tunnels)) return StopDragMove();
+            (dx, dz) = (impact.Player.X - x, impact.Player.Z - z);
+            (nx, nz) = (impact.Center.X, impact.Center.Z);
             baseY = bottom + WorldDrag.Support(nx, nz, objectYaw + turn, halfX, halfZ, Floor) - previousSupport;
             if (!WorldDrag.ClearTurn(objectX, objectZ, objectYaw, nx, nz, objectYaw + turn,
                 baseY, baseY + height, halfX, halfZ, obstacles)) return StopDragMove();
         }
         if (!double.IsFinite(baseY) || Math.Abs(baseY - bottom) > .075) return StopDragMove();
+        if (turn != 0) _movement.CommitGripTravel(x, _posture.FeetAt(y), z, dx, dz, delta);
         DragResult[0] = dx;
         DragResult[1] = dz;
         DragResult[2] = baseY;
         DragResult[3] = yaw + turn;
         DragResult[4] = nx - objectX;
         DragResult[5] = nz - objectZ;
-        DragResult[6] = turn;
+        DragResult[6] = ImpactDebug[4] = turn;
         return DragResult;
-    }
 
-    private static double[] StopDragMove()
-    {
-        _movement.Stop();
-        return DragResult;
+        double[] StopDragMove()
+        {
+            _movement.Stop();
+            _movement.CommitGripTravel(x, _posture.FeetAt(y), z, 0, 0, delta);
+            return DragResult;
+        }
     }
 }
