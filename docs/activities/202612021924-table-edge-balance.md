@@ -64,3 +64,9 @@ Motion references were [London Parkour's side-view strides](https://londonparkou
 The running replay sampled each rendered upper arm's local quaternion and both ankles' world positions. Over the 120 ms beginning on descent below 0.10 m above the starting root height, peak shoulder speed reached 23.0 rad/s in both modes. Resetting the gait phase to the supporting foot could change the shoulder targets in one update.
 
 C# now carries the displayed shoulder pitches through contact and gradually releases them to the new stride over 0.24 s at running pace. The running knee-compression curve peaks at 0.105 s with a continuous slope through maximum flexion. The final garden replay measured peak shoulder speeds of 14.4 rad/s (main) and 14.0 rad/s (worker). The leading foot still descended below the recovering heel before landing and both feet resumed alternating support. Peak ankle speeds varied with stride phase; these runs establish a reduction in shoulder speed only.
+
+## Frontal sprint in the garden
+
+A front-facing capture of a straight sprint showed both shoes pointing within about two degrees of the travel direction on average. The revised foot targets angle outward, trace a small lateral arc during recovery and retain their heading while planted. Heel lift carries through toe-off. The pelvis shifts earlier over the supporting leg and the chest follows with a slight delay. Measured lateral pelvis travel fell from about 3.5 cm to 2.1 cm across the sampled strides.
+
+The Chromium running-jump replay checks each shoe's mean heading and angular excursion before takeoff, alongside the existing flight and landing checks. The final main-thread and worker runs measured mean headings of roughly nine degrees outward on each side. The foot-rig checks also passed for the default and customized proportions in both modes.

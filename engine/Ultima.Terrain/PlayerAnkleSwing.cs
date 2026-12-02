@@ -17,7 +17,7 @@ internal struct PlayerAnkleSwing
     internal double Advance(double drive, double velocity, double lift, double reach, double delta)
     {
         if (_stepper.Step == 0) _stepper = new FixedStepper(PlayerBalance.Step);
-        var limit = Math.Min(.29, Math.Asin(Math.Min(1, lift / reach)));
+        var limit = Math.Min(Math.Max(.29, Math.Abs(_angle)), Math.Asin(Math.Min(1, lift / reach)));
         var elapsed = Math.Clamp(delta, 0, _stepper.MaxSteps * _stepper.Step);
         if (elapsed == 0)
         {

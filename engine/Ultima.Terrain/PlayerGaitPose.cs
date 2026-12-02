@@ -21,7 +21,10 @@ internal static class PlayerGaitPose
         var (sine, cosine) = Math.SinCos(phase);
         var run = PlayerPose.SmoothStep(walkSpeed, runSpeed, speed);
         var stride = weight * sine;
-        var transfer = weight * cosine;
+        // At running pace the foot accepts weight earlier in the stride.
+        // The hips travel over that support, while the trunk follows with a lag.
+        var transfer = weight * (cosine + run * (Math.Cos(phase + .28) - cosine));
+        var trunkTransfer = weight * Math.Cos(phase - .18 * run);
         var chestYaw = weight * Math.Sin(phase - .20) * (.095 + .025 * run);
         var rebound = weight * Math.Sin(phase - .38);
         // A running arm pumps with the elbow near a right angle; a straighter arm reads as a reach.
@@ -29,10 +32,10 @@ internal static class PlayerGaitPose
         var elbowSwing = rebound * (.12 + .10 * run);
 
         pose[0] = -stride * (.075 + .035 * run); // Pelvis yaw, radians.
-        pose[1] = -transfer * .031; // Pelvis roll, radians.
-        pose[2] = -transfer * height * .010; // Side-to-side weight transfer, metres.
+        pose[1] = -transfer * (.031 - .009 * run); // Pelvis roll, radians.
+        pose[2] = -transfer * height * (.010 - .004 * run); // Side-to-side weight transfer, metres.
         pose[3] = chestYaw;
-        pose[4] = transfer * .024; // Chest roll relative to the pelvis rhythm.
+        pose[4] = trunkTransfer * (.024 - .008 * run); // Chest roll relative to the pelvis rhythm.
         pose[5] = -chestYaw * .73; // Head counterrotation steadies the gaze.
         pose[6] = rebound * .065; // Clavicle protraction.
         pose[7] = -rebound * .036; // Clavicle elevation.

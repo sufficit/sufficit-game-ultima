@@ -97,7 +97,7 @@ internal static class PlayerPose
                 : arc * Lerp(.11, .17, run) * weight;
             // Natural gait: the heel leaves the ground in the second half of stance while the toe stays
             // planted, and the swing starts from that raised ankle instead of from a flat sole.
-            var heel = softSwing ? HeelOffPitch * weight * (swing ? 1 - SmoothStep(0, HeelOffCarry, t) : SmoothStep(HeelOffStart, 1, t)) : 0;
+            var heel = softSwing ? (HeelOffPitch + .13 * run) * weight * (swing ? 1 - SmoothStep(0, HeelOffCarry, t) : SmoothStep(HeelOffStart, 1, t)) : 0;
             var heelLift = Math.Sin(heel) * HeelOffReach * liftScale;
             lift = Math.Max(lift, heelLift);
             // The sole rolls toward the toe at lift-off and toward the heel at landing.

@@ -61,6 +61,10 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
     {
         var (sin, cos) = Math.SinCos(_yaw);
         var span = 2 * stanceShare;
+        // Running has a shorter support phase. Each sole opens slightly
+        // outwards as it swings into its own landing orientation.
+        var run = softSwing && !_aimed
+            ? Math.Clamp((.5 - stanceShare) / (.5 - PlayerPose.RunStanceShare), 0, 1) : 0;
         Flight = 0;
         var resuming = _resting || _pivoting;
         _pivoting = false;
@@ -84,7 +88,7 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
             var swing = cycle > span;
             var (x, z) = _aimed ? AimStep(side, shoeOffset, feet[offset], sin, cos)
                 : (_x + feet[offset + 2], _z + feet[offset + 3]);
-            var yaw = _yaw;
+            var yaw = _yaw + Math.CopySign(.105 * run, side);
             if (!_ready || resuming) contact.RecoveryLift = 0;
             if (resuming)
             {
@@ -111,6 +115,16 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
                 x = contact.X + (landingX - contact.X) * blend;
                 z = contact.Z + (landingZ - contact.Z) * blend;
                 yaw = contact.Yaw + Math.IEEERemainder(yaw - contact.Yaw, Math.Tau) * blend;
+                if (run > 0)
+                {
+                    // The recovering shoe clears its supporting neighbour, then
+                    // approaches the landing line tangentially at both ends.
+                    var arc = Math.Sin(Math.PI * progress);
+                    var outward = Math.CopySign(.022 * strideScale * run * arc * arc, side);
+                    yaw += Math.CopySign(.07 * run * arc * arc, side);
+                    x += outward * cos;
+                    z -= outward * sin;
+                }
             }
             else
             {
