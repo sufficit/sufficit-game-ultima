@@ -80,11 +80,14 @@ internal static class SceneCollisionChecks
         Span<double> packet = stackalloc double[PlayerPosture.ChannelCount];
         posture.SetJumpInput(true);
         posture.SetJumpInput(false);
+        var lastAirborneTuck = 1d;
         for (var i = 0; i < 120; i++)
         {
             var landing = movement.LandingSurface(i < 52 ? -.4 : i < 80 ? -.12 : 1, 1, posture.FeetAt(floor));
             posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0, landing);
+            if (posture.Airborne) lastAirborneTuck = packet[6];
         }
+        check("Knees extend before touchdown on elevated furniture", lastAirborneTuck < .08);
         check("A jump retains the tabletop as support after landing",
             !posture.Airborne && posture.HasElevatedFeet && Math.Abs(packet[1] - (top - floor)) < 1e-9);
 

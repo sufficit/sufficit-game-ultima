@@ -19,7 +19,7 @@ internal sealed partial class PlayerPosture
     private double? _dropStartHeight;
     private bool _jumpHeld, _jumpReleased;
 
-    internal bool SteppedOff => _dropStartHeight.HasValue;
+    internal bool PoweredFlight => _airborne && !_dropStartHeight.HasValue;
     internal bool PreparingJump => _takeoff >= 0;
     internal double JumpVigor { get; private set; } = 1;
     internal double JumpLoadScale { get; set; } = 1;

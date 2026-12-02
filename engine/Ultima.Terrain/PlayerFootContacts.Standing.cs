@@ -20,8 +20,13 @@ internal sealed partial class PlayerFootContacts
 
     // The final airborne soles are already recorded in world space. Seed both
     // the standing and walking paths here before the next movement update.
-    internal void TouchDown()
+    internal void TouchDown(bool fromJump = false)
     {
+        if (fromJump)
+        {
+            _arrivalTime = .20;
+            for (var i = 0; i < 2; i++) _arrivalFeet[i] = _feet[i].Last;
+        }
         _restFirst = _feet[0].Last.Lift > _feet[1].Last.Lift ? 0 : 1;
         _landingPhase = StartPhaseLeft + (_restFirst == 0 ? 0 : Math.PI);
         _restYaw = _yaw;

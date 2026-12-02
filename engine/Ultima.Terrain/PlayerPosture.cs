@@ -105,7 +105,9 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
         pose[3] = _prone;
         pose[4] = _sit;
         pose[5] = swing;
-        pose[6] = _airborne ? Tuck(pose[1]) : 0;
+        // Extend toward the surface that will catch the descent, including elevated furniture.
+        var landingClearance = _verticalSpeed <= 0 ? Math.Max(0, _feet - Math.Max(support, landingSurface)) : pose[1];
+        pose[6] = _airborne ? Tuck(landingClearance) : 0;
         pose[7] = _crawl;
         pose[8] = _fallYaw;
         pose[9] = Math.Max(0, _cameraSupport - support);

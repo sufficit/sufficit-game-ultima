@@ -34,9 +34,10 @@ internal static partial class BrowserExports
         var approach = _posture.JumpPending
             ? _movement.JumpApproach(x, z, support, _posture.HasElevatedFeet, _surface, _volumes, hasTunnels)
             : default;
-        var steppingOff = _posture.SteppedOff;
+        var poweredFlight = _posture.PoweredFlight;
+        var wasAirborne = _posture.Airborne;
         _posture.Advance(PostureFrame, support, ceiling, delta, phase, weight, landing, approach);
-        if (steppingOff && !_posture.Airborne) PlayerFeet.TouchDown();
+        if (wasAirborne && !_posture.Airborne) PlayerFeet.TouchDown(poweredFlight);
         _movement.SetAirborne(_posture.Airborne);
         _movement.SpeedScale = _posture.SpeedScale;
         return PostureFrame;

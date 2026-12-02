@@ -21,8 +21,8 @@ internal static partial class BrowserExports
         double height, double[] authored, double[] cloth)
     {
         PlayerSkinPlacement.Apply(posture, support, rootY, floorOffset, scaleY, height, authored, cloth, SkinPlacementResult);
-        // Passive descents keep the skinned ankles following the continuous driver targets.
-        if (_posture.SteppedOff && posture[2] < PlayerSkinPlacement.FootThreshold && posture[3] < PlayerSkinPlacement.FootThreshold)
+        // Airborne poses keep the skinned ankles following the continuous driver targets.
+        if (_posture.Airborne && posture[2] < PlayerSkinPlacement.FootThreshold && posture[3] < PlayerSkinPlacement.FootThreshold)
             SkinPlacementResult[3] = 1;
         if (DragActive)
         {

@@ -25,3 +25,11 @@ The regression measures the skinned knee and ankle nodes during the office walk-
 The descent replay originally stopped measuring joint discontinuities 7 cm above the floor. Tracking a vertex on the boot outsole in world space showed a 12.7 cm horizontal slip on touchdown in the previous main-thread build. The standing and walking contact solver still remembered the gait from the air, while the displayed ankles followed separate fall targets.
 
 The passive fall now records its displayed sole targets in the gait contact history. On impact, C# uses the lower sole as support, seeds standing placement from both impact points, and starts the next swing with the other foot. A moving-body regression verifies both possible supporting feet stay anchored during the first 100 ms of resumed gait. The browser test tracks both deformed boot soles through the first 180 ms of touchdown while vertices are in contact. Peak horizontal drift measured 1.8 cm on the main thread and 2.6 cm in the worker on the office walk-off with a lateral input during descent. RulesSmoke, JavaScript tests, the Release client and terrain WebAssembly builds passed.
+
+## Jumping onto the table
+
+On the incoming jump, the previous main-thread replay measured 0.657 m of world-space travel by a skinned joint in one rendered frame near the tabletop. The knees were extending relative to the room floor, and a powered jump switched back to ground gait without passing its in-flight soles to the contact solver.
+
+Powered flight now uses continuous ankle targets and the same dressed-leg solver into contact. During descent the knees open according to the clearance above the landing surface. For the first 0.20 s after impact, the gait approaches its next footholds from the actual world-space boot positions, including when the player changes direction.
+
+The office regression tracks the pelvis, both knees and both feet from the final approach through settling. Maximum joint travel between rendered frames measured 0.100 m in 58 samples on the main thread and 0.074 m in 59 samples in the worker. Both runs also passed the mirrored edge stance, second jump and subsequent return to the floor. The physics suite checks that the knees extend before contact with the elevated surface.

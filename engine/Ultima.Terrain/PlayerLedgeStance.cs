@@ -10,18 +10,18 @@ internal sealed class PlayerLedgeStance
     private readonly double[] _ankles = new double[10];
     private bool _hasPose;
 
-    // Keep ankle targets in body space during a passive fall. A world-space
+    // Keep ankle targets in body space through flight. A world-space
     // planted gait contact can otherwise jump a full stride when input changes.
-    internal void FollowDrop(Span<double> feet, Span<double> contact, PlayerFootContacts gait, bool dropping,
+    internal void FollowFlight(Span<double> feet, Span<double> contact, PlayerFootContacts gait, bool airborne,
         double yaw, double spacing, double shoeOffset, double delta)
     {
         var dt = Math.Clamp(delta, 0, .05);
-        var blend = dropping ? 1 - Math.Exp(-4 * dt) : 0;
+        var blend = airborne ? 1 - Math.Exp(-4 * dt) : 0;
         for (var side = 0; side < 2; side++)
         {
             var f = side * 4;
             var state = _ankles.AsSpan(side * 5, 5);
-            if (_hasPose && dropping)
+            if (_hasPose && airborne)
             {
                 feet[f] = double.Lerp(state[0], 0, blend);
                 feet[f + 1] = double.Lerp(state[1], 0, blend);
@@ -34,7 +34,8 @@ internal sealed class PlayerLedgeStance
             (state[0], state[1], state[2], state[3], state[4]) =
                 (feet[f], feet[f + 1], contact[side], feet[8 + side], contact[2 + side]);
         }
-        if (dropping) gait.RememberFeet(feet, contact);
+        if (airborne) gait.RememberFeet(feet, contact);
+        else gait.SettleJump(feet, contact, spacing, shoeOffset, dt);
         _hasPose = true;
     }
 

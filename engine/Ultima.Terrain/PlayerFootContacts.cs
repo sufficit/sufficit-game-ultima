@@ -24,6 +24,7 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
 
     internal void Reset()
     {
+        _arrivalTime = 0;
         _landingPhase = null;
         _ready = false;
         _resting = _pivoting = false;
