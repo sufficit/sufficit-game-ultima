@@ -109,7 +109,7 @@ internal static partial class WorldUndo
 
     private static Task WaitUntilAsync(Func<Task<bool>> check, string message) => WaitAsync(check, message, 15_000, 150);
 
-    // The renderer's own projection (game.project), so the scenario runs on either renderer.
+    // The renderer's own projection (game.probe), so the scenario runs on either renderer.
     private static Task<Projection> ProjectAsync(IPage page, double x, double z, double? height = null) =>
-        ReadAsync<Projection>(page, "({ x, z, height }) => game.project(x, z, height)", new { x, z, height });
+        ReadAsync<Projection>(page, "({ x, z, height }) => game.probe('project', x, z, height ?? null)", new { x, z, height });
 }

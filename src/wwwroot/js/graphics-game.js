@@ -149,6 +149,9 @@ function hostCall(method, args) {
     else if (method === 'characterDialogueLine') world('speech', JSON.stringify(args));
     else if (method === 'resetPlayer') world('reset', '');
     else if (method === 'setCollectedResources') world('collected', JSON.stringify(args[0] ?? []));
+    // The world as the page or a scenario hands it over directly (the live session uses GraphicsWorldView).
+    else if (method === 'setWorldEdits') world('edits', JSON.stringify(args[0] ?? []));
+    else if (method === 'setPlacements') world('placements', JSON.stringify(args[0] ?? []));
     else if (method === 'input.cycleCameraView') world('view', '');
     // The page's input bridge (and automation through keyInput, camBias and terrainClick).
     else if (method === 'input.action') hostPage?.invokeMethodAsync('Interact');

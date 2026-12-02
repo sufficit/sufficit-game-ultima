@@ -22,8 +22,11 @@ internal sealed partial class GraphicsGameScene
     private void AdvanceCamera(double delta)
     {
         if (_renderer is null) return;
+        // The floor under the player: the feet once the character frame solved them (a tunnel gallery), else the ground.
+        var tunnels = BrowserExports.WorldEditState()[1] != 0;
+        var floor = double.IsFinite(_feet) ? _feet - StandGap : BrowserExports.Height(_x, _z);
         var frame = BrowserExports.AdvanceCamera(_alpha, _beta, _radius, MaxZoom, delta, _frozen, _frozen ? 0 : _input[4], _frozen ? 0 : _input[5],
-            _dragX, _dragY, _wheel, BrowserExports.Height(_x, _z));
+            _dragX, _dragY, _wheel, floor);
         (_dragX, _dragY, _wheel) = (0, 0, 0);
         (_alpha, _beta, _radius) = (frame[0], frame[1], frame[6]);
         double targetY = frame[8] + PlayerHeight / 2, offsetX = frame[3], offsetY = frame[4], offsetZ = frame[5];
@@ -32,7 +35,7 @@ internal sealed partial class GraphicsGameScene
         // The same ground and tunnel march as the Babylon.js path, without its mesh hits yet.
         if (length > 1e-6)
             distance = Math.Min(distance, BrowserExports.TraceCameraGround(_x, targetY, _z, offsetX / length,
-                offsetY / length, offsetZ / length, length, length, false, double.NaN));
+                offsetY / length, offsetZ / length, length, length, tunnels, floor));
         var camera = _renderer.Camera;
         camera.Far = 400;
         if (_player is not null) _player.Visible = true;
@@ -48,7 +51,7 @@ internal sealed partial class GraphicsGameScene
         }
         camera.Near = .04f;
         camera.MinRadius = .01f;
-        var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
+        var feet = floor + StandGap;
         if (_view == 1)
         {
             // First person: the engine gives the eye height, the yaw and the pitch; the body is not drawn.
@@ -64,7 +67,7 @@ internal sealed partial class GraphicsGameScene
         double closeY = frame[8] + frame[11];
         var reach = length;
         if (length > 1e-6)
-            reach = Math.Min(length, BrowserExports.TraceCameraGround(_x, closeY, _z, offsetX / length, offsetY / length, offsetZ / length, length, length, false, double.NaN));
+            reach = Math.Min(length, BrowserExports.TraceCameraGround(_x, closeY, _z, offsetX / length, offsetY / length, offsetZ / length, length, length, tunnels, floor));
         var fraction = length > 1e-6 ? Math.Min(1, reach / length) : 1;
         var target = ToGraphics(_x, closeY, _z);
         Look(camera, target + ToGraphics(offsetX, offsetY, offsetZ) * (float)fraction, target);

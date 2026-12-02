@@ -3436,6 +3436,8 @@
             const scale = engine.getHardwareScalingLevel();
             return { x: point.x * scale, y: point.y * scale, height: hit.pickedPoint.y };
         },
+        // Scenarios place the player at a point and height (inside a tunnel, on a roof).
+        setPlayerPose(x, y, z) { player.position.set(x, y, z); return true; },
         playerBody() { return playerBody; },
         playerState() { return player ? { x: player.position.x, y: player.position.y, z: player.position.z, ry: player.rotation.y } : null; },
         coreId() { return CORE_ID; }

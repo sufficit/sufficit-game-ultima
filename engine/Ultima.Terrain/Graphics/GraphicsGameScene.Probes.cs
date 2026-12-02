@@ -29,7 +29,7 @@ internal sealed partial class GraphicsGameScene
             case "playerState":
                 return $"{{\"x\":{N(_x)},\"y\":{N(feet)},\"z\":{N(_z)},\"ry\":{N(_yaw)}}}";
             case "cameraState":
-                return $"{{\"alpha\":{N(_alpha)},\"beta\":{N(_beta)},\"radius\":{N(_radius)},\"zoom\":{N(_radius)},\"view\":{_view}}}";
+                return $"{{\"alpha\":{N(_alpha)},\"beta\":{N(_beta)},\"radius\":{N(_renderer?.Camera.Radius ?? _radius)},\"zoom\":{N(_radius)},\"view\":{_view}}}";
             case "build.state":
                 var state = BrowserExports.BuildState().TrimEnd();
                 return state[..^1] + $",\"chunks\":{ChunkCount}}}";
@@ -64,7 +64,7 @@ internal sealed partial class GraphicsGameScene
                     int cx = (int)Math.Floor(Argument(0) / TerrainSurface.Chunk), cz = (int)Math.Floor(Argument(1) / TerrainSurface.Chunk);
                     if (!_chunks.TryGetValue((cx, cz), out var node)) return "{\"chunk\":\"ausente\"}";
                     var vertices = node.Mesh?.Primitives.Sum(primitive => primitive.Positions.Length) ?? 0;
-                    return $"{{\"chunk\":\"{cx},{cz}\",\"volume\":{(BrowserExports.HasVolume(cx, cz) ? "true" : "false")},\"totalVertices\":{vertices},\"terrainEngine\":\"csharp-wasm\"}}";
+                    return $"{{\"chunk\":\"{cx},{cz}\",\"volume\":{(BrowserExports.HasVolume(cx, cz) ? "true" : "false")},\"totalVertices\":{vertices},\"terrainEngine\":\"csharp-wasm\",\"meshSource\":\"generated\"}}";
                 }
             case "playerBody":
                 // The resolved body, as the engine's player packet carries it.
@@ -72,6 +72,12 @@ internal sealed partial class GraphicsGameScene
                     return packet.RootElement.GetProperty("body").GetRawText();
             case "coreId":
                 return "\"graphics\"";
+            case "setPlayerPose":
+                // Scenarios place the player at a point and height (inside a tunnel, on a roof).
+                (_x, _feet, _z) = (Argument(0), Argument(1), Argument(2));
+                BrowserExports.StopPlayer();
+                PlacePlayer();
+                return "true";
             case "teleportToGuardian":
                 // Two metres in front of the Guardian, facing her, as the Babylon.js game places the player.
                 (_x, _z, _yaw, _feet) = (GuideX, GuideZ + 2, Math.PI, double.NaN);

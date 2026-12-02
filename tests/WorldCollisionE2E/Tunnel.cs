@@ -22,19 +22,14 @@ internal static partial class Tunnel
         await page.EvaluateAsync("op => game.setWorldEdits([op], 1)", tunnel);
         ChunkVolume? chunk = null;
         await WaitAsync(async () => (chunk = await ChunkAsync(page))?.Volume == true,
-            "a malha volumétrica não chegou ao Babylon", 20_000, 200);
+            "a malha volumétrica não chegou à cena", 20_000, 200);
         Check(chunk!.TotalVertices > 4225, "refinamento da malha volumétrica", chunk);
 
-        Task<TunnelPose> PoseAsync() => RenderAsync<TunnelPose>(page, """
-            () => {
-                const scene = BABYLON.EngineStore.LastCreatedScene;
-                const { x, y, z } = scene.getTransformNodeByName('player').position;
-                return { x, y, z, radius: scene.activeCamera.radius };
-            }
+        // The renderer's own readings and placement (playerState, cameraState, setPlayerPose), on either renderer.
+        Task<TunnelPose> PoseAsync() => ReadAsync<TunnelPose>(page, """
+            async () => ({ ...(await game.playerState()), radius: (await game.cameraState()).radius })
             """);
-        Task SetPoseAsync(double y) => RenderAsync<JsonElement>(page, """
-            y => BABYLON.EngineStore.LastCreatedScene.getTransformNodeByName('player').position.set(4, y, 10)
-            """, y);
+        Task SetPoseAsync(double y) => page.EvaluateAsync("y => game.probe('setPlayerPose', 4, y, 10)", y);
         async Task<TunnelPose> WalkAsync(string[] keys, Func<TunnelPose, bool> reached)
         {
             await page.Locator("#game-canvas").FocusAsync();

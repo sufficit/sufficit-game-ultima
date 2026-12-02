@@ -38,8 +38,11 @@ internal sealed partial class GraphicsGameScene
         BrowserExports.ReadPlayerInput().CopyTo(_input, 0);
         var moving = !_frozen && (_input[0] != 0 || _input[1] != 0 || _input[2] != 0 || _input[3] != 0);
         var (forwardX, forwardZ) = moving ? CameraForward() : (0, 0);
-        var result = BrowserExports.MovePlayer(_x, BrowserExports.Height(_x, _z), _z, _yaw, forwardX, forwardZ, _frozen ? 0 : _input[0],
-            _frozen ? 0 : _input[1], _frozen ? 0 : _input[2], _frozen ? 0 : _input[3], _input[6] != 0, delta, false);
+        // With tunnels in the world the engine needs the body's own height to tell the gallery from the roof above it.
+        var tunnels = BrowserExports.WorldEditState()[1] != 0;
+        var bodyY = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
+        var result = BrowserExports.MovePlayer(_x, bodyY, _z, _yaw, forwardX, forwardZ, _frozen ? 0 : _input[0],
+            _frozen ? 0 : _input[1], _frozen ? 0 : _input[2], _frozen ? 0 : _input[3], _input[6] != 0, delta, tunnels);
         (_x, _z, _yaw) = (result[0], result[1], result[2]);
         // With a rigged body, the engine's character frame gives the gait, the arm swing and the feet height.
         if (_player is not null && _rigs.TryGetValue(_player, out var rig))
@@ -50,7 +53,7 @@ internal sealed partial class GraphicsGameScene
             // In a conversation the engine (PlayerFacing) turns the player to the partner.
             _yaw = BrowserExports.CharacterFacingYaw(_yaw, _x, _z, listening, partnerX, partnerZ, _actionX, _actionZ, result[3], delta);
             var frame = BrowserExports.AnimateCharacter(_x, y, _z, _yaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, _actionElapsed,
-                _action?.Duration ?? 0, result[3], delta, _player.Name.Length, listening, _frozen, _action?.Bend ?? 0, _action?.Reach ?? 0, true, true, false);
+                _action?.Duration ?? 0, result[3], delta, _player.Name.Length, listening, _frozen, _action?.Bend ?? 0, _action?.Reach ?? 0, true, true, tunnels);
             _feet = PoseBody(rig, frame, true);
             AdvanceAction(frame);
         }

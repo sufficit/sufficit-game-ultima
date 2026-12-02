@@ -728,7 +728,7 @@
         cycleCameraView() { deliver('cycleCameraView', []); },
         selectStation(id) { post('selectStation', [id]); },
         cameraState() { return query('cameraState'); },
-        project(x, z, height) { return query('project', [x, z, height ?? null]); },
+        probe(name, ...args) { return query(name, args); },   // renderer-neutral readings and placements for scenarios
         playerBody() { return query('playerBody'); },
         playerState() { return query('playerState'); }
     });
