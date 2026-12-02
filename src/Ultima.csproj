@@ -20,9 +20,9 @@
     <PackageReference Include="Sufficit.AI.Harness" Version="[0.12.0-preview.4]" />
     <PackageReference Include="Sufficit.Blazor.UI" Version="2.26.1102.2231" />
     <PackageReference Include="Sufficit.Graphics.Physics" Version="1.*" />
-    <PackageReference Include="Sufficit.Graphics" Version="[1.0.98]" />
-    <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.98]" />
-    <PackageReference Include="Sufficit.Graphics.WebGpu" Version="[1.0.98]" />
+    <PackageReference Include="Sufficit.Graphics" Version="[1.0.123]" />
+    <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.123]" />
+    <PackageReference Include="Sufficit.Graphics.WebGpu" Version="[1.0.123]" />
   </ItemGroup>
 
   <ItemGroup>
