@@ -8,6 +8,9 @@ internal static partial class BrowserExports
     private static readonly double[] OutfitMotion = new double[PlayerOutfit.MotionChannels];
 
     [JSExport]
+    internal static int[] SceneCastColors(string identity) => PlayerOutfit.CastColors(identity);
+
+    [JSExport]
     internal static int[] ChoosePlayerOutfit(string identity)
     {
         _outfit = new();

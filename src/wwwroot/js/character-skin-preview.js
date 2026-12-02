@@ -319,5 +319,8 @@
         }
     }
 
-    root.UltimaCharacterSkinPreview = { prepare, load };
+    root.UltimaCharacterSkinPreview = { prepare, load, drivers, shirtAsset: {
+        id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
+        sha256: '112a8adc1eeb2198877268a7208e9885f7146d58816eb383105ada7cb1e09ce8'
+    } };
 })(globalThis);

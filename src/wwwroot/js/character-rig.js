@@ -286,8 +286,8 @@
         }
 
         function mount(rig, modelId, protos) {
-            rig.face.setEnabled(!rig.skinPreview);
-            rig.eyes.setEnabled(!rig.skinPreview);
+            rig.face.setEnabled(!rig.skinPreview && !rig.castSkin);
+            rig.eyes.setEnabled(!rig.skinPreview && !rig.castSkin);
             for (const proto of protos) {
                 const group = proto.name.slice(('model-' + modelId + '-').length);
                 if (rig.legs.length && group === 'legs') {

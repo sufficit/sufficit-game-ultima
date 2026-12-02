@@ -7,9 +7,10 @@
     const TONES = { working: '#3fb37f', waiting: '#e0a73a', queued: '#6f9fd8', idle: '#9aa5b1', paused: '#6b7580', failed: '#e0605a', away: '#6b7580' };
     const MAXIMUM = 48, WIDTH = 640, HEIGHT = 92;
 
-    scope.createSceneCast = function (B, { getEngine, getScene, authored, remotes, addRemote, renameRemote, removeRemote }) {
+    scope.createSceneCast = function (B, { getEngine, getScene, authored, remotes, addRemote, renameRemote, removeRemote, loadSkin }) {
         const members = new Map();
         const links = new Map();
+        const skins = scope.createCastSkins(B, getScene, loadSkin);
 
         function syncLinks(exchanges, place) {
             const active = new Set();
@@ -169,6 +170,7 @@
                 const key = 'cast:' + character.id;
                 if (!members.has(key)) {
                     addRemote(key, character.name);
+                    skins.attach(remotes.get(key).rig, getEngine().SceneCastColors(character.id));
                     members.set(key, { ...caption(remotes.get(key), key), name: character.name });
                 }
                 const member = members.get(key);
@@ -186,7 +188,7 @@
 
         return { set, pose, drawLinks, count: () => members.size, status: () => Array.from(members.keys(), key => {
             const { avatar } = remotes.get(key);
-            return { id: key.slice(5), x: avatar.position.x, z: avatar.position.z, yaw: avatar.rotation.y, seated: !!remotes.get(key).seated, caption: members.get(key).shown };
+            return { id: key.slice(5), skinned: !!remotes.get(key).rig.castSkin, x: avatar.position.x, z: avatar.position.z, yaw: avatar.rotation.y, seated: !!remotes.get(key).seated, caption: members.get(key).shown };
         }) };
     };
 })(globalThis);

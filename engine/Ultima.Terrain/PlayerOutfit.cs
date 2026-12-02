@@ -13,13 +13,30 @@ internal sealed class PlayerOutfit
     private double _previousYaw, _previousVerticalSpeed, _weatherTime;
     private bool _hasYaw, _wasAirborne;
 
-    internal static int[] Select(string identity)
+    private static uint Seed(string identity)
     {
         uint seed = 2166136261;
         foreach (var character in identity)
             seed = unchecked((seed ^ character) * 16777619);
+        return seed;
+    }
+
+    internal static int[] Select(string identity)
+    {
+        var seed = Seed(identity);
         return [Shirts[seed % Shirts.Length], Trousers[(seed >> 9) % Trousers.Length],
             Boots[(seed >> 17) % Boots.Length], (int)((seed >> 23) & 1)];
+    }
+
+    private static readonly int[] Complexions = [0xD99D81, 0xC79780, 0xAC795E, 0x8F624E, 0x714D39, 0xA87860];
+    private static readonly int[] Hair = [0x39251B, 0x1B1919, 0x865435, 0xAE8962, 0x756964, 0x51372A];
+
+    // The cast seed is independent of the player's appearance and fabric simulation.
+    internal static int[] CastColors(string identity)
+    {
+        var seed = Seed(identity);
+        var outfit = Select(identity);
+        return [outfit[0], outfit[1], outfit[2], Complexions[(seed >> 12) % Complexions.Length], Hair[(seed >> 20) % Hair.Length]];
     }
 
     internal double Advance(double speed, double weatherWind, double yaw, double delta)

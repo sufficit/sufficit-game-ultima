@@ -1382,7 +1382,7 @@
     function trackCharacterShadow(rig, mesh) {
         rig.shadowMeshes.push(mesh);
         if (rig.root.name === 'player') mesh.layerMask = PLAYER_LAYER;
-        if (rig.skinPreview) { mesh.visibility = 0; }
+        if (rig.skinPreview || rig.castSkin) { mesh.visibility = 0; }
         else if (rig.castsShadow) { sceneShadows?.addShadowCaster(mesh); }
     }
 
@@ -1708,10 +1708,7 @@
             values => terrain.SetSkinBindRotations(values), terrain.CorrectPlayerArmClearance,
             { joints: terrain.RestFitJoints(), segments: terrain.RestFitSegments(), solve: input => terrain.SolveRestFit(input) },
             (...args) => terrain.PlaceSkin(...args));
-        const entry = variant === 'shirt' ? {
-            id: 'character.innerscene-preview', file: 'assets/characters/innerscene-preview.glb',
-            sha256: '112a8adc1eeb2198877268a7208e9885f7146d58816eb383105ada7cb1e09ce8'
-        } : {
+        const entry = variant === 'shirt' ? skin.shirtAsset : {
             id: 'character.innerscene-long-sleeve', file: 'assets/characters/innerscene-long-sleeve.glb',
             sha256: '49a6fb66768f7c7739f097f4dfc224a829c3e0f1f3966e7afa6a7a8f18dc8b3c'
         };
@@ -2513,7 +2510,8 @@
         if (dotnet && !id.startsWith('cast:')) dotnet.invokeMethodAsync('OnRemoteCount', remotes.size - sceneCast.count());
     }
     function renameRemote(id, name) { const p = remotes.get(id); if (p) drawRemoteLabel(p.texture, name); }
-    const sceneCast = globalThis.createSceneCast(BABYLON, { getEngine: () => terrain, getScene: () => scene, authored, remotes, addRemote, renameRemote, removeRemote });
+    const sceneCast = globalThis.createSceneCast(BABYLON, { getEngine: () => terrain, getScene: () => scene, authored, remotes, addRemote, renameRemote, removeRemote,
+        loadSkin: async () => { await ensureGlbLoaders(); return fetchVerifiedGlb(G.UltimaCharacterSkinPreview.shirtAsset); } });
 
     function updateRemote(id, x, z, ry) {
         const p = remotes.get(id);
@@ -2741,6 +2739,7 @@
             right.knee.rotation.x = frame[i + 16];
             right.ankle.rotation.x = frame[i + 17];
             sceneCast.pose(entry);
+            if (visible) entry.rig.castSkin?.(entry.seated ? entry.castSeat : null);
         }
     }
 
