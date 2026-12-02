@@ -332,6 +332,19 @@ until the maintainer says otherwise:
      position from the new `game.project` probe, which both renderers
      answer, instead of Babylon.js objects; `debugChunk` answers the chunk's
      volume flag on the Graphics scene.
+   - Input done through the engine: the game page attaches its own input
+     bridge (`game.attachInput`: keyboard, mouse look, touch sticks, gamepad,
+     clicks) and the scene keeps the engine's input state
+     (`SetPlayerInputKey`, `SetPlayerInputTouch`, `SetPlayerInputPad`,
+     `SetPlayerInputButtons`, `ReadPlayerInput`), so movement, running, the
+     look stick and the posture keys follow the same rules as in Babylon.js.
+   - Scenarios passing on the Graphics path so far: `world-undo`,
+     `hud-status`, `character-profile` (the `playerBody` probe) and
+     `guardian-turn-acceptance`. `clock` reads the light from the new
+     `game.lightingStatus` probe on both renderers and stops at the world
+     HUD, which the scene does not feed yet; `mobile-layout` (the touch
+     stick does not move the player), `input-devices` (input mode hints) and
+     `local-preferences` (reads the Babylon.js player node) still fail.
    - Not yet: the scenarios themselves on this path, and everything the
      page asks of the scene besides those calls ( graphics options, station selection, animation sounds).
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are

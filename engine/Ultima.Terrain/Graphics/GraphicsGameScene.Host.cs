@@ -28,6 +28,7 @@ internal sealed partial class GraphicsGameScene
         var speaker = _frozen && values.GetArrayLength() > 1 && values[1].ValueKind == JsonValueKind.String ? values[1].GetString() : null;
         _partner = string.IsNullOrEmpty(speaker) ? null : speaker == "Andarilho" ? "wanderer" : "npc";
         BrowserExports.StopPlayer();
+        if (_frozen) BrowserExports.ClearPlayerInput(true);
     }
 
     /// <summary>A spoken line animates its speaker's mouth; JSON [speaker, text length], "Você" being the player.</summary>

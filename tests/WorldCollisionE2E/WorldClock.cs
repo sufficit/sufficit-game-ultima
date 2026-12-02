@@ -187,12 +187,6 @@ internal sealed partial class WorldClock(IBrowser browser)
         ReadAsync<double[]?>(page, "async () => { const sky = await window.game?.skyStatus?.(); return sky ? Array.from(sky) : null; }");
     private static Task WaitForSkyAsync(IPage page) => WaitAsync(async () => await SkyAsync(page) is not null, "céu carregado");
     private static Task<Weather> WeatherAsync(IPage page) => ReadAsync<Weather>(page, "() => game.weather.status()");
-    private static Task<Lighting> LightingAsync(IPage page) => RenderAsync<Lighting>(page, """
-        () => {
-            const scene = BABYLON.EngineStore.LastCreatedScene;
-            return { direct: scene.getLightByName('sun').intensity, ambient: scene.getLightByName('hemi').intensity,
-                directionY: scene.getLightByName('sun').direction.y, moon: scene.getMeshByName('moon').visibility,
-                fog: scene.fogDensity };
-        }
-        """);
+    // The renderer's own reading (game.lightingStatus), so the scenario runs on either renderer.
+    private static Task<Lighting> LightingAsync(IPage page) => ReadAsync<Lighting>(page, "() => game.lightingStatus()");
 }

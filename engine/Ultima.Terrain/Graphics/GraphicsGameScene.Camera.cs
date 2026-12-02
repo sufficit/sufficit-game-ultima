@@ -22,7 +22,7 @@ internal sealed partial class GraphicsGameScene
     private void AdvanceCamera(double delta)
     {
         if (_renderer is null) return;
-        var frame = BrowserExports.AdvanceCamera(_alpha, _beta, _radius, MaxZoom, delta, false, 0, 0,
+        var frame = BrowserExports.AdvanceCamera(_alpha, _beta, _radius, MaxZoom, delta, _frozen, _frozen ? 0 : _input[4], _frozen ? 0 : _input[5],
             _dragX, _dragY, _wheel, BrowserExports.Height(_x, _z));
         (_dragX, _dragY, _wheel) = (0, 0, 0);
         (_alpha, _beta, _radius) = (frame[0], frame[1], frame[6]);

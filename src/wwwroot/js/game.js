@@ -652,7 +652,7 @@
             state() { return query('balance.state'); }
         },
         addRemote(id, name) { post('addRemote', [id, name]); },
-        renameRemote(id, name) { post('renameRemote', [id, name]); },
+        renameRemote(id, name) { post('renameRemote', [id, name]); }, attachInput(canvas, modules, bridge) { dotnet = bridge; setupInput(canvas, modules); },
         updateRemote(id, x, z, ry) { post('updateRemote', [id, x, z, ry]); },
         removeRemote(id) { post('removeRemote', [id]); },
         setMapTiles(tiles) { post('setMapTiles', [tiles]); },
@@ -718,7 +718,7 @@
         },
         windDebug(enabled) { return query('windDebugMode', enabled === undefined ? [] : [enabled]); },
         syncWorldTime(epoch) { post('syncWorldTime', [epoch]); },
-        skyStatus() { return query('skyStatus'); },
+        skyStatus() { return query('skyStatus'); }, lightingStatus() { return query('lightingStatus'); },
         perf: {
             report() { return query('perf.report'); }
         },

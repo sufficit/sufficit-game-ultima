@@ -49,6 +49,10 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] GraphicsPose() => _graphicsScene?.Pose ?? [];
 
+    /// <summary>One input from the page's input bridge, see GraphicsGameScene.Input.</summary>
+    [JSExport]
+    internal static void GraphicsInput(string method, string argsJson) => _graphicsScene?.Input(method, argsJson);
+
     /// <summary>A click on the view with the current tool, see GraphicsGameScene.Click.</summary>
     [JSExport]
     internal static string GraphicsClick(double x, double y, double aspect) => _graphicsScene?.Click(x, y, aspect) ?? "";

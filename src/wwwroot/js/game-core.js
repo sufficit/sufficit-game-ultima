@@ -3256,6 +3256,12 @@
             terrain?.ResetSky();
         },
         skyStatus() { return skySample && Array.from(skySample); },
+        // The light as drawn, for scenarios: sun and sky intensity, sun direction, moon visibility and fog density.
+        lightingStatus() {
+            const sun = scene.getLightByName('sun');
+            return { direct: sun.intensity, ambient: scene.getLightByName('hemi').intensity, directionY: sun.direction.y,
+                moon: scene.getMeshByName('moon').visibility, fog: scene.fogDensity };
+        },
         weatherStatus() {
             return { mode: weatherMode, rain: rainLevel, drops: rainParticles?.getActiveCount() ?? 0,
                 materials: groundMaterials.length, vegetation: updateDistantWind.count };

@@ -35,7 +35,7 @@ public partial class Index
             if (!placeholder) await module.InvokeVoidAsync("world", "models", json);
         };
         _graphicsHost = DotNetObjectReference.Create(new GraphicsHost(_bridge!.Value));
-        await module.InvokeVoidAsync("startHost", "game-canvas", _graphicsHost);
+        await module.InvokeVoidAsync("startHost", "game-canvas", _graphicsHost, _bridge);
         // The player's body profile shapes the rig; the villager model the loader builds uses the same profile.
         if (profile is not null)
             await module.InvokeVoidAsync("world", "profile", System.Text.Json.JsonSerializer.Serialize(profile, Ultima.Terrain.PlayerBodyJson.Default.HumanoidProfile));

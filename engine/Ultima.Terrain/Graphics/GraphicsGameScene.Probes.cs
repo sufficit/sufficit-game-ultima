@@ -42,8 +42,13 @@ internal sealed partial class GraphicsGameScene
                 return $"{{\"loaded\":[{string.Join(',', assets)}],\"errors\":[],\"queued\":{_assets.Count(asset => !asset.Value.IsCompleted)},\"loaders\":\"done\",\"instances\":{{}}}}";
             case "skyStatus":
                 return "[" + string.Join(',', _light.AsSpan(WorldLighting.Sky, WorldLighting.SkySize).ToArray().Select(N)) + "]";
+            case "lightingStatus":
+                // The engine's lighting frame as the Babylon.js game applies it: sun and sky intensity, the sun's
+                // direction, the moon's visibility and the fog density per metre.
+                return $"{{\"direct\":{N(_light[WorldLighting.SunIntensity])},\"ambient\":{N(_light[WorldLighting.Hemisphere])},\"directionY\":{N(-_light[WorldLighting.Sky + 1])},\"moon\":{N(_light[WorldLighting.Moon])},\"fog\":{N(_light[WorldLighting.Fog] / FogSpan)}}}";
             case "weatherStatus":
-                return $"{{\"mode\":\"{_weatherMode}\",\"rain\":{N(_light[WorldLighting.Rain])},\"drops\":0,\"materials\":0,\"vegetation\":0}}";
+                // drops is 1 while the renderer draws rain: it has no particle count to report.
+                return $"{{\"mode\":\"{_weatherMode}\",\"rain\":{N(_light[WorldLighting.Rain])},\"drops\":{(Scene.Weather.Rain > 0 ? 1 : 0)},\"materials\":0,\"vegetation\":0}}";
             case "project":
                 // A world point on the view in CSS pixels: on the ground at (x, z), or at the given height above it.
                 {
@@ -61,6 +66,10 @@ internal sealed partial class GraphicsGameScene
                     var vertices = node.Mesh?.Primitives.Sum(primitive => primitive.Positions.Length) ?? 0;
                     return $"{{\"chunk\":\"{cx},{cz}\",\"volume\":{(BrowserExports.HasVolume(cx, cz) ? "true" : "false")},\"totalVertices\":{vertices},\"terrainEngine\":\"csharp-wasm\"}}";
                 }
+            case "playerBody":
+                // The resolved body, as the engine's player packet carries it.
+                using (var packet = JsonDocument.Parse(JsonSerializer.Serialize(_packet, PlayerBodyJson.Default.PlayerBodyFrame)))
+                    return packet.RootElement.GetProperty("body").GetRawText();
             case "coreId":
                 return "\"graphics\"";
             case "teleportToGuardian":

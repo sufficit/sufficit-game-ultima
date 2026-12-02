@@ -4,6 +4,7 @@
 // globalThis.ultimaGraphicsStats() resolves the renderer statistics (fps, C# and encode time, GPU time with ?gpuTiming=1).
 let worker = null;
 let detach = null;
+let hostPage = null;
 let statsId = 0;
 const pendingStats = new Map();
 const gpuTiming = new URLSearchParams(location.search).get('gpuTiming') === '1';
@@ -28,7 +29,7 @@ export function exposeMain(page) {
 
 // host: the game page (Index) drives this scene, so it also receives ticks, the interaction keys and the calls the
 // page makes through window.game (see hostCall).
-export function start(canvas, page, host = false) {
+export function start(canvas, page, host = false, bridge = null) {
     const off = canvas.transferControlToOffscreen();
     worker = new Worker(new URL('graphics-worker.js', import.meta.url), { type: 'module' });
     const size = () => ({ width: Math.max(1, canvas.clientWidth), height: Math.max(1, canvas.clientHeight), ratio: globalThis.devicePixelRatio || 1 });
@@ -47,6 +48,8 @@ export function start(canvas, page, host = false) {
         else if (msg.type === 'events' && host) {
             for (const event of JSON.parse(msg.json)) {
                 if (event.status) page?.invokeMethodAsync('BackpackStatus', event.status);
+                else if (event.interact) page?.invokeMethodAsync('Interact');
+                else if (event.close) page?.invokeMethodAsync('Close');
                 else if (event.marker) page?.invokeMethodAsync('AnimationMarker', event.marker.name, event.marker.payload, event.marker.target);
             }
         }
@@ -68,29 +71,19 @@ export function start(canvas, page, host = false) {
     });
     const observer = new ResizeObserver(() => worker?.postMessage({ type: 'size', ...size() }));
     observer.observe(canvas);
-    // Typing in a field of the page must not walk the character.
-    const typing = (e) => !!e.target?.closest?.('input, textarea, select, [contenteditable]');
-    const key = (down) => (e) => {
-        if (host && down && !e.repeat && e.code === 'Escape') page?.invokeMethodAsync('Close');
-        if (down && typing(e)) return;
-        if (host && down && !e.repeat && e.code === 'KeyE') page?.invokeMethodAsync('Interact');
-        if (host && down && !e.repeat && e.code === 'KeyV') world('view', '');
-        if (!e.repeat || !down) worker?.postMessage({ type: 'key', code: e.code, down });
-    };
     if (host && globalThis.game) {
+        // The game page: its own input bridge (keyboard, mouse look, touch sticks, gamepad, clicks) delivers to this
+        // scene through hostCall, exactly as it delivers to the Babylon.js game.
         globalThis.game.renderHost = hostCall;
         globalThis.game.queryHost = hostQuery;
+        hostPage = page;
+        Promise.all(['./mouse-look.js', './gamepad-input.js', './touch-wheel.js'].map((file) => import(file)))
+            .then((modules) => globalThis.game.attachInput(canvas, Object.assign({}, ...modules), bridge));
+        detach = () => observer.disconnect();
+        return;
     }
-    // A press and release without a drag is a click for the current tool (terrain and object modes).
-    let pressed = null;
-    const press = (e) => { pressed = { x: e.clientX, y: e.clientY }; };
-    const release = (e) => {
-        if (!host || !pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 4) return;
-        const box = canvas.getBoundingClientRect();
-        worker?.postMessage({ type: 'click', x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height, aspect: box.width / box.height });
-    };
-    canvas.addEventListener('pointerdown', press);
-    canvas.addEventListener('pointerup', release);
+    // The test page: plain keys, drag and wheel.
+    const key = (down) => (e) => { if (!e.repeat || !down) worker?.postMessage({ type: 'key', code: e.code, down }); };
     const keyDown = key(true), keyUp = key(false);
     const move = (e) => { if (e.buttons) worker?.postMessage({ type: 'drag', dx: e.movementX, dy: e.movementY }); };
     const wheel = (e) => { e.preventDefault(); worker?.postMessage({ type: 'wheel', delta: e.deltaY }); };
@@ -104,8 +97,6 @@ export function start(canvas, page, host = false) {
         window.removeEventListener('keyup', keyUp);
         canvas.removeEventListener('pointermove', move);
         canvas.removeEventListener('wheel', wheel);
-        canvas.removeEventListener('pointerdown', press);
-        canvas.removeEventListener('pointerup', release);
     };
 }
 
@@ -114,9 +105,12 @@ export function defaultRenderer() {
     return document.querySelector('meta[name="ultima-renderer"]')?.content || 'babylon';
 }
 
-// The game page by its canvas id (Index with ?renderer=graphics).
-export function startHost(canvasId, page) {
-    start(document.getElementById(canvasId), page, true);
+// The game page by its canvas id (Index with the Graphics renderer); bridge is the page's own callback reference,
+// which its input bridge calls for Escape and the touch buttons.
+export function startHost(canvasId, page, bridge) {
+    start(document.getElementById(canvasId), page, true, bridge);
+    // Until the page's world clock answers, the sky follows the browser's clock, as the Babylon.js game does.
+    world('time', String(Date.now()));
 }
 
 // Questions the page and the browser scenarios ask through window.game: the scene answers the ones it knows
@@ -144,11 +138,14 @@ function hostCall(method, args) {
     else if (method === 'resetPlayer') world('reset', '');
     else if (method === 'setCollectedResources') world('collected', JSON.stringify(args[0] ?? []));
     else if (method === 'input.cycleCameraView') world('view', '');
-    // Automation: keys, camera nudges and clicks through the page's interface instead of the pointer.
-    else if (method === 'input.key') worker?.postMessage({ type: 'key', code: args[0], down: !!args[1] });
+    // The page's input bridge (and automation through keyInput, camBias and terrainClick).
+    else if (method === 'input.action') hostPage?.invokeMethodAsync('Interact');
+    else if (['input.key', 'input.stick', 'input.pad', 'input.padButtons', 'input.clear'].includes(method)) {
+        worker?.postMessage({ type: 'input', method: method.slice(6), args });
+    }
     else if (method === 'input.camera') {
         if (args[0] || args[1]) worker?.postMessage({ type: 'drag', dx: args[0] || 0, dy: args[1] || 0 });
-        if (args[2]) worker?.postMessage({ type: 'wheel', delta: args[2] });
+        if (args[2]) worker?.postMessage({ type: 'wheel', delta: args[2] * (args[3] === 1 ? 40 : 1) });
     }
     else if (method === 'input.terrainClick') {
         const box = document.getElementById('game-canvas')?.getBoundingClientRect();

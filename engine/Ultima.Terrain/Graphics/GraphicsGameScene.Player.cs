@@ -7,18 +7,10 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private readonly HashSet<string> _keys = new(StringComparer.Ordinal);
     // MeshBuilder.Capsule has its pivot at the base, so a body stands on the ground with the game's 3 cm foot gap.
     private const double StandGap = .03;
     private Node? _player;
     private double _x, _z, _yaw, _feet = double.NaN;
-
-    /// <summary>Key state by <c>KeyboardEvent.code</c>.</summary>
-    internal void Key(string code, bool down)
-    {
-        if (down) _keys.Add(code);
-        else _keys.Remove(code);
-    }
 
     // A capsule stands for the player until the villager model arrives (GraphicsGameScene.Characters).
     private void AddPlayer(Scene scene)
@@ -42,11 +34,12 @@ internal sealed partial class GraphicsGameScene
     private void MovePlayer(double delta)
     {
         if (delta <= 0) return;
-        var keyX = _frozen ? 0 : (Held("KeyD") ? 1 : 0) - (Held("KeyA") ? 1 : 0);
-        var keyZ = _frozen ? 0 : (Held("KeyW") ? 1 : 0) - (Held("KeyS") ? 1 : 0);
-        var (forwardX, forwardZ) = CameraForward();
-        var result = BrowserExports.MovePlayer(_x, BrowserExports.Height(_x, _z), _z, _yaw, forwardX, forwardZ, keyX, keyZ, 0, 0,
-            Held("ShiftLeft") || Held("ShiftRight"), delta, false);
+        // One input frame from the engine: keys, touch sticks and gamepad already combined.
+        BrowserExports.ReadPlayerInput().CopyTo(_input, 0);
+        var moving = !_frozen && (_input[0] != 0 || _input[1] != 0 || _input[2] != 0 || _input[3] != 0);
+        var (forwardX, forwardZ) = moving ? CameraForward() : (0, 0);
+        var result = BrowserExports.MovePlayer(_x, BrowserExports.Height(_x, _z), _z, _yaw, forwardX, forwardZ, _frozen ? 0 : _input[0],
+            _frozen ? 0 : _input[1], _frozen ? 0 : _input[2], _frozen ? 0 : _input[3], _input[6] != 0, delta, false);
         (_x, _z, _yaw) = (result[0], result[1], result[2]);
         // With a rigged body, the engine's character frame gives the gait, the arm swing and the feet height.
         if (_player is not null && _rigs.TryGetValue(_player, out var rig))
@@ -72,5 +65,4 @@ internal sealed partial class GraphicsGameScene
         return (forward.X, -forward.Z);
     }
 
-    private bool Held(string code) => _keys.Contains(code);
 }
