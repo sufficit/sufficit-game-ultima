@@ -35,6 +35,12 @@ internal static class TerrainLawnChecks
             rooted && Math.Abs(positions[7] - roots[7] - .05) < 1e-6 && Math.Abs(positions[16] - roots[16] - .10) < 1e-6 &&
             Math.Abs(positions[3] - roots[3]) <= .141 && positions[1] == roots[1] && positions[10] == roots[10] && finite);
 
+        var wide = TerrainLawn.Build(source, new double[21846 * 6], Ground);
+        var wideVertices = (int)BitConverter.ToUInt32(wide, 0);
+        var wideIndices = MemoryMarshal.Cast<byte, int>(wide.AsSpan(12 + wideVertices * 60));
+        check("Lawn tiles preserve 32-bit indices past 65535 vertices",
+            BitConverter.ToUInt32(wide, 8) == 4 && wideIndices[^1] == 65537);
+
         var template = TerrainLawnTemplate.From([0, 0, 0, 1, 1, 1, 2, .9, 2, 0, 0, 0, 4, 4, 4, 5, 3, 5],
             [0, 0, .4, 0, .4, 1, 0, 0, .63, 0, .63, 1], [0, 1, 2, 3, 4, 5]);
         check("The pinned atlas keeps leaf blades and tightens them around their roots",

@@ -24,6 +24,7 @@ try
     await using var browser = await playwright.Chromium.LaunchAsync(new()
     {
         ExecutablePath = Environment.GetEnvironmentVariable("ULTIMA_CHROMIUM"),
+        Headless = Environment.GetEnvironmentVariable("ULTIMA_HEADED") != "1",
         Args = browserArgs
     });
     switch (scenario)

@@ -3,9 +3,44 @@
 const pivotReplay = G.pivotReplay = {
     frames: 0, draws: [], movement: [], palmMax: 0, palmSamples: 0, contacts: 0,
     cpu: [], simulation: [], prepare: [], submit: [], gpu: [], sizes: new Set(), pending: [],
-    enableGpu() {
+    stages: { meshes: [], callbacks: [], dispatch: [] },
+    rafIntervals: [], rafDelay: [],
+    enableProfile(captureGpu) {
+        const originalFrame = engine._processFrame;
+        const replay = this;
+        engine._processFrame = function(timestamp) {
+            replay.rafTimestamp = timestamp;
+            return originalFrame.call(this, timestamp);
+        };
+        // Time outer render stages on the CPU. Subtract nested measured calls.
+        const wrap = (owner, method, stage) => {
+            const original = owner[method];
+            if (typeof original !== 'function') throw Error('Missing Babylon method ' + method);
+            const replay = this;
+            owner[method] = function (...args) {
+                if (!replay.stageTimes) return original.apply(this, args);
+                const start = performance.now();
+                const parent = replay.currentStage;
+                replay.currentStage = stage;
+                try { return original.apply(this, args); }
+                finally {
+                    const elapsed = performance.now() - start;
+                    replay.stageTimes[stage] += elapsed;
+                    if (parent) replay.stageTimes[parent] -= elapsed;
+                    replay.currentStage = parent;
+                }
+            };
+        };
+        wrap(scene, '_evaluateActiveMeshes', 'meshes');
+        for (const observable of [scene.onBeforeRenderObservable, scene.onAfterRenderObservable])
+            wrap(observable, 'notifyObservers', 'callbacks');
+        wrap(scene._renderingManager, 'render', 'dispatch');
+        for (const [name, system] of Object.entries({ grass: gardenGrass, canopy: gardenCanopy, path: pathEffects, water: gardenWater })) {
+            this.stages[name] = [];
+            wrap(system, 'update', name);
+        }
         this.gl = engine._gl;
-        this.timer = this.gl?.getExtension('EXT_disjoint_timer_query_webgl2');
+        this.timer = captureGpu && this.gl?.getExtension('EXT_disjoint_timer_query_webgl2');
     },
     drainGpu() {
         if (!this.pending.length) return true;
@@ -31,16 +66,26 @@ const pivotReplay = G.pivotReplay = {
         this.sizes.add(engine.getRenderWidth() + 'x' + engine.getRenderHeight());
         if (this.lastDraw !== null) this.draws.push(this.start - this.lastDraw);
         this.lastDraw = this.start;
+        if (Number.isFinite(this.rafTimestamp)) {
+            if (this.lastDrawTimestamp !== null) this.rafIntervals.push(this.rafTimestamp - this.lastDrawTimestamp);
+            this.lastDrawTimestamp = this.rafTimestamp;
+            this.rafDelay.push(this.start - this.rafTimestamp);
+        }
         if (this.timer) {
             this.drainGpu();
             this.query = this.gl.createQuery();
             this.gl.beginQuery(this.timer.TIME_ELAPSED_EXT, this.query);
         }
+        if (this.gl) this.stageTimes = { meshes: 0, callbacks: 0, dispatch: 0, grass: 0, canopy: 0, path: 0, water: 0 };
         this.submitted = performance.now();
     },
     afterDraw() {
         if (!this.active) return;
         this.submit.push(performance.now() - this.submitted);
+        if (this.stageTimes) {
+            for (const key of Object.keys(this.stages)) this.stages[key].push(this.stageTimes[key]);
+            this.stageTimes = null;
+        }
         if (this.query) {
             this.gl.endQuery(this.timer.TIME_ELAPSED_EXT);
             this.pending.push(this.query);
@@ -89,7 +134,7 @@ const pivotReplay = G.pivotReplay = {
         throw Error('No heavy release log in the garden');
     },
     run(key, frames) {
-        this.lastDraw = null;
+        this.lastDraw = this.lastDrawTimestamp = null;
         this.key = key;
         this.frames = frames;
         G.ultimaFixedStep = 1/60;
@@ -106,12 +151,36 @@ const pivotReplay = G.pivotReplay = {
             G.ultimaFixedStep = 0;
         }
     },
+    stopDrawing() { engine.stopRenderLoop(renderFrame); },
+    lawnReady() {
+        const failure = glbStatus.errors.find(message => message.startsWith('flora.lawn-strip:'));
+        if (failure) throw Error(failure);
+        return scene.meshes.some(mesh => mesh.name.startsWith('lawn-tile:'));
+    },
+    verifyGrassGeometry() {
+        const hidden = scene.meshes.filter(mesh => !mesh.isVisible && mesh.metadata?.grassResource);
+        const candidates = scene.getActiveMeshCandidates();
+        const drawing = new Set(candidates.data.slice(0, candidates.length));
+        if (!hidden.length || hidden.some(mesh => drawing.has(mesh) || !gatherableMeshes.has(mesh)))
+            throw Error('Hidden grass must be collectible and excluded from drawing');
+        const x = -3, z = 0, size = 8, divisions = 9;
+        const samples = Float64Array.from(terrain.BuildGrassTile(x, z, divisions, WORLD_HALF, size));
+        if (!samples.length) throw Error('Grass comparison tile is empty');
+        if (!this.lawnReady()) throw Error('Rendered garden is missing authored lawn strips');
+        for (const [tier, template] of [['compact', -1], ['full', -1], ['far', -1], ['full', 0]]) {
+            const expected = template < 0 ? terrain.BuildGrassClumps(samples, tier, true) : terrain.BuildLawnTile(template, samples);
+            const actual = terrain.BuildGardenGrassGeometry(x, z, divisions, WORLD_HALF, size, tier, template, true);
+            if (!expected.length || expected.length !== actual.length || !actual.every((v, i) => v === expected[i]))
+                throw Error('Grass vertex or index data changed: ' + tier + '/' + template);
+        }
+        return true;
+    },
     sample() {
         return { yaw: this.load.rotation.y, x: this.load.position.x, z: this.load.position.z,
             px: player.position.x, pz: player.position.z, collisions: obstacles.has(this.load),
             dragging: !!gardenCarry.status()?.dragging, palmMax: this.palmMax, palmSamples: this.palmSamples,
-            render: { adapter: engine.getGlInfo().renderer, sizes: [...this.sizes] },
+            render: { adapter: engine.getGlInfo().renderer, sizes: [...this.sizes], maxFps: engine.maxFPS ?? null },
             cpu: this.cpu, simulation: this.simulation, prepare: this.prepare, submit: this.submit, gpu: this.gpu,
-            contacts: this.contacts, movement: this.movement, draws: this.draws };
+            rafIntervals: this.rafIntervals, rafDelay: this.rafDelay, stages: this.stages, contacts: this.contacts, movement: this.movement, draws: this.draws };
     }
 };

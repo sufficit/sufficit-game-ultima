@@ -2,7 +2,8 @@
     'use strict';
 
     // Use a padded camera frustum for scheduling. Babylon still decides what to draw.
-    function create(B) {
+    function create(B, scene) {
+        if (scene) excludeHiddenGrassFromDrawing(scene);
         const planes = B.Frustum.GetPlanes(B.Matrix.Identity());
         let eye, transform, updateFlag, revision = 0;
         return {
@@ -27,6 +28,24 @@
             near(x, z, radius) {
                 return !eye || (x - eye.x) ** 2 + (z - eye.z) ** 2 <= radius ** 2;
             }
+        };
+    }
+
+    // The streamed blades draw the lawn. Invisible resource instances still participate in
+    // picking and harvesting, but do not need Babylon's per-draw LOD and readiness evaluation.
+    function excludeHiddenGrassFromDrawing(scene) {
+        const candidates = scene.getActiveMeshCandidates.bind(scene);
+        const visible = { data: [], length: 0 };
+        scene.getActiveMeshCandidates = () => {
+            const source = candidates();
+            let count = 0;
+            for (let i = 0; i < source.length; i++) {
+                const mesh = source.data[i];
+                if (!mesh.isVisible && mesh.metadata?.grassResource) continue;
+                visible.data[count++] = mesh;
+            }
+            visible.data.length = visible.length = count;
+            return visible;
         };
     }
 

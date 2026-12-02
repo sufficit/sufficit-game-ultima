@@ -85,6 +85,12 @@ internal static class CameraAndSceneryChecks
 
         var aimMovement = new PlayerMovement(1.75, .41, .03);
         var flatSurface = new TerrainSurface(flatHeight: 0);
+        var queryVolumes = new TerrainVolumes(flatSurface);
+        queryVolumes.Set([2, 2, 0, -4, 0, 2, -4, 2]);
+        var occupiedChunk = queryVolumes.InChunk(0, 0);
+        queryVolumes.Set([2, 2, 400, -4, 400, 402, -4, 402]);
+        Check("Grass root queries see tunnel replacements in the same chunk",
+            occupiedChunk.Length == 1 && queryVolumes.InChunk(0, 0).Length == 0);
         var backpedal = aimMovement.Advance(0, .03, 0, 0, 0, 1, 0, -1, 0, 0, false, .04,
             flatSurface, new TerrainVolumes(flatSurface), false, aimYaw: 0);
         Check("Close aim can backpedal without pivoting the character",

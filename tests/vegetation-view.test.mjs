@@ -36,3 +36,19 @@ test('padded camera planes retain edge coverage and react to a camera reversal',
     assert(view.includes(-9, 0, 0, 1));
     assert(!view.includes(9, 0, 0, 1));
 });
+
+test('only invisible grass resources leave draw candidates, in source order', () => {
+    const lawn = { isVisible: true };
+    const proxy = { isVisible: false, metadata: { grassResource: true } };
+    const other = { isVisible: false };
+    const source = { data: [lawn, proxy, other, {}], length: 3 };
+    const scene = { getActiveMeshCandidates: () => source, meshes: source.data };
+    const B = { Matrix: { Identity: () => ({}) }, Frustum: { GetPlanes: () => [] } };
+    create(B, scene);
+    assert.deepEqual([...scene.getActiveMeshCandidates().data], [lawn, other]);
+    assert.equal(scene.meshes[1], proxy);
+    proxy.isVisible = true;
+    assert.deepEqual([...scene.getActiveMeshCandidates().data], [lawn, proxy, other]);
+    source.length = 1;
+    assert.deepEqual([...scene.getActiveMeshCandidates().data], [lawn]);
+});

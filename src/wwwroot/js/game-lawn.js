@@ -13,8 +13,7 @@
     }
 
     // [vertices, indices, index bytes] as uint32, then positions, normals, colours, roots and UVs as float32, then indices.
-    function build(terrain, source, samples) {
-        const bytes = terrain.BuildLawnTile(source.id, Float64Array.from(samples));
+    function unpack(bytes) {
         const { buffer, byteOffset } = bytes.byteOffset % 4 ? bytes.slice() : bytes;
         const [vertices, count, indexBytes] = new Uint32Array(buffer, byteOffset, 3);
         let offset = byteOffset + 12;
@@ -25,5 +24,5 @@
         return { positions, roots, normals, colors, uvs, indices };
     }
 
-    root.UltimaLawn = { template, build };
+    root.UltimaLawn = { template, unpack };
 })(globalThis);

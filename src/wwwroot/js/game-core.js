@@ -2194,7 +2194,7 @@
             ensureChunksAround(spawn.x, spawn.z);
             void loadGroundMaterials();
             const updateWeather = weatherUpdate(sun, hemi, sky, cappedRendering() ? 240 : 520);
-            const vegetationView = G.UltimaVegetationView.create(BABYLON);
+            const vegetationView = G.UltimaVegetationView.create(BABYLON, scene);
             gardenCanopy = G.UltimaCanopy.create(BABYLON, scene, terrain, terrain.VisionDetailRanges(playerBody.species, cappedRendering())[2], vegetationView);
             gardenWater = G.UltimaWater.create(BABYLON, scene, terrain, surfaceResourceId, trackGatherable);
             const groundAt = (x, z) => visibleGroundHeight(x, z, true);

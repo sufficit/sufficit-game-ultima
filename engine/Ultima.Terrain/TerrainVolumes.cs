@@ -6,8 +6,13 @@ internal sealed partial class TerrainVolumes(TerrainSurface surface)
 {
     private readonly List<Tunnel> _tunnels = [];
 
+    // Grass roots repeatedly query the same chunk. Callers only enumerate this snapshot.
+    private (int X, int Z) _lastChunk;
+    private Tunnel[]? _lastTunnels;
+
     internal void Set(double[] values)
     {
+        _lastTunnels = null;
         _tunnels.Clear();
         for (var i = 0; i + 2 <= values.Length;)
         {
@@ -24,10 +29,12 @@ internal sealed partial class TerrainVolumes(TerrainSurface surface)
     internal Tunnel[] InChunk(int cx, int cz)
     {
         if (_tunnels.Count == 0) return [];
+        if (_lastTunnels is not null && _lastChunk == (cx, cz)) return _lastTunnels;
         var x = cx * TerrainSurface.Chunk;
         var z = cz * TerrainSurface.Chunk;
         const double half = TerrainSurface.Chunk / 2;
-        return _tunnels.Where(tunnel => tunnel.Intersects(x - half, z - half, x + half, z + half)).ToArray();
+        _lastChunk = (cx, cz);
+        return _lastTunnels = _tunnels.Where(tunnel => tunnel.Intersects(x - half, z - half, x + half, z + half)).ToArray();
     }
 
     internal double VoidDistance(double x, double y, double z, IReadOnlyList<Tunnel>? tunnels = null)

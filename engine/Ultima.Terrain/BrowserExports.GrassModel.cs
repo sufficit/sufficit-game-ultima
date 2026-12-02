@@ -10,4 +10,14 @@ internal static partial class BrowserExports
     internal static byte[] BuildGrassClumps(double[] samples, string tier, bool onVisibleGround) =>
         TerrainGrassModel.Build(samples, TerrainGrassModel.ParseTier(tier),
             onVisibleGround ? (x, z) => VisibleGroundHeight(x, z, true, double.NaN) : null);
+
+    // Streams the finished tile to Babylon in one interop call. A negative template selects procedural ribbons.
+    [JSExport]
+    internal static byte[] BuildGardenGrassGeometry(int tileX, int tileZ, int subdivisions, double worldHalf,
+        int tileSize, string tier, int template, bool onVisibleGround)
+    {
+        var samples = BuildGrassTile(tileX, tileZ, subdivisions, worldHalf, tileSize);
+        if (samples.Length == 0) return [];
+        return template >= 0 ? BuildLawnTile(template, samples) : BuildGrassClumps(samples, tier, onVisibleGround);
+    }
 }

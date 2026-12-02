@@ -16,13 +16,23 @@ internal static class TerrainLawn
         var count = samples.Length / 6;
         var vertexCount = source.Positions.Length / 3;
         var total = count * vertexCount;
-        var positions = new float[total * 3];
-        var roots = new float[total * 3];
-        var normals = new float[total * 3];
-        var uvs = new float[total * 2];
-        var colors = new float[total * 4];
-        Array.Fill(colors, 1f);
-        var indices = new int[count * source.Indices.Length];
+        var indexCount = count * source.Indices.Length;
+        var wide = total > ushort.MaxValue;
+        var indexBytes = wide ? indexCount * 4 : (indexCount * 2 + 3) & ~3;
+        var bytes = new byte[12 + total * 60 + indexBytes];
+        var header = MemoryMarshal.Cast<byte, uint>(bytes.AsSpan(0, 12));
+        header[0] = (uint)total;
+        header[1] = (uint)indexCount;
+        header[2] = wide ? 4u : 2u;
+        var attributes = MemoryMarshal.Cast<byte, float>(bytes.AsSpan(12, total * 60));
+        var positions = attributes[..(total * 3)];
+        var normals = attributes.Slice(total * 3, total * 3);
+        var colors = attributes.Slice(total * 6, total * 4);
+        var roots = attributes.Slice(total * 10, total * 3);
+        var uvs = attributes[(total * 13)..];
+        var indices = bytes.AsSpan(12 + total * 60);
+        var narrowIndices = MemoryMarshal.Cast<byte, ushort>(indices);
+        var wideIndices = MemoryMarshal.Cast<byte, int>(indices);
         double scaleX = source.Scale[0], scaleY = source.Scale[1], scaleZ = source.Scale[2];
         double centerX = source.Center[0], centerZ = source.Center[2];
         var strip = source.Positions;
@@ -72,30 +82,17 @@ internal static class TerrainLawn
                 normals[k + 2] = (float)(-slopeZ / length);
                 var color = (p * vertexCount + i) * 4;
                 colors[color] = colors[color + 1] = colors[color + 2] = shade;
+                colors[color + 3] = 1;
             }
-            source.Uvs.CopyTo(uvs, p * vertexCount * 2);
-            for (var i = 0; i < source.Indices.Length; i++) indices[p * source.Indices.Length + i] = p * vertexCount + source.Indices[i];
+            source.Uvs.AsSpan().CopyTo(uvs[(p * vertexCount * 2)..]);
+            for (var i = 0; i < source.Indices.Length; i++)
+            {
+                var index = p * vertexCount + source.Indices[i];
+                var offset = p * source.Indices.Length + i;
+                if (wide) wideIndices[offset] = index;
+                else narrowIndices[offset] = (ushort)index;
+            }
         }
-        return Pack(total, positions, normals, colors, roots, uvs, indices);
-    }
-
-    private static byte[] Pack(int vertices, float[] positions, float[] normals, float[] colors, float[] roots, float[] uvs, int[] indices)
-    {
-        var wide = vertices > 65535;
-        var indexBytes = wide ? indices.Length * 4 : (indices.Length * 2 + 3) & ~3;
-        var floats = positions.Length + normals.Length + colors.Length + roots.Length + uvs.Length;
-        var bytes = new byte[12 + floats * 4 + indexBytes];
-        BitConverter.TryWriteBytes(bytes.AsSpan(0), (uint)vertices);
-        BitConverter.TryWriteBytes(bytes.AsSpan(4), (uint)indices.Length);
-        BitConverter.TryWriteBytes(bytes.AsSpan(8), wide ? 4u : 2u);
-        var offset = 12;
-        foreach (var array in new[] { positions, normals, colors, roots, uvs })
-        {
-            MemoryMarshal.AsBytes(array.AsSpan()).CopyTo(bytes.AsSpan(offset));
-            offset += array.Length * 4;
-        }
-        if (wide) MemoryMarshal.AsBytes(indices.AsSpan()).CopyTo(bytes.AsSpan(offset));
-        else for (var i = 0; i < indices.Length; i++) BitConverter.TryWriteBytes(bytes.AsSpan(offset + i * 2), (ushort)indices[i]);
         return bytes;
     }
 }
