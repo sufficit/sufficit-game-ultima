@@ -43,13 +43,19 @@ internal static class GardenRunningJump
             var apex = Array.FindIndex(rows, r => r[0] == peak);
             var landing = Array.FindIndex(rows, apex, r => r[0] < .10);
             Check(landing > apex, "The avatar lands after the apex.");
+            var leadSign = Math.Sign(rows[apex][2]);
+            var rise = rows.Take(apex).Where(r => r[0] > peak * .6 && r[0] < peak * .9).ToArray();
+            var fall = rows.Skip(apex).Take(landing - apex).Where(r => r[0] < peak * .5).ToArray();
+            var riseLift = rise.Average(r => leadSign * r[3]);
+            var fallLift = fall.Average(r => leadSign * r[3]);
+            Check(riseLift > .035 && fallLift < -.025, "The drive knee rises, then its boot drops below the recovering heel before impact.", new { riseLift, fallLift });
             var recovery = rows.Skip(landing).ToArray();
             Check(crown.Length >= 3 && split > .15 && lift > .025 &&
                 crown.All(r => Math.Sign(r[2]) == Math.Sign(crown[0][2])),
                 "The same knee leads through the airborne stride.", new { split, lift });
             Check(recovery.Min(r => r[2]) < -.10 && recovery.Max(r => r[2]) > .10,
                 "Both feet resume their alternating stride after landing.");
-            Log(new { mode = Mode, peak, split, lift, travel = rows[^1][1] });
+            Log(new { mode = Mode, peak, split, lift, riseLift, fallLift, travel = rows[^1][1] });
             Check(peak > .4 && rows[^1][1] > 3, "A sprinting jump crosses the garden.", rows[^1]);
         }
         finally

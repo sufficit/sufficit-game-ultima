@@ -17,7 +17,8 @@ internal sealed partial class PlayerPosture
     private const double VigorRecovery = .05;
     private double _takeoff = -1, _heldTime, _dip, _arms, _landing = -1, _landingStrength;
     private double? _dropStartHeight;
-    private double _launchHeight, _jumpWidening, _runTakeoff;
+    private double _launchHeight, _launchSpeed, _jumpWidening, _runTakeoff;
+    internal double FlightPhase { get; private set; }
     internal double RunningStride { get; private set; }
     internal double StanceWidening { get; private set; }
 
@@ -26,7 +27,17 @@ internal sealed partial class PlayerPosture
     private void UpdateJumpStance(double landingHeight)
     {
         var reference = _verticalSpeed > 0 ? _launchHeight : landingHeight;
-        RunningStride = PoweredFlight ? _runTakeoff * PlayerPose.SmoothStep(0, .42, _feet - reference) : 0;
+        RunningStride = 0;
+        if (PoweredFlight && _runTakeoff > 0)
+        {
+            // At the apex phase is one half. On descent, predict impact speed
+            // from remaining clearance so an elevated landing shortens recovery.
+            var impactSpeed = Math.Sqrt(_verticalSpeed * _verticalSpeed +
+                2 * PlayerSegmentMass.Gravity * Math.Max(0, _feet - landingHeight));
+            var speedScale = _verticalSpeed >= 0 ? _launchSpeed : impactSpeed;
+            FlightPhase = .5 * (1 - Math.Clamp(_verticalSpeed / Math.Max(.001, speedScale), -1, 1));
+            RunningStride = _runTakeoff * PlayerPose.SmoothStep(0, .22, FlightPhase);
+        }
         StanceWidening = PoweredFlight
             ? _jumpWidening * PlayerPose.SmoothStep(.055, .48, _feet - reference)
             : 0;
@@ -61,7 +72,7 @@ internal sealed partial class PlayerPosture
     private void LaunchJump(PlayerJumpApproach approach)
     {
         var charge = Math.Clamp((_heldTime - TakeoffDelay) / (MaxChargeTime - TakeoffDelay), 0, 1);
-        _verticalSpeed = LaunchSpeed(charge, JumpVigor, (jumpRandom ?? Random.Shared).NextDouble(), approach) * JumpLoadScale;
+        _verticalSpeed = _launchSpeed = LaunchSpeed(charge, JumpVigor, (jumpRandom ?? Random.Shared).NextDouble(), approach) * JumpLoadScale;
         JumpVigor = Math.Max(0, JumpVigor - (.11 + .07 * charge));
         _takeoff = -1;
         _heldTime = 0;

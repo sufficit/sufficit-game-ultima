@@ -41,8 +41,17 @@ internal sealed class PlayerLedgeStance
                 var sign = side * 2 - 1;
                 var lead = side == _lead;
                 var stride = legLength * posture.RunningStride;
-                feet[f] += stride * (lead ? .27 : -.24);
-                feet[f + 1] += stride * (lead ? .20 : .08);
+                if (stride > 0)
+                {
+                    var phase = posture.FlightPhase;
+                    var gather = PlayerPose.SmoothStep(.30, .97, phase);
+                    var extend = PlayerPose.SmoothStep(.38, .90, phase);
+                    // The leading shin reaches forward, then draws back toward
+                    // contact. The pushing heel folds before its knee comes through.
+                    feet[f] += stride * (lead ? .30 + .12 * extend - .27 * gather * gather : -.34 + .33 * gather);
+                    feet[f + 1] += stride * (lead ? .37 * (1 - extend) : .08 + .21 * gather - .14 * gather * gather);
+                    feet[8 + side] += posture.RunningStride * (lead ? -.11 * extend * (1 - gather) : .26 * (1 - gather));
+                }
                 contact[side] += sign * spacing * posture.StanceWidening;
                 (feet[f + 2], feet[f + 3]) = PlayerLimbRetraction.SoleCentre(0, 0, yaw, sign,
                     spacing, contact[side], feet[f], shoeOffset, contact[2 + side]);
@@ -54,9 +63,12 @@ internal sealed class PlayerLedgeStance
     }
 
     // Positive shoulder pitch moves the arm back alongside the forward knee.
-    internal void CounterSwing(Span<double> pose, double stride)
+    internal void CounterSwing(Span<double> pose, PlayerPosture posture)
     {
+        var stride = posture.RunningStride;
         if (stride <= 0) return;
+        var recover = PlayerPose.SmoothStep(.32, .97, posture.FlightPhase);
+        stride *= 1 - recover;
         pose[10 + _lead] = double.Lerp(pose[10 + _lead], .62, stride);
         pose[11 - _lead] = double.Lerp(pose[11 - _lead], -.38, stride);
     }
