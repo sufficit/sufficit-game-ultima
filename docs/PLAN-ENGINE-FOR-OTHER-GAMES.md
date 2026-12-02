@@ -56,8 +56,39 @@ an easy and efficient engine for other games, built with AI and via API.
 7. Pending. **API.** Decide with the maintainer which game definition belongs
    in the HTTP API (for agents working remotely) and which stays in code.
 
-Next action: checkpoint 2, the friction run. It needs the maintainer to choose
-the brief for the second game (genre, size) and where its repository lives.
+Next action: checkpoint 2, the friction run, with the brief below. It still
+needs the maintainer to say where the game's repository lives and who may see it.
+
+## Brief for the second game (maintainer, 2026-12-01)
+
+The second game is the operator's office: a walkable office where the
+operator's AI agents are the characters. Walking in, the operator sees which
+agents are working, what each is working on, and which are talking to each other.
+
+- **One character per agent**, with the agent's name and avatar, at its own desk.
+- **State read from the body**: working at the desk, waiting for a decision,
+  queued, paused, away. No panel has to be opened to tell them apart.
+- **The task in the world**: a label over the desk with what the agent is doing
+  and since when; approaching the agent shows the detail.
+- **Conversations as movement**: when one agent hands work to another or asks
+  it something, they meet (meeting room or one walks to the other's desk) and
+  a link between them stays visible while the exchange is open.
+- **Live**: the office follows an activity feed; a change appears without reloading.
+
+What this needs that Ultima does not have, which is the point of the exercise:
+
+1. A roster of characters defined from outside the engine, by data, each with
+   an identity, a place and a state that changes over time.
+2. Character states that drive animation and placement (sit and type, stand and
+   wait, walk to another character) from an external signal, not from player input.
+3. Labels and links anchored to characters in the world.
+4. A generic **presence contract** the game reads: characters, their state and
+   task, and the open exchanges between them, as a snapshot plus a stream. The
+   source of that data (an agent orchestration service, a ticket system, a
+   build farm) is an adapter outside the engine and outside this repository.
+
+Ultima already has a walkable office environment with a mission board
+([environments](USAGE-ENVIRONMENTS.md)); it is the starting scene, not the game.
 
 ## Risks
 
