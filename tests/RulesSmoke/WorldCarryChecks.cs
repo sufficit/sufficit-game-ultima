@@ -88,9 +88,16 @@ internal static class WorldCarryChecks
         check("arrasto perde velocidade na subida e em terreno de maior atrito",
             flat > hill && hill > 0 && WorldDrag.Speed(mass, capacity, WorldDrag.Friction(2), 0) < flat &&
             WorldDrag.Speed(180, capacity, friction, 0) == 0 && WorldDrag.Speed(mass, capacity, friction, .6) == 0);
-        check("arrasto usa a pegada ao alcance e só aceita movimento para trás",
+        check("arrasto usa a pegada ao alcance e aceita empurrar e puxar",
             WorldDrag.InReach(0, .9, 0, .4, .35) && !WorldDrag.InReach(0, 1.3, 0, .4, .35) &&
-            WorldDrag.PullInput(0, -1, 0, 1, 0, -1) == 1 && WorldDrag.PullInput(0, -1, 0, 1, 0, 1) == 0);
+            WorldDrag.GripInput(0, -1, 0, 1, 0, -1) == 1 && WorldDrag.GripInput(0, -1, 0, 1, 0, 1) == -1);
+        bool Pivot(double[] blocks, out double angle) =>
+            WorldDrag.TryPivot(0, 0, 0, 0, -.65, 0, .01, 0, .5, 1, .2, blocks, out _, out _, out angle);
+        check("empurrar gira em sentidos opostos quando uma das pontas encontra uma pedra",
+            Pivot([.8, 1.2, .2, .6, 0, 1], out var right) && right > 0 &&
+            Pivot([-1.2, -.8, .2, .6, 0, 1], out var left) && left < 0);
+        check("empurrar contra uma parede mantém a carga e a personagem no lugar",
+            !Pivot([-2, 2, .2, .6, 0, 1], out _));
         double[] obstacle = [.55, 1, -1, 1, 0, 1];
         check("a carga acompanha a superfície e não atravessa sólidos",
             Math.Abs(WorldDrag.Support(0, 0, 0, .5, .4, (x, _) => x * .1) - .05) < 1e-10 &&

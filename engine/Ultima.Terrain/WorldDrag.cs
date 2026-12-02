@@ -16,10 +16,10 @@ internal static class WorldDrag
             Math.Max(0, Math.Abs(dx * sin + dz * cos) - halfZ)) <= Reach;
     }
 
-    internal static double PullInput(double backwardX, double backwardZ, double forwardX, double forwardZ,
+    internal static double GripInput(double backwardX, double backwardZ, double forwardX, double forwardZ,
         double inputX, double inputZ) => Math.Clamp(
             (backwardX * forwardX + backwardZ * forwardZ) * inputZ +
-            (backwardX * forwardZ - backwardZ * forwardX) * inputX, 0, 1);
+            (backwardX * forwardZ - backwardZ * forwardX) * inputX, -1, 1);
 
     // TerrainPalette order: grass, dirt, sand, stone, snow and water.
     internal static double Friction(int material) => material switch
@@ -50,21 +50,63 @@ internal static class WorldDrag
     internal static bool Clear(double x, double z, double nextX, double nextZ, double bottom, double top,
         double yaw, double halfX, double halfZ, ReadOnlySpan<double> obstacles)
     {
-        var (sin, cos) = Math.SinCos(yaw);
-        var hx = halfX * Math.Abs(cos) + halfZ * Math.Abs(sin);
-        var hz = halfX * Math.Abs(sin) + halfZ * Math.Abs(cos);
+        return ClearTurn(x, z, yaw, nextX, nextZ, yaw, bottom, top, halfX, halfZ, obstacles);
+    }
+
+    // Test the four separating axes of the oriented load and each world-space obstacle.
+    private static double Penetration(double x, double z, double yaw, double hx, double hz, ReadOnlySpan<double> box)
+    {
+        var (s, c) = Math.SinCos(yaw);
+        var bx = (box[1] - box[0]) * .5;
+        var bz = (box[3] - box[2]) * .5;
+        x -= box[0] + bx;
+        z -= box[2] + bz;
+        var ac = Math.Abs(c);
+        var absSin = Math.Abs(s);
+        return Math.Min(Math.Min(hx * ac + hz * absSin + bx - Math.Abs(x), hx * absSin + hz * ac + bz - Math.Abs(z)),
+            Math.Min(hx + bx * ac + bz * absSin - Math.Abs(x * c - z * s),
+                hz + bx * absSin + bz * ac - Math.Abs(x * s + z * c)));
+    }
+
+    internal static bool ClearTurn(double x, double z, double yaw, double nx, double nz, double nextYaw,
+        double bottom, double top, double hx, double hz, ReadOnlySpan<double> obstacles)
+    {
         for (var i = 0; i + WorldCarry.ObstacleStride <= obstacles.Length; i += WorldCarry.ObstacleStride)
         {
-            if (top <= obstacles[i + 4] || bottom + .035 >= obstacles[i + 5]) continue;
-            var after = Overlap(nextX, hx, obstacles[i], obstacles[i + 1]) *
-                Overlap(nextZ, hz, obstacles[i + 2], obstacles[i + 3]);
-            if (after <= 0) continue;
-            var before = Overlap(x, hx, obstacles[i], obstacles[i + 1]) * Overlap(z, hz, obstacles[i + 2], obstacles[i + 3]);
-            if (after >= before - 1e-7) return false;
+            var box = obstacles[i..];
+            if (top <= box[4] || bottom + .035 >= box[5]) continue;
+            var after = Penetration(nx, nz, nextYaw, hx, hz, box);
+            if (after > 1e-8 && after >= Penetration(x, z, yaw, hx, hz, box) - 1e-8) return false;
         }
         return true;
     }
 
-    private static double Overlap(double center, double half, double min, double max) =>
-        Math.Max(0, Math.Min(center + half, max) - Math.Max(center - half, min));
+    // Rotate about the moving grip. The player and grip keep their relative pose.
+    internal static bool TryPivot(double x, double z, double yaw, double playerX, double playerZ,
+        double dx, double dz, double bottom, double top, double hx, double hz, ReadOnlySpan<double> obstacles,
+        out double nx, out double nz, out double turn)
+    {
+        var step = double.Hypot(dx, dz);
+        var radians = Math.Min(.08, 2 * step / Math.Max(.15, Math.Max(hx, hz)));
+        for (var sign = -1; sign <= 1; sign += 2)
+        {
+            turn = sign * radians;
+            var clear = true;
+            nx = x;
+            nz = z;
+            for (var sample = 1; sample <= 4; sample++)
+            {
+                var t = sample * .25;
+                var (s, c) = Math.SinCos(turn * t);
+                nx = x + dx * t + (x - playerX) * (c - 1) + (z - playerZ) * s;
+                nz = z + dz * t + (z - playerZ) * (c - 1) - (x - playerX) * s;
+                if (ClearTurn(x, z, yaw, nx, nz, yaw + turn * t, bottom, top, hx, hz, obstacles)) continue;
+                clear = false;
+                break;
+            }
+            if (clear) return true;
+        }
+        (nx, nz, turn) = (x, z, 0);
+        return false;
+    }
 }

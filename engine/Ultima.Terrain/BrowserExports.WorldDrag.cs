@@ -4,9 +4,9 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    private static double _dragMass, _dragCapacity;
+    private static double _dragMass, _dragCapacity, _pushBlend;
     private static bool DragActive => _dragMass > 0;
-    private static readonly double[] DragResult = new double[4];
+    private static readonly double[] DragResult = new double[11];
     private static readonly double[] DragPose = [0, .38, -.40, -.43, .88, 0, .07, .44, 0, .12];
 
     [JSExport]
@@ -29,11 +29,11 @@ internal static partial class BrowserExports
     private static void EndGardenDrag()
     {
         if (!DragActive) return;
-        _dragMass = 0;
+        _dragMass = _pushBlend = 0;
         _movement.Stop();
     }
 
-    /// <summary>Returns player delta X/Z, object base height, and yaw facing the load.</summary>
+    /// <summary>Returns player delta X/Z, object base height, yaw facing the load, object delta X/Z and yaw delta, then torso, shoulder, elbow and finger angles in radians.</summary>
     [JSExport]
     internal static double[] MoveGardenDrag(double x, double y, double z, double objectX, double objectZ, double objectYaw,
         double halfX, double halfZ, double height, double bottom, double fx, double fz, double inputX, double inputZ,
@@ -50,8 +50,16 @@ internal static partial class BrowserExports
         awayX /= length;
         awayZ /= length;
         (fx, fz) = PlayerForward(fx, fz);
-        var input = WorldDrag.PullInput(awayX, awayZ, fx, fz, inputX, inputZ);
-        if (input <= 0) return StopDragMove();
+        var input = WorldDrag.GripInput(awayX, awayZ, fx, fz, inputX, inputZ);
+        // Blend into a forward brace with extended arms and open fingers, including against a blocked load.
+        _pushBlend += (Math.Max(0, -input) - _pushBlend) * (1 - Math.Exp(-12 * Math.Clamp(delta, 0, .1)));
+        DragResult[7] = DragPose[1] + .18 * _pushBlend;
+        DragResult[8] = DragPose[2] - .32 * _pushBlend;
+        DragResult[9] = DragPose[3] + .22 * _pushBlend;
+        DragResult[10] = DragPose[7] - .30 * _pushBlend;
+        if (Math.Abs(input) < .001) return StopDragMove();
+        var pushing = input < 0;
+        if (pushing) { awayX = -awayX; awayZ = -awayZ; input = -input; }
 
         double Floor(double px, double pz) => tunnels ? _volumes.Floor(px, pz, bottom, _kneeHeight) : _surface.Height(px, pz);
         double Support(double px, double pz) => WorldDrag.Support(px, pz, objectYaw, halfX, halfZ, Floor);
@@ -71,14 +79,24 @@ internal static partial class BrowserExports
         if (dx * awayX + dz * awayZ <= 0 || Math.Abs(dx * awayZ - dz * awayX) > .001) return StopDragMove();
         var nx = objectX + dx;
         var nz = objectZ + dz;
-        // Preserve the model's initial seating in the soil; prevent jumps over ledges.
+        var turn = 0d;
         var baseY = bottom + Support(nx, nz) - previousSupport;
-        if (!double.IsFinite(baseY) || Math.Abs(baseY - bottom) > .075 ||
-            !WorldDrag.Clear(objectX, objectZ, nx, nz, baseY, baseY + height, objectYaw, halfX, halfZ, obstacles))
-            return StopDragMove();
+        if (!WorldDrag.Clear(objectX, objectZ, nx, nz, baseY, baseY + height, objectYaw, halfX, halfZ, obstacles))
+        {
+            if (!pushing || !WorldDrag.TryPivot(objectX, objectZ, objectYaw, x, z, dx, dz, bottom,
+                bottom + height, halfX, halfZ, obstacles, out nx, out nz, out turn)) return StopDragMove();
+            baseY = bottom + WorldDrag.Support(nx, nz, objectYaw + turn, halfX, halfZ, Floor) - previousSupport;
+            if (!WorldDrag.ClearTurn(objectX, objectZ, objectYaw, nx, nz, objectYaw + turn,
+                baseY, baseY + height, halfX, halfZ, obstacles)) return StopDragMove();
+        }
+        if (!double.IsFinite(baseY) || Math.Abs(baseY - bottom) > .075) return StopDragMove();
         DragResult[0] = dx;
         DragResult[1] = dz;
         DragResult[2] = baseY;
+        DragResult[3] = yaw + turn;
+        DragResult[4] = nx - objectX;
+        DragResult[5] = nz - objectZ;
+        DragResult[6] = turn;
         return DragResult;
     }
 

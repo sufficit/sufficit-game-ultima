@@ -121,7 +121,7 @@
             }
             if (item.root && !item.rootBall) rootBall(item);
             resource.detached = true;
-            if (mesh.position.x === op.x && mesh.position.y === op.y && mesh.position.z === op.z) return true;
+            if (mesh.position.x === op.x && mesh.position.y === op.y && mesh.position.z === op.z && mesh.rotation.y === op.rot) return true;
             const obstacle = suspendObstacle(mesh);
             mesh.position.set(op.x, op.y, op.z);
             mesh.rotation.set(0, op.rot, 0);
@@ -226,7 +226,7 @@
             const weight = kilos.format(item.massKg) + ' kg';
             if (effort < 0) {
                 if (kind === 1 && obstacles.has(item.mesh) && beginDrag(engine, player, item)) {
-                    notice(item.resource.item + ' · ≈ ' + weight + '. Recue para arrastar. Aperte o mesmo botão para soltar.');
+                    notice(item.resource.item + ' · ≈ ' + weight + '. Avance para empurrar ou recue para puxar. Aperte o mesmo botão para soltar.');
                     return;
                 }
                 notice(item.resource.item + ' pesa cerca de ' + weight + ' e está pesado demais para levantar.');
@@ -244,11 +244,7 @@
             const { mesh, halfX, halfZ } = item;
             const { x, z } = mesh.position;
             if (!engine.BeginGardenDrag(item.massKg, x, z, mesh.rotation.y, halfX, halfZ, player.position.x, player.position.z)) return false;
-            target = item;
-            target.dragging = true;
-            target.dragMoved = false;
-            target.dragPose = engine.GardenDragPose();
-            target.effort = null;
+            target = Object.assign(item, { dragging: true, dragMoved: false, dragPose: engine.GardenDragPose(), effort: null });
             target.resource.carrying = true;
             target.pickable = mesh.isPickable;
             mesh.isPickable = false;
@@ -262,16 +258,21 @@
             if (!engine.CanHandleCarry()) { releaseDrag(); return 0; }
             const { mesh, halfX, halfZ, height, bottom } = target;
             const { x, y, z } = player.position;
-            const yaw = mesh.rotation.y;
-            const radius = halfX + halfZ + .10;
-            const [dx, dz, baseY, facing] = engine.MoveGardenDrag(x, y, z, mesh.position.x, mesh.position.z, yaw,
+            const yaw = mesh.rotation.y, radius = halfX + halfZ + .10;
+            const frame = engine.MoveGardenDrag(x, y, z, mesh.position.x, mesh.position.z, yaw,
                 halfX, halfZ, height, mesh.position.y + bottom, fx, fz, inputX, inputZ, delta, tunnels,
                 inputX || inputZ ? obstacleBounds(mesh.position.x, mesh.position.z, radius, radius) : emptyBounds);
+            const pose = target.dragPose, [dx, dz, baseY, facing, objectDx, objectDz, turn] = frame;
+            pose[1] = frame[7];  // Torso
+            pose[2] = frame[8];  // Shoulder
+            pose[3] = frame[9];  // Elbow
+            pose[7] = frame[10]; // Finger curl
             player.rotation.y = facing;
             if (dx || dz) {
                 player.position.x += dx;
                 player.position.z += dz;
-                mesh.position.set(mesh.position.x + dx, baseY - bottom, mesh.position.z + dz);
+                mesh.rotation.y += turn;
+                mesh.position.set(mesh.position.x + objectDx, baseY - bottom, mesh.position.z + objectDz);
                 target.dragMoved = true;
             }
             return Math.hypot(dx, dz);
@@ -323,7 +324,6 @@
                 target.closure[side] = sign * closure * weight;
             }
         }
-
         function applyPose(rig, delta) {
             if (hollows.length && ++tended >= 600) { tended = 0; regrow(); }
             if (!target || rig.wrists.length !== 2) return;
