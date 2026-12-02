@@ -139,7 +139,12 @@ globalThis.createGardenPalmContact = function (B, getEngine) {
                 label.material.useAlphaFromDiffuseTexture = true;
             }
             B.Vector3.CenterToRef(markers[1].position, markers[3].position, label.position);
-            label.position.y += .11;
+            // Keep the diagnostic readable as the player zooms the camera.
+            const camera = scene.activeCamera;
+            const distance = B.Vector3.Distance(label.position, camera.globalPosition);
+            const visibleHeight = 2 * distance * Math.tan(camera.fov * .5);
+            label.scaling.setAll(Math.max(1, visibleHeight * .031 / .085));
+            label.position.y += .08 + .06 * label.scaling.y;
             const reading = 'E ' + errors[0].toFixed(1) + ' cm   D ' + errors[1].toFixed(1) + ' cm';
             if (lastReading !== reading) {
                 texture.drawText(reading, null, 49, '32px sans-serif', 'white', 'rgba(22,28,32,.85)', true);
