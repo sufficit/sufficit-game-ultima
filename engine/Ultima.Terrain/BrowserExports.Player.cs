@@ -299,7 +299,6 @@ internal static partial class BrowserExports
         result[15] = previous;
         result[16] = progress;
         if (!hasLegs) return;
-
         Span<double> feet = stackalloc double[10];
         var spacing = isPlayer ? _spacing : DefaultBody.LegSpacing;
         var shoeOffset = isPlayer ? _shoeOffset : DefaultBody.ShoeOffset;
@@ -334,6 +333,7 @@ internal static partial class BrowserExports
                 feet[0], feet[1], leftFloor, false, feet[4], feet[5], rightFloor, false, feet[8], feet[9]);
             return;
         }
+        _ledge.Update(_movement, _posture, feet, x, z, yaw + contact[2], yaw + contact[3], _body.Height, ground, delta);
         var leftGroundSupport = leftFloor;
         var rightGroundSupport = rightFloor;
         if (naturalGait && !useVolume && _posture.CanBalance)

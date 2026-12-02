@@ -99,13 +99,25 @@ internal sealed partial class PlayerMovement
     // the start of the vertical step. Match the horizontal sweep envelope so
     // descending at an edge cannot put the body inside the side collider.
     internal double LandingSurface(double x, double z, double feet)
+        => LandingAt(x, z, feet, _radius);
+
+    internal double SoleLanding(double x, double z, double yaw, double height, double feet)
+    {
+        var (sin, cos) = Math.SinCos(yaw);
+        var radius = height * .024;
+        var heel = LandingAt(x - sin * height * .06, z - cos * height * .06, feet, radius);
+        var toe = LandingAt(x + sin * height * .075, z + cos * height * .075, feet, radius);
+        return Math.Max(LandingAt(x, z, feet, radius), Math.Max(heel, toe));
+    }
+
+    private double LandingAt(double x, double z, double feet, double radius)
     {
         var support = double.NegativeInfinity;
         foreach (var box in _solidBoxes)
         {
             var top = box.MaxY + footGap;
             if (box.StepSurface && top <= feet + .001 &&
-                x >= box.MinX - _radius && x <= box.MaxX + _radius && z >= box.MinZ - _radius && z <= box.MaxZ + _radius)
+                x >= box.MinX - radius && x <= box.MaxX + radius && z >= box.MinZ - radius && z <= box.MaxZ + radius)
                 support = Math.Max(support, top);
         }
         return support;

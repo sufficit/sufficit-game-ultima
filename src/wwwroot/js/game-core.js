@@ -3225,9 +3225,9 @@
             },
             state() {
                 if (!terrain) return null;
-                const [profile, state, mass, x, y, z, captureX, captureZ, margin, gravity] = terrain.GetPlayerBalance();
+                const [profile, state, mass, x, y, z, captureX, captureZ, margin, gravity, airborne] = terrain.GetPlayerBalance();
                 return { profile: ['normal', 'drunk', 'focused'][profile],
-                    state: ['stable', 'swaying', 'stumbling', 'fallen'][state], mass, gravity, weight: mass * gravity,
+                    state: ['stable', 'swaying', 'stumbling', 'fallen'][state], mass, gravity, weight: mass * gravity, airborne: !!airborne,
                     center: { x, y, z }, capture: { x: captureX, z: captureZ }, margin };
             }
         },

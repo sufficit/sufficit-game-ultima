@@ -108,6 +108,34 @@ internal static class OfficeTableJump
             """);
         Check(Math.Abs(sole - tabletop) < .025, "The rendered boots rest at the tabletop.", sole);
 
+        // Place the already grounded avatar at the two lateral edges, preserving the
+        // physics state of the jump. Measure the deformed vertices of each boot.
+        foreach (var x in new[] { 5.675, 7.625 })
+        {
+            await RenderAsync<double>(page, "x => BABYLON.EngineStore.LastCreatedScene.getTransformNodeByName('player').position.x = x", x);
+            await page.WaitForTimeoutAsync(850);
+            var boots = await RenderAsync<double[]>(page, """
+                () => {
+                    const mesh = BABYLON.EngineStore.LastCreatedScene.meshes.find(m => m.material?.name === 'outfit-boots');
+                    mesh.skeleton.prepare(true);
+                    const rest = mesh.getVerticesData('position'), posed = mesh.getPositionData(true, false);
+                    const point = BABYLON.Vector3.Zero(), world = mesh.computeWorldMatrix(true);
+                    const soles = [Infinity, Infinity];
+                    for (let i = 0; i < posed.length; i += 3) {
+                        BABYLON.Vector3.TransformCoordinatesFromFloatsToRef(posed[i], posed[i+1], posed[i+2], world, point);
+                        const side = rest[i] < 0 ? 0 : 1;
+                        soles[side] = Math.min(soles[side], point.y);
+                    }
+                    return soles;
+                }
+                """);
+            Log(new { x, boots });
+            Check(Math.Abs(Math.Min(boots[0], boots[1]) - tabletop) < .035 &&
+                (x < landed[0] ? boots[1] - boots[0] : boots[0] - boots[1]) > .04, "Exactly one rendered sole bears weight at the edge.", boots);
+        }
+        await RenderAsync<double>(page, "x => BABYLON.EngineStore.LastCreatedScene.getTransformNodeByName('player').position.x = x", landed[0]);
+        await SettledAsync(tabletop);
+
         await page.Keyboard.PressAsync("Space");
         var secondApex = landed[1];
         await WaitAsync(async () =>
@@ -132,7 +160,8 @@ internal static class OfficeTableJump
             await WaitAsync(async () =>
             {
                 drop = await RenderAsync<double[]>(page, Position);
-                return drop[2] < 4.53 && drop[1] < tabletop - .025;
+                return drop[1] < tabletop - .025 &&
+                    await ReadAsync<bool>(page, "async () => (await game.balance.state()).airborne");
             }, "The player begins falling after walking off the table.", timeoutMs: 3500, intervalMs: 10);
         }
         finally { await page.Keyboard.UpAsync("w"); }

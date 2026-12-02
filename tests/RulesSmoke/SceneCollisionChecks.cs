@@ -54,6 +54,26 @@ internal static class SceneCollisionChecks
         check("A jump retains the tabletop as support after landing",
             !posture.Airborne && posture.HasElevatedFeet && Math.Abs(packet[1] - (top - floor)) < 1e-9);
 
+        var stance = new PlayerLedgeStance();
+        Span<double> soles = stackalloc double[10];
+        foreach (var (x, side) in new[] { (0d, 1), (2d, -1), (1d, 0) })
+        {
+            for (var tick = 0; tick < 100; tick++)
+            {
+                soles.Clear();
+                soles[2] = -.10;
+                soles[6] = .10;
+                stance.Update(movement, posture, soles, x, 1, 0, 0, 1.75, floor, step);
+            }
+            check($"Table edge x={x} loads the supported leg and flexes the free knee",
+                Math.Abs(stance.Landing - top) < 1e-9 && Math.Abs(stance.Lean - side) < .001 &&
+                stance.SupportingSide == side && (side > 0 ? soles[1] > .09 : soles[1] == 0) &&
+                (side < 0 ? soles[5] > .09 : soles[5] == 0));
+        }
+        stance.Update(movement, posture, soles, -.20, 1, 0, 0, 1.75, floor, step);
+        check("A torso overlapping the edge cannot support two shoes in empty space",
+            double.IsNegativeInfinity(stance.Landing));
+
         posture.SetJumpInput(true);
         posture.SetJumpInput(false);
         var landingTop = movement.LandingSurface(1, 1, posture.FeetAt(floor));

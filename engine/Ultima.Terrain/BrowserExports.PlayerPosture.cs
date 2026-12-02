@@ -4,6 +4,7 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
+    private static PlayerLedgeStance _ledge = new();
     private static PlayerPosture _posture = new();
     private static readonly double[] PostureFrame = new double[PlayerPosture.ChannelCount];
 
@@ -13,6 +14,7 @@ internal static partial class BrowserExports
         _posture = new() { JumpLoadScale = WorldCarry.JumpScale(Carry.Effort) };
         AuthoredLayers.Reset();
         _outfit = new();
+        _ledge = new();
         Balance.ResetDynamics();
         LimbPendulums.Reset();
         Array.Clear(PostureFrame);
@@ -27,7 +29,7 @@ internal static partial class BrowserExports
         var feet = _posture.FeetAt(support);
         var ceiling = !_posture.NeedsJumpCeiling ? double.PositiveInfinity
             : hasTunnels && _volumes.Near(x, z) ? support : _movement.JumpCeiling(x, z, feet);
-        var landing = _posture.HasElevatedFeet ? _movement.LandingSurface(x, z, feet) : double.NegativeInfinity;
+        var landing = _posture.HasElevatedFeet ? _ledge.Landing : double.NegativeInfinity;
         if (_movement.Speed > .05) _posture.StopDancing();
         var approach = _posture.JumpPending
             ? _movement.JumpApproach(x, z, support, _posture.HasElevatedFeet, _surface, _volumes, hasTunnels)
