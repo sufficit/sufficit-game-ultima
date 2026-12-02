@@ -7,13 +7,13 @@ using Ultima.Models.Core;
 namespace Ultima.Environments;
 
 public sealed record SceneSettings(SceneCamera Camera, string Background, SceneStation[] Stations, SceneBox[] Boxes,
-    SceneWalkSettings? Walk = null, SceneSign[]? Signs = null, SceneLight[]? Lights = null, SceneCollider[]? Colliders = null)
+    SceneWalkSettings? Walk = null, SceneSign[]? Signs = null, SceneLight[]? Lights = null, SceneCollider[]? Colliders = null, SceneCastSettings? Cast = null)
 {
     private static readonly Regex Hex = new("^#[0-9a-fA-F]{6}$", RegexOptions.CultureInvariant);
 
     internal bool IsValid() => Camera is { Radius: >= 1 and <= 100, Beta: > 0 and < 3.14 } &&
         new[] { Camera.Alpha, Camera.TargetX, Camera.TargetY, Camera.TargetZ }.All(value => Math.Abs(value) <= 500) &&
-        IsColor(Background) && (Walk is null || Walk.IsValid()) &&
+        IsColor(Background) && (Walk is null || Walk.IsValid()) && (Cast is null || Cast.IsValid()) &&
         (Signs is null || Signs.Length <= 24 && Signs.All(sign => sign is not null && sign.Text is { Length: > 0 and <= 64 } &&
             At(sign.X, sign.Y, sign.Z) && sign.Width is > 0 and <= 16 && sign.Height is > 0 and <= 8)) &&
         (Lights is null || Lights.Length <= 12 && Lights.All(light => light is not null &&

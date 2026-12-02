@@ -152,7 +152,7 @@ internal static partial class BrowserExports
     internal static void ConfigureAuthoredScene(double[] bounds, double[] boxes, double orbitRadius, int stepSurfaceCount)
     {
         _movement.SetSceneBounds(bounds);
-        _movement.SetSolidBoxes(boxes, stepSurfaceCount);
+        _movement.SetSolidBoxes(boxes, stepSurfaceCount); Cast.SetScene(bounds, boxes);
         Camera.SetDefaultRadius(orbitRadius);
     }
 
@@ -263,7 +263,7 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static double[] UpdateRemoteAvatars(double delta, double playerX, double playerZ)
-        => _remoteAvatars!.Tick(delta, playerX, playerZ);
+        => Cast.Advance(_remoteAvatars!, delta).Tick(delta, playerX, playerZ);
 
     private static void AnimateCharacterFrame(Span<double> result, double x, double y, double z, double yaw,
         double phase, double weight, double clock, double speech, double elapsed, double duration,

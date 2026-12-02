@@ -2,7 +2,7 @@
 
 ## Jogar
 
-- [Guia do jogador](USAGE-JOGO.md) — controles, coleta, Guardiã e multiplayer. [Touch action wheel](activities/202612012200-touch-action-wheel.md).
+- [Guia do jogador](USAGE-JOGO.md) — controles, coleta, Guardiã e multiplayer. [Touch action wheel](activities/202612012200-touch-action-wheel.md). [Scene cast](activities/202612020330-scene-cast.md).
 - [Desktop packages for Linux and Windows](USAGE-DESKTOP.md)
 - [NPC dialogue guide](USAGE-DIALOGUE.md) — conversation topics and how to extend them.
 - [Environments and mission API guide](USAGE-ENVIRONMENTS.md).

@@ -654,7 +654,7 @@
         addRemote(id, name) { post('addRemote', [id, name]); },
         renameRemote(id, name) { post('renameRemote', [id, name]); }, attachInput(canvas, modules, bridge) { dotnet = bridge; setupInput(canvas, modules); }, restorePose, sendPose,
         updateRemote(id, x, z, ry) { post('updateRemote', [id, x, z, ry]); },
-        removeRemote(id) { post('removeRemote', [id]); },
+        removeRemote(id) { post('removeRemote', [id]); }, setCast(cast) { post('setCast', [cast]); }, castStatus() { return query('castStatus', []); },
         setMapTiles(tiles) { post('setMapTiles', [tiles]); },
         setMapJobs(jobs) { post('setMapJobs', [jobs]); },
         setWorldEdits(edits, revision) { post('setWorldEdits', [edits, revision]); },

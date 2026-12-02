@@ -47,6 +47,48 @@ Players can design environment definitions as JSON. The pilot loads a published
 catalog. The in-game editor and publishing permissions for player environments
 are future work.
 
+## Characters from outside data
+
+A scene can receive its characters from outside the game: who is there, what each one is doing and which of
+them have an open exchange. The scene declares where they go, in `scene.cast`:
+
+```json
+"cast": {
+  "seats": [{"x": -6.8, "z": -3.52, "yaw": 3.141593}],
+  "meetings": [{"a": {"x": 4.4, "z": 1.9, "yaw": 1.570796}, "b": {"x": 5.5, "z": 1.9, "yaw": -1.570796}}]
+}
+```
+
+`yaw` is in radians and 0 faces +Z. Characters take the seats in roster order; those beyond the last seat
+stand in a line past it. Up to 64 seats and 16 meeting places.
+
+The page that owns the data hands the game a cast:
+
+```js
+game.setCast({
+  characters: [{ id: "a1", name: "Ana", state: "working", task: { title: "Review the order" } }],
+  exchanges: [{ from: "a1", to: "b2" }]
+});
+```
+
+`state` is one of `working`, `waiting`, `queued`, `idle`, `paused`, `failed`, `away` and colours the dot
+beside the task under the character's name. Send the whole cast again whenever it changes. Characters that
+are no longer in it leave; up to 48 are drawn.
+
+Two characters with an exchange walk to a free meeting place and face each other. When none is free, or the
+second one is already in a meeting, the first walks to the second's side. They walk at 1.25 m/s around the
+scene's solid boxes and colliders, and return to their seats when the exchange is gone.
+
+A page that embeds the game in a frame sends the same object as a message, and the game answers
+`{ type: "ultima.ready" }` to its parent when it loads:
+
+```js
+frame.contentWindow.postMessage({ type: "ultima.cast", cast }, "https://sufficit.github.io");
+```
+
+The game draws what it receives and sends nothing else back. Credentials and the source of the data stay in
+the embedding page. `game.castStatus()` returns each character's position and caption.
+
 ## Player body
 
 The top-level `playerBody` entry in [environments.json](../src/wwwroot/environments.json)

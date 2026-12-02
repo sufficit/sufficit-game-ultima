@@ -87,6 +87,13 @@ What this needs that Ultima does not have, which is the point of the exercise:
    source of that data (an agent orchestration service, a ticket system, a
    build farm) is an adapter outside the engine and outside this repository.
 
+Status (2026-12-02): needs 1 to 3 have a first form in the engine, the
+[scene cast](USAGE-ENVIRONMENTS.md#characters-from-outside-data): a roster handed in as data, seats and
+meeting places declared by the scene, the engine walking characters around the furniture, and a task label
+under each name. The office game embeds the engine in a frame and hands it the cast, so it copies no engine
+source. Still missing: postures driven by state (sitting at the desk), a visible link between two characters,
+and the realistic avatar for cast characters. [Record](activities/202612020330-scene-cast.md)
+
 Ultima already has a walkable office environment with a mission board
 ([environments](USAGE-ENVIRONMENTS.md)); it is the starting scene, not the game.
 

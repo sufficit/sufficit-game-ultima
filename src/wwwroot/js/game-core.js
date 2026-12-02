@@ -2509,11 +2509,8 @@
         if (dotnet) { dotnet.invokeMethodAsync('OnRemoteCount', remotes.size); }
     }
 
-    function renameRemote(id, name) {
-        const p = remotes.get(id);
-        if (!p) { return; }
-        drawRemoteLabel(p.texture, name);
-    }
+    function renameRemote(id, name) { const p = remotes.get(id); if (p) drawRemoteLabel(p.texture, name); }
+    const sceneCast = globalThis.createSceneCast(BABYLON, { getEngine: () => terrain, getScene: () => scene, authored, remotes, addRemote, renameRemote, removeRemote });
 
     function updateRemote(id, x, z, ry) {
         const p = remotes.get(id);
@@ -3242,6 +3239,7 @@
         applyWorldOp(op) { return applyWorldOp(op); },
         setCollectedResources(entries) { setCollectedResources(entries); },
         carryStatus() { return gardenCarry.status(); },
+        setCast(cast) { return sceneCast.set(cast); }, castStatus() { return sceneCast.status(); },
         carryBarePatches() { return gardenCarry.barePatches(); },
         windDebugMode(enabled) { return windDebug = enabled ?? windDebug; },
         setDustSettings(options) {
