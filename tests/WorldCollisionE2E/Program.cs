@@ -28,6 +28,9 @@ try
     });
     switch (scenario)
     {
+        case "contact-pivot-timing":
+            await ContactPivot.RunAsync(browser, profile: true);
+            break;
         case "contact-pivot":
             await ContactPivot.RunAsync(browser);
             break;

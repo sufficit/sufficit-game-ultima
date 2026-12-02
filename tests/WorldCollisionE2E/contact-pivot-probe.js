@@ -2,6 +2,54 @@
 // input loop, movement, rendered skin and collision code from the release under test.
 const pivotReplay = G.pivotReplay = {
     frames: 0, draws: [], movement: [], palmMax: 0, palmSamples: 0, contacts: 0,
+    cpu: [], simulation: [], prepare: [], submit: [], gpu: [], sizes: new Set(), pending: [],
+    enableGpu() {
+        this.gl = engine._gl;
+        this.timer = this.gl?.getExtension('EXT_disjoint_timer_query_webgl2');
+    },
+    drainGpu() {
+        if (!this.pending.length) return true;
+        const gl = this.gl;
+        const disjoint = gl.getParameter(this.timer.GPU_DISJOINT_EXT);
+        this.pending = this.pending.filter(query => {
+            if (!disjoint && !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) return true;
+            if (!disjoint) this.gpu.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6);
+            gl.deleteQuery(query);
+            return false;
+        });
+        return !this.pending.length;
+    },
+    begin(start) {
+        this.active = this.frames > 0;
+        this.start = start;
+    },
+    prepared() {
+        if (this.active) this.prepare.push(performance.now() - this.moved);
+    },
+    beforeDraw() {
+        if (!this.active) return;
+        this.sizes.add(engine.getRenderWidth() + 'x' + engine.getRenderHeight());
+        if (this.lastDraw !== null) this.draws.push(this.start - this.lastDraw);
+        this.lastDraw = this.start;
+        if (this.timer) {
+            this.drainGpu();
+            this.query = this.gl.createQuery();
+            this.gl.beginQuery(this.timer.TIME_ELAPSED_EXT, this.query);
+        }
+        this.submitted = performance.now();
+    },
+    afterDraw() {
+        if (!this.active) return;
+        this.submit.push(performance.now() - this.submitted);
+        if (this.query) {
+            this.gl.endQuery(this.timer.TIME_ELAPSED_EXT);
+            this.pending.push(this.query);
+            this.query = null;
+        }
+    },
+    end() {
+        if (this.active) this.cpu.push(performance.now() - this.start);
+    },
     ready() { return [...gatherableMeshes.values()].some(item => item.asset === 'prop.log'); },
     stage(side) {
         const x = -20, z = -.5;
@@ -41,6 +89,7 @@ const pivotReplay = G.pivotReplay = {
         throw Error('No heavy release log in the garden');
     },
     run(key, frames) {
+        this.lastDraw = null;
         this.key = key;
         this.frames = frames;
         G.ultimaFixedStep = 1/60;
@@ -48,6 +97,8 @@ const pivotReplay = G.pivotReplay = {
     },
     afterMove(ms) {
         if (!this.frames) return;
+        this.moved = performance.now();
+        this.simulation.push(this.moved - this.start);
         this.movement.push(ms);
         if (terrain.GardenDragImpact()[0]) this.contacts++;
         if (--this.frames === 0) {
@@ -59,6 +110,8 @@ const pivotReplay = G.pivotReplay = {
         return { yaw: this.load.rotation.y, x: this.load.position.x, z: this.load.position.z,
             px: player.position.x, pz: player.position.z, collisions: obstacles.has(this.load),
             dragging: !!gardenCarry.status()?.dragging, palmMax: this.palmMax, palmSamples: this.palmSamples,
+            render: { adapter: engine.getGlInfo().renderer, sizes: [...this.sizes] },
+            cpu: this.cpu, simulation: this.simulation, prepare: this.prepare, submit: this.submit, gpu: this.gpu,
             contacts: this.contacts, movement: this.movement, draws: this.draws };
     }
 };

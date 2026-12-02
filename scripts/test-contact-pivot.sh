@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # With no arguments, regenerate the release catalogs and publish an isolated replay site.
 # CI passes its existing published wwwroot so the replay exercises the deployable artifact.
+# Set ULTIMA_PIVOT_SCENARIO=contact-pivot-timing for three paired GPU timing runs per mode.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
@@ -37,5 +38,5 @@ export ULTIMA_CHROMIUM="${ULTIMA_CHROMIUM:-$(command -v google-chrome || command
 export ULTIMA_CHROMIUM_ARGS="${ULTIMA_CHROMIUM_ARGS:---no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader}"
 dotnet build tests/WorldCollisionE2E -c Release
 for mode in main worker; do
-    ULTIMA_MODE="$mode" dotnet run --no-build --project tests/WorldCollisionE2E -c Release -- contact-pivot
+    ULTIMA_MODE="$mode" dotnet run --no-build --project tests/WorldCollisionE2E -c Release -- "${ULTIMA_PIVOT_SCENARIO:-contact-pivot}"
 done
