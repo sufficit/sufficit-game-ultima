@@ -153,6 +153,30 @@ internal static class OfficeTableJump
         Check(secondApex > landed[1] + .45 && Math.Abs(secondLanding[1] - landed[1]) < .02,
             "The avatar can jump again from the tabletop and land at the same height.", new { secondApex, secondLanding });
 
+        // Measure rendered knee and ankle displacement relative to the actor during descent.
+        await RenderAsync<bool>(page, """
+            () => {
+                const scene = BABYLON.EngineStore.LastCreatedScene;
+                const actor = scene.getTransformNodeByName('player');
+                const rig = scene.meshes.find(m => m.material?.name === 'outfit-boots').skeleton;
+                const joints = ['calf_l', 'foot_l', 'calf_r', 'foot_r'].map(name =>
+                    rig.bones.find(bone => bone.name === name).getTransformNode());
+                const sample = globalThis.tableExit = { maxDelta: 0, frames: 0 };
+                let previous;
+                scene.onAfterRenderObservable.add(() => {
+                    const inverse = actor.computeWorldMatrix(true).clone().invert();
+                    const points = joints.map(j => BABYLON.Vector3.TransformCoordinates(
+                        j.computeWorldMatrix(true).getTranslation(), inverse));
+                    if (previous && actor.position.y < .415 && actor.position.y > .07) {
+                        sample.frames++;
+                        for (let i = 0; i < points.length; i++)
+                            sample.maxDelta = Math.max(sample.maxDelta, BABYLON.Vector3.Distance(previous[i], points[i]));
+                    }
+                    previous = points;
+                });
+                return true;
+            }
+            """);
         double[] drop = [], below = [];
         await page.Keyboard.DownAsync("w");
         try
@@ -181,7 +205,9 @@ internal static class OfficeTableJump
             "The avatar settles at ground height after leaving the table.", timeoutMs: 4000, intervalMs: 30);
         var floor = await SettledAsync(start[1]);
         Check(Math.Abs(floor[1] - start[1]) < .025 && errors.IsEmpty, "The player returns to floor height.", new { floor, errors });
-        Log(new { build, mode = Mode, secondApex, secondLanding, sole, floor });
+        var exit = await RenderAsync<double[]>(page, "() => [tableExit.frames, tableExit.maxDelta]");
+        Log(new { build, mode = Mode, secondApex, secondLanding, sole, floor, exit });
+        Check(exit[0] > 0 && exit[1] < .18, "Knees and ankles remain continuous while descending the table.", exit);
 
         // The knees flex after touchdown and lower the root for a moment.
         // Sample the height once it stops changing.

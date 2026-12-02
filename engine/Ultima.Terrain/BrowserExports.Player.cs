@@ -316,6 +316,7 @@ internal static partial class BrowserExports
             }
             else if (PlayerFeet.Apply(feet, contact, result[0], _spacing, _shoeOffset, delta, softSwing: naturalGait, PlayerPose.StanceShare(naturalGait, speed, walkSpeed, runSpeed)) && !naturalGait)
                 _movement.Trip(0.7);
+            _ledge.FollowDrop(feet, contact, _posture.SteppedOff, yaw, spacing, shoeOffset, delta);
             PlayerPose.Brace(result, _movement.Recover(delta));
         }
         var leftX = x + feet[2];
@@ -394,7 +395,6 @@ internal static partial class BrowserExports
         }
         if (naturalGait) PlayerGaitPose.DistributeSpineTwist(result, gait);
     }
-
     private static double Floor(double x, double z, double y, bool useVolume)
         => useVolume ? _volumes.Floor(x, z, y, _kneeHeight) : _surface.Height(x, z);
 }

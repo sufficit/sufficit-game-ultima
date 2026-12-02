@@ -120,6 +120,7 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
         {
             // Retain the last absolute height when support ends at a ledge.
             _feet = _cameraSupport;
+            _dropStartHeight = _feet;
             _elevated = false;
             _airborne = true;
             _verticalSpeed = 0;

@@ -70,10 +70,23 @@ internal static class SceneCollisionChecks
                 stance.SupportingSide == side && (side > 0 ? soles[1] > .09 : soles[1] == 0) &&
                 (side < 0 ? soles[5] > .09 : soles[5] == 0));
         }
+        for (var i = 0; i < 100; i++)
+        {
+            soles.Clear();
+            soles[2] = -.10;
+            soles[6] = .10;
+            stance.Update(movement, posture, soles, 0, 1, 0, 0, 1.75, floor, step);
+        }
+        var beforeRelease = soles[1];
+        soles.Clear();
+        soles[2] = -.10;
+        soles[6] = .10;
         stance.Update(movement, posture, soles, -.20, 1, 0, 0, 1.75, floor, step);
         check("A torso overlapping the edge cannot support two shoes in empty space",
             double.IsNegativeInfinity(stance.Landing));
 
+        check("The same free ankle starts extending smoothly as the other shoe leaves the table",
+            soles[1] < beforeRelease && soles[1] > .8 * beforeRelease && soles[5] == 0);
         posture.SetJumpInput(true);
         posture.SetJumpInput(false);
         var landingTop = movement.LandingSurface(1, 1, posture.FeetAt(floor));
@@ -86,6 +99,7 @@ internal static class SceneCollisionChecks
             posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0,
                 movement.LandingSurface(1, 1, posture.FeetAt(floor)));
         posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0);
+        check("A passive drop begins in the departing stance without a jump tuck", packet[6] < .001);
         var fallsFromLedge = posture.Airborne && posture.FeetAt(floor) > floor;
         for (var i = 0; i < 65; i++) posture.Advance(packet, floor, double.PositiveInfinity, step, 0, 0);
         check("Walking off a platform falls from the old height and settles at floor level",

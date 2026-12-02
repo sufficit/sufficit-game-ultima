@@ -16,8 +16,10 @@ internal sealed partial class PlayerPosture
 
     private const double VigorRecovery = .05;
     private double _takeoff = -1, _heldTime, _dip, _arms, _landing = -1, _landingStrength;
+    private double? _dropStartHeight;
     private bool _jumpHeld, _jumpReleased;
 
+    internal bool SteppedOff => _dropStartHeight.HasValue;
     internal bool PreparingJump => _takeoff >= 0;
     internal double JumpVigor { get; private set; } = 1;
     internal double JumpLoadScale { get; set; } = 1;
@@ -49,6 +51,7 @@ internal sealed partial class PlayerPosture
         JumpVigor = Math.Max(0, JumpVigor - (.11 + .07 * charge));
         _takeoff = -1;
         _heldTime = 0;
+        _dropStartHeight = null;
         _airborne = true;
         _elevated = false;
         _feet = _cameraSupport;
@@ -56,6 +59,7 @@ internal sealed partial class PlayerPosture
 
     private void Land(double impactSpeed)
     {
+        _dropStartHeight = null;
         // A step down barely flexes the knees. A full jump lands at TakeoffSpeed.
         _landingStrength = LandingDip * Math.Clamp(impactSpeed / TakeoffSpeed, 0, 1.4);
         _landing = 0;
@@ -102,6 +106,13 @@ internal sealed partial class PlayerPosture
     // Height above the support gates the pose so it starts and ends at zero.
     private double Tuck(double height)
     {
+        if (_dropStartHeight is double start)
+        {
+            // Stepping into space carries the departing stance into flight. A mild
+            // knee flexion develops as the body drops, then releases near the floor.
+            return .18 * PlayerPose.SmoothStep(0, .18, start - _feet) *
+                PlayerPose.SmoothStep(0, .16, height);
+        }
         var rise = Math.Clamp(_verticalSpeed / TakeoffSpeed, -1, 1);
         return Math.Min(1, height * 5) * (0.55 + 0.45 * rise);
     }

@@ -13,3 +13,9 @@ C# samples the centre, heel and toe of each shoe against authored landing boxes 
 RulesSmoke covers both lateral edges, two feet on the top and both shoes beyond the edge. JavaScript unit tests, the Release client publish and terrain WebAssembly build passed. A local WebGL2 replay jumped onto the 0.416 m office coffee table and sampled the deformed vertices of each boot on both edges in main-thread and worker mode. The bearing sole measured 0.416 m and the free sole 0.529–0.530 m. Jumping again and walking off to floor height passed in both modes. The local browser replay used an isolated untrimmed client publish after a mixed incremental interpreter build failed during startup.
 
 See the [rendered table regression](../../tests/WorldCollisionE2E/OfficeTableJump.cs) and [physics checks](../../tests/RulesSmoke/SceneCollisionChecks.cs).
+
+## Walking off the edge
+
+A rendered replay exposed an ankle moving 0.46 m in actor space in a single frame as the player changed input during descent. The walking cycle was still using world-space stance contacts in the air. C# now carries each ankle's departing position, lift and rotation into the passive fall. The free knee extends progressively, and ground contacts take over during the first 0.18 seconds after touchdown. The dressed rig continues following these ankle targets throughout the descent.
+
+The regression measures the skinned knee and ankle nodes during the office walk-off. In the final local WebGL2 replay, the largest frame-to-frame displacement was 0.085 m on the main thread and 0.097 m in the worker, across 43 sampled frames each. The mirrored single-leg stance, second jump, horizontal momentum and return to floor height passed in both modes.
