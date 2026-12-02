@@ -68,9 +68,34 @@ internal static class ContactPivot
         await page.Keyboard.PressAsync("r");
         var before = await Sample();
         Check(before.GetProperty("dragging").GetBoolean(), "heavy grip engaged");
+        var measureOwner = trial > 0 && Environment.GetEnvironmentVariable("ULTIMA_OWNER_TIMING") == "1";
+        if (measureOwner)
+            await page.EvaluateAsync("""
+                () => {
+                    const state = window.pivotOwner = { intervals: [], previous: null, hidden: false };
+                    const tick = t => {
+                        state.hidden ||= document.hidden;
+                        if (state.previous !== null) state.intervals.push(t - state.previous);
+                        state.previous = t;
+                        state.frame = requestAnimationFrame(tick);
+                    };
+                    state.frame = requestAnimationFrame(tick);
+                }
+                """);
         var pushed = await Advance("KeyW", 75);
         var held = await Advance(side == 0 ? "KeyW" : "", 15);
         var reversed = await Advance("KeyS", 40);
+        JsonElement? owner = measureOwner ? await page.EvaluateAsync<JsonElement>("""
+            () => {
+                const state = window.pivotOwner;
+                cancelAnimationFrame(state.frame);
+                delete window.pivotOwner;
+                const intervals = state.intervals.sort((a,b) => a-b);
+                const count = intervals.length;
+                return { count, p95: count ? intervals[Math.ceil(count * .95) - 1] : null,
+                    hidden: state.hidden, focused: document.hasFocus() };
+            }
+            """) : null;
         var turn = Number(pushed,"yaw") - Number(before,"yaw");
         Check(Number(pushed,"contacts") > 0 && (side == 0 ? Math.Abs(turn) < 1e-6 : side * turn > .015),
             "turn follows the side of impact", new { side, turn, pushed });
@@ -108,7 +133,7 @@ internal static class ContactPivot
             await RenderAsync<object?>(page, "() => pivotReplay.stopDrawing()");
             afterReplayIdle = await MeasureIdleAsync(page);
         }
-        Log(new { Mode, side, debug, trial, mass, measureStages, captureGpu, idleTiming, afterReplayIdle, stageP95Ms, turnDegrees = turn*180/Math.PI, frames,
+        Log(new { Mode, side, debug, trial, mass, measureStages, captureGpu, idleTiming, afterReplayIdle, owner, stageP95Ms, turnDegrees = turn*180/Math.PI, frames,
             rafIntervalP95 = timing.GetProperty("rafIntervals").GetArrayLength() > 0 ? P95(timing,"rafIntervals") : (double?)null,
             rafDelayP95 = timing.GetProperty("rafDelay").GetArrayLength() > 0 ? P95(timing,"rafDelay") : (double?)null,
             skipped = frames - submissions, render = timing.GetProperty("render"),
@@ -163,6 +188,11 @@ internal static class ContactPivot
                 return { median: intervals[44], p95: intervals[85], screenX, screenY };
             }
             """).WaitAsync(TimeSpan.FromSeconds(15));
+        }
+        catch (PlaywrightException ex) when (!page.IsClosed && ex.Message.Contains("Execution context was destroyed", StringComparison.Ordinal))
+        {
+            Console.Error.WriteLine("Idle animation frame calibration interrupted by navigation.");
+            return null;
         }
         catch (TimeoutException)
         {
