@@ -32,7 +32,10 @@ public partial class Index
 
     private async Task<bool> ApplyLiveGraphicsAsync(LiveGraphicsSettings settings)
     {
-        if (!await JS.InvokeAsync<bool>("game.graphics.apply", (object)settings.ToInterop()))
+        var applied = _graphicsHost is null
+            ? await JS.InvokeAsync<bool>("game.graphics.apply", (object)settings.ToInterop())
+            : await _graphicsModule!.InvokeAsync<bool>("setViewportScale", settings.ViewportScale);
+        if (!applied)
             throw new InvalidOperationException("The renderer is not ready.");
 
         _liveGraphics = settings;

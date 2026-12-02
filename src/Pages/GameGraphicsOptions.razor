@@ -10,57 +10,63 @@
                                data-close-graphics="" OnClick="Close" />
             </header>
             @RenderLevel(GraphicsLevel.Resolution)
-            <SUIExpansionPanel Title="Terreno e vegetação">
-                <SUIStack Spacing="2">
-                    @RenderLevel(GraphicsLevel.Density)
-                    @foreach (var option in GraphicsLevel.Terrain)
-                    {
-                        @RenderLevel(option)
-                    }
-                </SUIStack>
-            </SUIExpansionPanel>
-            <SUIExpansionPanel Title="Sombras e oclusão">
-                <SUIStack Spacing="2">
-                    @RenderLevel(GraphicsLevel.ShadowStrength)
-                    @foreach (var option in GraphicsLevel.Shadows)
-                    {
-                        @RenderLevel(option)
-                    }
-                </SUIStack>
-            </SUIExpansionPanel>
-            <SUIExpansionPanel Title="Efeitos e suavização">
-                <SUIStack Spacing="2">
-                    @RenderLevel(GraphicsLevel.Fxaa)
-                    @foreach (var option in GraphicsLevel.Effects)
-                    {
-                        @RenderLevel(option)
-                    }
-                </SUIStack>
-            </SUIExpansionPanel>
+            @if (!ResolutionOnly)
+            {
+                <SUIExpansionPanel Title="Terreno e vegetação">
+                    <SUIStack Spacing="2">
+                        @RenderLevel(GraphicsLevel.Density)
+                        @foreach (var option in GraphicsLevel.Terrain)
+                        {
+                            @RenderLevel(option)
+                        }
+                    </SUIStack>
+                </SUIExpansionPanel>
+                <SUIExpansionPanel Title="Sombras e oclusão">
+                    <SUIStack Spacing="2">
+                        @RenderLevel(GraphicsLevel.ShadowStrength)
+                        @foreach (var option in GraphicsLevel.Shadows)
+                        {
+                            @RenderLevel(option)
+                        }
+                    </SUIStack>
+                </SUIExpansionPanel>
+                <SUIExpansionPanel Title="Efeitos e suavização">
+                    <SUIStack Spacing="2">
+                        @RenderLevel(GraphicsLevel.Fxaa)
+                        @foreach (var option in GraphicsLevel.Effects)
+                        {
+                            @RenderLevel(option)
+                        }
+                    </SUIStack>
+                </SUIExpansionPanel>
+            }
             <SUIStack Row="true" Spacing="2" Wrap="true" AlignItems="center">
                 <SUIButton VariantValue="SUIVariant.Outlined" Disabled="_busy"
-                           OnClick="@(() => ApplyAsync(LiveGraphicsSettings.Default))">Restaurar ajustes</SUIButton>
+                           OnClick="@(() => ApplyAsync(ResolutionOnly ? Settings with { Resolution = 0 } : LiveGraphicsSettings.Default))">Restaurar ajustes</SUIButton>
                 @if (_status is not null)
                 {
                     <span class="graphics-popup__status" role="status">@_status</span>
                 }
             </SUIStack>
-            <SUIExpansionPanel Title="Perfil de inicialização" StartIcon="settings">
-                <SUIStack Spacing="2">
-                    <SUISelect TValue="string" Id="graphics-boot-profile" Label="Perfil" Value="Style" ValueChanged="StyleChanged">
-                        @foreach (var (style, label) in Options)
+            @if (!ResolutionOnly)
+            {
+                <SUIExpansionPanel Title="Perfil de inicialização" StartIcon="settings">
+                    <SUIStack Spacing="2">
+                        <SUISelect TValue="string" Id="graphics-boot-profile" Label="Perfil" Value="Style" ValueChanged="StyleChanged">
+                            @foreach (var (style, label) in Options)
+                            {
+                                <SUISelectItem Value="@style">@label</SUISelectItem>
+                            }
+                        </SUISelect>
+                        @RenderLevel(GraphicsLevel.Materials)
+                        @if (Dirty)
                         {
-                            <SUISelectItem Value="@style">@label</SUISelectItem>
+                            <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
+                                       OnClick="Reload">Recarregar para aplicar</SUIButton>
                         }
-                    </SUISelect>
-                    @RenderLevel(GraphicsLevel.Materials)
-                    @if (Dirty)
-                    {
-                        <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
-                                   OnClick="Reload">Recarregar para aplicar</SUIButton>
-                    }
-                </SUIStack>
-            </SUIExpansionPanel>
+                    </SUIStack>
+                </SUIExpansionPanel>
+            }
         </SUIStack>
     </SUIContainer>
 </dialog>
@@ -76,6 +82,7 @@
     [Parameter, EditorRequired] public LiveGraphicsSettings Settings { get; set; } = LiveGraphicsSettings.Default;
     [Parameter, EditorRequired] public Func<LiveGraphicsSettings, Task<bool>> Apply { get; set; } = default!;
     [Parameter, EditorRequired] public string Style { get; set; } = "padrao";
+    [Parameter] public bool ResolutionOnly { get; set; }
     [Parameter] public bool Dirty { get; set; }
     [Parameter] public EventCallback<string> StyleChanged { get; set; }
     [Parameter] public EventCallback Reload { get; set; }

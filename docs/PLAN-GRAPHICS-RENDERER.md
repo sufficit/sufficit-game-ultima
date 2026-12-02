@@ -292,7 +292,14 @@ until the maintainer says otherwise:
      stump and three soil layers, measured 1.44 m total depth and verified
      persistence after reload, a 0.48 m legacy excavation and concurrent
      collection across two tabs. The mouse run also checked hover previews.
-   - Pending page integration includes graphics options, station selection
+   - Scene resolution is available in the Graphics panel. Its manual scale follows
+     the native device pixel ratio on resize, while the view and input coordinates
+     remain in CSS pixels. Automatic restores the original ratio. Reset preserves
+     preferences for the other renderer. The local Release AOT scenario
+     `graphics-resolution` passed in both workers at 50%, after resizing and
+     reloading, and after restoring the default. RulesSmoke and 36 JS tests passed.
+     The local non-AOT publish compiled but Mono asserted before game startup.
+   - Pending page integration includes the remaining graphics options, station selection
      and animation sounds.
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
      routed to the scene's remote bodies, without a scenario yet.
@@ -311,5 +318,6 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, the graphics options and station selection on the
-Graphics path, then the remaining scenarios.
+Next action: checkpoint 9, extend the Graphics panel to supported vegetation and
+lighting controls. Station selection depends on hosting authored scenes from
+the environment browser, which currently starts Babylon directly.

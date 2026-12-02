@@ -5,6 +5,7 @@
 let worker = null;
 let detach = null;
 let hostPage = null;
+let resizeHost = null;
 let statsId = 0;
 const pendingStats = new Map();
 const gpuTiming = new URLSearchParams(location.search).get('gpuTiming') === '1';
@@ -29,15 +30,24 @@ export function exposeMain(page) {
 
 // host: the game page (Index) drives this scene, so it also receives ticks, the interaction keys and the calls the
 // page makes through window.game (see hostCall).
-export function start(canvas, page, host = false, bridge = null) {
+export function start(canvas, page, host = false, bridge = null, initialScale = 1) {
     const off = canvas.transferControlToOffscreen();
     worker = new Worker(new URL('graphics-worker.js', import.meta.url), { type: 'module' });
-    const size = () => ({ width: Math.max(1, canvas.clientWidth), height: Math.max(1, canvas.clientHeight), ratio: globalThis.devicePixelRatio || 1 });
+    let viewportScale = initialScale;
+    const size = () => ({ width: Math.max(1, canvas.clientWidth), height: Math.max(1, canvas.clientHeight), ratio: (globalThis.devicePixelRatio || 1) * viewportScale });
     worker.addEventListener('message', (e) => {
         const msg = e.data || {};
         if (msg.type === 'ready') {
             document.documentElement.dataset.graphicsGame = 'ready';
-            if (host) page?.invokeMethodAsync('Ready');
+            // A resize during engine startup may have arrived before its canvas was ready.
+            worker.postMessage({ type: 'size', ...size() });
+            if (host) {
+                resizeHost = scale => {
+                    viewportScale = scale;
+                    worker.postMessage({ type: 'size', ...size() });
+                };
+                page?.invokeMethodAsync('Ready');
+            }
         }
         // On the game page the pose takes the page's own route: saved for the next visit, the peers and the session.
         else if (msg.type === 'pose' && host) globalThis.game.sendPose(msg.pose[0], msg.pose[1], msg.pose[2]);
@@ -111,13 +121,20 @@ export function defaultRenderer() {
 
 // The game page by its canvas id (Index with the Graphics renderer); bridge is the page's own callback reference,
 // which its input bridge calls for Escape and the touch buttons.
-export async function startHost(canvasId, page, bridge, environment) {
-    start(document.getElementById(canvasId), page, true, bridge);
+export async function startHost(canvasId, page, bridge, environment, scale) {
+    start(document.getElementById(canvasId), page, true, bridge, scale);
     // The player returns where the last visit left it, by the rules of the engine (PlayerPoseRecord).
     const pose = await globalThis.game.restorePose(environment, { x: 0, z: 0, ry: 0 }, null);
     if (pose.x || pose.z || pose.ry) world('spawn', JSON.stringify(pose));
     // Until the page's world clock answers, the sky follows the browser's clock, as the Babylon.js game does.
     world('time', String(Date.now()));
+}
+
+// The Blazor panel supplies a fraction of native DPR. Projection and pointer coordinates stay in CSS pixels.
+export function setViewportScale(scale) {
+    if (!resizeHost) return false;
+    resizeHost(scale);
+    return true;
 }
 
 // The device in use, for the page's control hints (body[data-input]), as the Babylon.js game reports it.
@@ -193,6 +210,7 @@ export function world(kind, json) {
 }
 
 export function stop() {
+    resizeHost = null;
     detach?.();
     worker?.terminate();
     worker = null;

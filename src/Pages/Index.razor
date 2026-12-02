@@ -467,7 +467,7 @@
         <GameTouchControls />
         @if (_graphicsOpen)
         {
-            <GameGraphicsOptions Settings="_liveGraphics" Apply="ApplyLiveGraphicsAsync" Style="@_gfxStyle" Dirty="@(_gfxDirty || _liveGraphics.Level(GraphicsLevel.Materials) != _materialLevelAtBoot)"
+            <GameGraphicsOptions ResolutionOnly="@(_graphicsHost is not null)" Settings="_liveGraphics" Apply="ApplyLiveGraphicsAsync" Style="@_gfxStyle" Dirty="@(_gfxDirty || _liveGraphics.Level(GraphicsLevel.Materials) != _materialLevelAtBoot)"
                                  StyleChanged="SetGfxAsync" Reload="ReloadGraphicsProfile" Close="CloseGraphicsAsync" />
         }
 
