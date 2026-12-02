@@ -45,9 +45,11 @@ export function start(canvas, page, host = false, bridge = null) {
             pendingStats.get(msg.id)?.(JSON.parse(msg.json));
             pendingStats.delete(msg.id);
         }
+        else if (msg.type === 'hud' && host) globalThis.UltimaWorldHud?.draw(JSON.parse(msg.json));
         else if (msg.type === 'events' && host) {
             for (const event of JSON.parse(msg.json)) {
                 if (event.status) page?.invokeMethodAsync('BackpackStatus', event.status);
+                else if (event.inputMode) inputMode(event.inputMode);
                 else if (event.interact) page?.invokeMethodAsync('Interact');
                 else if (event.close) page?.invokeMethodAsync('Close');
                 else if (event.marker) page?.invokeMethodAsync('AnimationMarker', event.marker.name, event.marker.payload, event.marker.target);
@@ -113,6 +115,11 @@ export function startHost(canvasId, page, bridge) {
     world('time', String(Date.now()));
 }
 
+// The device in use, for the page's control hints (body[data-input]), as the Babylon.js game reports it.
+function inputMode(kind) {
+    if (document.body) document.body.dataset.input = kind;
+}
+
 // Questions the page and the browser scenarios ask through window.game: the scene answers the ones it knows
 // (GraphicsGameScene.Query) and null otherwise. Selecting a tool also sets the pointer.
 function hostQuery(method, args) {
@@ -140,6 +147,8 @@ function hostCall(method, args) {
     else if (method === 'input.cycleCameraView') world('view', '');
     // The page's input bridge (and automation through keyInput, camBias and terrainClick).
     else if (method === 'input.action') hostPage?.invokeMethodAsync('Interact');
+    else if (method === 'input.inputMode') inputMode(args[0]);
+    else if (method === 'input.padDisconnected') { if (document.body?.dataset.input === 'gamepad') inputMode('keyboard'); }
     else if (['input.key', 'input.stick', 'input.pad', 'input.padButtons', 'input.clear'].includes(method)) {
         worker?.postMessage({ type: 'input', method: method.slice(6), args });
     }

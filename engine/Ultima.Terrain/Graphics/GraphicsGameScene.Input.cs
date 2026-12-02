@@ -34,11 +34,14 @@ internal sealed partial class GraphicsGameScene
                 if (!_frozen || (Value(1) == 0 && Value(2) == 0)) BrowserExports.SetPlayerInputTouch(look, Value(1), Value(2));
                 break;
             case "pad":
-                BrowserExports.SetPlayerInputPad(Value(0), Value(1), Value(2), Value(3), Value(4), Value(5));
+                // Flag 2: the gamepad is the device in use (the page shows its hints).
+                if ((BrowserExports.SetPlayerInputPad(Value(0), Value(1), Value(2), Value(3), Value(4), Value(5)) & 2) != 0)
+                    _events.Enqueue("{\"inputMode\":\"gamepad\"}");
                 break;
             case "padButtons":
-                // Flags from PlayerGamepadButtons.Events: 1 interact, 2 close, 4 camera.
+                // Flags from PlayerGamepadButtons.Events: 1 interact, 2 close, 4 camera, 8 pressed.
                 var events = BrowserExports.SetPlayerInputButtons((int)Value(0));
+                if ((events & 8) != 0) _events.Enqueue("{\"inputMode\":\"gamepad\"}");
                 if ((events & 1) != 0) _events.Enqueue("{\"interact\":true}");
                 if ((events & 2) != 0) _events.Enqueue("{\"close\":true}");
                 if ((events & 4) != 0) CycleView();

@@ -319,13 +319,6 @@ until the maintainer says otherwise:
      `keyInput`, `camBias` and `terrainClick` drive the scene; `game.mode`
      reads `worker`. A question asked before the scene exists is answered
      with nothing instead of waiting forever.
-   - First runs of existing scenarios with the Graphics default: `garden`
-     reaches the Guardian's reply, the step where it also fails on
-     Babylon.js in the local setup (her provider message); `clock`,
-     `world-undo` and `camera-views` stop at code that reads Babylon.js
-     objects directly (`BABYLON.EngineStore`, node positions, projection).
-     Each needs neutral probes: a world-to-screen `project`, lighting
-     readings, and for `world-undo` the volumetric tunnel chunks.
    - `world-undo` passes on the Graphics path (its log names the core):
      two clients, raising the ground with a click, undo, the curved tunnel
      as a volumetric chunk and its undo. It reads a world point's screen
@@ -338,13 +331,21 @@ until the maintainer says otherwise:
      (`SetPlayerInputKey`, `SetPlayerInputTouch`, `SetPlayerInputPad`,
      `SetPlayerInputButtons`, `ReadPlayerInput`), so movement, running, the
      look stick and the posture keys follow the same rules as in Babylon.js.
-   - Scenarios passing on the Graphics path so far: `world-undo`,
-     `hud-status`, `character-profile` (the `playerBody` probe) and
-     `guardian-turn-acceptance`. `clock` reads the light from the new
-     `game.lightingStatus` probe on both renderers and stops at the world
-     HUD, which the scene does not feed yet; `mobile-layout` (the touch
-     stick does not move the player), `input-devices` (input mode hints) and
-     `local-preferences` (reads the Babylon.js player node) still fail.
+   - The world HUD is fed by the scene (`GraphicsGameScene.Hud.cs`): the
+     tick's sample (compass, radar tile, markers, sun and wind readings) is
+     assembled in C# and the page's `world-hud.js` only draws it. The input
+     device in use reaches the page's hints (`body[data-input]`).
+   - Scenarios passing on the Graphics path (2026-12-02): `world-undo`,
+     `clock`, `hud-status`, `character-profile`, `mobile-layout` and
+     `guardian-turn-acceptance`. Their helpers read `game.project`,
+     `game.lightingStatus` and `game.playerState` instead of Babylon.js
+     objects, and pass on Babylon.js too. `world-undo` failed once in six
+     runs waiting for the server to confirm the edit. Still failing:
+     `input-devices` (waits for the skinned avatar), `garden` and
+     `dialog-log` (the Guardian's provider message, where `garden` fails on
+     Babylon.js too in the local setup), `local-preferences` (not run since
+     its helper changed; the saved pose is not restored on this path),
+     `camera-views` (gamepad camera, pointer lock, the office).
    - Not yet: the scenarios themselves on this path, and everything the
      page asks of the scene besides those calls ( graphics options, station selection, animation sounds).
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are

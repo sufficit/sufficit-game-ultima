@@ -26,7 +26,7 @@ static partial class MobileLayout
     private static Task<Layout> MeasureAsync(IPage page) => ReadAsync<Layout>(page, Measure, new { sel = Hud, touch = Touch });
 
     private static Task<Position?> PlayerAsync(IPage page) =>
-        GuardAsync(() => ReadAsync<Position?>(page, "() => { const p = game.playerState(); return p ? { x: p.x, y: 0, z: p.z } : null; }"));
+        GuardAsync(() => ReadAsync<Position?>(page, "async () => { const p = await game.playerState(); return p ? { x: p.x, y: 0, z: p.z } : null; }"));
 
     private static Task<Camera?> CameraAsync(IPage page) =>
         GuardAsync(() => ReadAsync<Camera?>(page, "() => game.cameraState()"));

@@ -24,6 +24,8 @@ self.addEventListener('message', async (e) => {
                 if (pose.length) self.postMessage({ type: 'pose', pose: Array.from(pose) });
                 const tick = ready.GraphicsTick();
                 if (tick.length) self.postMessage({ type: 'tick', tick: Array.from(tick) });
+                const hud = ready.GraphicsHud();
+                if (hud) self.postMessage({ type: 'hud', json: hud });
                 const events = ready.GraphicsEvents();
                 if (events) self.postMessage({ type: 'events', json: events });
             }, 200);

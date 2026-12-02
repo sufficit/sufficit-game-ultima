@@ -87,12 +87,8 @@ internal static partial class LocalPreferences
         return build;
     }
 
-    private static Task<Pose> PositionAsync(IPage page) => RenderAsync<Pose>(page, """
-        () => {
-            const player = globalThis.BABYLON?.EngineStore.LastCreatedScene?.getTransformNodeByName('player');
-            return player && { x: player.position.x, z: player.position.z, ry: player.rotation.y };
-        }
-        """);
+    // The renderer's own reading (game.playerState), so the scenario runs on either renderer.
+    private static Task<Pose> PositionAsync(IPage page) => ReadAsync<Pose>(page, "() => window.game?.playerState?.()");
 
     private static bool Near(Pose a, Pose b) => Math.Abs(a.X - b.X) < 0.08 && Math.Abs(a.Z - b.Z) < 0.08
         && Math.Abs(Math.IEEERemainder(a.Ry - b.Ry, 2 * Math.PI)) < 0.08;

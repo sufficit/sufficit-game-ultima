@@ -61,6 +61,10 @@ internal static partial class BrowserExports
     [JSExport]
     internal static string GraphicsQuery(string method, string argsJson) => _graphicsScene?.Query(method, argsJson) ?? "null";
 
+    /// <summary>The world HUD's sample as JSON, see GraphicsGameScene.HudSample.</summary>
+    [JSExport]
+    internal static string GraphicsHud() => _graphicsScene?.HudSample() ?? "";
+
     /// <summary>The scene's pending events for the page, see GraphicsGameScene.DrainEvents.</summary>
     [JSExport]
     internal static string GraphicsEvents() => _graphicsScene?.DrainEvents() ?? "";
