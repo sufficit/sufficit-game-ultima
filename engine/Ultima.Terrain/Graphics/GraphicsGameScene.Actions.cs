@@ -15,6 +15,7 @@ internal sealed partial class GraphicsGameScene
     private double _actionElapsed, _actionX = double.NaN, _actionZ = double.NaN;
     private string _actionTarget = "null";
     private const double SoilRadius = 1;
+    private double _armMin = double.PositiveInfinity;
 
     /// <summary>Action markers sent to the page, for the measurement probe.</summary>
     internal int MarkerCount { get; private set; }
@@ -31,7 +32,8 @@ internal sealed partial class GraphicsGameScene
     // A click in collect mode on the ground at an engine-space point: refuses with the engine's reason or digs.
     private void CollectSoil(double x, double y, double z)
     {
-        if (_action is not null || _frozen) return;
+        // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
+        if (_frozen) return;
         var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
         var refusal = BrowserExports.CollectionRefusal(BrowserExports.CanCollect(x - _x, y - feet - PlayerHeight / 2, z - _z), false);
         if (refusal.Length > 0)
@@ -49,7 +51,8 @@ internal sealed partial class GraphicsGameScene
     // A click in collect mode on a scattered object: refuses with the engine's reason or gathers it.
     private void CollectObject(string id, string asset, double x, double y, double z)
     {
-        if (_action is not null || _frozen) return;
+        // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
+        if (_frozen) return;
         var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
         var refusal = BrowserExports.CollectionRefusal(BrowserExports.CanCollect(x - _x, y - feet - PlayerHeight / 2, z - _z), _collected.Contains(id));
         if (refusal.Length > 0)
@@ -91,7 +94,7 @@ internal sealed partial class GraphicsGameScene
             for (var i = 0; i + 3 < brushes.Length; i += 4)
             {
                 if (!WorldEditJournal.TouchesChunk(key.X, key.Z, brushes[i], brushes[i + 1], brushes[i + 2])) continue;
-                RemoveChunk(key);
+                _staleChunks.Add(key);
                 break;
             }
         }
@@ -101,6 +104,7 @@ internal sealed partial class GraphicsGameScene
     // After the player's character frame: sends the markers the action crossed and ends it when the clip is over.
     private void AdvanceAction(double[] frame)
     {
+        _armMin = Math.Min(_armMin, frame[11]);
         if (_action is not { } clip) return;
         double previous = frame[15], progress = frame[16];
         _actionElapsed = frame[14];

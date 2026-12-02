@@ -9,6 +9,9 @@ internal static class BrowserTest
     internal static bool MainThread { get; } = Environment.GetEnvironmentVariable("ULTIMA_MODE") == "main";
     internal static string Mode => MainThread ? "main" : "worker";
 
+    /// <summary>The run draws with the Sufficit.Graphics scene (ULTIMA_RENDERER=graphics): helpers read its probes.</summary>
+    internal static bool GraphicsRenderer => Environment.GetEnvironmentVariable("ULTIMA_RENDERER") == "graphics";
+
     internal static string GameUrl(bool forceWebGl = false)
     {
         var site = Environment.GetEnvironmentVariable("ULTIMA_SITE") ?? "https://sufficit.github.io/sufficit-game-ultima/";

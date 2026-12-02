@@ -131,9 +131,14 @@ function hostQuery(method, args) {
     if (method === 'build.mode') {
         const mode = args?.[0] || 'off';
         world('build', JSON.stringify({ mode, ...(args?.[1] ?? {}) }));
-        const canvas = document.getElementById('game-canvas');
-        if (canvas) canvas.style.cursor = mode !== 'off' ? 'crosshair' : '';
+        // The page's input bridge follows the tool (the crosshair, the collection hover).
+        globalThis.game.onBuildMode(mode);
         return Promise.resolve(mode);
+    }
+    if (method === 'applyWorldOp') {
+        // One world op (a placement placed, removed or customized, or a surface edit).
+        world('op', JSON.stringify(args?.[0] ?? null));
+        return Promise.resolve(true);
     }
     return new Promise((resolve) => {
         const id = ++statsId;
@@ -163,6 +168,13 @@ function hostCall(method, args) {
     else if (method === 'input.camera') {
         if (args[0] || args[1]) worker?.postMessage({ type: 'drag', dx: args[0] || 0, dy: args[1] || 0 });
         if (args[2]) worker?.postMessage({ type: 'wheel', delta: args[2] * (args[3] === 1 ? 40 : 1) });
+    }
+    else if (method === 'input.terrainHover') {
+        // The pointer for the collection preview; null when it left the view.
+        const box = document.getElementById('game-canvas')?.getBoundingClientRect();
+        const at = args[0];
+        worker?.postMessage(at && box ? { type: 'hover', x: at[0] / box.width, y: at[1] / box.height, aspect: box.width / box.height }
+            : { type: 'hover', x: -1, y: -1, aspect: 1 });
     }
     else if (method === 'input.terrainClick') {
         const box = document.getElementById('game-canvas')?.getBoundingClientRect();

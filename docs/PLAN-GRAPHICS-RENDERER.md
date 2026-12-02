@@ -199,7 +199,7 @@ until the maintainer says otherwise:
      one is not drawn while the map still lists it. The item names moved
      from `game-core.js` to the engine (`WorldResourceLabels`,
      `ResourceLabel`), which both renderers read.
-   - Not yet: the bare patch under a collected object, the tunnel guide, the pointer highlight, camera mesh hits, step
+   - Not yet: the bare patch under a collected object, the tunnel guide, camera mesh hits, step
      surfaces and camera obstacles.
 8. In progress. Grass, lawn and canopy, with the session that owns them.
    - Near grass done (`GraphicsGameScene.Grass.cs`): 8 m tiles of the
@@ -264,18 +264,26 @@ until the maintainer says otherwise:
      engine (`MovePlayer`, `AnimateCharacter`, `TraceCameraGround`), so the
      gallery and the roof above it are told apart. `setWorldEdits` and
      `setPlacements` from the page reach the scene.
-   - Scenarios passing on the Graphics path (2026-12-02): `world-undo`,
-     `tunnel`, `clock`, `hud-status`, `character-profile`, `mobile-layout`,
-     `local-preferences` and `guardian-turn-acceptance`. Their helpers use
-     `game.probe` (`project`, `setPlayerPose`), `game.lightingStatus`,
-     `game.playerState` and `game.cameraState` instead of Babylon.js
-     objects, and pass on Babylon.js too. `world-undo` failed once in ten
-     runs waiting for the server to confirm the edit. Still failing:
+   - Collecting is complete enough for the backpack scenario: the pointer's
+     preview (`GraphicsGameScene.Hover.cs`: a reachable object glows,
+     reachable ground gets a ring), single world ops (`applyWorldOp`: place,
+     remove, customize and surface edits, `GraphicsGameScene.Ops.cs`), an
+     edited chunk rebuilt in place (no hole between the edit and the new
+     mesh), and a new action replacing one still playing, as in Babylon.js.
+   - Scenarios passing on the Graphics path (2026-12-02): `backpack`,
+     `world-undo`, `tunnel`, `clock`, `hud-status`, `character-profile`,
+     `mobile-layout`, `local-preferences` and `guardian-turn-acceptance`.
+     Their helpers use `game.probe` (`project`, `projectNode`,
+     `nodeEnabled`, `collectPreview`, `armProbe`, `setPlayerPose`,
+     `setCameraBeta`), `game.lightingStatus`, `game.playerState` and
+     `game.cameraState`; `backpack` keeps its Babylon.js readings for the
+     Babylon.js run, and all pass there too. `world-undo` failed once in
+     twelve runs waiting for the server to confirm the edit. Still failing:
      `input-devices` (waits for the skinned avatar), `garden` and
      `dialog-log` (the Guardian's provider message, where `garden` fails on
      Babylon.js too in the local setup), `camera-views` (gamepad camera,
      pointer lock, the office), `terrain-cache` (the OPFS chunk cache of the
-     Babylon.js path), `backpack`, `terrain-seams`, `browser-services` and
+     Babylon.js path), `terrain-seams`, `browser-services` and
      `shared-environment` (each reads Babylon.js objects or state this
      scene does not report yet).
    - Not yet: the scenarios themselves on this path, and everything the

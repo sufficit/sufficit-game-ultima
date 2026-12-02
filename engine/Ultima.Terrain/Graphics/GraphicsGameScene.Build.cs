@@ -11,6 +11,9 @@ internal sealed partial class GraphicsGameScene
     // In collect mode the click digs the soil under the pointer (GraphicsGameScene.Actions).
     private int _clicks;
 
+    /// <summary>What the last click in collect mode met, for the measurement probe.</summary>
+    internal string LastClick { get; private set; } = "";
+
     /// <summary>The tool mode the engine holds, for the measurement probe.</summary>
     internal static string BuildMode => BrowserExports.BuildMode();
 
@@ -23,6 +26,7 @@ internal sealed partial class GraphicsGameScene
         double Value(string name) => Number(options, name) is var n && double.IsFinite(n) ? n : 0;
         BrowserExports.SelectBuildMode(Text(options, "mode") is { Length: > 0 } mode ? mode : "off", Text(options, "asset") ?? "",
             Value("r"), Value("dh"), Text(options, "mat") ?? "");
+        if (BrowserExports.BuildMode() != "collect") ClearPreview();
     }
 
     /// <summary>
@@ -47,7 +51,12 @@ internal sealed partial class GraphicsGameScene
         {
             // The nearest of the ground and the scattered objects under the pointer.
             var target = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null || PlacementUid(node) is not null);
-            if (target is not { } hit) return "";
+            if (target is not { } hit)
+            {
+                LastClick = "collect: nothing under the pointer";
+                return "";
+            }
+            LastClick = $"collect: {hit.Node.Name} at {hit.Point.X:0.##},{hit.Point.Y:0.##},{-hit.Point.Z:0.##} busy={_action is not null} frozen={_frozen}";
             if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0) CollectObject(set.ResourceId(hit.Instance), set.Asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
             else if (PlacementUid(hit.Node) is { } placed && _placementAssets.TryGetValue(placed, out var asset))
                 CollectObject("placed:" + placed, asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);

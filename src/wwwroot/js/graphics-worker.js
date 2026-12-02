@@ -52,6 +52,7 @@ self.addEventListener('message', async (e) => {
     else if (msg.type === 'wheel') exports.GraphicsWheel(msg.delta);
     else if (msg.type === 'query') self.postMessage({ type: 'answer', id: msg.id, json: exports.GraphicsQuery(msg.method, JSON.stringify(msg.args ?? [])) });
     else if (msg.type === 'input') exports.GraphicsInput(msg.method, JSON.stringify(msg.args ?? []));
+    else if (msg.type === 'hover') exports.GraphicsHover(msg.x, msg.y, msg.aspect);
     else if (msg.type === 'click') {
         const op = exports.GraphicsClick(msg.x, msg.y, msg.aspect);
         if (op) self.postMessage({ type: 'worldOp', json: op });

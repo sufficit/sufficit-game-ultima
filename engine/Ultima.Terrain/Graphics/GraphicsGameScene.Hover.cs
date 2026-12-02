@@ -1,0 +1,100 @@
+using System.Numerics;
+using Sufficit.Graphics;
+using Sufficit.Graphics.Assets;
+using Sufficit.Graphics.Geometry;
+
+namespace Ultima.Terrain.Graphics;
+
+internal sealed partial class GraphicsGameScene
+{
+    // The collection preview under the pointer, as the Babylon.js game shows it: a reachable object glows and
+    // reachable ground gets a ring; out of reach, collected or outside collect mode nothing is marked.
+    private readonly Material _glow = new()
+    {
+        Name = "collect-glow", BaseColorFactor = new(.95f, .75f, .20f, .45f), EmissiveFactor = new(.95f, .75f, .20f), MetallicFactor = 0,
+        RoughnessFactor = 1, AlphaMode = AlphaMode.Blend, DoubleSided = true,
+    };
+    private readonly Dictionary<Mesh, Mesh> _glowing = [];
+    private Node? _previewObject, _previewRing;
+    private string? _previewName;
+
+    /// <summary>The pointer over the view (x and y from 0 to 1), or outside it with a negative x.</summary>
+    internal void Hover(double x, double y, double aspect)
+    {
+        ClearPreview();
+        if (_renderer is null || x < 0 || BrowserExports.BuildMode() != "collect" || _frozen) return;
+        var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
+        var target = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null || PlacementUid(node) is not null);
+        if (target is not { } hit) return;
+        var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
+        if (!BrowserExports.CanCollect(hit.Point.X - _x, hit.Point.Y - feet - PlayerHeight / 2, -hit.Point.Z - _z)) return;
+        if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0)
+        {
+            if (_collected.Contains(set.ResourceId(hit.Instance)) || hit.Node.Mesh is not { } mesh) return;
+            var instances = set.Current;
+            _previewName = $"{hit.Node.Name}#{hit.Instance}";
+            _previewObject = Scene.Add(new Node("collect-preview:" + _previewName)
+            {
+                Mesh = Glowing(mesh), Translation = instances.Translation(hit.Instance), Rotation = instances.Rotation(hit.Instance),
+                Scale = instances.Scale(hit.Instance) * 1.03f,
+            });
+        }
+        else if (PlacementUid(hit.Node) is { } uid && _placements.TryGetValue(uid, out var placement))
+        {
+            if (_collected.Contains("placed:" + uid)) return;
+            _previewName = placement.Name;
+            _previewObject = Scene.Add(GlowCopy(placement, "collect-preview:" + placement.Name));
+            _previewObject.Scale *= 1.03f;
+        }
+        else
+        {
+            _previewRing = Scene.Add(new Node("collect-ring-1")
+            {
+                Mesh = MeshBuilder.ToMesh("collect-ring", GraphicsShapes.Torus(2 * (float)SoilRadius, .06f, 32, _glow)),
+                Translation = hit.Point + new Vector3(0, .04f, 0),
+            });
+        }
+    }
+
+    private void ClearPreview()
+    {
+        if (_previewObject is not null) Scene.Nodes.Remove(_previewObject);
+        if (_previewRing is not null) Scene.Nodes.Remove(_previewRing);
+        (_previewObject, _previewRing, _previewName) = (null, null, null);
+    }
+
+    // The same nodes with every mesh drawn in the glow material.
+    private Node GlowCopy(Node source, string name)
+    {
+        var copy = new Node(name)
+        {
+            Translation = source.Translation, Rotation = source.Rotation, Scale = source.Scale,
+            Mesh = source.Mesh is { } mesh ? Glowing(mesh) : null,
+        };
+        foreach (var child in source.Children) copy.AddChild(GlowCopy(child, child.Name ?? ""));
+        return copy;
+    }
+
+    private Mesh Glowing(Mesh mesh)
+    {
+        if (_glowing.TryGetValue(mesh, out var glowing)) return glowing;
+        glowing = new Mesh { Name = mesh.Name + ":glow" };
+        foreach (var primitive in mesh.Primitives)
+        {
+            glowing.Primitives.Add(new MeshPrimitive
+            {
+                Topology = primitive.Topology, Positions = primitive.Positions, Normals = primitive.Normals, Indices = primitive.Indices, Material = _glow,
+            });
+        }
+        return _glowing[mesh] = glowing;
+    }
+
+    // {objects: [names], ground: {x, y, z} or null} in engine coordinates, for the scenarios.
+    private string PreviewJson()
+    {
+        static string N(double value) => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        var ground = _previewRing is { } ring ? $"{{\"x\":{N(ring.Translation.X)},\"y\":{N(ring.Translation.Y)},\"z\":{N(-ring.Translation.Z)}}}" : "null";
+        var objects = _previewName is null ? "" : "\"" + System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(_previewName) + "\"";
+        return $"{{\"objects\":[{objects}],\"ground\":{ground}}}";
+    }
+}

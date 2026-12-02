@@ -36,7 +36,13 @@ internal sealed partial class GraphicsGameScene
     /// Replaces the placed objects with the map's placements (server JSON array). Assets load once and every placement
     /// clones the asset's nodes, sharing meshes and materials.
     /// </summary>
-    internal async Task SetPlacementsAsync(string json)
+    internal Task SetPlacementsAsync(string json)
+    {
+        RememberPlacements(json);
+        return DrawPlacementsAsync(json);
+    }
+
+    private async Task DrawPlacementsAsync(string json)
     {
         var revision = ++_placementRevision;
         var wanted = new List<(string Uid, string Asset, JsonElement Placement)>();

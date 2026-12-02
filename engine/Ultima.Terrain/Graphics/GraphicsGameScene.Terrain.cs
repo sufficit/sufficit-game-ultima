@@ -113,6 +113,24 @@ internal sealed partial class GraphicsGameScene
         foreach (var key in _chunks.Keys.Where(k => Math.Max(Math.Abs(k.X - centreX), Math.Abs(k.Z - centreZ)) > ChunkView + 1).ToArray())
             RemoveChunk(key);
 
+        // An edited chunk keeps its old mesh until the new one is built, so the ground never has a hole in it
+        // (a click or a camera ray in that frame still meets terrain).
+        _staleChunks.RemoveWhere(key => !_chunks.ContainsKey(key));
+        if (_staleChunks.Count > 0)
+        {
+            var stale = _staleChunks.MinBy(key => (key.X - centreX) * (key.X - centreX) + (key.Z - centreZ) * (key.Z - centreZ));
+            _staleChunks.Remove(stale);
+            var old = _chunks[stale];
+            var rebuilt = ChunkMesh(BrowserExports.Build(stale.X, stale.Z), ChunkMaterial(stale.X, stale.Z), $"ground-{stale.X}-{stale.Z}");
+            Scene.Meshes.Add(rebuilt);
+            _chunks[stale] = Scene.Add(new Node(rebuilt.Name) { Mesh = rebuilt });
+            _volumeChunks.Remove(stale);
+            if (BrowserExports.HasVolume(stale.X, stale.Z)) _volumeChunks.Add(stale);
+            Scene.Nodes.Remove(old);
+            Scene.Meshes.Remove(old.Mesh!);
+            return true;
+        }
+
         (int X, int Z)? nearest = null;
         var best = int.MaxValue;
         for (var dz = -ChunkView; dz <= ChunkView; dz++)
@@ -129,14 +147,20 @@ internal sealed partial class GraphicsGameScene
         var mesh = ChunkMesh(bytes, ChunkMaterial(chunk.X, chunk.Z), $"ground-{chunk.X}-{chunk.Z}");
         Scene.Meshes.Add(mesh);
         _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });
+        if (BrowserExports.HasVolume(chunk.X, chunk.Z)) _volumeChunks.Add(chunk);
         return true;
     }
 
     // Removing the node and its mesh lets the renderer release the GPU buffers.
+    private readonly HashSet<(int X, int Z)> _staleChunks = [];
+    // Chunks whose drawn mesh is the volumetric one (a tunnel passes through), as built.
+    private readonly HashSet<(int X, int Z)> _volumeChunks = [];
+
     private void RemoveChunk((int X, int Z) key)
     {
         var node = _chunks[key];
         _chunks.Remove(key);
+        _volumeChunks.Remove(key);
         Scene.Nodes.Remove(node);
         Scene.Meshes.Remove(node.Mesh!);
         BrowserExports.ForgetChunkMesh(key.X, key.Z);

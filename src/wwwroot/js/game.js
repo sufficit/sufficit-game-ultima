@@ -652,7 +652,7 @@
             state() { return query('balance.state'); }
         },
         addRemote(id, name) { post('addRemote', [id, name]); },
-        renameRemote(id, name) { post('renameRemote', [id, name]); }, attachInput(canvas, modules, bridge) { dotnet = bridge; setupInput(canvas, modules); }, restorePose, sendPose,
+        renameRemote(id, name) { post('renameRemote', [id, name]); }, attachInput(canvas, modules, bridge) { dotnet = bridge; setupInput(canvas, modules); }, restorePose, sendPose, onBuildMode,
         updateRemote(id, x, z, ry) { post('updateRemote', [id, x, z, ry]); },
         removeRemote(id) { post('removeRemote', [id]); }, setCast(cast) { post('setCast', [cast]); }, castStatus() { return query('castStatus', []); },
         setMapTiles(tiles) { post('setMapTiles', [tiles]); },

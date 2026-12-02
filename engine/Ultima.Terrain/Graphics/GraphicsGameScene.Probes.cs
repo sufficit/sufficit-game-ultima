@@ -57,14 +57,14 @@ internal sealed partial class GraphicsGameScene
                     if (_renderer is null || _viewWidth <= 0) return "null";
                     var clip = System.Numerics.Vector4.Transform(new System.Numerics.Vector4(point, 1), _renderer.Camera.View * _renderer.Camera.Projection((float)(_viewWidth / _viewHeight)));
                     if (clip.W <= 0) return "null";
-                    return $"{{\"x\":{N((clip.X / clip.W * .5 + .5) * _viewWidth)},\"y\":{N((.5 - clip.Y / clip.W * .5) * _viewHeight)},\"height\":{N(ground)}}}";
+                    return $"{{\"x\":{N((clip.X / clip.W * .5 + .5) * _viewWidth)},\"y\":{N((.5 - clip.Y / clip.W * .5) * _viewHeight)},\"height\":{N(ground)},\"alt\":{N(ground)}}}";
                 }
             case "debugChunk":
                 {
                     int cx = (int)Math.Floor(Argument(0) / TerrainSurface.Chunk), cz = (int)Math.Floor(Argument(1) / TerrainSurface.Chunk);
                     if (!_chunks.TryGetValue((cx, cz), out var node)) return "{\"chunk\":\"ausente\"}";
                     var vertices = node.Mesh?.Primitives.Sum(primitive => primitive.Positions.Length) ?? 0;
-                    return $"{{\"chunk\":\"{cx},{cz}\",\"volume\":{(BrowserExports.HasVolume(cx, cz) ? "true" : "false")},\"totalVertices\":{vertices},\"terrainEngine\":\"csharp-wasm\",\"meshSource\":\"generated\"}}";
+                    return $"{{\"chunk\":\"{cx},{cz}\",\"volume\":{(_volumeChunks.Contains((cx, cz)) ? "true" : "false")},\"totalVertices\":{vertices},\"terrainEngine\":\"csharp-wasm\",\"meshSource\":\"generated\"}}";
                 }
             case "playerBody":
                 // The resolved body, as the engine's player packet carries it.
@@ -72,6 +72,34 @@ internal sealed partial class GraphicsGameScene
                     return packet.RootElement.GetProperty("body").GetRawText();
             case "coreId":
                 return "\"graphics\"";
+            case "collectPreview":
+                return PreviewJson();
+            case "nodeEnabled":
+                // Whether a placement ("place-" plus its uid) is drawn; null when the scene has no such node.
+                {
+                    var name = args.GetArrayLength() > 0 ? args[0].GetString() ?? "" : "";
+                    return name.StartsWith("place-", StringComparison.Ordinal) && _placements.TryGetValue(name[6..], out var placed)
+                        ? placed.Visible ? "true" : "false" : "null";
+                }
+            case "projectNode":
+                // A placement's screen position, with the height as alt.
+                {
+                    var name = args.GetArrayLength() > 0 ? args[0].GetString() ?? "" : "";
+                    if (_renderer is null || _viewWidth <= 0 || !name.StartsWith("place-", StringComparison.Ordinal) ||
+                        !_placements.TryGetValue(name[6..], out var placed)) return "null";
+                    // The point a ray from above meets on the placement itself, so a click there lands on it.
+                    var above = new Sufficit.Graphics.Geometry.Ray(placed.Translation + new System.Numerics.Vector3(0, 50, 0), -System.Numerics.Vector3.UnitY);
+                    var at = Scene.Raycast(above, 100, node => PlacementUid(node) == name[6..])?.Point ?? placed.Translation;
+                    var clip = System.Numerics.Vector4.Transform(new System.Numerics.Vector4(at, 1), _renderer.Camera.View * _renderer.Camera.Projection((float)(_viewWidth / _viewHeight)));
+                    return clip.W <= 0 ? "null" : $"{{\"x\":{N((clip.X / clip.W * .5 + .5) * _viewWidth)},\"y\":{N((.5 - clip.Y / clip.W * .5) * _viewHeight)},\"alt\":{N(at.Y)}}}";
+                }
+            case "armProbe":
+                // Starts (or reads with no argument) the lowest right arm pitch since the start, for the gather gesture.
+                if (args.GetArrayLength() > 0) _armMin = double.PositiveInfinity;
+                return double.IsFinite(_armMin) ? N(_armMin) : "null";
+            case "setCameraBeta":
+                _beta = Argument(0);
+                return "true";
             case "setPlayerPose":
                 // Scenarios place the player at a point and height (inside a tunnel, on a roof).
                 (_x, _feet, _z) = (Argument(0), Argument(1), Argument(2));

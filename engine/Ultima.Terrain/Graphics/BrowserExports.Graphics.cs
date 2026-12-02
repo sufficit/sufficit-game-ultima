@@ -49,6 +49,10 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] GraphicsPose() => _graphicsScene?.Pose ?? [];
 
+    /// <summary>The pointer over the view for the collection preview, see GraphicsGameScene.Hover.</summary>
+    [JSExport]
+    internal static void GraphicsHover(double x, double y, double aspect) => _graphicsScene?.Hover(x, y, aspect);
+
     /// <summary>One input from the page's input bridge, see GraphicsGameScene.Input.</summary>
     [JSExport]
     internal static void GraphicsInput(string method, string argsJson) => _graphicsScene?.Input(method, argsJson);

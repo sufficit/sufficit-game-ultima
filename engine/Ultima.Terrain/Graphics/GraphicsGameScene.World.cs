@@ -3,7 +3,7 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     /// <summary>
-    /// One entry point for the live world (GraphicsWorldView): "edits" (surface edit list), "placements" (placement list)
+    /// One entry point for the live world (GraphicsWorldView): "edits" (surface edit list), "placements" (placement list), "op" (one world op)
     /// or "remotes" (remote player updates), each as server JSON, "models" (one C# model descriptor) "weather" (an engine weather id) and the game page's calls: "frozen" ([frozen, speaker]), "speech" ([speaker, length]), "reset", "spawn" ({x, z, ry}), "view" (next camera view), "profile" (the player's body profile), "collected" (resources already given), "build" ({mode, asset, r, dh, mat}) and "time" (Unix ms).
     /// </summary>
     internal Task ApplyWorldAsync(string kind, string json)
@@ -13,6 +13,7 @@ internal sealed partial class GraphicsGameScene
             case "edits": ApplyEdits(json); return Task.CompletedTask;
             case "placements": return SetPlacementsAsync(json);
             case "remotes": ApplyRemotes(json); return Task.CompletedTask;
+            case "op": return ApplyOpAsync(json);
             case "models": AddModel(json); return Task.CompletedTask;
             case "weather": SetWeather(json); return Task.CompletedTask;
             case "frozen": SetFrozen(json); return Task.CompletedTask;

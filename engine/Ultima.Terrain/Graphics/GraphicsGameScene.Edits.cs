@@ -8,13 +8,19 @@ internal sealed partial class GraphicsGameScene
     /// </summary>
     internal void ApplyEdits(string json)
     {
-        var brushes = BrowserExports.ReplaceWorldEdits(json);
+        RefreshEdited(BrowserExports.ReplaceWorldEdits(json));
+    }
+
+    // After the journal changed under these brushes ([x, z, radius, geometry flag] each): the chunks they touch are
+    // marked for the streaming to rebuild in place, their grass is dropped, and water and hidden scenery follow the journal.
+    private void RefreshEdited(double[] brushes)
+    {
         foreach (var key in _chunks.Keys.ToArray())
         {
             for (var i = 0; i + 3 < brushes.Length; i += 4)
             {
                 if (!WorldEditJournal.TouchesChunk(key.X, key.Z, brushes[i], brushes[i + 1], brushes[i + 2])) continue;
-                RemoveChunk(key);
+                _staleChunks.Add(key);
                 break;
             }
         }

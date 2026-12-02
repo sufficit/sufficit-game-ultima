@@ -12,11 +12,17 @@ internal sealed partial class Backpack
     private static Task CollectAsync(IPage page, object entry) =>
         page.EvaluateAsync("entry => game.backpack.collect(entry)", entry);
 
-    private static Task<bool?> EnabledAsync(IPage page) => RenderAsync<bool?>(page, """
+    // Each reading has two sources: the Graphics scene's probes, or the Babylon.js objects while that renderer lasts.
+    private static Task<bool?> EnabledAsync(IPage page) => GraphicsRenderer
+        ? ReadAsync<bool?>(page, "name => game.probe('nodeEnabled', name)", Mesh)
+        : RenderAsync<bool?>(page, """
         name => BABYLON.EngineStore.LastCreatedScene.getMeshByName(name)?.isEnabled()
         """, Mesh);
 
-    private static Task<ScreenPoint> ProjectAsync(IPage page, Target point) => RenderAsync<ScreenPoint>(page, """
+    private static Task<ScreenPoint> ProjectAsync(IPage page, Target point) => GraphicsRenderer
+        ? ReadAsync<ScreenPoint>(page, "({name,x,z}) => name ? game.probe('projectNode', name) : game.probe('project', x, z, null)",
+            new { name = point.Name, x = point.X, z = point.Z })
+        : RenderAsync<ScreenPoint>(page, """
         ({name,x,z}) => {
             const s = BABYLON.EngineStore.LastCreatedScene;
             const engine = s.getEngine();
@@ -29,7 +35,9 @@ internal sealed partial class Backpack
         }
         """, new { name = point.Name, x = point.X, z = point.Z });
 
-    private static Task<Preview> PreviewAsync(IPage page) => RenderAsync<Preview>(page, """
+    private static Task<Preview> PreviewAsync(IPage page) => GraphicsRenderer
+        ? ReadAsync<Preview>(page, "() => game.probe('collectPreview')")
+        : RenderAsync<Preview>(page, """
         () => {
             const scene = BABYLON.EngineStore.LastCreatedScene;
             const active = scene.meshes.filter(mesh => mesh.isEnabled() && mesh.name.startsWith('collect-'));
@@ -42,7 +50,17 @@ internal sealed partial class Backpack
         }
         """);
 
-    private static Task BeginGestureProbeAsync(IPage page) => RenderAsync<JsonElement>(page, """
+    private static Task<double?> GestureMinAsync(IPage page) => GraphicsRenderer
+        ? ReadAsync<double?>(page, "() => game.probe('armProbe')")
+        : RenderAsync<double?>(page, "() => globalThis.gatherArmMin");
+
+    private static Task EndGestureProbeAsync(IPage page) => GraphicsRenderer
+        ? Task.CompletedTask
+        : RenderAsync<JsonElement>(page, "() => BABYLON.EngineStore.LastCreatedScene.onAfterRenderObservable.remove(globalThis.gatherObserver)");
+
+    private static Task BeginGestureProbeAsync(IPage page) => GraphicsRenderer
+        ? page.EvaluateAsync("() => game.probe('armProbe', 'begin')")
+        : RenderAsync<JsonElement>(page, """
         () => {
             const scene = BABYLON.EngineStore.LastCreatedScene;
             const arm = scene.getTransformNodeByName('player-shoulder-right');
@@ -53,7 +71,9 @@ internal sealed partial class Backpack
         }
         """);
 
-    private static Task LookIntoExcavationAsync(IPage page) => RenderAsync<JsonElement>(page, """
+    private static Task LookIntoExcavationAsync(IPage page) => GraphicsRenderer
+        ? page.EvaluateAsync("async () => { await game.probe('setCameraBeta', 0.3); await new Promise(resolve => setTimeout(resolve, 300)); }")
+        : RenderAsync<JsonElement>(page, """
         async () => {
             const scene = BABYLON.EngineStore.LastCreatedScene;
             scene.activeCamera.beta = 0.3;

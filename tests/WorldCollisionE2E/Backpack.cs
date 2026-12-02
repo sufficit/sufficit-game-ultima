@@ -43,11 +43,9 @@ internal sealed partial class Backpack(IBrowser browser)
         await PointAtAsync(page, new(Name: Mesh));
         await UntilAsync(() => page.GetByText("+1 Toco", new() { Exact = true }).IsVisibleAsync(),
             "a coleta confirmada não apareceu", 60_000);
-        await UntilAsync(async () => await RenderAsync<double?>(page, "() => globalThis.gatherArmMin") < -.40,
+        await UntilAsync(async () => await GestureMinAsync(page) < -.40,
             "a coleta confirmada deve acionar o gesto");
-        await RenderAsync<JsonElement>(page, """
-            () => BABYLON.EngineStore.LastCreatedScene.onAfterRenderObservable.remove(globalThis.gatherObserver)
-            """);
+        await EndGestureProbeAsync(page);
         await UntilAsync(async () => await page.EvaluateAsync<int>("() => window.gatherSounds") == 1,
             "a marca de som da coleta não tocou");
         await UntilAsync(async () => await EnabledAsync(page) == false, "coleta esconde o toco");
@@ -62,8 +60,20 @@ internal sealed partial class Backpack(IBrowser browser)
         for (var layer = 1; layer <= 3; layer++)
         {
             await PointAtAsync(page, soil);
-            await UntilAsync(async () => (await RecordsAsync(page)).Count(r => r.Kind == "soil") == layer,
-                $"registra a camada {layer}");
+            try
+            {
+                await UntilAsync(async () => (await RecordsAsync(page)).Count(r => r.Kind == "soil") == layer,
+                    $"registra a camada {layer}", GraphicsRenderer ? 30_000 : 180_000);
+            }
+            catch when (GraphicsRenderer)
+            {
+                Console.WriteLine("DIAG " + await page.EvaluateAsync<string>("""
+                    async () => { const s = await globalThis.ultimaGraphicsStats(); return JSON.stringify({ markers: s.markers, mode: s.buildMode, frozen: s.frozen,
+                        collected: s.collected, lastClick: s.lastClick, player: await game.playerState(), point: await game.probe('project', 1.54, 1.49, null),
+                        toast: [...document.querySelectorAll('.ultima-toast, [role=status]')].map(e => e.textContent.trim()).slice(0, 4) }); }
+                    """));
+                throw;
+            }
             await UntilAsync(async () => before - (await ProjectAsync(page, soil)).Alt > .35 * layer,
                 $"aprofunda a camada {layer}");
         }

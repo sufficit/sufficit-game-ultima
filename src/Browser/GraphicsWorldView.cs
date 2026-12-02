@@ -5,7 +5,7 @@ namespace Ultima.Browser;
 /// <summary>
 /// The Sufficit.Graphics view (docs/PLAN-GRAPHICS-RENDERER.md): the session's world goes to the scene through
 /// <paramref name="send"/> as (kind, JSON) — "edits", "placements" or "remotes" — directly on the main thread or posted to
-/// the rendering worker. Jobs are not drawn yet, and placement updates ask for the full map.
+/// the rendering worker. Jobs are not drawn yet.
 /// </summary>
 internal sealed class GraphicsWorldView(Func<string, string, ValueTask> send) : IWorldView
 {
@@ -27,7 +27,14 @@ internal sealed class GraphicsWorldView(Func<string, string, ValueTask> send) : 
     public ValueTask RemoveRemoteAsync(string id, CancellationToken token) =>
         send("remotes", JsonSerializer.Serialize([new RemoteUpdate("remove", id, null, 0, 0, 0)], LiveJson.Default.RemoteUpdateArray));
 
-    public ValueTask<bool> ApplyWorldOpAsync(JsonElement op, CancellationToken token) => ValueTask.FromResult(false);
+    // Placement ops change the scene's own list; any other op asks the session for the full map.
+    public async ValueTask<bool> ApplyWorldOpAsync(JsonElement op, CancellationToken token)
+    {
+        if (op.ValueKind != JsonValueKind.Object || !op.TryGetProperty("kind", out var kind) ||
+            kind.GetString() is not ("place" or "remove" or "customize")) return false;
+        await send("op", op.GetRawText());
+        return true;
+    }
 
     private static string Json(JsonElement[]? items) => items is null ? "[]" : JsonSerializer.Serialize(items, LiveJson.Default.JsonElementArray);
 }
