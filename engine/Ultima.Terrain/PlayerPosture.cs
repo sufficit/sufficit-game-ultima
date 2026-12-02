@@ -79,6 +79,7 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
         if (!_airborne && !PreparingJump && Target != Kind.Fallen)
             JumpVigor = Math.Min(1, JumpVigor + VigorRecovery * step);
         AdvanceJumpMotion(step);
+        UpdateJumpStance(Math.Max(support, landingSurface));
         AdvanceGetUp(step);
 
         var response = 1 - Math.Exp(-11 * step);

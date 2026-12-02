@@ -31,6 +31,7 @@ internal static class OfficeTableJump
                 """), "The avatar skin and its rig are ready for the table test.");
         await page.Locator("#game-canvas").FocusAsync();
         var start = await RenderAsync<double[]>(page, Position);
+        await StandingJump.CheckLandingAsync(page);
         Check(Math.Abs(start[0] - 6.65) < .01 && Math.Abs(start[2] - 4.50) < .01, "The approach starts in front of the coffee table.", start);
 
         await page.Keyboard.DownAsync("s");

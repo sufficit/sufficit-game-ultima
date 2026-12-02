@@ -316,7 +316,7 @@ internal static partial class BrowserExports
             }
             else if (PlayerFeet.Apply(feet, contact, result[0], _spacing, _shoeOffset, delta, softSwing: naturalGait, PlayerPose.StanceShare(naturalGait, speed, walkSpeed, runSpeed)) && !naturalGait)
                 _movement.Trip(0.7);
-            _ledge.FollowFlight(feet, contact, PlayerFeet, _posture.Airborne, yaw, spacing, shoeOffset, delta);
+            _ledge.FollowFlight(feet, contact, PlayerFeet, _posture.Airborne, _posture.StanceWidening, yaw, spacing, shoeOffset, delta);
             PlayerPose.Brace(result, _movement.Recover(delta));
         }
         var leftX = x + feet[2];

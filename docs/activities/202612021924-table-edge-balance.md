@@ -33,3 +33,9 @@ On the incoming jump, the previous main-thread replay measured 0.657 m of world-
 Powered flight now uses continuous ankle targets and the same dressed-leg solver into contact. During descent the knees open according to the clearance above the landing surface. For the first 0.20 s after impact, the gait approaches its next footholds from the actual world-space boot positions, including when the player changes direction.
 
 The office regression tracks the pelvis, both knees and both feet from the final approach through settling. Maximum joint travel between rendered frames measured 0.100 m in 58 samples on the main thread and 0.074 m in 59 samples in the worker. Both runs also passed the mirrored edge stance, second jump and subsequent return to the floor. The physics suite checks that the knees extend before contact with the elevated surface.
+
+## Standing jump stance
+
+On the flat office floor the original stationary jump kept the rendered ankle spacing at 0.182 m throughout flight, even as the knees flexed. C# now widens the stance in proportion to the character's hip spacing near the apex and gathers the feet during descent. The widening fades with approach speed. Height is measured from takeoff support on ascent and from the receiving surface on descent. The ground gait inherits the final sole contacts.
+
+The browser regression measures both skinned ankles on every rendered frame from a stationary takeoff through impact. It checks intermediate widths during descent, a near-neutral stance before contact and the return to resting width under load.

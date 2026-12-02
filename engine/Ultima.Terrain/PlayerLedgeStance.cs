@@ -13,7 +13,7 @@ internal sealed class PlayerLedgeStance
     // Keep ankle targets in body space through flight. A world-space
     // planted gait contact can otherwise jump a full stride when input changes.
     internal void FollowFlight(Span<double> feet, Span<double> contact, PlayerFootContacts gait, bool airborne,
-        double yaw, double spacing, double shoeOffset, double delta)
+        double widening, double yaw, double spacing, double shoeOffset, double delta)
     {
         var dt = Math.Clamp(delta, 0, .05);
         var blend = airborne ? 1 - Math.Exp(-4 * dt) : 0;
@@ -28,11 +28,17 @@ internal sealed class PlayerLedgeStance
                 contact[side] = double.Lerp(state[2], 0, blend);
                 feet[8 + side] = double.Lerp(state[3], 0, blend);
                 contact[2 + side] = state[4] + Math.IEEERemainder(-state[4], Math.Tau) * blend;
-                (feet[f + 2], feet[f + 3]) = PlayerLimbRetraction.SoleCentre(0, 0, yaw, side * 2 - 1,
-                    spacing, contact[side], feet[f], shoeOffset, contact[2 + side]);
             }
             (state[0], state[1], state[2], state[3], state[4]) =
                 (feet[f], feet[f + 1], contact[side], feet[8 + side], contact[2 + side]);
+            if (airborne)
+            {
+                // Layer the jump stance on the cached gait once per frame.
+                var sign = side * 2 - 1;
+                contact[side] += sign * spacing * widening;
+                (feet[f + 2], feet[f + 3]) = PlayerLimbRetraction.SoleCentre(0, 0, yaw, sign,
+                    spacing, contact[side], feet[f], shoeOffset, contact[2 + side]);
+            }
         }
         if (airborne) gait.RememberFeet(feet, contact);
         else gait.SettleJump(feet, contact, spacing, shoeOffset, dt);
