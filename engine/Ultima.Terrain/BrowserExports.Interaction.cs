@@ -21,6 +21,12 @@ internal static partial class BrowserExports
         double height, double[] authored, double[] cloth)
     {
         PlayerSkinPlacement.Apply(posture, support, rootY, floorOffset, scaleY, height, authored, cloth, SkinPlacementResult);
+        if (DragActive)
+        {
+            // Brace over the planted feet before the leg and palm solvers run.
+            SkinPlacementResult[1] -= height * .07;
+            SkinPlacementResult[2] += height * .105;
+        }
         return SkinPlacementResult;
     }
 

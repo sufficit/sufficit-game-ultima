@@ -3,4 +3,4 @@
 2. Complete — exercise contact while pushing, turning and pulling; run regression and publish checks.
 3. In progress — deliver and verify the public build.
 Acceptance: both palms have measurable errors in centimetres and track reachable mesh points through a reversal.
-Both browser paths passed a UI-driven push, turn, pause, reverse and release. Release publish, RulesSmoke and 36 Node tests passed. Next action is public Pages verification.
+Regenerated the release model and asset catalogs, reproduced the residual, then verified the corrected brace over 100+ frames per renderer. Next action is to repeat with the updated Pages build.

@@ -36,7 +36,12 @@ globalThis.createGardenPalmContact = function (B, getEngine) {
         mesh.computeWorldMatrix(true).invertToRef(inverse);
         const query = new Float64Array(9);
         for (let side = 0; side < 2; side++) {
-            B.Vector3.TransformCoordinatesToRef(at(arms[side][0]), inverse, point);
+            // Query the near side of the load at a comfortable hand height. On an
+            // irregular log both shoulders otherwise select the same elevated knot.
+            point.copyFrom(at(arms[side][0]));
+            const box = mesh.getBoundingInfo().boundingBox;
+            point.y = Math.min(point.y - .28, box.maximumWorld.y - .25 * (box.maximumWorld.y - box.minimumWorld.y));
+            B.Vector3.TransformCoordinatesToRef(point, inverse, point);
             point.toArray(query, side * 3);
         }
         mesh.absoluteScaling.toArray(query, 6);
