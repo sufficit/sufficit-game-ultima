@@ -226,7 +226,7 @@
             const weight = kilos.format(item.massKg) + ' kg';
             if (effort < 0) {
                 if (kind === 1 && obstacles.has(item.mesh) && beginDrag(engine, player, item)) {
-                    notice(item.resource.item + ' · ≈ ' + weight + ' · recue para arrastar; aperte o mesmo botão para soltar.');
+                    notice(item.resource.item + ' · ≈ ' + weight + '. Recue para arrastar. Aperte o mesmo botão para soltar.');
                     return;
                 }
                 notice(item.resource.item + ' pesa cerca de ' + weight + ' e está pesado demais para levantar.');
