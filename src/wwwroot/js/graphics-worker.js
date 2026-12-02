@@ -40,7 +40,7 @@ self.addEventListener('message', async (e) => {
     if (!exports) {
         if (msg.type === 'world') pendingWorld.push(msg);
         // Questions asked before the scene exists are answered with nothing, so the page never waits forever.
-        else if (msg.type === 'query') self.postMessage({ type: 'answer', id: msg.id, json: 'null' });
+        else if (msg.type === 'query') self.postMessage({ type: 'answer', id: msg.id, json: msg.method === 'glb.register' || msg.method === 'glb.scatter' ? 'false' : 'null' });
         else if (msg.type === 'stats') self.postMessage({ type: 'stats', id: msg.id, json: null });
         return;
     }
@@ -50,6 +50,13 @@ self.addEventListener('message', async (e) => {
     else if (msg.type === 'key') exports.GraphicsKey(msg.code, msg.down);
     else if (msg.type === 'drag') exports.GraphicsDrag(msg.dx, msg.dy);
     else if (msg.type === 'wheel') exports.GraphicsWheel(msg.delta);
+    else if (msg.type === 'query' && msg.method === 'glb.register') {
+        const [id, bytes, options] = msg.args;
+        let registered = false;
+        try { registered = await exports.GraphicsRegisterAsset(id, bytes, options?.scaleM || 1); }
+        catch (error) { console.warn('[oficina]', id, error.message); }
+        self.postMessage({ type: 'answer', id: msg.id, json: JSON.stringify(registered) });
+    }
     else if (msg.type === 'query') self.postMessage({ type: 'answer', id: msg.id, json: exports.GraphicsQuery(msg.method, JSON.stringify(msg.args ?? [])) });
     else if (msg.type === 'input') exports.GraphicsInput(msg.method, JSON.stringify(msg.args ?? []));
     else if (msg.type === 'hover') exports.GraphicsHover(msg.x, msg.y, msg.aspect);

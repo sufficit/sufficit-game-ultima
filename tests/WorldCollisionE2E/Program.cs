@@ -103,6 +103,9 @@ try
         case "placement-parity":
             await PlacementParity.RunAsync(browser);
             break;
+        case "graphics-workshop":
+            await GraphicsWorkshop.RunAsync(browser);
+            break;
         case "graphics-resolution":
             await GraphicsResolution.RunAsync(browser);
             break;

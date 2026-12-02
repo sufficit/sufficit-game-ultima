@@ -9,8 +9,7 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Catalog assets (assets/assets.json, signed by SHA-256) and garden lanterns placed on the shared map. Assets outside
-    // the catalog (uploads) are not drawn yet.
+    // Shared placements use signed catalog assets, registered workshop models and garden lanterns.
     private readonly Dictionary<string, Node> _placements = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Task<Scene?>> _assets = new(StringComparer.Ordinal);
     private Task<Dictionary<string, (string File, string Sha256)>>? _catalog;
@@ -55,7 +54,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var (uid, asset, placement) in wanted)
         {
             if (asset == "prop.lantern") lanterns.Add((uid, placement));
-            else if (await AssetAsync(asset) is { } source) loaded.Add((uid, Place(source, WorldAssetCanon.Size(asset), placement)));
+            else if (await AssetAsync(asset) is { } source) loaded.Add((uid, Place(source, _workshopSizes.GetValueOrDefault(asset, WorldAssetCanon.Size(asset)), placement)));
         }
         // A newer map arrived while assets loaded: it replaces this one.
         if (revision != _placementRevision) return;

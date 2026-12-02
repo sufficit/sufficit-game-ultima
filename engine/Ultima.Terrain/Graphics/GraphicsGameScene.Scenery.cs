@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text;
+using System.Text.Json;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 
@@ -131,7 +132,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var (id, values) in _firstScatter)
         {
             if (json.Length > 1) json.Append(',');
-            json.Append('"').Append(id).Append("\":[")
+            json.Append('"').Append(JsonEncodedText.Encode(id)).Append("\":[")
                 .Append(string.Join(',', values.Select(v => v.ToString("0.#####", CultureInfo.InvariantCulture)))).Append(']');
         }
         return json.Append('}').ToString();

@@ -33,6 +33,22 @@ export function exposeMain(page) {
 export function start(canvas, page, host = false, bridge = null, initialScale = 1) {
     const off = canvas.transferControlToOffscreen();
     worker = new Worker(new URL('graphics-worker.js', import.meta.url), { type: 'module' });
+    const startup = host ? new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => finish(new Error('Tempo esgotado ao iniciar WebGPU.')), 120000);
+        function finish(error) {
+            clearTimeout(timeout);
+            worker.removeEventListener('message', onMessage);
+            worker.removeEventListener('error', onError);
+            if (error) reject(error); else resolve();
+        }
+        function onMessage({ data }) {
+            if (data?.type === 'ready') finish();
+            if (data?.type === 'fatal') finish(new Error(data.message));
+        }
+        function onError(event) { finish(new Error(event.message || 'Falha ao iniciar o worker gráfico.')); }
+        worker.addEventListener('message', onMessage);
+        worker.addEventListener('error', onError);
+    }) : null;
     let viewportScale = initialScale;
     const size = () => ({ width: Math.max(1, canvas.clientWidth), height: Math.max(1, canvas.clientHeight), ratio: (globalThis.devicePixelRatio || 1) * viewportScale });
     worker.addEventListener('message', (e) => {
@@ -94,7 +110,7 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
         Promise.all(['./mouse-look.js', './gamepad-input.js', './touch-wheel.js'].map((file) => import(file)))
             .then((modules) => globalThis.game.attachInput(canvas, Object.assign({}, ...modules), bridge));
         detach = () => observer.disconnect();
-        return;
+        return startup;
     }
     // The test page: plain keys, drag and wheel.
     const key = (down) => (e) => { if (!e.repeat || !down) worker?.postMessage({ type: 'key', code: e.code, down }); };
@@ -122,7 +138,7 @@ export function defaultRenderer() {
 // The game page by its canvas id (Index with the Graphics renderer); bridge is the page's own callback reference,
 // which its input bridge calls for Escape and the touch buttons.
 export async function startHost(canvasId, page, bridge, environment, scale) {
-    start(document.getElementById(canvasId), page, true, bridge, scale);
+    await start(document.getElementById(canvasId), page, true, bridge, scale);
     // The player returns where the last visit left it, by the rules of the engine (PlayerPoseRecord).
     const pose = await globalThis.game.restorePose(environment, { x: 0, z: 0, ry: 0 }, null);
     if (pose.x || pose.z || pose.ry) world('spawn', JSON.stringify(pose));

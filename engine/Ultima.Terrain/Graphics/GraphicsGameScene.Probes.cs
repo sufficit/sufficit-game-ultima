@@ -37,8 +37,10 @@ internal sealed partial class GraphicsGameScene
                 return N(Math.Round(BrowserExports.Height(Argument(0), Argument(1)) * 100) / 100);
             case "models.status":
                 return $"{{\"loaded\":[{string.Join(',', _models.Select(id => '"' + id + '"'))}],\"placeholders\":[],\"errors\":[],\"log\":[],\"queue\":0,\"timings\":[]}}";
+            case "glb.scatter":
+                return ScatterWorkshopAsset(args) ? "true" : "false";
             case "glb.status":
-                var assets = _assets.Where(asset => asset.Value.IsCompletedSuccessfully && asset.Value.Result is not null).Select(asset => '"' + asset.Key + '"');
+                var assets = _assets.Where(asset => asset.Value.IsCompletedSuccessfully && asset.Value.Result is not null).Select(asset => '"' + JsonEncodedText.Encode(asset.Key).ToString() + '"');
                 return $"{{\"loaded\":[{string.Join(',', assets)}],\"errors\":[],\"queued\":{_assets.Count(asset => !asset.Value.IsCompleted)},\"loaders\":\"done\",\"instances\":{{}}}}";
             case "skyStatus":
                 return "[" + string.Join(',', _light.AsSpan(WorldLighting.Sky, WorldLighting.SkySize).ToArray().Select(N)) + "]";

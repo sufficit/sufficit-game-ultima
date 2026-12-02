@@ -1,0 +1,41 @@
+using System.Text.Json;
+using Sufficit.Graphics;
+using Sufficit.Graphics.Formats.Gltf;
+
+namespace Ultima.Terrain.Graphics;
+
+internal sealed partial class GraphicsGameScene
+{
+    private readonly Dictionary<string, double> _workshopSizes = new(StringComparer.Ordinal);
+
+    internal async Task<bool> RegisterAssetAsync(string id, byte[] bytes, double size)
+    {
+        if (string.IsNullOrEmpty(id) || !double.IsFinite(size) || size <= 0 || bytes.Length < 12 ||
+            !bytes.AsSpan(0, 4).SequenceEqual("glTF"u8) || await AssetAsync(id) is not null ||
+            _workshopSizes.ContainsKey(id)) return false;
+
+        var source = GltfReader.Read(bytes);
+        if (!source.Traverse().Any(node => node.Mesh?.Primitives.Any(p => p.Positions.Length > 0) == true)) return false;
+        _assets[id] = Task.FromResult<Scene?>(source);
+        _workshopSizes[id] = size;
+        // A map may have arrived before the workshop catalog.
+        if (_placementList.Values.Any(p => (string?)p["asset"] == id)) await DrawPlacementsAsync();
+        return true;
+    }
+
+    private bool ScatterWorkshopAsset(JsonElement args)
+    {
+        if (args.GetArrayLength() < 1 || args[0].GetString() is not { } id ||
+            !_workshopSizes.TryGetValue(id, out var size)) return false;
+        var options = args.GetArrayLength() > 1 ? args[1] : default;
+        double Option(string name) => options.ValueKind == JsonValueKind.Object ? Number(options, name) : double.NaN;
+        var source = _assets[id].Result!;
+        Scene.Add(new Node("scatter-" + id)
+        {
+            Mesh = BakePrototype(source, size, id),
+            Instances = Scatter("workshop", id, [Option("count"), Option("minScale"), Option("maxScale"),
+                double.NaN, double.NaN, Option("sink"), double.NaN], id, $"catalog:glb-{id}:", id),
+        });
+        return true;
+    }
+}

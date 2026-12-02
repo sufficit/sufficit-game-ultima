@@ -299,6 +299,14 @@ until the maintainer says otherwise:
      `graphics-resolution` passed in both workers at 50%, after resizing and
      reloading, and after restoring the default. RulesSmoke and 36 JS tests passed.
      The local non-AOT publish compiled but Mono asserted before game startup.
+   - The game page waits for the Graphics worker to start before loading models
+     and the workshop catalog. A failed start reopens the same session options
+     in Babylon/WebGL. Workshop GLBs use the verified bytes from the page,
+     their catalog size and the engine's seeded scatter. A local Chromium AOT
+     run loaded the published `gen.menir-duravel-v2-b42e9b` file (SHA-256
+     `b42e9b853211d6a2c5686019b263471c462e3ae3e5c20f4a427d6fd8f9485c31`).
+     The `graphics-workshop` scenario checks registration, scattering, placement
+     size, invalid GLB rejection and WebGL startup when no adapter is returned.
    - Pending page integration includes the remaining graphics options, station selection
      and animation sounds.
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are

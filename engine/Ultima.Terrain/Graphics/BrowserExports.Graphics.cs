@@ -41,6 +41,11 @@ internal static partial class BrowserExports
     [JSExport]
     internal static void GraphicsGroundTiles(byte[] tiles, int tileSize) => _graphicsScene?.UseGroundTiles(tiles, tileSize);
 
+    /// <summary>Registers workshop GLB bytes after the page verifies their catalog hash.</summary>
+    [JSExport]
+    internal static Task<bool> GraphicsRegisterAsset(string id, byte[] bytes, double size) =>
+        _graphicsScene?.RegisterAssetAsync(id, bytes, size) ?? Task.FromResult(false);
+
     /// <summary>Hands live world updates to the scene, see GraphicsGameScene.ApplyWorldAsync.</summary>
     [JSExport]
     internal static Task GraphicsWorld(string kind, string json) => _graphicsScene?.ApplyWorldAsync(kind, json) ?? Task.CompletedTask;
