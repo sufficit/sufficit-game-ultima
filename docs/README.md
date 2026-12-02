@@ -10,11 +10,9 @@
 
 ## Contribuir
 
-- [Table edge stance](activities/202612021924-table-edge-balance.md).
-
 - [Visão do jogo](../PROJECT.md) — objetivo e estado atual do protótipo.
 - [Design da interface](../DESIGN.md) e [arquitetura em C# e WebAssembly](../ARCHITECTURE.md).
-- [API do jardim](USAGE-API-JARDIM.md), [janelas e diagnósticos](USAGE-JANELAS.md) e [animações](USAGE-ANIMACOES.md).
+- [API do jardim](USAGE-API-JARDIM.md), [janelas e diagnósticos](USAGE-JANELAS.md) e [animações](USAGE-ANIMACOES.md). [Table edge stance](activities/202612021924-table-edge-balance.md).
 - [Characters API](USAGE-API-CHARACTERS.md) — read and update the owning character’s body profile.
 - [Player UUID decision](../decisions/player-uuid-v4.md).
 - [Decisões históricas](../decisions/) — input, visual e API.
