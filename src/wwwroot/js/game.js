@@ -731,5 +731,5 @@
         playerBody() { return query('playerBody'); },
         playerState() { return query('playerState'); }
     });
-    Object.defineProperty(window.game, 'mode', { get: function () { return mode; } });
+    Object.defineProperty(window.game, 'mode', { get: function () { return window.game.renderHost ? 'worker' : mode; } });
 })();

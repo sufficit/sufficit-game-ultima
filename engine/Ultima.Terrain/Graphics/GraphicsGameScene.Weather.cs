@@ -11,11 +11,14 @@ internal sealed partial class GraphicsGameScene
 
     // The engine's wind level is unitless (0.06 clear, 0.24 in heavy rain); this maps it to metres per second.
     private const double WindSpeed = 25;
+    private string _weatherMode = "clear";
 
     /// <summary>Sets the weather by its engine id (clear, cloudy, fog, rain, heavy-rain), without a blend.</summary>
     internal void SetWeather(string id)
     {
-        _lighting.SetWeather(WorldWeather.Find(id.Trim().Trim('"')), immediate: true);
+        var profile = WorldWeather.Find(id.Trim().Trim('"'));
+        _weatherMode = profile.Id;
+        _lighting.SetWeather(profile, immediate: true);
         _lighting.ResetSky();
     }
 

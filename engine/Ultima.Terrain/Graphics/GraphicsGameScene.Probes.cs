@@ -1,0 +1,54 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace Ultima.Terrain.Graphics;
+
+internal sealed partial class GraphicsGameScene
+{
+    /// <summary>
+    /// Answers the questions the page and the browser scenarios ask through window.game, with the shapes the
+    /// Babylon.js game gives: playerState, cameraState, build.state, heightAt, coreId, the model, asset, sky and weather status and
+    /// teleportToGuardian.
+    /// Returns JSON, "null" for a question this scene does not answer.
+    /// </summary>
+    internal string Query(string method, string argsJson)
+    {
+        static string N(double value) => double.IsFinite(value) ? value.ToString("R", CultureInfo.InvariantCulture) : "null";
+        using var document = JsonDocument.Parse(argsJson.Length == 0 ? "[]" : argsJson);
+        var args = document.RootElement;
+        double Argument(int index) => args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > index && args[index].ValueKind == JsonValueKind.Number
+            ? args[index].GetDouble() : double.NaN;
+        var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
+        switch (method)
+        {
+            case "playerState":
+                return $"{{\"x\":{N(_x)},\"y\":{N(feet)},\"z\":{N(_z)},\"ry\":{N(_yaw)}}}";
+            case "cameraState":
+                return $"{{\"alpha\":{N(_alpha)},\"beta\":{N(_beta)},\"radius\":{N(_radius)},\"zoom\":{N(_radius)},\"view\":{_view}}}";
+            case "build.state":
+                var state = BrowserExports.BuildState().TrimEnd();
+                return state[..^1] + $",\"chunks\":{ChunkCount}}}";
+            case "heightAt":
+                return N(Math.Round(BrowserExports.Height(Argument(0), Argument(1)) * 100) / 100);
+            case "models.status":
+                return $"{{\"loaded\":[{string.Join(',', _models.Select(id => '"' + id + '"'))}],\"placeholders\":[],\"errors\":[],\"log\":[],\"queue\":0,\"timings\":[]}}";
+            case "glb.status":
+                var assets = _assets.Where(asset => asset.Value.IsCompletedSuccessfully && asset.Value.Result is not null).Select(asset => '"' + asset.Key + '"');
+                return $"{{\"loaded\":[{string.Join(',', assets)}],\"errors\":[],\"queued\":{_assets.Count(asset => !asset.Value.IsCompleted)},\"loaders\":\"done\",\"instances\":{{}}}}";
+            case "skyStatus":
+                return "[" + string.Join(',', _light.AsSpan(WorldLighting.Sky, WorldLighting.SkySize).ToArray().Select(N)) + "]";
+            case "weatherStatus":
+                return $"{{\"mode\":\"{_weatherMode}\",\"rain\":{N(_light[WorldLighting.Rain])},\"drops\":0,\"materials\":0,\"vegetation\":0}}";
+            case "coreId":
+                return "\"graphics\"";
+            case "teleportToGuardian":
+                // Two metres in front of the Guardian, facing her, as the Babylon.js game places the player.
+                (_x, _z, _yaw, _feet) = (GuideX, GuideZ + 2, Math.PI, double.NaN);
+                BrowserExports.StopPlayer();
+                PlacePlayer();
+                return "true";
+            default:
+                return "null";
+        }
+    }
+}

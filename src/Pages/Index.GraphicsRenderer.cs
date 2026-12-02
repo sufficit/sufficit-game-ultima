@@ -11,17 +11,24 @@ public partial class Index
     private IJSObjectReference? _graphicsModule;
     private DotNetObjectReference<GraphicsHost>? _graphicsHost;
 
-    private bool UseGraphicsRenderer => new Uri(Navigation.Uri).Query.Contains("renderer=graphics", StringComparison.Ordinal);
+    // The address chooses with ?renderer=graphics or ?renderer=babylon; otherwise the deployment's default applies
+    // (the ultima-renderer meta tag of index.html).
+    private async Task<bool> UseGraphicsRendererAsync()
+    {
+        var query = System.Web.HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query).Get("renderer");
+        _graphicsModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
+        return (query ?? await _graphicsModule.InvokeAsync<string>("defaultRenderer")) == "graphics";
+    }
 
-    // Starts the renderer the address asks for: Babylon.js through window.game, or the Graphics scene.
+    // Starts the renderer chosen: Babylon.js through window.game, or the Graphics scene.
     private async Task<bool> StartEngineAsync(Ultima.Environments.EnvironmentDefinition environment, Ultima.Models.Core.HumanoidProfile? profile) =>
-        UseGraphicsRenderer
+        await UseGraphicsRendererAsync()
             ? await StartGraphicsRendererAsync(profile)
             : await JS.InvokeAsync<bool>("game.init", "game-canvas", _bridge, _modelsRef, environment.Id, environment.Terrain, null, profile, _liveGraphics.ToInterop());
 
     private async Task<bool> StartGraphicsRendererAsync(Ultima.Models.Core.HumanoidProfile? profile)
     {
-        var module = _graphicsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
+        var module = _graphicsModule!;
         Live.View = new GraphicsWorldView((kind, json) => module.InvokeVoidAsync("world", kind, json));
         Models.Register = async (json, placeholder) =>
         {

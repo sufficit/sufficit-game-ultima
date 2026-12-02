@@ -308,6 +308,24 @@ until the maintainer says otherwise:
      clock); every other scene call is ignored for now. The `graphics-host`
      scenario walks to the Guardian, waits for the page's hint and the
      world clock, presses E and checks the scene froze facing her.
+   - The deployment chooses the default renderer in `index.html` (the
+     `ultima-renderer` meta tag, `babylon` today); `?renderer=` overrides
+     it. Scenarios that build their own address follow the tag, so a whole
+     run can use the Graphics path.
+   - Probes done (`GraphicsGameScene.Probes.cs`, `window.game.queryHost`):
+     `playerState`, `cameraState`, `build.state`, `heightAt`, `coreId`,
+     `models.status`, `glb.status`, `skyStatus`, `weather.status` and
+     `teleportToGuardian` answer with the shapes of the Babylon.js game;
+     `keyInput`, `camBias` and `terrainClick` drive the scene; `game.mode`
+     reads `worker`. A question asked before the scene exists is answered
+     with nothing instead of waiting forever.
+   - First runs of existing scenarios with the Graphics default: `garden`
+     reaches the Guardian's reply, the step where it also fails on
+     Babylon.js in the local setup (her provider message); `clock`,
+     `world-undo` and `camera-views` stop at code that reads Babylon.js
+     objects directly (`BABYLON.EngineStore`, node positions, projection).
+     Each needs neutral probes: a world-to-screen `project`, lighting
+     readings, and for `world-undo` the volumetric tunnel chunks.
    - Not yet: the scenarios themselves on this path, and everything the
      page asks of the scene besides those calls ( graphics options, station selection, animation sounds).
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are

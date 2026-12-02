@@ -15,7 +15,9 @@ internal static class BrowserTest
         var url = new UriBuilder(site)
         {
             Query = "live=0&rede=0&api=http%3A%2F%2F127.0.0.1%3A19999" +
-                (MainThread ? "&render=main" : "") + (forceWebGl || MainThread ? "&gpu=0" : "")
+                (MainThread ? "&render=main" : "") + (forceWebGl || MainThread ? "&gpu=0" : "") +
+                // ULTIMA_RENDERER=graphics runs the scenario on the Sufficit.Graphics path of the game page.
+                (Environment.GetEnvironmentVariable("ULTIMA_RENDERER") is { Length: > 0 } renderer ? "&renderer=" + renderer : "")
         };
         return url.Uri.AbsoluteUri;
     }

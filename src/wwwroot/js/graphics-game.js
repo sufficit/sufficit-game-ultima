@@ -40,6 +40,10 @@ export function start(canvas, page, host = false) {
         }
         else if (msg.type === 'pose') page?.invokeMethodAsync('Pose', msg.pose[0], msg.pose[1], msg.pose[2]);
         else if (msg.type === 'worldOp' && host) page?.invokeMethodAsync('WorldCommand', JSON.parse(msg.json));
+        else if (msg.type === 'answer') {
+            pendingStats.get(msg.id)?.(JSON.parse(msg.json));
+            pendingStats.delete(msg.id);
+        }
         else if (msg.type === 'events' && host) {
             for (const event of JSON.parse(msg.json)) {
                 if (event.status) page?.invokeMethodAsync('BackpackStatus', event.status);
@@ -105,19 +109,31 @@ export function start(canvas, page, host = false) {
     };
 }
 
+// The renderer the deployment starts by default (index.html), for the game page to decide before it starts one.
+export function defaultRenderer() {
+    return document.querySelector('meta[name="ultima-renderer"]')?.content || 'babylon';
+}
+
 // The game page by its canvas id (Index with ?renderer=graphics).
 export function startHost(canvasId, page) {
     start(document.getElementById(canvasId), page, true);
 }
 
-// Questions the page asks through window.game; the tool selection is the only one this scene answers.
+// Questions the page and the browser scenarios ask through window.game: the scene answers the ones it knows
+// (GraphicsGameScene.Query) and null otherwise. Selecting a tool also sets the pointer.
 function hostQuery(method, args) {
-    if (method !== 'build.mode') return Promise.resolve(null);
-    const mode = args?.[0] || 'off';
-    world('build', JSON.stringify({ mode, ...(args?.[1] ?? {}) }));
-    const canvas = document.getElementById('game-canvas');
-    if (canvas) canvas.style.cursor = mode !== 'off' ? 'crosshair' : '';
-    return Promise.resolve(mode);
+    if (method === 'build.mode') {
+        const mode = args?.[0] || 'off';
+        world('build', JSON.stringify({ mode, ...(args?.[1] ?? {}) }));
+        const canvas = document.getElementById('game-canvas');
+        if (canvas) canvas.style.cursor = mode !== 'off' ? 'crosshair' : '';
+        return Promise.resolve(mode);
+    }
+    return new Promise((resolve) => {
+        const id = ++statsId;
+        pendingStats.set(id, resolve);
+        worker?.postMessage({ type: 'query', id, method, args: args ?? [] });
+    });
 }
 
 // Calls the page makes through window.game that this scene understands; the rest has no Graphics counterpart yet.
@@ -128,6 +144,16 @@ function hostCall(method, args) {
     else if (method === 'resetPlayer') world('reset', '');
     else if (method === 'setCollectedResources') world('collected', JSON.stringify(args[0] ?? []));
     else if (method === 'input.cycleCameraView') world('view', '');
+    // Automation: keys, camera nudges and clicks through the page's interface instead of the pointer.
+    else if (method === 'input.key') worker?.postMessage({ type: 'key', code: args[0], down: !!args[1] });
+    else if (method === 'input.camera') {
+        if (args[0] || args[1]) worker?.postMessage({ type: 'drag', dx: args[0] || 0, dy: args[1] || 0 });
+        if (args[2]) worker?.postMessage({ type: 'wheel', delta: args[2] });
+    }
+    else if (method === 'input.terrainClick') {
+        const box = document.getElementById('game-canvas')?.getBoundingClientRect();
+        if (box) worker?.postMessage({ type: 'click', x: args[0] / box.width, y: args[1] / box.height, aspect: box.width / box.height });
+    }
     else if (method === 'syncWorldTime') world('time', String(args[0]));
     // Peer-to-peer players (net.js) are remote bodies like the live session's.
     else if (method === 'addRemote') world('remotes', JSON.stringify([{ op: 'add', id: 'p2p-' + args[0], name: args[1] }]));
