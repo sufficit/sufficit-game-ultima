@@ -41,6 +41,18 @@ internal sealed partial class GraphicsGameScene
         if (node is not null && _rigs.TryGetValue(node, out var rig)) rig.Speech = Math.Clamp(values[1].GetDouble() * .038, .65, 3.2);
     }
 
+    /// <summary>Places the player at a saved pose; JSON {x, z, ry}.</summary>
+    internal void Spawn(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        double x = Number(document.RootElement, "x"), z = Number(document.RootElement, "z"), yaw = Number(document.RootElement, "ry");
+        if (!double.IsFinite(x + z + yaw)) return;
+        (_x, _z, _yaw, _feet) = (x, z, yaw, double.NaN);
+        BrowserExports.StopPlayer();
+        BrowserExports.ResetCamera(yaw);
+        PlacePlayer();
+    }
+
     /// <summary>Returns the player to the spawn with the default camera.</summary>
     internal void ResetPlayer()
     {

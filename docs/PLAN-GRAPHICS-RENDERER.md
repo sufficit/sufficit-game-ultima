@@ -335,17 +335,20 @@ until the maintainer says otherwise:
      tick's sample (compass, radar tile, markers, sun and wind readings) is
      assembled in C# and the page's `world-hud.js` only draws it. The input
      device in use reaches the page's hints (`body[data-input]`).
+   - The saved pose is restored and kept on this path: the page's
+     `restorePose` and `sendPose` (the engine's `PlayerPoseRecord` rules)
+     place the player at start (`spawn` world kind) and store, share with
+     peers and report every pose.
    - Scenarios passing on the Graphics path (2026-12-02): `world-undo`,
-     `clock`, `hud-status`, `character-profile`, `mobile-layout` and
-     `guardian-turn-acceptance`. Their helpers read `game.project`,
-     `game.lightingStatus` and `game.playerState` instead of Babylon.js
-     objects, and pass on Babylon.js too. `world-undo` failed once in six
-     runs waiting for the server to confirm the edit. Still failing:
-     `input-devices` (waits for the skinned avatar), `garden` and
+     `clock`, `hud-status`, `character-profile`, `mobile-layout`,
+     `local-preferences` and `guardian-turn-acceptance`. Their helpers read
+     `game.project`, `game.lightingStatus` and `game.playerState` instead of
+     Babylon.js objects, and pass on Babylon.js too. `world-undo` failed
+     once in eight runs waiting for the server to confirm the edit. Still
+     failing: `input-devices` (waits for the skinned avatar), `garden` and
      `dialog-log` (the Guardian's provider message, where `garden` fails on
-     Babylon.js too in the local setup), `local-preferences` (not run since
-     its helper changed; the saved pose is not restored on this path),
-     `camera-views` (gamepad camera, pointer lock, the office).
+     Babylon.js too in the local setup), `camera-views` (gamepad camera,
+     pointer lock, the office).
    - Not yet: the scenarios themselves on this path, and everything the
      page asks of the scene besides those calls ( graphics options, station selection, animation sounds).
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are

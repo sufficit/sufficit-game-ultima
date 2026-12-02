@@ -39,6 +39,8 @@ export function start(canvas, page, host = false, bridge = null) {
             document.documentElement.dataset.graphicsGame = 'ready';
             if (host) page?.invokeMethodAsync('Ready');
         }
+        // On the game page the pose takes the page's own route: saved for the next visit, the peers and the session.
+        else if (msg.type === 'pose' && host) globalThis.game.sendPose(msg.pose[0], msg.pose[1], msg.pose[2]);
         else if (msg.type === 'pose') page?.invokeMethodAsync('Pose', msg.pose[0], msg.pose[1], msg.pose[2]);
         else if (msg.type === 'worldOp' && host) page?.invokeMethodAsync('WorldCommand', JSON.parse(msg.json));
         else if (msg.type === 'answer') {
@@ -109,8 +111,11 @@ export function defaultRenderer() {
 
 // The game page by its canvas id (Index with the Graphics renderer); bridge is the page's own callback reference,
 // which its input bridge calls for Escape and the touch buttons.
-export function startHost(canvasId, page, bridge) {
+export async function startHost(canvasId, page, bridge, environment) {
     start(document.getElementById(canvasId), page, true, bridge);
+    // The player returns where the last visit left it, by the rules of the engine (PlayerPoseRecord).
+    const pose = await globalThis.game.restorePose(environment, { x: 0, z: 0, ry: 0 }, null);
+    if (pose.x || pose.z || pose.ry) world('spawn', JSON.stringify(pose));
     // Until the page's world clock answers, the sky follows the browser's clock, as the Babylon.js game does.
     world('time', String(Date.now()));
 }
