@@ -20,7 +20,7 @@ internal sealed partial class WorldSceneCast
     internal void Configure(double[] seats, double[] meetings)
     {
         (_seats, _meetings) = (seats, meetings);
-        _members.Clear();
+        // Existing members keep their position when a new snapshot reassigns their seats.
     }
 
     internal int Count => _members.Count;
@@ -33,7 +33,7 @@ internal sealed partial class WorldSceneCast
     /// Sets where each character should be. Serials are in roster order, which is the order of the seats;
     /// exchanges are pairs of roster indices, the one who started it first.
     /// </summary>
-    internal void Plan(ReadOnlySpan<int> serials, ReadOnlySpan<int> exchanges)
+    internal void Plan(ReadOnlySpan<int> serials, ReadOnlySpan<int> exchanges, int hostIndex = -1)
     {
         var wanted = new (double X, double Z, double Yaw)[serials.Length];
         for (var i = 0; i < serials.Length; i++) wanted[i] = Seat(i);
@@ -43,8 +43,11 @@ internal sealed partial class WorldSceneCast
         for (var i = 0; i + 1 < exchanges.Length; i += 2)
         {
             int from = exchanges[i], to = exchanges[i + 1];
-            if (from < 0 || to < 0 || from >= serials.Length || to >= serials.Length || from == to || busy[from]) continue;
-            if (!busy[to] && visitors[to] == 0 && (meeting + 1) * 6 <= _meetings.Length)
+            if (from < 0 || to < 0 || from >= serials.Length || to >= serials.Length || from == to) continue;
+            // An exchange involving the attendant takes place beside the counter.
+            if (from == hostIndex) (from, to) = (to, from);
+            if (busy[from]) continue;
+            if (to != hostIndex && !busy[to] && visitors[to] == 0 && (meeting + 1) * 6 <= _meetings.Length)
             {
                 var place = _meetings.AsSpan(meeting++ * 6, 6);
                 (wanted[from], wanted[to]) = ((place[0], place[1], place[2]), (place[3], place[4], place[5]));
@@ -65,9 +68,10 @@ internal sealed partial class WorldSceneCast
         {
             present.Add(serials[i]);
             if (!_members.TryGetValue(serials[i], out var member)) _members[serials[i]] = member = new Member();
-            if (member.Placed && member.DestinationX == wanted[i].X && member.DestinationZ == wanted[i].Z) continue;
+            if (member.Placed && member.DestinationX == wanted[i].X && member.DestinationZ == wanted[i].Z && member.DestinationYaw == wanted[i].Yaw) continue;
             (member.DestinationX, member.DestinationZ, member.DestinationYaw) = wanted[i];
             member.Path = null;
+            member.Corner = 0;
         }
         foreach (var gone in _members.Keys.Where(serial => !present.Contains(serial)).ToArray()) _members.Remove(gone);
     }

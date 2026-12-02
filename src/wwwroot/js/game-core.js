@@ -2691,7 +2691,6 @@
         }
         hadHitboxes = count > 0;
     }
-
     function updateOtherCharacters(delta) {
         if (wandererRoot) updateCharacterPose(wandererRoot, delta, 0, dialoguePartner !== wandererRoot);
         if (guardianRoot) updateCharacterPose(guardianRoot, delta, 0);
@@ -2740,6 +2739,7 @@
             right.hip.rotation.x = frame[i + 15];
             right.knee.rotation.x = frame[i + 16];
             right.ankle.rotation.x = frame[i + 17];
+            sceneCast.pose(entry);
         }
     }
 

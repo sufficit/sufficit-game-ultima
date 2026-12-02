@@ -13,4 +13,8 @@ internal static partial class BrowserExports
     /// <summary>Remote avatar serials in roster order and open exchanges as pairs of roster indices.</summary>
     [JSExport]
     internal static void PlanSceneCast(int[] serials, int[] exchanges) => Cast.Plan(serials, exchanges);
+
+    /// <summary>Open exchanges visit the attendant at the counter when one is assigned.</summary>
+    [JSExport]
+    internal static void PlanSceneCastWithHost(int[] serials, int[] exchanges, int hostIndex) => Cast.Plan(serials, exchanges, hostIndex);
 }

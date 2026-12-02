@@ -39,6 +39,10 @@ internal static class SceneCastChecks
             Math.Abs(Math.Abs(third.Yaw) - Math.PI) < 1e-9);
         check("a character whose colleague is in a meeting walks to the colleague's side there",
             cast.Destination(14) is { } fourth && Math.Abs(fourth.X - 7) < 1e-9 && Math.Abs(fourth.Z - 1.15) < 1e-9);
+        cast.Plan([11, 12, 13], [1, 2, 0, 1], 1);
+        check("the attendant hosts incoming and outgoing conversations at the assigned counter",
+            cast.Destination(12) == (2, 1, 0) && cast.Destination(13) is { } guest && Math.Abs(guest.X - 2.85) < 1e-9 &&
+            cast.Destination(11) is { } otherGuest && Math.Abs(otherGuest.X - 1.15) < 1e-9);
         cast.Plan([12, 14], []);
         check("characters that left are forgotten and the rest take the seats in order",
             cast.Count == 2 && cast.Destination(11) is null && cast.Destination(12) == (1, 1, 0) && cast.Destination(14) == (2, 1, 0));
