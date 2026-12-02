@@ -44,9 +44,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double BeginCarry(int kind, double mass, double grip)
     {
-        var arms = (_body.UpperArmScale + _body.ForearmScale) * .5;
-        var capacity = WorldCarry.Capacity(_body.Mass, arms, _posture.JumpVigor);
-        if (!Carry.TryBegin(kind, mass, capacity, grip)) return -1;
+        if (DragActive || !Carry.TryBegin(kind, mass, CarryCapacity(), grip)) return -1;
         AuthoredLayers.Gestures.Reset();
         _movement.CarryEffort = Carry.Effort;
         _posture.JumpLoadScale = WorldCarry.JumpScale(Carry.Effort);
@@ -56,10 +54,14 @@ internal static partial class BrowserExports
     [JSExport]
     internal static void EndCarry()
     {
+        EndGardenDrag();
         Carry.End();
         _movement.CarryEffort = 0;
         _posture.JumpLoadScale = 1;
     }
+
+    private static double CarryCapacity() =>
+        WorldCarry.Capacity(_body.Mass, (_body.UpperArmScale + _body.ForearmScale) * .5, _posture.JumpVigor);
 
     [JSExport]
     internal static double[] AdvanceCarry(double delta)

@@ -9,6 +9,7 @@ internal static class WorldCarryChecks
             WorldAssetPhysics.Kind("scenery.bush") == 2 && WorldAssetPhysics.Kind("tree.pine") == 0 &&
             WorldAssetPhysics.Kind("prop.lantern") == 0);
         CheckLoad(check);
+        CheckDrag(check);
         var (ballRadius, ballDepth) = WorldAssetPhysics.RootBall(.30, .26, .62);
         var ballMass = WorldAssetPhysics.RootBallMass(.30, .26, .62);
         var (seedlingRadius, _) = WorldAssetPhysics.RootBall(.04, .04, .10);
@@ -76,6 +77,25 @@ internal static class WorldCarryChecks
         var held = buttons.Update(1 << 5, (_, _) => false);
         check("RB carrega ou solta uma vez por acionamento",
             pressed.HasFlag(PlayerGamepadButtons.Events.Carry) && !held.HasFlag(PlayerGamepadButtons.Events.Carry));
+    }
+
+    private static void CheckDrag(Action<string, bool> check)
+    {
+        const double mass = 63, capacity = 47.6;
+        var friction = WorldDrag.Friction(1);
+        var flat = WorldDrag.Speed(mass, capacity, friction, 0);
+        var hill = WorldDrag.Speed(mass, capacity, friction, .16);
+        check("arrasto perde velocidade na subida e em terreno de maior atrito",
+            flat > hill && hill > 0 && WorldDrag.Speed(mass, capacity, WorldDrag.Friction(2), 0) < flat &&
+            WorldDrag.Speed(180, capacity, friction, 0) == 0 && WorldDrag.Speed(mass, capacity, friction, .6) == 0);
+        check("arrasto usa a pegada ao alcance e só aceita movimento para trás",
+            WorldDrag.InReach(0, .9, 0, .4, .35) && !WorldDrag.InReach(0, 1.3, 0, .4, .35) &&
+            WorldDrag.PullInput(0, -1, 0, 1, 0, -1) == 1 && WorldDrag.PullInput(0, -1, 0, 1, 0, 1) == 0);
+        double[] obstacle = [.55, 1, -1, 1, 0, 1];
+        check("a carga acompanha a superfície e não atravessa sólidos",
+            Math.Abs(WorldDrag.Support(0, 0, 0, .5, .4, (x, _) => x * .1) - .05) < 1e-10 &&
+            !WorldDrag.Clear(0, 0, .10, 0, 0, .7, 0, .5, .4, obstacle) &&
+            WorldDrag.Clear(.12, 0, .07, 0, 0, .7, 0, .5, .4, obstacle));
     }
 
     private static void CheckLoad(Action<string, bool> check)

@@ -29,7 +29,10 @@ internal sealed partial class TerrainPalette(TerrainSurface surface)
     }
 
     internal string MaterialLabel(double x, double y, double z)
-        => Labels[(int)Color(x, y, z, TerrainSurface.PathOffset(z), surface.Depth(x, z), _paints).Material];
+        => Labels[MaterialIndex(x, y, z)];
+
+    internal int MaterialIndex(double x, double y, double z)
+        => (int)Color(x, y, z, TerrainSurface.PathOffset(z), surface.Depth(x, z), _paints).Material;
 
     // Use the same soil coverage for contact effects and the rasterized material.
     internal double DirtCoverage(double x, double y, double z)

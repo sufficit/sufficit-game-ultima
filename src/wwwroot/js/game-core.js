@@ -2308,6 +2308,8 @@
         const { x, y, z } = player.position;
         // The engine replaces this direction with the aim yaw in the close view.
         const { x: fx, z: fz } = ix || iz || analogX || analogZ ? camera.getForwardRay().direction : { x: 0, z: 0 };
+        const dragged = gardenCarry.moveDrag(player, delta, fx, fz, ix + analogX, iz + analogZ, worldHasTunnels);
+        if (dragged !== null) return dragged;
         const [nextX, nextZ, yaw, travelled] = terrain.MovePlayer(x, y, z, player.rotation.y, fx, fz, ix, iz, analogX, analogZ,
             !!pad[6], delta, worldHasTunnels);
         player.position.x = nextX;

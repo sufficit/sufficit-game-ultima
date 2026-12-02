@@ -134,7 +134,6 @@
             for (const op of edits ?? []) if (op.kind === 'relocate') relocate(op);
             regrow();
         }
-
         function end() {
             if (target) target.resource.carrying = false;
             target = null;
@@ -143,7 +142,6 @@
             posed = null;
             getEngine().EndCarry();
         }
-
         function clearPath(mesh, origin, point) {
             eye.set(origin.x, origin.y + .74, origin.z);
             point.subtractToRef(eye, direction);
@@ -156,7 +154,6 @@
             }
             return true;
         }
-
         function select(player) {
             const items = [], values = [];
             const origin = player.position;
@@ -189,13 +186,7 @@
             const [px, pz, yaw, hx, hz] = site;
             const ground = [getFloor(px, pz), getFloor(px - hx, pz - hz), getFloor(px + hx, pz - hz),
                 getFloor(px - hx, pz + hz), getFloor(px + hx, pz + hz)];
-            const bounds = [];
-            for (const [other, obstacle] of obstacles) {
-                if (!other.isEnabled()) continue;
-                const { minimumWorld: min, maximumWorld: max } = obstacle;
-                bounds.push(min.x, max.x, min.z, max.z, min.y, max.y);
-            }
-            const floor = engine.CarryDropHeight(site, height, y, Float64Array.from(ground), Float64Array.from(bounds));
+            const floor = engine.CarryDropHeight(site, height, y, Float64Array.from(ground), obstacleBounds(px, pz, hx, hz));
             if (!Number.isFinite(floor)) {
                 notice('Não há espaço para colocar o objeto aqui.');
                 return;
@@ -204,11 +195,9 @@
             const { resource, origin } = target, spot = [px, floor - bottom, pz].map(value => Math.round(value * 1000) / 1000);
             place(spot[0], spot[1], spot[2], yaw, true);
             // Everyone sees the object where it was put down, and the soil a plant left bare.
-            share?.({ action: 'relocate', id: resource.id, asset: resource.asset, x: spot[0], y: spot[1], z: spot[2], rot: yaw,
-                hollow: origin ?? undefined });
+            sharePosition(resource, origin, ...spot, yaw);
             notice('Objeto colocado no chão.');
         }
-
         function place(x, y, z, yaw, detached) {
             const { mesh, resource } = target;
             mesh.position.set(x, y, z);
@@ -219,9 +208,9 @@
             restoreObstacle(mesh, target.obstacle);
             end();
         }
-
         function toggle() {
             const player = getPlayer(), engine = getEngine();
+            if (target?.dragging) { releaseDrag(); return; }
             if (!engine.CanHandleCarry()) {
                 notice('Apoie os pés no chão para manusear o objeto.');
                 return;
@@ -236,6 +225,10 @@
             const effort = engine.BeginCarry(kind, item.massKg, item.grip);
             const weight = kilos.format(item.massKg) + ' kg';
             if (effort < 0) {
+                if (kind === 1 && obstacles.has(item.mesh) && beginDrag(engine, player, item)) {
+                    notice(item.resource.item + ' · ≈ ' + weight + ' · recue para arrastar; aperte o mesmo botão para soltar.');
+                    return;
+                }
                 notice(item.resource.item + ' pesa cerca de ' + weight + ' e está pesado demais para levantar.');
                 return;
             }
@@ -247,7 +240,63 @@
             const action = kind === 2 ? 'Arrancando ' : 'Pegando ';
             notice(action + target.resource.item + ' · ≈ ' + weight + ' · esforço ' + Math.round(effort * 100) + '%');
         }
-
+        function beginDrag(engine, player, item) {
+            const { mesh, halfX, halfZ } = item;
+            const { x, z } = mesh.position;
+            if (!engine.BeginGardenDrag(item.massKg, x, z, mesh.rotation.y, halfX, halfZ, player.position.x, player.position.z)) return false;
+            target = item;
+            target.dragging = true;
+            target.dragMoved = false;
+            target.dragPose = engine.GardenDragPose();
+            target.effort = null;
+            target.resource.carrying = true;
+            target.pickable = mesh.isPickable;
+            mesh.isPickable = false;
+            target.obstacle = suspendObstacle(mesh);
+            attached = true;
+            return true;
+        }
+        function moveDrag(player, delta, fx, fz, inputX, inputZ, tunnels) {
+            if (!target?.dragging) return null;
+            const engine = getEngine();
+            if (!engine.CanHandleCarry()) { releaseDrag(); return 0; }
+            const { mesh, halfX, halfZ, height, bottom } = target;
+            const { x, y, z } = player.position;
+            const yaw = mesh.rotation.y;
+            const radius = halfX + halfZ + .10;
+            const [dx, dz, baseY, facing] = engine.MoveGardenDrag(x, y, z, mesh.position.x, mesh.position.z, yaw,
+                halfX, halfZ, height, mesh.position.y + bottom, fx, fz, inputX, inputZ, delta, tunnels,
+                inputX || inputZ ? obstacleBounds(mesh.position.x, mesh.position.z, radius, radius) : emptyBounds);
+            player.rotation.y = facing;
+            if (dx || dz) {
+                player.position.x += dx;
+                player.position.z += dz;
+                mesh.position.set(mesh.position.x + dx, baseY - bottom, mesh.position.z + dz);
+                target.dragMoved = true;
+            }
+            return Math.hypot(dx, dz);
+        }
+        function releaseDrag() {
+            const { mesh, resource, origin, dragMoved } = target, yaw = mesh.rotation.y;
+            const spot = mesh.position;
+            const [x, y, z] = dragMoved ? spot.asArray().map(value => Math.round(value * 1000) / 1000) : spot.asArray();
+            target.dragging = false;
+            place(x, y, z, yaw, resource.detached || dragMoved);
+            if (dragMoved) sharePosition(resource, origin, x, y, z, yaw);
+            notice('Objeto solto.');
+        }
+        const emptyBounds = new Float64Array();
+        function obstacleBounds(x, z, hx, hz) {
+            const values = [];
+            for (const [mesh, { minimumWorld: min, maximumWorld: max }] of obstacles) {
+                if (mesh.isEnabled() && min.x < x + hx && max.x > x - hx && min.z < z + hz && max.z > z - hz)
+                    values.push(min.x, max.x, min.z, max.z, min.y, max.y);
+            }
+            return Float64Array.from(values);
+        }
+        function sharePosition(resource, origin, x, y, z, yaw) {
+            share?.({ action: 'relocate', id: resource.id, asset: resource.asset, x, y, z, rot: yaw, hollow: origin ?? undefined });
+        }
         const at = node => (node.computeWorldMatrix(true), node.absolutePosition);
         // Palm centre and shoulder of the drawn body when it has one; the rig's forearm line otherwise.
         function palm(rig, side) {
@@ -279,7 +328,7 @@
             if (hollows.length && ++tended >= 600) { tended = 0; regrow(); }
             if (!target || rig.wrists.length !== 2) return;
             if (!target.mesh.isEnabled()) { end(); return; }
-            const pose = target.settledPose ?? getEngine().AdvanceCarry(delta);
+            const pose = target.dragging ? target.dragPose : target.settledPose ?? getEngine().AdvanceCarry(delta);
             const [join, bend, shoulder, elbow, blend, lift, wristPitch, curl, close, palmHalf] = pose;
             posed = rig;
             target.closure ??= [0, 0];
@@ -296,6 +345,7 @@
                     }
                 }
             }
+            if (target.dragging) return false;
             if (!settled) closeHands(rig, close, palmHalf);
             rig.shoulders[0].rotation.y = target.closure[0];
             rig.shoulders[1].rotation.y = target.closure[1];
@@ -330,6 +380,7 @@
 
         function interrupt() {
             if (!target) return;
+            if (target.dragging) { releaseDrag(); return; }
             if (!attached) { end(); return; }
             const { x, y, z } = target.liftFrom;
             // Put back before it was carried away: the plant is in the ground again.
@@ -341,9 +392,9 @@
             place(x, y, z, target.yawFrom, target.resource.detached);
         }
 
-        return { register, toggle, applyPose, interrupt, active: () => target !== null, barePatches: regrow, relocate, setRelocations,
+        return { register, toggle, moveDrag, applyPose, interrupt, active: () => target !== null, barePatches: regrow, relocate, setRelocations,
             status: () => target && { id: target.resource.id, asset: target.resource.asset, attached,
-                massKg: target.massKg, effort: target.effort, rootBall: !!target.rootBall,
+                dragging: !!target.dragging, massKg: target.massKg, effort: target.effort, rootBall: !!target.rootBall,
                 grip: target.grip, handGap: target.gap } };
     };
 })(globalThis);
