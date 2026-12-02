@@ -326,6 +326,12 @@ until the maintainer says otherwise:
      objects directly (`BABYLON.EngineStore`, node positions, projection).
      Each needs neutral probes: a world-to-screen `project`, lighting
      readings, and for `world-undo` the volumetric tunnel chunks.
+   - `world-undo` passes on the Graphics path (its log names the core):
+     two clients, raising the ground with a click, undo, the curved tunnel
+     as a volumetric chunk and its undo. It reads a world point's screen
+     position from the new `game.project` probe, which both renderers
+     answer, instead of Babylon.js objects; `debugChunk` answers the chunk's
+     volume flag on the Graphics scene.
    - Not yet: the scenarios themselves on this path, and everything the
      page asks of the scene besides those calls ( graphics options, station selection, animation sounds).
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are

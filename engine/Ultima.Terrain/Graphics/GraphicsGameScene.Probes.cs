@@ -5,9 +5,14 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
+    private double _viewWidth, _viewHeight;
+
+    /// <summary>The view's size in CSS pixels, for projecting world points onto it.</summary>
+    internal void SetViewport(double width, double height) => (_viewWidth, _viewHeight) = (width, height);
+
     /// <summary>
     /// Answers the questions the page and the browser scenarios ask through window.game, with the shapes the
-    /// Babylon.js game gives: playerState, cameraState, build.state, heightAt, coreId, the model, asset, sky and weather status and
+    /// Babylon.js game gives: playerState, cameraState, build.state, heightAt, project, debugChunk, coreId, the model, asset, sky and weather status and
     /// teleportToGuardian.
     /// Returns JSON, "null" for a question this scene does not answer.
     /// </summary>
@@ -39,6 +44,23 @@ internal sealed partial class GraphicsGameScene
                 return "[" + string.Join(',', _light.AsSpan(WorldLighting.Sky, WorldLighting.SkySize).ToArray().Select(N)) + "]";
             case "weatherStatus":
                 return $"{{\"mode\":\"{_weatherMode}\",\"rain\":{N(_light[WorldLighting.Rain])},\"drops\":0,\"materials\":0,\"vegetation\":0}}";
+            case "project":
+                // A world point on the view in CSS pixels: on the ground at (x, z), or at the given height above it.
+                {
+                    double px = Argument(0), pz = Argument(1), ground = BrowserExports.Height(px, pz);
+                    var point = ToGraphics(px, double.IsFinite(Argument(2)) ? Argument(2) : ground, pz);
+                    if (_renderer is null || _viewWidth <= 0) return "null";
+                    var clip = System.Numerics.Vector4.Transform(new System.Numerics.Vector4(point, 1), _renderer.Camera.View * _renderer.Camera.Projection((float)(_viewWidth / _viewHeight)));
+                    if (clip.W <= 0) return "null";
+                    return $"{{\"x\":{N((clip.X / clip.W * .5 + .5) * _viewWidth)},\"y\":{N((.5 - clip.Y / clip.W * .5) * _viewHeight)},\"height\":{N(ground)}}}";
+                }
+            case "debugChunk":
+                {
+                    int cx = (int)Math.Floor(Argument(0) / TerrainSurface.Chunk), cz = (int)Math.Floor(Argument(1) / TerrainSurface.Chunk);
+                    if (!_chunks.TryGetValue((cx, cz), out var node)) return "{\"chunk\":\"ausente\"}";
+                    var vertices = node.Mesh?.Primitives.Sum(primitive => primitive.Positions.Length) ?? 0;
+                    return $"{{\"chunk\":\"{cx},{cz}\",\"volume\":{(BrowserExports.HasVolume(cx, cz) ? "true" : "false")},\"totalVertices\":{vertices},\"terrainEngine\":\"csharp-wasm\"}}";
+                }
             case "coreId":
                 return "\"graphics\"";
             case "teleportToGuardian":

@@ -3418,6 +3418,16 @@
         assetsReport() { return assetsReal ? assetsReal.report() : null; },
         renderSize() { return engine ? { width: engine.getRenderWidth(), height: engine.getRenderHeight(), canvasW: host.canvas.width, canvasH: host.canvas.height, scaling: engine.getHardwareScalingLevel() } : null; },
         cameraState() { return camera ? { alpha: camera.alpha, beta: camera.beta, radius: camera.radius, zoom: zoomTarget, view: cameraView } : null; },
+        // A world point on the view in CSS pixels: on the ground at (x, z), or at the given height (scenarios click it).
+        project(x, z, height) {
+            const hit = scene.pickWithRay(new BABYLON.Ray(new BABYLON.Vector3(x, 100, z), new BABYLON.Vector3(0, -1, 0)), mesh => mesh.name.startsWith('ground-'));
+            if (!hit?.pickedPoint) return null;
+            const viewport = scene.activeCamera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
+            const target = height == null ? hit.pickedPoint : new BABYLON.Vector3(x, height, z);
+            const point = BABYLON.Vector3.Project(target, BABYLON.Matrix.Identity(), scene.getTransformMatrix(), viewport);
+            const scale = engine.getHardwareScalingLevel();
+            return { x: point.x * scale, y: point.y * scale, height: hit.pickedPoint.y };
+        },
         playerBody() { return playerBody; },
         playerState() { return player ? { x: player.position.x, y: player.position.y, z: player.position.z, ry: player.rotation.y } : null; },
         coreId() { return CORE_ID; }

@@ -28,6 +28,7 @@ internal static partial class BrowserExports
         await renderer.ResizeAsync(width, height, pixelRatio);
         scene.Attach(renderer);
         await renderer.LoadAsync(scene.Scene, frameCamera: false);
+        scene.SetViewport(width, height);
         (_graphicsScene, _graphicsRenderer) = (scene, renderer);
     }
 
@@ -65,8 +66,11 @@ internal static partial class BrowserExports
     internal static double[] GraphicsTick() => _graphicsScene?.Tick() ?? [];
 
     [JSExport]
-    internal static void ResizeGraphics(double width, double height, double pixelRatio) =>
+    internal static void ResizeGraphics(double width, double height, double pixelRatio)
+    {
+        _graphicsScene?.SetViewport(width, height);
         _graphicsRenderer?.ResizeAsync(width, height, pixelRatio);
+    }
 
     [JSExport]
     internal static void GraphicsKey(string code, bool down) => _graphicsScene?.Key(code, down);

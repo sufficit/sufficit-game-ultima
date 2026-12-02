@@ -94,7 +94,8 @@ internal static partial class WorldUndo
             await WaitUntilAsync(async () => (await Tunnel.ChunkAsync(owner))?.Volume == false &&
                 (await Tunnel.ChunkAsync(witness))?.Volume == false, "o corredor continuou na malha após undo");
             Check(ownerErrors.IsEmpty && witnessErrors.IsEmpty, "erros no navegador", new { ownerErrors, witnessErrors });
-            Log(new { mode = "worker", clients = 2, sculpt = true, tunnel = true, undo = true });
+            // The core id tells which renderer drew the run ("graphics" for the Sufficit.Graphics scene).
+            Log(new { mode = "worker", core = await owner.EvaluateAsync<string>("async () => String(await game.coreId())"), clients = 2, sculpt = true, tunnel = true, undo = true });
         }
         finally
         {
@@ -108,17 +109,7 @@ internal static partial class WorldUndo
 
     private static Task WaitUntilAsync(Func<Task<bool>> check, string message) => WaitAsync(check, message, 15_000, 150);
 
+    // The renderer's own projection (game.project), so the scenario runs on either renderer.
     private static Task<Projection> ProjectAsync(IPage page, double x, double z, double? height = null) =>
-        ReadAsync<Projection>(page, """
-            ({ x, z, height }) => {
-                const scene = BABYLON.EngineStore.LastCreatedScene;
-                const ray = new BABYLON.Ray(new BABYLON.Vector3(x, 100, z), new BABYLON.Vector3(0, -1, 0));
-                const hit = scene.pickWithRay(ray, mesh => height == null ? mesh.name.startsWith('ground-') : mesh.name === 'ground-0,0');
-                const target = height == null ? hit.pickedPoint : new BABYLON.Vector3(x, height, z);
-                const engine = scene.getEngine();
-                const viewport = scene.activeCamera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
-                const point = BABYLON.Vector3.Project(target, BABYLON.Matrix.Identity(), scene.getTransformMatrix(), viewport);
-                return { x: point.x, y: point.y, height: hit.pickedPoint.y };
-            }
-            """, new { x, z, height }, page.Workers[0]);
+        ReadAsync<Projection>(page, "({ x, z, height }) => game.project(x, z, height)", new { x, z, height });
 }
