@@ -9,23 +9,75 @@
 
     scope.createSceneCast = function (B, { getEngine, getScene, authored, remotes, addRemote, renameRemote, removeRemote }) {
         const members = new Map();
+        const links = new Map();
+
+        function syncLinks(exchanges, place) {
+            const active = new Set();
+            for (const { from, to, title } of exchanges) {
+                if (from === to || !place.has(from) || !place.has(to)) continue;
+                const key = JSON.stringify([from, to]);
+                active.add(key);
+                if (!links.has(key)) {
+                    const points = [B.Vector3.Zero(), B.Vector3.Zero()];
+                    const mesh = B.MeshBuilder.CreateLines('cast-exchange', { points, updatable: true }, getScene());
+                    mesh.color = new B.Color3(.42, .76, .75);
+                    mesh.isPickable = false;
+                    const detail = caption(remotes.get('cast:' + from), 'exchange');
+                    detail.plane.parent = null;
+                    detail.plane.billboardMode = B.Mesh.BILLBOARDMODE_ALL;
+                    links.set(key, { from, to, points, mesh, detail });
+                }
+                write(links.get(key).detail, { state: 'waiting', task: { title } });
+                links.get(key).hasTitle = !!title;
+            }
+            for (const [key, link] of links) {
+                if (active.has(key)) continue;
+                for (const part of [link.mesh, link.detail.plane, link.detail.material, link.detail.texture]) part.dispose();
+                links.delete(key);
+            }
+        }
+
+        function drawLinks(player) {
+            for (const { from, to, mesh, points, detail, hasTitle } of links.values()) {
+                const a = remotes.get('cast:' + from).avatar.position, b = remotes.get('cast:' + to).avatar.position;
+                points[0].set(a.x, a.y + 1.1, a.z);
+                points[1].set(b.x, b.y + 1.1, b.z);
+                B.MeshBuilder.CreateLines(null, { points, instance: mesh });
+                const label = detail.plane;
+                label.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 + 2.25, (a.z + b.z) / 2);
+                label.setEnabled(hasTitle && Math.min(B.Vector3.DistanceSquared(player, a), B.Vector3.DistanceSquared(player, b)) < 9);
+            }
+        }
+
         function assign(roster) {
             const cast = authored.cast, flat = seat => [seat.x, seat.z, seat.yaw];
             let lounge = 0;
             const host = cast.reception ? roster.findIndex(character => character.station === 'reception') : -1;
             const homes = roster.map((character, i) => {
                 const entry = remotes.get('cast:' + character.id);
-                let seat = cast.seats[i], slide = seat?.slide ?? 0;
+                const index = Number.isInteger(character.desk) && character.desk >= 0 ? character.desk : i;
+                const assigned = Number.isInteger(character.spot);
+                let seat = cast.seats[index], slide = seat?.slide ?? 0;
                 if (i === host) {
                     seat = cast.reception;
                     slide = 0;
-                } else if (['idle', 'paused'].includes(character.state) && cast.lounge?.[lounge]) {
+                } else if (assigned && character.station === 'visitor' && cast.reception) {
+                    const counter = cast.reception;
+                    seat = { x: counter.x + (character.spot % 3 - 1) * .8, z: counter.z + 1.65 + Math.floor(character.spot / 3) * .8, yaw: Math.PI };
+                    slide = 0;
+                } else if (assigned && character.station === 'meeting' && cast.meetings?.[character.spot >> 1]) {
+                    seat = cast.meetings[character.spot >> 1][character.spot % 2 ? 'b' : 'a'];
+                    slide = 0;
+                } else if (assigned && character.station === 'lounge' && cast.lounge?.[character.spot]) {
+                    seat = cast.lounge[character.spot];
+                    slide = seat.slide ?? 0;
+                } else if (!assigned && ['idle', 'paused'].includes(character.state) && cast.lounge?.[lounge]) {
                     seat = cast.lounge[lounge++];
                     slide = seat.slide ?? 0;
                 } else if (character.state !== 'working') slide = 0;
                 entry.castSeat = seat && slide ? { ...seat, slide } : null;
                 if (seat) return seat;
-                const last = cast.seats[cast.seats.length - 1], offset = (i - cast.seats.length + 1) * .9;
+                const last = cast.seats[cast.seats.length - 1], offset = (index - cast.seats.length + 1) * .9;
                 return { x: last.x + Math.cos(last.yaw) * offset, z: last.z - Math.sin(last.yaw) * offset, yaw: last.yaw };
             });
             getEngine().ConfigureSceneCast(homes.flatMap(flat), (cast.meetings ?? []).flatMap(m => [...flat(m.a), ...flat(m.b)]));
@@ -125,13 +177,14 @@
             }
             const host = assign(roster);
             const place = new Map(roster.map((character, index) => [character.id, index]));
+            syncLinks(snapshot?.exchanges ?? [], place);
             const pairs = (snapshot?.exchanges ?? []).filter(exchange => place.has(exchange.from) && place.has(exchange.to))
                 .flatMap(exchange => [place.get(exchange.from), place.get(exchange.to)]);
-            getEngine().PlanSceneCastWithHost(roster.map(character => remotes.get('cast:' + character.id).serial), pairs, host);
+            getEngine().PlanSceneCastWithHost(roster.map(character => remotes.get('cast:' + character.id).serial), roster.every(c => Number.isInteger(c.spot)) ? [] : pairs, host);
             return true;
         }
 
-        return { set, pose, status: () => Array.from(members.keys(), key => {
+        return { set, pose, drawLinks, count: () => members.size, status: () => Array.from(members.keys(), key => {
             const { avatar } = remotes.get(key);
             return { id: key.slice(5), x: avatar.position.x, z: avatar.position.z, yaw: avatar.rotation.y, seated: !!remotes.get(key).seated, caption: members.get(key).shown };
         }) };

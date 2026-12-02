@@ -2508,9 +2508,8 @@
         remoteSlots.set(serial, entry);
         const { x, y, z } = avatar.position;
         terrain.AddRemoteAvatar(serial, avatar.name.length, x, y, z, avatar.rotation.y);
-        if (dotnet) { dotnet.invokeMethodAsync('OnRemoteCount', remotes.size); }
+        if (dotnet && !id.startsWith('cast:')) dotnet.invokeMethodAsync('OnRemoteCount', remotes.size - sceneCast.count());
     }
-
     function renameRemote(id, name) { const p = remotes.get(id); if (p) drawRemoteLabel(p.texture, name); }
     const sceneCast = globalThis.createSceneCast(BABYLON, { getEngine: () => terrain, getScene: () => scene, authored, remotes, addRemote, renameRemote, removeRemote });
 
@@ -2750,7 +2749,7 @@
         remoteSlots.delete(p.serial);
         remotes.delete(id);
         p.avatar.dispose(); p.label.dispose(); p.texture.dispose(); p.labelMat.dispose();
-        if (dotnet) { dotnet.invokeMethodAsync('OnRemoteCount', remotes.size); }
+        if (dotnet && !id.startsWith('cast:')) dotnet.invokeMethodAsync('OnRemoteCount', remotes.size - sceneCast.count());
     }
 
     // --- Mapa editável persistido (servidor autoritativo): tiles + jobs ---
@@ -2989,6 +2988,7 @@
         if (cameraView !== 2) advanceCamera(delta, inputFrame);
         const p = player.position;
         updateOtherCharacters(delta);
+        sceneCast.drawLinks(player.position);
         if (authored) terrain.SetPlayerPosition(p.x, p.y, p.z);
         else {
             const g = guardianRoot.position, w = wandererRoot.position;
