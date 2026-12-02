@@ -286,8 +286,14 @@ until the maintainer says otherwise:
      Babylon.js path), `terrain-seams`, `browser-services` and
      `shared-environment` (each reads Babylon.js objects or state this
      scene does not report yet).
-   - Not yet: the scenarios themselves on this path, and everything the
-     page asks of the scene besides those calls ( graphics options, station selection, animation sounds).
+   - Published game, build `f940a6650b598f9e2ed7be23fc082202bb524502`:
+     `backpack` passed in the Graphics worker with mouse (DPR 1) and emulated
+     touch (DPR 2), using an isolated loopback API. Each run collected one
+     stump and three soil layers, measured 1.44 m total depth and verified
+     persistence after reload, a 0.48 m legacy excavation and concurrent
+     collection across two tabs. The mouse run also checked hover previews.
+   - Pending page integration includes graphics options, station selection
+     and animation sounds.
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
      routed to the scene's remote bodies, without a scenario yet.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
