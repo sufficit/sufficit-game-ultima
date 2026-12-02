@@ -17,7 +17,8 @@ internal sealed partial class PlayerPosture
     private const double VigorRecovery = .05;
     private double _takeoff = -1, _heldTime, _dip, _arms, _landing = -1, _landingStrength;
     private double? _dropStartHeight;
-    private double _launchHeight, _jumpWidening;
+    private double _launchHeight, _jumpWidening, _runTakeoff;
+    internal double RunningStride { get; private set; }
     internal double StanceWidening { get; private set; }
 
     // Fraction of hip half-spacing added to each ankle. Finish gathering the
@@ -25,6 +26,7 @@ internal sealed partial class PlayerPosture
     private void UpdateJumpStance(double landingHeight)
     {
         var reference = _verticalSpeed > 0 ? _launchHeight : landingHeight;
+        RunningStride = PoweredFlight ? _runTakeoff * PlayerPose.SmoothStep(0, .42, _feet - reference) : 0;
         StanceWidening = PoweredFlight
             ? _jumpWidening * PlayerPose.SmoothStep(.055, .48, _feet - reference)
             : 0;
@@ -67,6 +69,7 @@ internal sealed partial class PlayerPosture
         _airborne = true;
         _elevated = false;
         _feet = _launchHeight = _cameraSupport;
+        _runTakeoff = PlayerPose.SmoothStep(PlayerMovement.NaturalWalkSpeed, 4.15, approach.Speed);
         _jumpWidening = .46 * (1 - PlayerPose.SmoothStep(.05, .45, approach.Speed));
     }
 

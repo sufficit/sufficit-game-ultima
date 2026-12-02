@@ -23,7 +23,8 @@ internal sealed partial class PlayerPosture
         joints[0] = crouch * .65 + sit * .16;
         joints[1] = prone;
         joints[2] = sit;
-        joints[3] = arms;
+        joints[3] = arms * (1 - .8 * RunningStride);
+        tuck *= 1 - .75 * RunningStride;
         // The stride cycle fades out early in the air so the legs do not walk in flight.
         joints[4] = prone > 0 || sit > 0 || tuck > 0 ? Math.Min(1, prone + sit + 2 * tuck) : 0;
         for (var side = 0; side < 2; side++)

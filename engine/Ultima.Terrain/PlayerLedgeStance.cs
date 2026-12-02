@@ -8,14 +8,18 @@ internal sealed class PlayerLedgeStance
     internal double Lean { get; private set; }
 
     private readonly double[] _ankles = new double[10];
-    private bool _hasPose;
+    private bool _hasPose, _inFlight;
+    private int _lead;
 
     // Keep ankle targets in body space through flight. A world-space
     // planted gait contact can otherwise jump a full stride when input changes.
-    internal void FollowFlight(Span<double> feet, Span<double> contact, PlayerFootContacts gait, bool airborne,
-        double widening, double yaw, double spacing, double shoeOffset, double delta)
+    internal void FollowFlight(Span<double> feet, Span<double> contact, PlayerFootContacts gait, PlayerPosture posture,
+        double legLength, double yaw, double spacing, double shoeOffset, double delta)
     {
         var dt = Math.Clamp(delta, 0, .05);
+        var airborne = posture.Airborne;
+        if (airborne && !_inFlight) _lead = _ankles[0] >= _ankles[5] ? 0 : 1;
+        _inFlight = airborne;
         var blend = airborne ? 1 - Math.Exp(-4 * dt) : 0;
         for (var side = 0; side < 2; side++)
         {
@@ -35,7 +39,11 @@ internal sealed class PlayerLedgeStance
             {
                 // Layer the jump stance on the cached gait once per frame.
                 var sign = side * 2 - 1;
-                contact[side] += sign * spacing * widening;
+                var lead = side == _lead;
+                var stride = legLength * posture.RunningStride;
+                feet[f] += stride * (lead ? .27 : -.24);
+                feet[f + 1] += stride * (lead ? .20 : .08);
+                contact[side] += sign * spacing * posture.StanceWidening;
                 (feet[f + 2], feet[f + 3]) = PlayerLimbRetraction.SoleCentre(0, 0, yaw, sign,
                     spacing, contact[side], feet[f], shoeOffset, contact[2 + side]);
             }
@@ -43,6 +51,14 @@ internal sealed class PlayerLedgeStance
         if (airborne) gait.RememberFeet(feet, contact);
         else gait.SettleJump(feet, contact, spacing, shoeOffset, dt);
         _hasPose = true;
+    }
+
+    // Positive shoulder pitch moves the arm back alongside the forward knee.
+    internal void CounterSwing(Span<double> pose, double stride)
+    {
+        if (stride <= 0) return;
+        pose[10 + _lead] = double.Lerp(pose[10 + _lead], .62, stride);
+        pose[11 - _lead] = double.Lerp(pose[11 - _lead], -.38, stride);
     }
 
     internal void Update(PlayerMovement movement, PlayerPosture posture, Span<double> feet,

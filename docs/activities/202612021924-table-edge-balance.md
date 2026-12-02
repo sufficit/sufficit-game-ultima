@@ -46,3 +46,9 @@ The office replay measured a 0.271 m camera displacement in one frame while appr
 
 The mesh and ground probe now includes the clearance beyond the desired eye. As the eye approaches the wall, the orbit shortens continuously. The C# height follower eases the full rise to the tabletop and keeps its descent lag limit. The replay checks the active camera's world position from takeoff through settling, alongside the existing boot and skeleton measurements.
 In the corrected replay the largest eye displacement was 0.032 m on both the main thread and the worker.
+
+## Straight running jump in the garden
+
+A Shift+W and Space replay measured the dressed ankles near the apex. Initially the mean separation along the direction of travel was below 4 mm. Both in-flight ankle targets relaxed toward the same neutral position while both knees received the same tuck.
+
+For a running approach the pose now carries the leading foot from takeoff into a split stride sized to the leg length. Above the support, the leading knee rises, the trailing foot stays behind, and the opposite arm comes forward. The stride fades on descent before ground gait resumes. In the corrected replay the average forward separation near the apex was 0.369 m on the main thread and 0.379 m in the worker, with about 0.07 m of height difference. Both replays verified alternating feet after landing. The office running approach, standing jump and tabletop exit replay passed in both modes.

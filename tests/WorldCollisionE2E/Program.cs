@@ -154,6 +154,9 @@ try
         case "shared-environment":
             await SharedEnvironmentPresence.RunAsync(browser);
             break;
+        case "garden-running-jump":
+            await GardenRunningJump.RunAsync(browser);
+            break;
         case "office-table-jump":
             await OfficeTableJump.RunAsync(browser);
             break;

@@ -247,7 +247,6 @@ internal static partial class BrowserExports
     [JSExport]
     internal static void AddRemoteAvatar(int id, int nameLength, double x, double y, double z, double yaw)
         => _remoteAvatars!.Add(id, nameLength, x, y, z, yaw);
-
     [JSExport]
     internal static void RemoveRemoteAvatar(int id) => _remoteAvatars!.Remove(id);
 
@@ -316,7 +315,7 @@ internal static partial class BrowserExports
             }
             else if (PlayerFeet.Apply(feet, contact, result[0], _spacing, _shoeOffset, delta, softSwing: naturalGait, PlayerPose.StanceShare(naturalGait, speed, walkSpeed, runSpeed)) && !naturalGait)
                 _movement.Trip(0.7);
-            _ledge.FollowFlight(feet, contact, PlayerFeet, _posture.Airborne, _posture.StanceWidening, yaw, spacing, shoeOffset, delta);
+            _ledge.FollowFlight(feet, contact, PlayerFeet, _posture, _body.LegLength, yaw, spacing, shoeOffset, delta);
             PlayerPose.Brace(result, _movement.Recover(delta));
         }
         var leftX = x + feet[2];
@@ -382,6 +381,7 @@ internal static partial class BrowserExports
             gait[8] = LeftArmSwing.AdvanceElbow(result[10], gait[8], walking, gaitWeight, delta);
             gait[9] = RightArmSwing.AdvanceElbow(result[11], gait[9], walking, gaitWeight, delta);
         }
+        _ledge.CounterSwing(result, _posture.RunningStride);
         var leftForearm = result[2] + result[10] + gait[8];
         var rightForearm = result[2] + result[11] + gait[9];
         gait[10] = LeftArmSwing.Advance(leftForearm, delta);

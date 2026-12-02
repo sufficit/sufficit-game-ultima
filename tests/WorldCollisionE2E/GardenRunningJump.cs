@@ -1,0 +1,61 @@
+using Microsoft.Playwright;
+using static BrowserTest;
+
+internal static class GardenRunningJump
+{
+    internal static async Task RunAsync(IBrowser browser)
+    {
+        await using var page = await browser.NewPageAsync();
+        await page.GotoAsync(GameUrl(forceWebGl: true));
+        await page.Locator("#world-hud").WaitForAsync(new() { Timeout = 90000 });
+        await WaitAsync(() => ReadAsync<bool>(page, "async () => { const s = await game.models.status(); return s?.skinPreview === 'ready' && s.queue === 0; }"), "The dressed garden avatar is ready.");
+        await page.Locator("#game-canvas").FocusAsync();
+        await page.Keyboard.DownAsync("Shift");
+        await page.Keyboard.DownAsync("w");
+        try
+        {
+            await page.WaitForTimeoutAsync(900);
+            await RenderAsync<bool>(page, """
+                () => {
+                    const scene = BABYLON.EngineStore.LastCreatedScene;
+                    const actor = scene.getTransformNodeByName('player');
+                    const rig = scene.meshes.find(m => m.material?.name === 'outfit-boots').skeleton;
+                    const [left,right] = ['foot_l','foot_r'].map(n => rig.bones.find(b => b.name === n).getTransformNode());
+                    const rows = globalThis.jumpSamples = [];
+                    const origin = actor.position.clone();
+                    const observer = scene.onAfterRenderObservable.add(() => {
+                        const a = left.computeWorldMatrix(true).getTranslation(), b = right.computeWorldMatrix(true).getTranslation();
+                        const yaw = actor.rotation.y;
+                        rows.push([actor.position.y-origin.y, Math.hypot(actor.position.x-origin.x,actor.position.z-origin.z),
+                            (a.x-b.x)*Math.sin(yaw)+(a.z-b.z)*Math.cos(yaw), a.y-b.y]);
+                    });
+                    rows.stop = () => scene.onAfterRenderObservable.remove(observer);
+                    return true;
+                }
+                """);
+            await page.Keyboard.PressAsync("Space");
+            await page.WaitForTimeoutAsync(1850);
+            var rows = await RenderAsync<double[][]>(page, "() => { jumpSamples.stop(); return jumpSamples; }");
+            var peak = rows.Max(r => r[0]);
+            var crown = rows.Where(r => r[0] > peak - .1).ToArray();
+            var split = crown.Average(r => Math.Abs(r[2]));
+            var lift = crown.Average(r => Math.Abs(r[3]));
+            var apex = Array.FindIndex(rows, r => r[0] == peak);
+            var landing = Array.FindIndex(rows, apex, r => r[0] < .10);
+            Check(landing > apex, "The avatar lands after the apex.");
+            var recovery = rows.Skip(landing).ToArray();
+            Check(crown.Length >= 3 && split > .15 && lift > .025 &&
+                crown.All(r => Math.Sign(r[2]) == Math.Sign(crown[0][2])),
+                "The same knee leads through the airborne stride.", new { split, lift });
+            Check(recovery.Min(r => r[2]) < -.10 && recovery.Max(r => r[2]) > .10,
+                "Both feet resume their alternating stride after landing.");
+            Log(new { mode = Mode, peak, split, lift, travel = rows[^1][1] });
+            Check(peak > .4 && rows[^1][1] > 3, "A sprinting jump crosses the garden.", rows[^1]);
+        }
+        finally
+        {
+            await page.Keyboard.UpAsync("w");
+            await page.Keyboard.UpAsync("Shift");
+        }
+    }
+}
