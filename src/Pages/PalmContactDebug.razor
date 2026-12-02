@@ -1,0 +1,25 @@
+@using Sufficit.Blazor.UI.Components
+@inject IJSRuntime JS
+
+@if (_available)
+{
+    <SUISwitch Label="Depurar contato das palmas" Value="_enabled" ValueChanged="SetEnabledAsync" />
+}
+
+@code {
+    private bool _enabled, _available;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        if (await JS.InvokeAsync<bool?>("game.probe", "palmDebug") is bool enabled)
+        {
+            _available = true;
+            _enabled = enabled;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SetEnabledAsync(bool value) =>
+        _enabled = await JS.InvokeAsync<bool>("game.probe", "palmDebug", value);
+}

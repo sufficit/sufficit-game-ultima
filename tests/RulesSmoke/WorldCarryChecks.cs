@@ -1,3 +1,4 @@
+using System.Numerics;
 using Ultima.Terrain;
 
 internal static class WorldCarryChecks
@@ -10,6 +11,13 @@ internal static class WorldCarryChecks
             WorldAssetPhysics.Kind("prop.lantern") == 0);
         CheckLoad(check);
         CheckDrag(check);
+        double[] face = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+        var anchor = WorldPalmContact.Anchor(new(.4f, .3f, 1), face, [0, 0, 0, 0, 1, 2], new(2, 1, 1));
+        check("palm anchor uses the scaled triangle surface and skips degenerate faces",
+            Vector3.Distance(anchor, new(.2f, .3f, 0)) < .00001f);
+        check("palm outside a face lands on its edge; error is in centimetres",
+            Vector3.Distance(WorldPalmContact.Anchor(new(1, 1, 0), face, [0, 1, 2], Vector3.One),
+                new(.5f, .5f, 0)) < .00001f && Math.Abs(WorldPalmContact.ErrorCm(.03, -.04, 0) - 5) < 1e-9);
         var (ballRadius, ballDepth) = WorldAssetPhysics.RootBall(.30, .26, .62);
         var ballMass = WorldAssetPhysics.RootBallMass(.30, .26, .62);
         var (seedlingRadius, _) = WorldAssetPhysics.RootBall(.04, .04, .10);

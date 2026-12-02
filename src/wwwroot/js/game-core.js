@@ -798,6 +798,7 @@
     }
 
     const gatherableMeshes = new Map();
+    const palmContact = globalThis.createGardenPalmContact(BABYLON, () => terrain);
     const gardenCarry = globalThis.createGardenCarry(BABYLON, {
         getEngine: () => terrain, getPlayer: () => player, getFloor: playerFloor, obstacles,
         suspendObstacle(mesh) {
@@ -2336,6 +2337,7 @@
     function updateCharacterPose(root, delta, distance, patrol = false) {
         const rig = characterRigs.get(root);
         if (!rig) { return; }
+        if (root === player) palmContact.restore();
         const listening = frozen && dialoguePartner !== null && (root === player || root === dialoguePartner);
         const action = rig.action;
         // The engine (PlayerFacing) turns the character towards its partner or its action point.
@@ -3002,6 +3004,7 @@
             if (playerPosture?.[6] > 0 || authoredPose[0] > 0) activeDrawUntil = frameStart + 260;
             playerRig.skinPreview(cameraFloor, delta, playerPosture, cloth, cameraFloor - FOOT_GAP, authoredPose);
         }
+        palmContact.update(playerRig, gardenCarry.groundLoad());
         applyCameraView(p);
         if (!authored) {
             checkNear();
@@ -3238,6 +3241,8 @@
         setPlacements(list) { setPlacements(list); },
         applyWorldOp(op) { return applyWorldOp(op); },
         setCollectedResources(entries) { setCollectedResources(entries); },
+        palmDebug(enabled) { return palmContact.debug(enabled); },
+        palmErrors() { return palmContact.errors(); },
         carryStatus() { return gardenCarry.status(); },
         setCast(cast) { return sceneCast.set(cast); }, castStatus() { return sceneCast.status(); },
         carryBarePatches() { return gardenCarry.barePatches(); },

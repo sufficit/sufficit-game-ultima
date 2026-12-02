@@ -1,0 +1,85 @@
+using System.Numerics;
+
+namespace Ultima.Terrain;
+
+internal static class WorldPalmContact
+{
+    // Query and vertices share the mesh's scaled local frame, in metres.
+    internal static Vector3 Anchor(Vector3 query, ReadOnlySpan<double> vertices, ReadOnlySpan<int> indices, Vector3 scale)
+    {
+        Vector3 nearest = new(float.NaN);
+        var distance = float.PositiveInfinity;
+        for (var i = 0; i + 2 < indices.Length; i += 3)
+        {
+            var a = Vertex(vertices, indices[i]) * scale;
+            var b = Vertex(vertices, indices[i + 1]) * scale;
+            var c = Vertex(vertices, indices[i + 2]) * scale;
+            var normal = Vector3.Cross(b - a, c - a);
+            var area = normal.LengthSquared();
+            if (area < 1e-16f) continue;
+            var point = query - normal * (Vector3.Dot(query - a, normal) / area);
+            if (Vector3.Dot(Vector3.Cross(b - a, point - a), normal) >= 0 &&
+                Vector3.Dot(Vector3.Cross(c - b, point - b), normal) >= 0 &&
+                Vector3.Dot(Vector3.Cross(a - c, point - c), normal) >= 0) Consider(point);
+            else
+            {
+                Consider(Edge(a, b, query));
+                Consider(Edge(b, c, query));
+                Consider(Edge(c, a, query));
+            }
+        }
+        return nearest / scale;
+
+        void Consider(Vector3 point)
+        {
+            var candidate = Vector3.DistanceSquared(point, query);
+            if (candidate < distance) (nearest, distance) = (point, candidate);
+        }
+    }
+
+    private static Vector3 Vertex(ReadOnlySpan<double> data, int index) =>
+        new((float)data[index * 3], (float)data[index * 3 + 1], (float)data[index * 3 + 2]);
+
+    private static Vector3 Edge(Vector3 a, Vector3 b, Vector3 point)
+    {
+        var edge = b - a;
+        return a + edge * Math.Clamp(Vector3.Dot(point - a, edge) / edge.LengthSquared(), 0, 1);
+    }
+
+    // Find the smallest forward bend that puts both anchors inside the measured arm spans.
+    internal static float Brace(ReadOnlySpan<double> arms, Vector3 pivot, float yaw)
+    {
+        var axis = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw));
+        Span<Vector3> shoulders = stackalloc Vector3[2], goals = stackalloc Vector3[2];
+        Span<float> spans = stackalloc float[2];
+        for (var side = 0; side < 2; side++)
+        {
+            var data = arms[(side * 15)..];
+            shoulders[side] = Vertex(data, 0);
+            var elbow = Vertex(data, 1);
+            spans[side] = Vector3.Distance(shoulders[side], elbow) + Vector3.Distance(elbow, Vertex(data, 2)) - .012f;
+            goals[side] = Vertex(data, 3);
+        }
+        var best = float.PositiveInfinity;
+        var angle = 0f;
+        var previousGap = 0f;
+        for (var i = 0; i <= 24; i++)
+        {
+            var test = i * .045f;
+            var turn = Quaternion.CreateFromAxisAngle(axis, test);
+            var gap = float.NegativeInfinity;
+            for (var side = 0; side < 2; side++)
+            {
+                var shoulder = pivot + Vector3.Transform(shoulders[side] - pivot, turn);
+                gap = Math.Max(gap, Vector3.Distance(shoulder, goals[side]) - spans[side]);
+            }
+            if (gap < best) (best, angle) = (gap, test);
+            if (gap <= 0)
+                return i == 0 ? 0 : test - .045f * (-gap / (previousGap - gap));
+            previousGap = gap;
+        }
+        return angle;
+    }
+
+    internal static double ErrorCm(double x, double y, double z) => 100 * double.Hypot(double.Hypot(x, z), y);
+}

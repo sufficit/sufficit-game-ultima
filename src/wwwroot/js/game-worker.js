@@ -15,6 +15,7 @@ importScripts('character-appearance.js' + V);
 importScripts('character-skin-preview.js' + V);
 importScripts('environment-geometry.js' + V);
 importScripts('game-placements.js' + V);
+importScripts("game-palm-contact.js" + V);
 importScripts("game-carry.js" + V);
 importScripts('game-cast.js' + V);
 importScripts('game-shrub-contact.js' + V);

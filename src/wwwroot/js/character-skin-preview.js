@@ -171,6 +171,7 @@
                 if (!target?.rotationQuaternion) throw new Error('Missing skin joint: ' + binding.name);
                 return { ...binding, target };
             });
+            rig.contactSpine = targets.find(binding => binding.name === 'spine_01').target;
             rig.skinHands = ['hand_l', 'hand_r'].map(name => targets.find(binding => binding.name === name).target);
             const importedRoot = container.rootNodes[0];
             const hood = container.meshes.find(mesh => mesh.material?.name === 'outfit-hood');

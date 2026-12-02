@@ -392,7 +392,7 @@
             place(x, y, z, target.yawFrom, target.resource.detached);
         }
 
-        return { register, toggle, moveDrag, applyPose, interrupt, active: () => target !== null, barePatches: regrow, relocate, setRelocations,
+        return { groundLoad: () => target?.dragging ? target.mesh : null, register, toggle, moveDrag, applyPose, interrupt, active: () => target !== null, barePatches: regrow, relocate, setRelocations,
             status: () => target && { id: target.resource.id, asset: target.resource.asset, attached,
                 dragging: !!target.dragging, massKg: target.massKg, effort: target.effort, rootBall: !!target.rootBall,
                 grip: target.grip, handGap: target.gap } };

@@ -1,0 +1,154 @@
+// Apply the engine's arm targets after retargeting the visible skin. Anchors stay in mesh space.
+globalThis.createGardenPalmContact = function (B, getEngine) {
+    const input = new Float64Array(30), differences = new Float64Array(6);
+    const scratch = () => B.Vector3.Zero();
+    const inverse = new B.Matrix(), from = scratch(), to = scratch(), point = scratch(), desired = scratch();
+    const delta = new B.Quaternion(), local = new B.Quaternion();
+    const at = node => (node.computeWorldMatrix(true), node.absolutePosition);
+    let mesh, skin, arms, anchors, errors, fallback, enabled = false, markers = [];
+    let label, texture, lastReading;
+    function restore() {
+        if (fallback) for (const [joint, rotation] of fallback) joint.rotation.copyFrom(rotation);
+    }
+    function hide() {
+        for (const marker of markers) marker.dispose(false, true);
+        markers = [];
+        label?.dispose(false, true);
+        label = texture = lastReading = null;
+    }
+    function clear() { mesh = skin = arms = anchors = errors = fallback = null; hide(); }
+
+    function palm(rig, side) {
+        const hand = rig.skinHands?.[side];
+        if (!hand) {
+            const wrist = at(rig.wrists[side]);
+            return wrist.subtractToRef(at(rig.elbows[side]), point).normalize().scaleInPlace(.075).addInPlace(wrist);
+        }
+        hand.knuckle ??= hand.getChildTransformNodes(true).find(node => node.name.startsWith('middle_01'));
+        const wrist = at(hand);
+        return hand.knuckle ? at(hand.knuckle).addToRef(wrist, point).scaleInPlace(.5) : point.copyFrom(wrist);
+    }
+
+    function bind(arms) {
+        const source = mesh.sourceMesh ?? mesh;
+        const vertices = source.getVerticesData(B.VertexBuffer.PositionKind), indices = source.getIndices();
+        if (!vertices?.length || !indices?.length) return [];
+        mesh.computeWorldMatrix(true).invertToRef(inverse);
+        const query = new Float64Array(9);
+        for (let side = 0; side < 2; side++) {
+            B.Vector3.TransformCoordinatesToRef(at(arms[side][0]), inverse, point);
+            point.toArray(query, side * 3);
+        }
+        mesh.absoluteScaling.toArray(query, 6);
+        const values = getEngine().GardenPalmAnchors(Float64Array.from(vertices), Int32Array.from(indices), query);
+        return values.every(Number.isFinite) ? [B.Vector3.FromArray(values), B.Vector3.FromArray(values, 3)] : [];
+    }
+
+    // Aim in joint space so mirrored glTF transforms keep the correct bending direction.
+    function aim(node, endpoint, goal) {
+        node.computeWorldMatrix(true).invertToRef(inverse);
+        B.Vector3.TransformCoordinatesToRef(endpoint, inverse, from);
+        B.Vector3.TransformCoordinatesToRef(goal, inverse, to);
+        if (from.lengthSquared() < 1e-10 || to.lengthSquared() < 1e-10) return;
+        B.Quaternion.FromUnitVectorsToRef(from.normalize(), to.normalize(), delta);
+        const q = node.rotationQuaternion;
+        if (q) q.multiplyInPlace(delta);
+        else {
+            B.Quaternion.FromEulerVectorToRef(node.rotation, local);
+            local.multiplyInPlace(delta).toEulerAnglesToRef(node.rotation);
+        }
+    }
+
+    function marker(scene, name, diameter, color) {
+        const m = B.MeshBuilder.CreateSphere(name, {diameter, segments: 6}, scene);
+        m.isPickable = false;
+        m.renderingGroupId = 2;
+        m.material = new B.StandardMaterial(name, scene);
+        m.material.wireframe = name === 'Contato da palma';
+        m.material.disableLighting = true;
+        m.material.emissiveColor = color;
+        return m;
+    }
+    function update(rig, load) {
+        if (!load || !rig?.wrists?.length) { if (mesh) clear(); return; }
+        const hands = rig.skinHands;
+        if (load !== mesh || skin !== hands) {
+            clear();
+            mesh = load;
+            skin = hands;
+            arms = hands ? hands.map(hand => [hand.parent.parent, hand.parent]) :
+                rig.shoulders.map((shoulder, i) => [shoulder, rig.elbows[i]]);
+            if (!hands) fallback = [rig.upper, ...arms.flat()].map(joint => [joint, scratch()]);
+            anchors = bind(arms);
+        }
+        if (fallback) for (const [joint, rotation] of fallback) rotation.copyFrom(joint.rotation);
+        if (!anchors.length) return;
+        const world = mesh.computeWorldMatrix(true);
+        for (let side = 0; side < 2; side++) {
+            const offset = side * 15;
+            at(arms[side][0]).toArray(input, offset);
+            at(arms[side][1]).toArray(input, offset + 3);
+            palm(rig, side).toArray(input, offset + 6);
+            B.Vector3.TransformCoordinatesToRef(anchors[side], world, point).toArray(input, offset + 9);
+            const sign = side ? 1 : -1, yaw = rig.root.rotation.y;
+            point.set(sign * Math.cos(yaw), -.2, -sign * Math.sin(yaw)).toArray(input, offset + 12);
+        }
+        const spine = rig.contactSpine ?? rig.upper, pivot = at(spine), yaw = rig.root.rotation.y;
+        const bend = getEngine().GardenPalmBrace(input, pivot.x, pivot.y, pivot.z, yaw);
+        if (bend > 0) {
+            point.copyFrom(pivot); point.y += 1;
+            desired.set(pivot.x + Math.sin(yaw) * Math.sin(bend), pivot.y + Math.cos(bend), pivot.z + Math.cos(yaw) * Math.sin(bend));
+            aim(spine, point, desired);
+            for (let side = 0; side < 2; side++) {
+                const offset = side * 15;
+                at(arms[side][0]).toArray(input, offset);
+                at(arms[side][1]).toArray(input, offset + 3);
+                palm(rig, side).toArray(input, offset + 6);
+            }
+        }
+        const solved = getEngine().SolveGardenPalms(input);
+        for (let side = 0; side < 2; side++) {
+            const [shoulder, elbow] = arms[side];
+            aim(shoulder, at(elbow), desired.fromArray(solved, side * 6));
+            aim(elbow, palm(rig, side), desired.fromArray(solved, side * 6 + 3));
+            desired.fromArray(input, side * 15 + 9);
+            const actual = palm(rig, side);
+            if (enabled) {
+                const scene = mesh.getScene(), i = side * 2;
+                markers[i] ??= marker(scene, 'Contato da palma', .022, new B.Color3(.1, 1, 1));
+                markers[i+1] ??= marker(scene, 'Apoio na superfície', .013, new B.Color3(1, .65, .05));
+                markers[i].position.copyFrom(actual);
+                markers[i+1].position.copyFrom(desired);
+            }
+            actual.subtractToRef(desired, from).toArray(differences, side * 3);
+        }
+        if (enabled) {
+            errors = getEngine().MeasureGardenPalms(differences);
+            const scene = mesh.getScene();
+            if (!label) {
+                label = B.MeshBuilder.CreatePlane('Distância das palmas', { width: .44, height: .085 }, scene);
+                label.isPickable = false;
+                label.billboardMode = B.Mesh.BILLBOARDMODE_ALL;
+                label.renderingGroupId = 2;
+                texture = new B.DynamicTexture('Erros em centímetros', { width: 384, height: 72 }, scene, false);
+                texture.hasAlpha = true;
+                label.material = new B.StandardMaterial('Leitura das palmas', scene);
+                label.material.diffuseTexture = texture;
+                label.material.disableLighting = true;
+                label.material.emissiveColor = B.Color3.White();
+                label.material.useAlphaFromDiffuseTexture = true;
+            }
+            B.Vector3.CenterToRef(markers[1].position, markers[3].position, label.position);
+            label.position.y += .11;
+            const reading = 'E ' + errors[0].toFixed(1) + ' cm   D ' + errors[1].toFixed(1) + ' cm';
+            if (lastReading !== reading) {
+                texture.drawText(reading, null, 49, '32px sans-serif', 'white', 'rgba(22,28,32,.85)', true);
+                lastReading = reading;
+            }
+        }
+    }
+    return { update, restore, errors: () => errors ? Array.from(errors) : null, debug(value) {
+        if (typeof value === 'boolean') { enabled = value; if (!enabled) { hide(); errors = null; } }
+        return enabled;
+    } };
+};
