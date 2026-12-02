@@ -60,8 +60,12 @@ internal static class OfficeTableJump
                 const joints = ['pelvis', 'calf_l', 'foot_l', 'calf_r', 'foot_r'].map(name =>
                     skeleton.bones.find(b => b.name === name).getTransformNode());
                 let previous, over = false;
-                const data = globalThis.tableArrival = { frames: 0, max: 0 };
+                const data = globalThis.tableArrival = { frames: 0, max: 0, eyeStep: 0 };
                 const observer = scene.onAfterRenderObservable.add(() => {
+                    const eye = scene.activeCamera.globalPosition;
+                    if (data.lastEye && actor.position.z >= 4.20)
+                        data.eyeStep = Math.max(data.eyeStep, BABYLON.Vector3.Distance(eye, data.lastEye));
+                    (data.lastEye ??= BABYLON.Vector3.Zero()).copyFrom(eye);
                     const points = joints.map(j => j.computeWorldMatrix(true).getTranslation());
                     if (actor.position.y > .55) over = true;
                     if (over && previous && actor.position.z > 4.81 && actor.position.y < .54) {
@@ -108,9 +112,10 @@ internal static class OfficeTableJump
         }, "The avatar descends to tabletop height.", timeoutMs: 4000, intervalMs: 40);
         const double tabletop = .416;
         var landed = await SettledAsync(tabletop);
-        var arrival = await RenderAsync<double[]>(page, "() => { tableArrival.stop(); return [tableArrival.frames, tableArrival.max]; }");
+        var arrival = await RenderAsync<double[]>(page, "() => { tableArrival.stop(); return [tableArrival.frames, tableArrival.max, tableArrival.eyeStep]; }");
         Log(new { mode = Mode, arrival });
         Check(arrival[0] > 2 && arrival[1] < .15, "The skinned pelvis, knees and feet arrive continuously on the tabletop.", arrival);
+        Check(arrival[2] < .13, "The orbit eye moves continuously past the wall and onto the tabletop.", arrival);
         var apex = frames.Max(frame => frame[1]);
         Log(new { build, mode = Mode, start, apex, landed });
         Check(apex > tabletop + .10 && landed[2] is > 4.9 and < 5.5 &&

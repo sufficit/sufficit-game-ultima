@@ -39,3 +39,10 @@ The office regression tracks the pelvis, both knees and both feet from the final
 On the flat office floor the original stationary jump kept the rendered ankle spacing at 0.182 m throughout flight, even as the knees flexed. C# now widens the stance in proportion to the character's hip spacing near the apex and gathers the feet during descent. The widening fades with approach speed. Height is measured from takeoff support on ascent and from the receiving surface on descent. The ground gait inherits the final sole contacts.
 
 The browser regression measures both skinned ankles on every rendered frame from a stationary takeoff through impact. It checks intermediate widths during descent, a near-neutral stance before contact and the return to resting width under load.
+
+## Orbit camera during the moving jump
+
+The office replay measured a 0.271 m camera displacement in one frame while approaching the wall behind the orbit eye. The collision ray first hit the wall when the desired eye reached it and applied the full clearance at once. At touchdown, the vertical lag limit also introduced a 0.170 m camera step.
+
+The mesh and ground probe now includes the clearance beyond the desired eye. As the eye approaches the wall, the orbit shortens continuously. The C# height follower eases the full rise to the tabletop and keeps its descent lag limit. The replay checks the active camera's world position from takeoff through settling, alongside the existing boot and skeleton measurements.
+In the corrected replay the largest eye displacement was 0.032 m on both the main thread and the worker.

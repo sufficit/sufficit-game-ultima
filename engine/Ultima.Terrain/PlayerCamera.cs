@@ -7,7 +7,7 @@ internal sealed class PlayerCamera
     private double _orbit = DefaultRadius;
     private double _zoom = DefaultRadius;
 
-    private const double MaxVerticalLag = 0.24;
+    private const double MaxDescentLag = 0.24;
     private const double FollowRate = 8;
     private double _floor = double.NaN;
     private double _firstPersonPitch;
@@ -90,9 +90,11 @@ internal sealed class PlayerCamera
             ? _orbit
             : radius + (_orbit - radius) * (1 - Math.Exp(-12 * delta));
         var difference = floor - _floor;
+        // A raised support can arrive in one physics tick. Ease the full rise;
+        // retain the descent limit that keeps the camera with a falling character.
         _floor = !double.IsFinite(_floor) || Math.Abs(difference) < 0.0001
             ? floor
-            : floor - Math.Clamp(difference * Math.Exp(-FollowRate * delta), -MaxVerticalLag, MaxVerticalLag);
+            : floor - Math.Max(-MaxDescentLag, difference * Math.Exp(-FollowRate * delta));
         output[8] = _floor;
         if (output.Length > 9) output[9] = _firstPersonPitch;
         if (output.Length > 10) output[10] = AimYaw;

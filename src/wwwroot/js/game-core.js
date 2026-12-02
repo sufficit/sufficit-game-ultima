@@ -692,11 +692,13 @@
         const length = direction.length();
         direction.scaleInPlace(1 / length);
         cameraRay.origin.copyFrom(from);
-        cameraRay.length = length;
+        // Detect surfaces within clearance of the desired eye before the eye crosses them.
+        const probeLength = length + cameraClearance;
+        cameraRay.length = probeLength;
 
         if (cameraObstaclesDirty) { syncCameraObstacles(); }
         if (cameraMeshes.length) {
-            for (const index of cameraCandidates(from, length)) {
+            for (const index of cameraCandidates(from, probeLength)) {
                 const { mesh, min, max } = cameraMeshes[index];
                 if (!cameraRay.intersectsBoxMinMax(min, max, cameraClearance)) { continue; }
                 const hit = cameraRay.intersectsMesh(mesh);
@@ -707,11 +709,11 @@
         let distance = cameraRay.length;
         // The engine (PlayerCameraTrace) marches the drawn ground and tunnels from the nearest mesh hit.
         const limit = terrain.TraceCameraGround(from.x, from.y, from.z, direction.x, direction.y, direction.z,
-            length, distance, worldHasTunnels, player ? player.position.y : NaN);
+            probeLength, distance, worldHasTunnels, player ? player.position.y : NaN);
         cameraTrace.from.copyFrom(from);
         cameraTrace.to.copyFrom(to);
         cameraTrace.revision = cameraGeometryRevision;
-        cameraTrace.limit = limit;
+        cameraTrace.limit = Math.min(length, limit);
         return cameraTrace.limit;
     }
 
