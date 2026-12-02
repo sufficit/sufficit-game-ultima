@@ -20,14 +20,22 @@ internal static class GardenRunningJump
                     const scene = BABYLON.EngineStore.LastCreatedScene;
                     const actor = scene.getTransformNodeByName('player');
                     const rig = scene.meshes.find(m => m.material?.name === 'outfit-boots').skeleton;
-                    const [left,right] = ['foot_l','foot_r'].map(n => rig.bones.find(b => b.name === n).getTransformNode());
+                    const [left,right,armL,armR] = ['foot_l','foot_r','upperarm_l','upperarm_r'].map(n => rig.bones.find(b => b.name === n).getTransformNode());
                     const rows = globalThis.jumpSamples = [];
+                    let previous;
                     const origin = actor.position.clone();
                     const observer = scene.onAfterRenderObservable.add(() => {
                         const a = left.computeWorldMatrix(true).getTranslation(), b = right.computeWorldMatrix(true).getTranslation();
                         const yaw = actor.rotation.y;
+                        const arms = [armL.rotationQuaternion.clone(),armR.rotationQuaternion.clone()];
+                        const time = performance.now();
+                        const dt = previous ? Math.max(.001,(time-previous.time)/1000) : 1;
+                        const armSpeed = previous ? Math.max(...arms.map((q,i) =>
+                            2*Math.acos(Math.min(1,Math.abs(BABYLON.Quaternion.Dot(q,previous.arms[i]))))/dt)) : 0;
+                        const footSpeed = previous ? Math.max(BABYLON.Vector3.Distance(a,previous.a),BABYLON.Vector3.Distance(b,previous.b))/dt : 0;
+                        previous = {arms,time,a,b};
                         rows.push([actor.position.y-origin.y, Math.hypot(actor.position.x-origin.x,actor.position.z-origin.z),
-                            (a.x-b.x)*Math.sin(yaw)+(a.z-b.z)*Math.cos(yaw), a.y-b.y]);
+                            (a.x-b.x)*Math.sin(yaw)+(a.z-b.z)*Math.cos(yaw), a.y-b.y,time,armSpeed,footSpeed]);
                     });
                     rows.stop = () => scene.onAfterRenderObservable.remove(observer);
                     return true;
@@ -55,7 +63,11 @@ internal static class GardenRunningJump
                 "The same knee leads through the airborne stride.", new { split, lift });
             Check(recovery.Min(r => r[2]) < -.10 && recovery.Max(r => r[2]) > .10,
                 "Both feet resume their alternating stride after landing.");
-            Log(new { mode = Mode, peak, split, lift, riseLift, fallLift, travel = rows[^1][1] });
+            var impact = rows.Skip(landing).TakeWhile(r => r[4]-rows[landing][4] < 120).ToArray();
+            var shoulderSpeed = impact.Max(r => r[5]);
+            var footSpeed = impact.Max(r => r[6]);
+            Check(shoulderSpeed < 20, "Ground gait blends in without snapping the rendered shoulders.", shoulderSpeed);
+            Log(new { shoulderSpeed, footSpeed, mode = Mode, peak, split, lift, riseLift, fallLift, travel = rows[^1][1] });
             Check(peak > .4 && rows[^1][1] > 3, "A sprinting jump crosses the garden.", rows[^1]);
         }
         finally

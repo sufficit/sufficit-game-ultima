@@ -10,6 +10,8 @@ internal sealed class PlayerLedgeStance
     private readonly double[] _ankles = new double[10];
     private bool _hasPose, _inFlight;
     private int _lead;
+    private readonly double[] _shoulderPitch = new double[2];
+    private double _armRecovery;
 
     // Keep ankle targets in body space through flight. A world-space
     // planted gait contact can otherwise jump a full stride when input changes.
@@ -63,14 +65,29 @@ internal sealed class PlayerLedgeStance
     }
 
     // Positive shoulder pitch moves the arm back alongside the forward knee.
-    internal void CounterSwing(Span<double> pose, PlayerPosture posture)
+    internal void CounterSwing(Span<double> pose, PlayerPosture posture, double delta)
     {
+        const double recoveryDuration = .24;
         var stride = posture.RunningStride;
-        if (stride <= 0) return;
-        var recover = PlayerPose.SmoothStep(.32, .97, posture.FlightPhase);
-        stride *= 1 - recover;
-        pose[10 + _lead] = double.Lerp(pose[10 + _lead], .62, stride);
-        pose[11 - _lead] = double.Lerp(pose[11 - _lead], -.38, stride);
+        var dt = Math.Clamp(delta, 0, .05);
+        if (stride > 0)
+        {
+            var recover = PlayerPose.SmoothStep(.32, .97, posture.FlightPhase);
+            var drive = stride * (1 - recover);
+            pose[10 + _lead] = double.Lerp(pose[10 + _lead], .62, drive);
+            pose[11 - _lead] = double.Lerp(pose[11 - _lead], -.38, drive);
+            _armRecovery = recoveryDuration * stride;
+        }
+        // Ground contact can rephase the gait in one tick. Carry the displayed
+        // shoulders across that boundary, then release them into the next swing.
+        var retention = _armRecovery <= 0 ? 0 :
+            PlayerPose.SmoothStep(0, recoveryDuration, _armRecovery) * Math.Exp(-15 * dt);
+        for (var side = 0; side < 2; side++)
+        {
+            var target = pose[10 + side];
+            _shoulderPitch[side] = pose[10 + side] = double.Lerp(target, _shoulderPitch[side], retention);
+        }
+        if (!posture.Airborne) _armRecovery = Math.Max(0, _armRecovery - dt);
     }
 
     internal void Update(PlayerMovement movement, PlayerPosture posture, Span<double> feet,

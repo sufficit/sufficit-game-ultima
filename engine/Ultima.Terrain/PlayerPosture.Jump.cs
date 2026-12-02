@@ -16,6 +16,7 @@ internal sealed partial class PlayerPosture
 
     private const double VigorRecovery = .05;
     private double _takeoff = -1, _heldTime, _dip, _arms, _landing = -1, _landingStrength;
+    private double _runningImpact;
     private double? _dropStartHeight;
     private double _launchHeight, _launchSpeed, _jumpWidening, _runTakeoff;
     internal double FlightPhase { get; private set; }
@@ -86,6 +87,7 @@ internal sealed partial class PlayerPosture
 
     private void Land(double impactSpeed)
     {
+        _runningImpact = _dropStartHeight.HasValue ? 0 : _runTakeoff;
         _dropStartHeight = null;
         // A step down barely flexes the knees. A full jump lands at TakeoffSpeed.
         _landingStrength = LandingDip * Math.Clamp(impactSpeed / TakeoffSpeed, 0, 1.4);
@@ -119,6 +121,14 @@ internal sealed partial class PlayerPosture
                 _landing += step;
                 var envelope = _landing < LandingAttack ? _landing / LandingAttack
                     : Math.Exp(-(_landing - LandingAttack) / LandingRecovery);
+                if (_runningImpact > 0)
+                {
+                    // A loaded knee continues flexing before it extends. Match
+                    // the speed at the bottom of the dip on both sides of it.
+                    var time = _landing / .105;
+                    var compression = time * Math.Exp(1 - time);
+                    envelope = double.Lerp(envelope, compression, _runningImpact);
+                }
                 _dip = _landingStrength * envelope;
                 if (_landing > LandingAttack && _dip < .002) (_dip, _landing) = (0, -1);
             }

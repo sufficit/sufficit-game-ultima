@@ -381,7 +381,7 @@ internal static partial class BrowserExports
             gait[8] = LeftArmSwing.AdvanceElbow(result[10], gait[8], walking, gaitWeight, delta);
             gait[9] = RightArmSwing.AdvanceElbow(result[11], gait[9], walking, gaitWeight, delta);
         }
-        _ledge.CounterSwing(result, _posture);
+        _ledge.CounterSwing(result, _posture, delta);
         var leftForearm = result[2] + result[10] + gait[8];
         var rightForearm = result[2] + result[11] + gait[9];
         gait[10] = LeftArmSwing.Advance(leftForearm, delta);
