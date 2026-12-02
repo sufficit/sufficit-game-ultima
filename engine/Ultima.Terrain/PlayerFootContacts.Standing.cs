@@ -16,6 +16,34 @@ internal sealed partial class PlayerFootContacts
 
     // Stance share already spent by the planted foot at the start, and the matching gait phase.
     internal const double StartStance = .4, StartPhaseLeft = (StartStance + .5) * Math.PI;
+    private double? _landingPhase;
+
+    // The final airborne soles are already recorded in world space. Seed both
+    // the standing and walking paths here before the next movement update.
+    internal void TouchDown()
+    {
+        _restFirst = _feet[0].Last.Lift > _feet[1].Last.Lift ? 0 : 1;
+        _landingPhase = StartPhaseLeft + (_restFirst == 0 ? 0 : Math.PI);
+        _restYaw = _yaw;
+        _restTime = 0;
+        _turningInPlace = _pivoting = false;
+        _resting = _ready = true;
+        Flight = 0;
+        for (var i = 0; i < 2; i++)
+        {
+            ref var foot = ref _feet[i];
+            if (i != _restFirst) foot.Last = foot.Last with { Lift = 0, Pitch = 0 };
+            foot.RestStart = foot.Last;
+        }
+    }
+
+    internal double ResumePhase(double phase)
+    {
+        var next = _landingPhase ?? StartPhase(phase);
+        _landingPhase = null;
+        return next;
+    }
+
     private int _restFirst;
     private double _restTime, _restYaw;
 
@@ -51,6 +79,7 @@ internal sealed partial class PlayerFootContacts
 
         if (!_aimed && _restTime < 2 * RestStepDuration)
             KeepFeetApart(feet, extra, spacing, sin, cos, _restTime <= RestStepDuration ? _restFirst : 1 - _restFirst);
+        if (_restTime >= 2 * RestStepDuration) _landingPhase = null;
         _ready = true;
         RememberFeet(feet, extra);
     }

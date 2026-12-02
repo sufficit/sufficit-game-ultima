@@ -280,7 +280,7 @@ internal static partial class BrowserExports
         var pivot = isPlayer ? _movement.PivotProgress : -1;
         if (isPlayer)
         {
-            if (naturalGait && pivot < 0 && !aimed && distance > 0 && PlayerFeet.Resting) phase = PlayerFootContacts.StartPhase(phase);
+            if (naturalGait && pivot < 0 && !aimed && distance > 0 && PlayerFeet.Resting) phase = PlayerFeet.ResumePhase(phase);
             var strideDistance = PlayerFeet.Begin(x, z, yaw, distance, aimed);
             if (pivot < 0) distance = strideDistance;
             if (naturalGait)
@@ -316,7 +316,7 @@ internal static partial class BrowserExports
             }
             else if (PlayerFeet.Apply(feet, contact, result[0], _spacing, _shoeOffset, delta, softSwing: naturalGait, PlayerPose.StanceShare(naturalGait, speed, walkSpeed, runSpeed)) && !naturalGait)
                 _movement.Trip(0.7);
-            _ledge.FollowDrop(feet, contact, _posture.SteppedOff, yaw, spacing, shoeOffset, delta);
+            _ledge.FollowDrop(feet, contact, PlayerFeet, _posture.SteppedOff, yaw, spacing, shoeOffset, delta);
             PlayerPose.Brace(result, _movement.Recover(delta));
         }
         var leftX = x + feet[2];

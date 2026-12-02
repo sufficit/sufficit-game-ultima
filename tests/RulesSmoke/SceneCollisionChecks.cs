@@ -26,8 +26,42 @@ internal static class SceneCollisionChecks
         check("Movement-only bounds block without creating an invisible step",
             blocker.X is > -.252 and < -.25 && !movement.CanOccupyScenePosition(0, 0, 0));
         CheckPlatforms(check, movement);
+        CheckTouchdown(check);
         var surface = new TerrainSurface(flatHeight: 0);
         check("The authored floor supplies the shared foot and movement height", surface.Height(0, 5) == 0);
+    }
+
+    private static void CheckTouchdown(Action<string, bool> check)
+    {
+        const double dt = 1d / 120, spacing = .1, shoe = .04;
+        foreach (var planted in new[] { 0, 1 })
+        {
+            var gait = new PlayerFootContacts();
+            var feet = new double[10];
+            var contact = new double[4];
+            gait.Begin(3, 5, 0, 0);
+            feet[2] = -spacing;
+            feet[6] = spacing;
+            feet[3] = .045;
+            feet[7] = .085;
+            feet[4 * (1 - planted) + 1] = .03;
+            gait.RememberFeet(feet, contact);
+            gait.TouchDown();
+            var offset = 4 * planted;
+            var anchorZ = 5 + feet[offset + 3];
+            var phase = gait.ResumePhase(0);
+            var slip = 0d;
+            for (var i = 1; i <= 12; i++)
+            {
+                var z = 5 + i * .012;
+                gait.Begin(3, z, 0, .012);
+                phase += .03;
+                PlayerPose.FootTargets(feet, 0, phase, 1, 1.44, spacing, shoe);
+                gait.Apply(feet, contact, phase, spacing, shoe, dt, softSwing: true);
+                slip = Math.Max(slip, Math.Abs(z + feet[offset + 3] - anchorZ));
+            }
+            check($"Touchdown keeps sole {planted} at the impact point as the body moves on", slip < 1e-8);
+        }
     }
 
     private static void CheckPlatforms(Action<string, bool> check, PlayerMovement movement)

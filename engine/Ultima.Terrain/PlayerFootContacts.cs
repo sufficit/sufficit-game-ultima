@@ -24,6 +24,7 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
 
     internal void Reset()
     {
+        _landingPhase = null;
         _ready = false;
         _resting = _pivoting = false;
     }
@@ -189,7 +190,7 @@ internal sealed partial class PlayerFootContacts(double strideScale = 1, double 
         extra[2 + foot] = Math.IEEERemainder(pose.Yaw - _yaw, Math.Tau);
     }
 
-    private void RememberFeet(Span<double> feet, Span<double> extra)
+    internal void RememberFeet(Span<double> feet, Span<double> extra)
     {
         _feet[0].Last = new(_x + feet[2], _z + feet[3], _yaw + extra[2], feet[1], feet[8]);
         _feet[1].Last = new(_x + feet[6], _z + feet[7], _yaw + extra[3], feet[5], feet[9]);

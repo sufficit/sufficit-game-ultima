@@ -158,10 +158,14 @@ internal static class OfficeTableJump
             () => {
                 const scene = BABYLON.EngineStore.LastCreatedScene;
                 const actor = scene.getTransformNodeByName('player');
-                const rig = scene.meshes.find(m => m.material?.name === 'outfit-boots').skeleton;
+                const boots = scene.meshes.find(m => m.material?.name === 'outfit-boots');
+                const rig = boots.skeleton;
                 const joints = ['calf_l', 'foot_l', 'calf_r', 'foot_r'].map(name =>
                     rig.bones.find(bone => bone.name === name).getTransformNode());
-                const sample = globalThis.tableExit = { maxDelta: 0, frames: 0 };
+                const sample = globalThis.tableExit = { maxDelta: 0, frames: 0, contactFrames: 0, slip: 0 };
+                let contactAt;
+                const contacts = [null, null], rest = boots.getVerticesData('position');
+                const point = BABYLON.Vector3.Zero();
                 let previous;
                 scene.onAfterRenderObservable.add(() => {
                     const inverse = actor.computeWorldMatrix(true).clone().invert();
@@ -171,6 +175,34 @@ internal static class OfficeTableJump
                         sample.frames++;
                         for (let i = 0; i < points.length; i++)
                             sample.maxDelta = Math.max(sample.maxDelta, BABYLON.Vector3.Distance(previous[i], points[i]));
+                    }
+                    if (actor.position.y < .10 && (contactAt === undefined || performance.now() - contactAt < 180)) {
+                        const positions = boots.getPositionData(true, false), world = boots.computeWorldMatrix(true);
+                        const read = i => BABYLON.Vector3.TransformCoordinatesFromFloatsToRef(
+                            positions[i], positions[i+1], positions[i+2], world, point);
+                        const lowest = [Infinity, Infinity], vertex = [-1, -1];
+                        for (let i = 0; i < positions.length; i += 3) {
+                            read(i);
+                            const side = rest[i] < 0 ? 0 : 1;
+                            if (point.y < lowest[side]) { lowest[side] = point.y; vertex[side] = i; }
+                        }
+                        for (let side = 0; side < 2; side++) {
+                            const saved = contacts[side];
+                            if (saved) {
+                                read(saved.index);
+                                if (point.y <= .015) {
+                                    sample.contactFrames++;
+                                    sample.slip = Math.max(sample.slip, Math.hypot(point.x-saved.x,point.z-saved.z));
+                                    continue;
+                                }
+                                contacts[side] = null;
+                            }
+                            if (lowest[side] <= .008) {
+                                read(vertex[side]);
+                                contacts[side] = { index: vertex[side], x: point.x, z: point.z };
+                                contactAt ??= performance.now();
+                            }
+                        }
                     }
                     previous = points;
                 });
@@ -205,9 +237,11 @@ internal static class OfficeTableJump
             "The avatar settles at ground height after leaving the table.", timeoutMs: 4000, intervalMs: 30);
         var floor = await SettledAsync(start[1]);
         Check(Math.Abs(floor[1] - start[1]) < .025 && errors.IsEmpty, "The player returns to floor height.", new { floor, errors });
-        var exit = await RenderAsync<double[]>(page, "() => [tableExit.frames, tableExit.maxDelta]");
+        var exit = await RenderAsync<double[]>(page, "() => [tableExit.frames, tableExit.maxDelta, tableExit.contactFrames, tableExit.slip]");
         Log(new { build, mode = Mode, secondApex, secondLanding, sole, floor, exit });
         Check(exit[0] > 0 && exit[1] < .18, "Knees and ankles remain continuous while descending the table.", exit);
+
+        Check(exit[2] >= 2 && exit[3] < .035, "Grounded boot contact patches hold their world positions through touchdown.", exit);
 
         // The knees flex after touchdown and lower the root for a moment.
         // Sample the height once it stops changing.
