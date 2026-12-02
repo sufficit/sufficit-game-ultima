@@ -21,6 +21,8 @@ internal static class ContactPivot
     private static async Task ReplayAsync(IPage page, string fixture, int side, bool debug, int trial)
     {
         var errors = TrackErrors(page);
+        if (int.TryParse(Environment.GetEnvironmentVariable("ULTIMA_REPLAY_WINDOW_X"), out var left))
+            await PositionWindowAsync(page, left);
         if (trial > 0)
             await page.GotoAsync("data:text/html,<title>Frame pacing calibration</title>");
         var idleTiming = trial > 0 ? await MeasureIdleAsync(page) : (JsonElement?)null;
@@ -49,16 +51,17 @@ internal static class ContactPivot
         await CheckBuildAsync(page);
         await page.WaitForFunctionAsync("async () => {const s=await game.models.status();return s?.queue===0 && s.skinPreview==='ready';}", null, new() { Timeout = 120000 });
         await WaitAsync(() => RenderAsync<bool>(page, "() => pivotReplay.ready()"), "garden load missing");
-        var verifyGrass = Environment.GetEnvironmentVariable("ULTIMA_VERIFY_GRASS") == "1";
-        if (verifyGrass)
-            await WaitAsync(() => RenderAsync<bool>(page, "() => pivotReplay.lawnReady()"), "authored garden lawn missing", timeoutMs: 90000);
         var mass = await RenderAsync<double>(page, "side => pivotReplay.stage(side)", side);
+        var verifyGrass = Environment.GetEnvironmentVariable("ULTIMA_VERIFY_GRASS") == "1";
+        if (verifyGrass || trial > 0)
+            await WaitAsync(() => RenderAsync<bool>(page, "() => pivotReplay.lawnReady()"), "authored garden lawn missing", timeoutMs: 90000);
         var actualDebug = await page.EvaluateAsync<bool>("flag => game.probe('palmDebug',flag)", debug);
         Check(actualDebug == debug, "contact overlay matches the requested mode");
-        var captureGpu = trial > 0 && Environment.GetEnvironmentVariable("ULTIMA_GPU_TIMING") != "0";
+        var measureStages = trial > 0 && Environment.GetEnvironmentVariable("ULTIMA_STAGE_TIMING") != "0";
+        var captureGpu = measureStages && Environment.GetEnvironmentVariable("ULTIMA_GPU_TIMING") != "0";
         if (trial > 0)
         {
-            await RenderAsync<object?>(page, "capture => pivotReplay.enableProfile(capture)", captureGpu);
+            await RenderAsync<object?>(page, "flags => pivotReplay.enableProfile(flags)", new { measureStages, captureGpu });
             await page.WaitForTimeoutAsync(2000);
         }
         await page.Locator("#game-canvas").FocusAsync();
@@ -92,7 +95,7 @@ internal static class ContactPivot
             Check(timing.GetProperty(stage).GetArrayLength() == frames, "missing frame stage", stage);
         var stages = timing.GetProperty("stages");
         var stageP95Ms = new Dictionary<string, double>();
-        if (trial > 0)
+        if (measureStages)
             foreach (var stage in stages.EnumerateObject())
             {
                 Check(stage.Value.GetArrayLength() == submissions, "missing render stage", stage.Name);
@@ -105,7 +108,7 @@ internal static class ContactPivot
             await RenderAsync<object?>(page, "() => pivotReplay.stopDrawing()");
             afterReplayIdle = await MeasureIdleAsync(page);
         }
-        Log(new { Mode, side, debug, trial, mass, captureGpu, idleTiming, afterReplayIdle, stageP95Ms, turnDegrees = turn*180/Math.PI, frames,
+        Log(new { Mode, side, debug, trial, mass, measureStages, captureGpu, idleTiming, afterReplayIdle, stageP95Ms, turnDegrees = turn*180/Math.PI, frames,
             rafIntervalP95 = timing.GetProperty("rafIntervals").GetArrayLength() > 0 ? P95(timing,"rafIntervals") : (double?)null,
             rafDelayP95 = timing.GetProperty("rafDelay").GetArrayLength() > 0 ? P95(timing,"rafDelay") : (double?)null,
             skipped = frames - submissions, render = timing.GetProperty("render"),
@@ -124,9 +127,29 @@ internal static class ContactPivot
         }
     }
 
+    // Position only the test window, retaining the same viewport on a multi-monitor X11 desktop.
+    private static async Task PositionWindowAsync(IPage page, int left)
+    {
+        var session = await page.Context.NewCDPSessionAsync(page);
+        try
+        {
+            var window = await session.SendAsync("Browser.getWindowForTarget");
+            await session.SendAsync("Browser.setWindowBounds", new Dictionary<string, object>
+            {
+                ["windowId"] = window!.Value.GetProperty("windowId").GetInt32(),
+                ["bounds"] = new { left, top = 40 }
+            });
+            await page.WaitForFunctionAsync("left => Math.abs(screenX - left) < 24", left, new() { Timeout = 5000 });
+        }
+        finally { await session.DetachAsync(); }
+    }
+
     // Raw browser cadence in the same window, before navigation and after the final draw.
-    private static Task<JsonElement> MeasureIdleAsync(IPage page) =>
-        page.EvaluateAsync<JsonElement>("""
+    private static async Task<JsonElement?> MeasureIdleAsync(IPage page)
+    {
+        try
+        {
+            return await page.EvaluateAsync<JsonElement>("""
             async () => {
                 const intervals = [];
                 let last;
@@ -139,7 +162,14 @@ internal static class ContactPivot
                 intervals.sort((a,b) => a-b);
                 return { median: intervals[44], p95: intervals[85], screenX, screenY };
             }
-            """);
+            """).WaitAsync(TimeSpan.FromSeconds(15));
+        }
+        catch (TimeoutException)
+        {
+            Console.Error.WriteLine("Idle animation frame calibration timed out.");
+            return null;
+        }
+    }
 
     private static double Number(JsonElement sample, string key) => sample.GetProperty(key).GetDouble();
 

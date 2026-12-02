@@ -14,7 +14,7 @@ The first visibility-cache experiment did not demonstrate a frame-time improveme
 
 ## Reproduction
 
-Use a physical GPU and display above 60 Hz with normal refresh synchronization. Run the normal release catalog and terrain build, publish the Blazor site with `-p:UltimaAot=true`, and pass its wwwroot to `scripts/test-contact-pivot.sh`. Set `ULTIMA_PIVOT_SCENARIO=contact-pivot-timing`, `ULTIMA_HEADED=1`, and select the hardware driver for Chromium. Set `ULTIMA_VERIFY_GRASS=1` for builds with the single-call path. Use `ULTIMA_GPU_TIMING=0` to check the impact of the GPU timer on submission pacing. Report the selected adapter, actual buffer size, idle browser cadence and all runs per mode.
+Use a physical GPU and display above 60 Hz with normal refresh synchronization. Run the normal release catalog and terrain build, publish the Blazor site with `-p:UltimaAot=true`, and pass its wwwroot to `scripts/test-contact-pivot.sh`. Set `ULTIMA_PIVOT_SCENARIO=contact-pivot-timing`, `ULTIMA_HEADED=1`, and select the hardware driver for Chromium. Set `ULTIMA_VERIFY_GRASS=1` for builds with the single-call path. Set `ULTIMA_STAGE_TIMING=0` to measure cadence without wrapping the Babylon stages or issuing GPU queries. Use `ULTIMA_GPU_TIMING=0` to check the impact of the GPU timer on submission pacing. Report the selected adapter, actual buffer size, idle browser cadence and all runs per mode.
 
 The draw-candidate filter skips invisible, collectible grass proxies while retaining the original scene and picking list. A regression test covers source ordering, visibility transitions and shrinking candidate lists. Stage timings split the grass, canopy, water and path callbacks from the remaining scene notifications. The rendering manager measures CPU draw dispatch including material binding; GPU timers measure elapsed WebGL work separately.
 
@@ -22,4 +22,12 @@ The local AOT control with GPU timer queries disabled completed all twelve repla
 
 On the 1120 × 780 viewport (RADV Raphael, Wayland, AOT), the timer-enabled run completed all 12 replays and collected 1,560 GPU samples. Median per-run p95 was 5.85 ms for the CPU callback and 4.16 ms for WebGL GPU work. Draw interval p95 was 17.9–21.6 ms. Browser animation-frame timestamp intervals tracked the draw intervals even in trials with under 6 ms of CPU work. The blank-page median was about 10 ms and the same page often ran at 16.7 ms after the game stopped submitting draws. Two active displays ran at 59.96 and 99.96 Hz. These measurements cover submission and browser scheduling; they do not establish physical presentation latency.
 
-Next action: compare compositor presentation feedback against browser deadlines on the same replay. Keep the 16.67 ms acceptance threshold unchanged.
+Next action: reproduce on a physical session with one fixed high-refresh output, matching render sizes and recording compositor feedback alongside the full paired replay. The sustained pacing checkpoint remains open.
+
+The published reference artifact for f940a66, served over loopback with its HTML base set to the local root, also missed 16.67 ms in all twelve timer-enabled replays (p95 16.8–22.2 ms). The experiment establishes lower C# allocation and byte-identical geometry. It does not establish an end-to-end FPS gain.
+
+A separate native Wayland control with Chromium's default WebGL driver (radeonsi) sustained 98–100 FPS across the left, centred and right contact checks. The compositor trace reported 1,261 scheduler events at 10.001 ms and 39 at 16.666 ms during that capture. These shorter interaction checks are distinct from the three paired timing trials per mode.
+
+With the Chromium stage hooks and GPU queries both disabled, the native Wayland matrix reached 16.67 ms in three of twelve trials, all on the worker. In a slower timing capture Chromium reported 967 scheduler events at 16.666 ms and 876 at 10.001 ms. Across whole captures, the renderer's swap-end-to-presentation p95 was 15.55 ms in the fast control and 29.17 ms in the slower run. This includes compositor queuing after WebGL submission and is a latency metric, distinct from time between draws. The two captures include startup and do not isolate a single cause.
+
+For multi-display X11 replays, set `ULTIMA_REPLAY_WINDOW_X` to an X coordinate on the target output. The harness checks the actual window position and retains the same emulated viewport. Idle calibration reports null after a timeout so a suspended diagnostic animation cannot hang a completed replay.

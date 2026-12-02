@@ -5,13 +5,14 @@ const pivotReplay = G.pivotReplay = {
     cpu: [], simulation: [], prepare: [], submit: [], gpu: [], sizes: new Set(), pending: [],
     stages: { meshes: [], callbacks: [], dispatch: [] },
     rafIntervals: [], rafDelay: [],
-    enableProfile(captureGpu) {
+    enableProfile({ measureStages, captureGpu }) {
         const originalFrame = engine._processFrame;
         const replay = this;
         engine._processFrame = function(timestamp) {
             replay.rafTimestamp = timestamp;
             return originalFrame.call(this, timestamp);
         };
+        if (!measureStages) return;
         // Time outer render stages on the CPU. Subtract nested measured calls.
         const wrap = (owner, method, stage) => {
             const original = owner[method];
