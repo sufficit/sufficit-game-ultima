@@ -209,8 +209,13 @@ until the maintainer says otherwise:
      a plate above each remote player with the name in the scene's own 5 by
      7 pixel font (accents dropped), turned to the camera every frame.
      `graphics-game` waits for the other player's label.
-   - Not yet: the anatomy packet rig (hip roll, `LegRotations`, chest and
-     clavicles), foot support on steps (`SolvePlayerSupport`), posture and
+   - Anatomy rig done for the player (`GraphicsCharacterRig.Anatomy.cs`):
+     joints at the engine's model-space pivots (`PlayerAnatomy`), limbs sized
+     by the resolved body, a hip roll joint above each hip and the engine's
+     solved hip and ankle rotations (`LegRotations`). The page sends the
+     player's body profile (`profile` world kind), which the villager model
+     already uses. `graphics-game` checks the player's rig has the anatomy.
+   - Not yet: the chest and clavicle motion of the skinned gait, foot support on steps (`SolvePlayerSupport`), posture and
      carry poses, actions, the player's body profile and skinned avatar,
      garments, the crowd.
 6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet

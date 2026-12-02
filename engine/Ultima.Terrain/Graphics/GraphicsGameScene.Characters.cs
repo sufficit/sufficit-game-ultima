@@ -20,6 +20,8 @@ internal sealed partial class GraphicsGameScene
         MetallicFactor = 0, RoughnessFactor = .9f,
     };
     private Node? _guardian, _wanderer;
+    // The player's resolved body and anatomy joints (ConfigurePlayer), for the player's rig.
+    private PlayerBodyFrame _packet;
     private double _wandererX = WandererHomeX, _wandererZ = WandererHomeZ + WandererRadius, _wandererYaw = Math.PI / 2, _wandererHeading;
     private double _wandererY = double.NaN;
 
@@ -38,7 +40,7 @@ internal sealed partial class GraphicsGameScene
         switch (descriptor.Id)
         {
             case "character.villager":
-                if (_player is not null) _player = Rebody(_player, model);
+                if (_player is not null) _player = Rebody(_player, model, new GraphicsCharacterRig(_player.Name, model, _packet.Body, _packet.Anatomy));
                 break;
             case "character.wanderer":
                 foreach (var (id, remote) in _remotes.ToArray())
@@ -76,10 +78,11 @@ internal sealed partial class GraphicsGameScene
         : Scene.Add(new Node("remote-" + id) { Mesh = MeshBuilder.ToMesh("remote-" + id, MeshBuilder.Capsule(.28f, 1.7f, material: _remoteMaterial)) });
 
     // The placeholder node gives way to a rigged body at the same place.
-    private Node Rebody(Node old, GraphicsCharacterModel model)
+    private Node Rebody(Node old, GraphicsCharacterModel model, GraphicsCharacterRig? rig = null)
     {
         Scene.Nodes.Remove(old);
-        var node = Body(old.Name, model);
+        _rigs.Remove(old);
+        var node = rig is null ? Body(old.Name, model) : Scene.Add((_rigs[rig.Root] = rig).Root);
         (node.Translation, node.Rotation) = (old.Translation, old.Rotation);
         MoveLabel(old, node);
         return node;
@@ -89,9 +92,22 @@ internal sealed partial class GraphicsGameScene
     private static double PoseBody(GraphicsCharacterRig rig, double[] frame, bool player)
     {
         (rig.Phase, rig.Weight, rig.Clock, rig.Speech) = (frame[0], frame[1], frame[12], frame[13]);
-        rig.Legs(frame.AsSpan(18, 6));
+        if (rig.HasAnatomy) rig.SolveLegs(frame, 17);
+        else rig.Legs(frame.AsSpan(18, 6));
         rig.Upper(frame[2], player ? frame[45] : 0, frame[3], frame[4], frame[5], frame[6], frame[7], frame[8], frame[9], frame[10], frame[11]);
         return frame[17];
+    }
+
+    /// <summary>
+    /// The player's body profile (JSON HumanoidProfile, or null for the default): the engine resolves the body and
+    /// the player's rig is rebuilt with its anatomy when the villager model is already here.
+    /// </summary>
+    internal void SetProfile(string json)
+    {
+        _packet = System.Text.Json.JsonSerializer.Deserialize(BrowserExports.ConfigurePlayer(json), PlayerBodyJson.Default.PlayerBodyFrame)!;
+        if (_player is not null && _bodies.TryGetValue("character.villager", out var model))
+            _player = Rebody(_player, model, new GraphicsCharacterRig(_player.Name, model, _packet.Body, _packet.Anatomy));
+        if (_guardian is not null || _wanderer is not null) PlaceCharacters();
     }
 
     // The Guardian breathes and blinks in place.

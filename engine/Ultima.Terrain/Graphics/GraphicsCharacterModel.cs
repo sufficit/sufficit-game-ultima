@@ -21,26 +21,27 @@ internal sealed class GraphicsCharacterModel
     internal GraphicsCharacterModel(ModelDescriptor descriptor, Dictionary<string, Material> materials, Material ink)
     {
         Guardian = descriptor.Id == "character.guardian";
-        var byGroup = new Dictionary<string, Material?>(StringComparer.Ordinal);
         foreach (var group in descriptor.Groups)
         {
-            var material = byGroup[group.Id] = materials.GetValueOrDefault(group.Material);
+            var material = Materials[group.Id] = materials.GetValueOrDefault(group.Material);
             Groups[group.Id] = MeshBuilder.ToMesh($"model-{descriptor.Id}-{group.Id}", GraphicsModelBuilder.Group(group, material));
         }
         Eye = Mark("eye", .023, .018, ink);
         Brow = Mark("brow", .038, .009, ink);
         Mouth = Mark("mouth", .048, .008, ink);
         if (Guardian) return;
-        var pants = byGroup.GetValueOrDefault("legs");
-        var shirt = byGroup.GetValueOrDefault("arm-left");
+        var pants = Materials.GetValueOrDefault("legs");
+        var shirt = Materials.GetValueOrDefault("arm-left");
         Leg = Limb("leg", LegSegment, LegSegment + .085, LegRadius, pants);
         UpperArmMesh = Limb("upper-arm", UpperArm, UpperArm + ArmRadius, ArmRadius, shirt);
         ForearmMesh = Limb("forearm", Forearm, Forearm + ArmRadius, ArmRadius, shirt);
-        var shoe = MeshBuilder.Sphere((float)(1.25 * LegRadius), 10, 8, byGroup.GetValueOrDefault("shoes"));
-        Shoe = MeshBuilder.ToMesh("shoe", Scaled(shoe, new(1, .55f, 1.9f)));
+        Shoe = ShoeMesh(LegRadius, Materials.GetValueOrDefault("shoes"));
     }
 
     internal bool Guardian { get; }
+
+    /// <summary>The material of each descriptor group, for the articulated limbs that replace a group.</summary>
+    internal Dictionary<string, Material?> Materials { get; } = new(StringComparer.Ordinal);
 
     /// <summary>One mesh per descriptor group, in model space (origin at the feet).</summary>
     internal Dictionary<string, Mesh> Groups { get; } = new(StringComparer.Ordinal);
@@ -60,13 +61,17 @@ internal sealed class GraphicsCharacterModel
     internal Mesh? Shoe { get; }
 
     // A capsule hanging from its joint: centred half a segment below the pivot.
-    private static Mesh Limb(string name, double length, double height, double radius, Material? material)
+    internal static Mesh Limb(string name, double length, double height, double radius, Material? material)
     {
         var capsule = MeshBuilder.Capsule((float)radius, (float)height, 8, 3, material);
         var drop = new Vector3(0, (float)(height / 2 + length / 2), 0);
         capsule.Positions = Array.ConvertAll(capsule.Positions, p => p - drop);
         return MeshBuilder.ToMesh(name, capsule);
     }
+
+    // The shoe the rig hangs from the ankle: a sphere flattened and stretched forward.
+    internal static Mesh ShoeMesh(double legRadius, Material? material) =>
+        MeshBuilder.ToMesh("shoe", Scaled(MeshBuilder.Sphere((float)(1.25 * legRadius), 10, 8, material), new(1, .55f, 1.9f)));
 
     // A flattened ink sphere, as the rig's facial features.
     private static Mesh Mark(string name, double width, double height, Material ink) =>

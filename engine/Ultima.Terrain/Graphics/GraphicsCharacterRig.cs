@@ -9,7 +9,7 @@ namespace Ultima.Terrain.Graphics;
 /// upper body, head, eyes, shoulders, elbows, wrists, hips, knees and ankles, with each descriptor group hanging from
 /// its joint. Joint positions and angles are the engine's (left-handed, z forward); they are mirrored for the renderer.
 /// </summary>
-internal sealed class GraphicsCharacterRig
+internal sealed partial class GraphicsCharacterRig
 {
     private readonly Dictionary<Node, Vector3> _pivots = [];
     private readonly Node _upper, _head, _eyes, _mouth;
@@ -51,6 +51,15 @@ internal sealed class GraphicsCharacterRig
             Hang(_ankles[i], "shoe", model.Shoe, new(0, 0, (float)M.ShoeOffset));
         }
         _mouth = Hang(_head, "mouth", model.Mouth, new(0, head * .68f, head * .96f));
+        HangGroups(model);
+        Upper(0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0);
+    }
+
+    internal Node Root { get; }
+
+    // Every descriptor group hangs from its joint, in model space while the joints rest.
+    private void HangGroups(GraphicsCharacterModel model)
+    {
         foreach (var (group, mesh) in model.Groups)
         {
             var pivot = group switch
@@ -64,10 +73,7 @@ internal sealed class GraphicsCharacterRig
             };
             if (pivot is not null) Hang(pivot, group, mesh, -_pivots[pivot]);
         }
-        Upper(0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0);
     }
-
-    internal Node Root { get; }
 
     /// <summary>Gait phase and weight, idle clock and speech level the engine carries between frames.</summary>
     internal double Phase { get; set; }
@@ -81,7 +87,7 @@ internal sealed class GraphicsCharacterRig
     /// <summary>Hip, knee and ankle pitches of the left and the right leg.</summary>
     internal void Legs(ReadOnlySpan<double> angles)
     {
-        if (!_limbs) return;
+        if (!_limbs || HasAnatomy) return;
         for (var i = 0; i < 2; i++)
         {
             _hips[i].Rotation = Euler(angles[i * 3], 0, 0);
@@ -107,9 +113,9 @@ internal sealed class GraphicsCharacterRig
     }
 
     // A joint at a model-space point (engine coordinates), stored relative to its parent.
-    private Node Joint(string name, Node parent, double x, double y)
+    private Node Joint(string name, Node parent, double x, double y, double z = 0)
     {
-        var point = new Vector3((float)x, (float)y, 0);
+        var point = new Vector3((float)x, (float)y, (float)z);
         var node = parent.AddChild(new Node(Root.Name + "-" + name) { Translation = Flip(point - _pivots[parent]) });
         _pivots[node] = point;
         return node;

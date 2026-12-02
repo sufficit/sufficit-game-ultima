@@ -16,10 +16,10 @@ public partial class Index
     // Starts the renderer the address asks for: Babylon.js through window.game, or the Graphics scene.
     private async Task<bool> StartEngineAsync(Ultima.Environments.EnvironmentDefinition environment, Ultima.Models.Core.HumanoidProfile? profile) =>
         UseGraphicsRenderer
-            ? await StartGraphicsRendererAsync()
+            ? await StartGraphicsRendererAsync(profile)
             : await JS.InvokeAsync<bool>("game.init", "game-canvas", _bridge, _modelsRef, environment.Id, environment.Terrain, null, profile, _liveGraphics.ToInterop());
 
-    private async Task<bool> StartGraphicsRendererAsync()
+    private async Task<bool> StartGraphicsRendererAsync(Ultima.Models.Core.HumanoidProfile? profile)
     {
         var module = _graphicsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
         Live.View = new GraphicsWorldView((kind, json) => module.InvokeVoidAsync("world", kind, json));
@@ -29,6 +29,9 @@ public partial class Index
         };
         _graphicsHost = DotNetObjectReference.Create(new GraphicsHost(_bridge!.Value));
         await module.InvokeVoidAsync("startHost", "game-canvas", _graphicsHost);
+        // The player's body profile shapes the rig; the villager model the loader builds uses the same profile.
+        if (profile is not null)
+            await module.InvokeVoidAsync("world", "profile", System.Text.Json.JsonSerializer.Serialize(profile, Ultima.Terrain.PlayerBodyJson.Default.HumanoidProfile));
         return true;
     }
 }

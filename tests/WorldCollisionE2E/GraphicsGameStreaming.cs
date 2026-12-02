@@ -38,6 +38,11 @@ internal static partial class GraphicsGameStreaming
             await WaitAsync(async () => Travelled(start, moved = await StatsAsync(page)) > 40,
                 "the player walks across a chunk edge", 60_000);
         }
+        catch
+        {
+            Console.WriteLine($"DIAG walk start={start.GetProperty("player")} now={moved.GetProperty("player")} remotes={moved.GetProperty("remotes")} gait={moved.GetProperty("gait")} fps={moved.GetProperty("fps")}");
+            throw;
+        }
         finally
         {
             await page.Keyboard.UpAsync("KeyW");
@@ -63,6 +68,7 @@ internal static partial class GraphicsGameStreaming
         }
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("characters").GetInt32() >= 3,
             "the player, the Guardian and the companion have bodies from the model descriptors", 30_000);
+        Check((await StatsAsync(page)).GetProperty("anatomy").GetBoolean(), "the player's rig follows the anatomy packet", "");
         var companion = (await StatsAsync(page)).GetProperty("wanderer");
         await WaitAsync(async () =>
         {

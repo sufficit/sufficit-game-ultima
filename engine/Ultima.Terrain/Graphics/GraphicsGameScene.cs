@@ -21,7 +21,7 @@ internal sealed partial class GraphicsGameScene
     {
         // This scene drives the engine directly: the Babylon.js game loop does not run alongside it.
         BrowserExports.Reset(false);
-        BrowserExports.ConfigurePlayer("null");
+        _packet = System.Text.Json.JsonSerializer.Deserialize(BrowserExports.ConfigurePlayer("null"), PlayerBodyJson.Default.PlayerBodyFrame)!;
         Scene = new Scene { Name = "ultima-terrain" };
         FillTerrain();
         AddPlayer(Scene);
