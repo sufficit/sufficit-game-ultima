@@ -35,8 +35,21 @@ internal static partial class GraphicsGameStreaming
         JsonElement moved = default;
         try
         {
-            await WaitAsync(async () => Travelled(start, moved = await StatsAsync(page)) > 40,
-                "the player walks across a chunk edge", 60_000);
+            // A player left by an earlier run on the same server may stand on the path: bodies collide, so a stalled
+            // walk steps aside before going on.
+            var last = 0.0;
+            await WaitAsync(async () =>
+            {
+                var travelled = Travelled(start, moved = await StatsAsync(page));
+                if (travelled > 1 && travelled - last < .05)
+                {
+                    await page.Keyboard.DownAsync("KeyD");
+                    await page.WaitForTimeoutAsync(700);
+                    await page.Keyboard.UpAsync("KeyD");
+                }
+                last = travelled;
+                return travelled > 40;
+            }, "the player walks across a chunk edge", 60_000);
         }
         catch
         {

@@ -275,8 +275,11 @@ until the maintainer says otherwise:
      `graphics-host` waits for the page to report the dug soil and
      `graphics-game` hides two copies by id; the click on an object itself
      has no scenario.
-   - Not yet: collecting placements, the bare patch under a collected
-     object, the tunnel guide, the pointer highlight, camera mesh hits, step
+   - Placements are collected too (`placed:` plus the uid) and a collected
+     one is not drawn while the map still lists it. The item names moved
+     from `game-core.js` to the engine (`WorldResourceLabels`,
+     `ResourceLabel`), which both renderers read.
+   - Not yet: the bare patch under a collected object, the tunnel guide, the pointer highlight, camera mesh hits, step
      surfaces and camera obstacles.
 8. In progress. Grass, lawn and canopy, with the session that owns them.
    - Near grass done (`GraphicsGameScene.Grass.cs`): 8 m tiles of the

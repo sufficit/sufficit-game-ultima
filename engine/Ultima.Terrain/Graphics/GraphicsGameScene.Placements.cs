@@ -23,6 +23,15 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Placements drawn, for the measurement probe.</summary>
     internal int PlacementCount => _placements.Count;
 
+    // The asset of each placement, for collecting it (resource id "placed:" plus the uid).
+    private readonly Dictionary<string, string> _placementAssets = new(StringComparer.Ordinal);
+
+    // A collected placement stays in the map until the server removes it; meanwhile it is not drawn.
+    private void HideCollectedPlacements()
+    {
+        foreach (var (uid, node) in _placements) node.Visible = !_collected.Contains("placed:" + uid);
+    }
+
     /// <summary>
     /// Replaces the placed objects with the map's placements (server JSON array). Assets load once and every placement
     /// clones the asset's nodes, sharing meshes and materials.
@@ -49,6 +58,9 @@ internal sealed partial class GraphicsGameScene
         _lanterns.Clear();
         foreach (var (uid, placement) in lanterns) loaded.Add((uid, PlaceLantern(placement)));
         foreach (var (uid, node) in loaded) _placements[uid] = Scene.Add(node);
+        _placementAssets.Clear();
+        foreach (var (uid, asset, _) in wanted) _placementAssets[uid] = asset;
+        HideCollectedPlacements();
     }
 
     // The engine and Babylon.js are left-handed and Babylon.js turns glTF content half a turn when it converts it; in

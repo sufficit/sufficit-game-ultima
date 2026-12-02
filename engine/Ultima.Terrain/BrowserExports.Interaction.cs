@@ -42,6 +42,10 @@ internal static partial class BrowserExports
     internal static bool InContactRange(double playerX, double playerZ, double x, double z) =>
         PlayerCharacterSpace.InContactRange(playerX, playerZ, x, z);
 
+    /// <summary>The item name a collected garden object gives, by catalog asset or model.</summary>
+    [JSExport]
+    internal static string ResourceLabel(string asset) => WorldResourceLabels.Label(asset);
+
     /// <summary>Whether (x, z) is within talking distance of (otherX, otherZ).</summary>
     [JSExport]
     internal static bool IsNear(double x, double z, double otherX, double otherZ) => WorldInteraction.Near(x, z, otherX, otherZ);

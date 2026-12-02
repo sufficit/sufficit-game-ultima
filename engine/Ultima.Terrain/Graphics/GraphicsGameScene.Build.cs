@@ -46,9 +46,11 @@ internal sealed partial class GraphicsGameScene
         if (mode == "collect")
         {
             // The nearest of the ground and the scattered objects under the pointer.
-            var target = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null);
+            var target = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null || PlacementUid(node) is not null);
             if (target is not { } hit) return "";
             if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0) CollectObject(set.ResourceId(hit.Instance), set.Asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
+            else if (PlacementUid(hit.Node) is { } placed && _placementAssets.TryGetValue(placed, out var asset))
+                CollectObject("placed:" + placed, asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
             else CollectSoil(hit.Point.X, hit.Point.Y, -hit.Point.Z);
             return "";
         }

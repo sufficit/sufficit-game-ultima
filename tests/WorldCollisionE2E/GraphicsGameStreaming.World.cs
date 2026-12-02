@@ -64,5 +64,13 @@ internal static partial class GraphicsGameStreaming
             var stats = await StatsAsync(page);
             return stats.GetProperty("collected").GetInt32() == 2 && stats.GetProperty("sceneryCut").GetInt32() == 2;
         }, "collected objects leave the scene", 15_000);
+        // A collected placement is not drawn while the map still lists it.
+        var player = (await StatsAsync(page)).GetProperty("player");
+        var placement = System.Text.Json.JsonSerializer.Serialize(new[] { new { uid = "collect-check", asset = "scenery.bush", x = player[0].GetDouble() + 2, z = player[1].GetDouble() } });
+        await page.EvaluateAsync("json => globalThis.ultimaGraphicsWorld('placements', json)", placement);
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("placements").GetInt32() == 1, "the placement to collect is drawn", 20_000);
+        await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('collected', JSON.stringify([{ id: 'placed:collect-check', kind: 'object' }]))");
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("placementsHidden").GetInt32() == 1, "a collected placement is hidden", 15_000);
+        await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('placements', '[]')");
     }
 }

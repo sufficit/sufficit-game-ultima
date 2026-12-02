@@ -818,18 +818,9 @@
         getWorldTime: () => worldTimeAnchor ? worldTimeAnchor.epoch + performance.now() - worldTimeAnchor.monotonic : Date.now(),
         share: op => { if (typeof host.worldOp === 'function') host.worldOp(op); }
     });
-    const resourceLabels = new Map([
-        ['tree.pine', 'Pinheiro'], ['flora.pine', 'Pinheiro'],
-        ['rock.boulder', 'Pedra'], ['rock.boulder2', 'Pedra'],
-        ['scenery.grass', 'Tufo de grama'], ['scenery.grass2', 'Tufo de grama'],
-        ['scenery.bush', 'Arbusto'], ['flora.flowers', 'Flores'],
-        ['flora.mushroom', 'Cogumelo'], ['flora.fern', 'Samambaia'], ['prop.lantern', 'Luminária'],
-        ['prop.log', 'Tronco caído'], ['prop.stump', 'Toco'], ['prop.lantern', 'Luminária'],
-        ['material.water', 'Água'], ['material.rock', 'Rocha']
-    ]);
-
+    // The engine (WorldResourceLabels) names the item each garden object gives.
     function trackGatherable(mesh, id, asset, scattered, brush) {
-        const resource = { id, asset, item: resourceLabels.get(asset) || asset, scattered, brush };
+        const resource = { id, asset, item: terrain.ResourceLabel(asset), scattered, brush };
         gatherableMeshes.set(mesh, resource);
         mesh.onDisposeObservable.addOnce(() => gatherableMeshes.delete(mesh));
         updateGatherableVisibility(mesh, resource);
@@ -1603,7 +1594,7 @@
             applyScatterTransform(inst, values, i);
             if (box) inst.position.y -= box.minimum.y * inst.scaling.y;
             trackGatherable(inst, 'scenery:' + seed + ':' + placed, asset, true);
-            if (box) { trackObstacle(inst, proto, resourceLabels.get(asset), 0); }
+            if (box) { trackObstacle(inst, proto, terrain.ResourceLabel(asset), 0); }
             else if (opts.radius) { trackObstacle(inst, proto, opts.label, opts.radius * values[i + 3]); }
             else if (solid) { trackGlbObstacle(inst, proto, asset); }
         });

@@ -9,7 +9,7 @@ internal sealed partial class GraphicsGameScene
 {
     // Player actions on this scene: collecting soil with a click plays the engine's dig clip (PlayerActions), the
     // body bends and reaches through the character frame, and the clip's markers go to the page, which collects on
-    // the hit. Events wait in a queue the host drains (GraphicsEvents). Scattered objects are gathered the same way; placements are not yet.
+    // the hit. Events wait in a queue the host drains (GraphicsEvents). Scattered objects and placements are gathered the same way.
     private readonly Queue<string> _events = new();
     private ActionClip? _action;
     private double _actionElapsed, _actionX = double.NaN, _actionZ = double.NaN;
@@ -83,6 +83,7 @@ internal sealed partial class GraphicsGameScene
             pits.AddRange([x, z, SoilRadius, 1]);
         }
         CutScenery();
+        HideCollectedPlacements();
         if (pits.Count == 0) return;
         double[] brushes = [.. pits];
         foreach (var key in _chunks.Keys.ToArray())

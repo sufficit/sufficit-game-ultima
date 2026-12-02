@@ -25,6 +25,7 @@ internal static class RulesAndNpcChecks
         MapRevisionGateChecks.Run(Check);
         WorldLampReceiversChecks.Run(Check);
         WorldCanopyBendChecks.Run(Check);
+        WorldResourceLabelChecks.Run(Check);
         WorldFootstepsChecks.Run(Check);
         WorldPlacementTransformChecks.Run(Check);
         WorldAssetCanonChecks.Run(Check);
