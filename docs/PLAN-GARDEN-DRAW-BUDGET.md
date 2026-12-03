@@ -139,3 +139,11 @@ Draw interval p95 ranged from 17.3 to 21.2 ms on main and 20.4 to 23.7 ms
 on worker. These are CPU stage measurements with GPU timer queries disabled.
 
 With the stage wrappers also disabled at native resolution, 1 of twelve trials met 16.67 ms. Main ranged from 10.1 to 18.0 ms and worker from 20.0 to 21.5 ms. All frames were submitted. Checkpoint 3 stays open. Compare GPU query results at fixed resolution with the page animation cadence to isolate the cost of the larger drawing buffer.
+
+The GPU-timed AOT baseline from before the menu restyle collected 1,560
+WebGL timer samples at fixed 1120 × 780. Across the six worker runs, GPU
+p95 was 5.1–9.1 ms and draw interval p95 was 20.5–24.5 ms.
+Every worker run submitted all 130 frames. Some UI checks and builds ran on the
+same workstation during this capture. Treat the ranges as diagnostic only.
+Next compare display presentation and window animation cadence at this same
+native size in isolation. Checkpoint 3 remains open.
