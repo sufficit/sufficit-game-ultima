@@ -206,9 +206,8 @@ original WebGL alpha channel and the same native AOT garden. With stage wrappers
 queries, owner sampling and Chromium tracing disabled, the six main p95 values were
 17.6, 17.3, 17.3, 17.2, 17.3 and 17.3 ms. Worker values were 19.6, 19.2, 19.1, 19.3,
 19.7 and 19.3 ms. Both modes submitted every frame. Neither loopback renderer change
-was retained. Checkpoint 3 remains open. The next isolation test is the same replay
-with only the 100 Hz output active; this changes the shared desktop and needs the
-operator's agreement.
+was retained. The following control tests the same replay using a separate
+virtual display clock without changing the workstation's display layout.
 
 ### Isolated 100 Hz virtual output
 
@@ -238,8 +237,50 @@ with `--headless --wayland --no-x11 --wayland-display=ultima-replay-100
 at native size. The physical 59.96 and 99.96 Hz outputs remained active
 throughout the experiment.
 
-Checkpoint 3 remains open. The virtual output verifies the GPU's submission
-capacity under a stable callback clock. Confirm that result on the physical
-100 Hz output with the 60 Hz output temporarily disabled and compositor
-feedback captured inside each replay window. The shared display layout
-change still requires the operator's agreement.
+The virtual output isolates the refresh cadence announced by the compositor
+while the workstation's physical display arrangement remains in use.
+
+On a fresh AOT build of 8b8bed1, Chromium's display scheduler requested
+10.000 ms for every traced tick in the twelve replay windows on the same
+Mutter virtual output. The game submitted all 1,560 frames and the native
+dimensions, lawn geometry parity, turn and collision checks passed. The
+Babylon stage timers and GPU queries were off. Chromium tracing recorded
+presentation feedback.
+
+| Mode | Overlay | Draw interval p95 (ms) | Presentation feedback interval p95 (ms) |
+| --- | --- | --- | --- |
+| Main | On | 18.7, 18.9, 15.8 | 16.61, 22.25, 14.44 |
+| Main | Off | 13.0, 14.4, 17.0 | 12.66, 13.36, 17.93 |
+| Worker | On | 25.0, 28.6, 39.7 | 27.73, 41.85, 48.82 |
+| Worker | Off | 22.8, 51.7, 25.2 | 24.07, 51.01, 28.48 |
+
+The compositor trace includes the small gaps between input segments.
+Game draw statistics use intra-segment intervals. Other Chromium benchmarks
+and builds ran concurrently. Linux CPU pressure (some, 10-second average)
+sampled during the replays was 52–68%. Treat this as a capture under load.
+A stable requested refresh cadence was insufficient in this environment.
+The capture does not isolate tracing overhead, concurrent work and game
+cost differences from the preceding artifact.
+
+A repeat of that build and traced setup began after the CPU pressure average
+fell below 5%. The sampled average varied from 0.03% to 16.95% during the
+matrix. Eleven of twelve trials met 16.67 ms for both game draw and Chromium
+presentation feedback. The first main trial with the overlay recorded
+17.6 ms for draws and 18.3 ms for presentation feedback. The rest ranged
+from 10.2 to 14.8 ms for draws and 10.05 to 14.32 ms for presentation
+feedback. The worker met both measures in all six trials.
+
+A control on that same build, with Chromium tracing also off, drew every
+frame in twelve further trials. Eleven met 16.67 ms and ten met 11.11 ms.
+Draw p95 ranged from 10.1 to 10.4 ms in ten trials. The second main trial
+with the overlay reached 20.7 ms for both draw and owner intervals, and
+the third reached 12.6 ms for draws. CPU pressure samples during the
+matrix ranged from 0.04% to 9.95%. The tail can recur with tracing off.
+This comparison cannot quantify the independent cost of tracing because
+CPU pressure varied across the sequential captures.
+
+Checkpoint 3 stays open. The remaining pacing variation is observable on
+the isolated output and is not explained solely by a change in requested
+refresh rate. Use matched draw and thread CPU windows to investigate the
+slow main replay with the overlay, while keeping the physical display
+arrangement in use.
