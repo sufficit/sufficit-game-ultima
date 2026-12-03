@@ -179,12 +179,14 @@
         const pos=mesh.getVerticesData(B.VertexBuffer.PositionKind);
         const smooth=(lo,hi,v)=>{const t=Math.min(1,Math.max(0,(v-lo)/(hi-lo)));return t*t*(3-2*t);};
         for(let i=0;i<pos.length;i+=3) {
-            const x=pos[i], y=pos[i+1], z=pos[i+2];
+            const y=pos[i+1], z=pos[i+2];
             const crown=smooth(1.60,1.70,y), fringe=smooth(.065,.148,z)*smooth(1.54,1.61,y);
-            const wave=Math.cos(139*x-25*z+13*(y-1.62));
-            pos[i]+=.017*crown+.006*fringe;
-            pos[i+1]+=crown*(.009+.008*Math.cos((x-.026)*35)) + fringe*(.020+.003*wave);
-            pos[i+2]-=.013*fringe+.006*crown;
+            // Balance the authored side part without shearing the crown sideways.
+            // Reduce excess height above the scalp, keeping the temple roots fixed.
+            pos[i]+=.004*crown;
+            pos[i+1]-=.16*Math.max(0,y-1.60)*crown;
+            pos[i+1]+=.004*fringe;
+            pos[i+2]-=.003*fringe;
         }
         // Preserve the imported strand normals and the smoothing across UV seams.
         mesh.setVerticesData(B.VertexBuffer.PositionKind,pos);
