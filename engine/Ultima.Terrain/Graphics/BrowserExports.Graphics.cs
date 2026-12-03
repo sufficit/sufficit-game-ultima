@@ -17,7 +17,7 @@ internal static partial class BrowserExports
     /// </summary>
     [JSExport]
     internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio,
-        bool gpuTiming, string assetBase, double epochMs, string authoredScene)
+        bool gpuTiming, string assetBase, double epochMs, string authoredScene, string profile)
     {
         var authored = authoredScene.Length == 0 ? null :
             JsonSerializer.Deserialize(authoredScene, EnvironmentJson.Default.SceneSettings);
@@ -26,7 +26,11 @@ internal static partial class BrowserExports
         var scene = new GraphicsGameScene(authored) { AssetBase = assetBase };
         if (double.IsFinite(epochMs)) scene.WorldEpochMs = epochMs;
         if (authored is null) _ = scene.ScatterSceneryAsync();
-        else await scene.BuildInteriorAsync(authored);
+        else
+        {
+            if (profile.Length > 0) scene.SetProfile(profile);
+            await scene.BuildInteriorAsync(authored);
+        }
         var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.OptionsFor(gpuTiming), seconds =>
         {
             scene.Advance(seconds);

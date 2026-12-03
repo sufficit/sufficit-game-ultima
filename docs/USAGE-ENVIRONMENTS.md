@@ -113,6 +113,12 @@ the defaults for the jaw, nose, brows, lashes and lips. Set `hairStyle` to `"sho
 override the haircut suggested by the portrait. The bob derives from the original CC0 hair mesh.
 The renderer applies updated profiles to existing actors.
 
+In Graphics, the office draws articulated roster members, the name and task plate,
+the status dot and the inline JPEG badge (up to 512 pixels on either axis). Its
+cast uses the same C# seat and exchange navigation as Babylon. The Graphics pass
+uses the procedural body. Portrait-derived facial details, the anatomical GLB
+body, detailed hair and glasses, and visual exchange links are Babylon features.
+
 The Babylon renderer draws 100,000 rooted strands on up to four nearby cast members. Roots are
 sampled on the actual scalp mesh and anchored to the head joint. Independent samples give shafts
 a diameter of 25–125 μm in bind space and lengths that vary by cut and scalp region. Short regrowth

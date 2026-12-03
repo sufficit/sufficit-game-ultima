@@ -24,6 +24,7 @@
     let core = null;            // api do game-core no modo main
     let worker = null;
     let mode = 'main';
+    const castInbox = window.createCastInbox(cast => post('setCast', [cast]));
     const calls = new Map();    // request id -> resolve (diagnósticos no modo worker)
     let callSeq = 0;
 
@@ -653,7 +654,7 @@
         addRemote(id, name) { post('addRemote', [id, name]); },
         renameRemote(id, name) { post('renameRemote', [id, name]); }, attachInput(canvas, modules, bridge) { dotnet = bridge; setupInput(canvas, modules); }, restorePose, sendPose, onBuildMode,
         updateRemote(id, x, z, ry) { post('updateRemote', [id, x, z, ry]); },
-        removeRemote(id) { post('removeRemote', [id]); }, setCast(cast) { post('setCast', [cast]); }, castStatus() { return query('castStatus', []); },
+        removeRemote(id) { post('removeRemote', [id]); }, setCast: castInbox.set, activateCast: castInbox.activate, castStatus() { return query('castStatus', []); },
         setMapTiles(tiles) { post('setMapTiles', [tiles]); },
         setMapJobs(jobs) { post('setMapJobs', [jobs]); },
         setWorldEdits(edits, revision) { post('setWorldEdits', [edits, revision]); },

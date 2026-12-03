@@ -83,6 +83,8 @@ internal sealed partial class GraphicsGameScene
                 // The resolved body, as the engine's player packet carries it.
                 using (var packet = JsonDocument.Parse(JsonSerializer.Serialize(_packet, PlayerBodyJson.Default.PlayerBodyFrame)))
                     return packet.RootElement.GetProperty("body").GetRawText();
+            case "castStatus":
+                return CastStatus();
             case "coreId":
                 return "\"graphics\"";
             case "collectPreview":

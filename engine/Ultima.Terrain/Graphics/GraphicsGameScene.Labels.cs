@@ -40,30 +40,38 @@ internal sealed partial class GraphicsGameScene
         var eye = _renderer.Camera.Position;
         foreach (var (body, label) in _labels)
         {
-            var position = body.Translation + new Vector3(0, (float)LabelHeight, 0);
+            var position = body.Translation + new Vector3(0, (float)LabelHeight - CastLabelDrop(body), 0);
             label.Translation = position;
             label.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(eye.X - position.X, eye.Z - position.Z));
         }
     }
 
-    private static Node Label(string text, float? worldWidth = null, float tall = .22f)
+    private static Node Label(string text, float? worldWidth = null, float tall = .22f, uint? stateTone = null)
     {
         int cell = GraphicsLabelFont.GlyphWidth + 1;
-        int width = (text.Length * cell - 1 + LabelPadding * 2) * LabelScale, height = (GraphicsLabelFont.GlyphHeight + LabelPadding * 2) * LabelScale;
+        var dotWidth = stateTone is null ? 0 : cell;
+        int width = (text.Length * cell - 1 + LabelPadding * 2 + dotWidth) * LabelScale, height = (GraphicsLabelFont.GlyphHeight + LabelPadding * 2) * LabelScale;
         var pixels = new byte[width * height * 4];
         for (var y = 0; y < height; y++)
         {
             for (var x = 0; x < width; x++)
             {
-                int column = x / LabelScale - LabelPadding, row = y / LabelScale - LabelPadding;
+                int column = x / LabelScale - LabelPadding - dotWidth, row = y / LabelScale - LabelPadding;
                 var ink = column >= 0 && row is >= 0 and < GraphicsLabelFont.GlyphHeight && column % cell < GraphicsLabelFont.GlyphWidth &&
                     column / cell < text.Length && GraphicsLabelFont.Ink(text[column / cell], column % cell, row);
                 var i = (y * width + x) * 4;
                 // White ink on a dark translucent plate.
                 (pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]) = ink ? ((byte)255, (byte)255, (byte)255, (byte)255) : ((byte)12, (byte)18, (byte)16, (byte)150);
+                if (stateTone is uint rgb && (column + 4) * (column + 4) + (row - 3) * (row - 3) <= 4)
+                    (pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]) = ((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
             }
         }
         var image = new Image { Name = "label-" + text, MimeType = "image/png", Data = TerrainPng.Encode(pixels, width, height) };
+        return LabelPlane(image, worldWidth ?? tall * width / height, tall);
+    }
+
+    private static Node LabelPlane(Image image, float width, float tall)
+    {
         var texture = new TextureReference { Texture = new Texture { Name = image.Name, Image = image } };
         var material = new Material
         {
@@ -71,7 +79,7 @@ internal sealed partial class GraphicsGameScene
             AlphaMode = AlphaMode.Blend, DoubleSided = true,
         };
         // 22 cm tall, centred above the head; the texture's first row is the top of the plate.
-        var half = (worldWidth ?? tall * width / height) / 2;
+        var half = width / 2;
         var primitive = new MeshPrimitive
         {
             Positions = [new(-half, 0, 0), new(half, 0, 0), new(half, tall, 0), new(-half, tall, 0)],

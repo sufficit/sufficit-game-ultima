@@ -24,11 +24,9 @@ public partial class EnvironmentBrowser
             _interiorGraphics = await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
             _interiorHost = DotNetObjectReference.Create(new GraphicsHost(_bridge!.Value));
             var authoredScene = JsonSerializer.Serialize(definition, EnvironmentJson.Default.SceneSettings);
+            var body = profile is null ? "" : JsonSerializer.Serialize(profile, Ultima.Terrain.PlayerBodyJson.Default.HumanoidProfile);
             await _interiorGraphics.InvokeVoidAsync("startHost", "game-canvas", _interiorHost, _bridge,
-                _environment!.Id, 1, null, authoredScene);
-            if (profile is not null)
-                await _interiorGraphics.InvokeVoidAsync("world", "profile",
-                    JsonSerializer.Serialize(profile, Ultima.Terrain.PlayerBodyJson.Default.HumanoidProfile));
+                _environment!.Id, 1, null, authoredScene, body);
             return true;
         }
         catch (JSException error)

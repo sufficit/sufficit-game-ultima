@@ -344,8 +344,14 @@ until the maintainer says otherwise:
      and return to the Graphics garden. The office navigation and mission
      scenario passed on Babylon WebGL with the same floor plan and dynamic
      cast disabled in the fixture. The in-game mission panel was subsequently
-     removed by request. The server API remains available. Office-specific NPC
-     portraits and cast remain open.
+     removed by request. The server API remains available.
+   - Graphics receives the outside cast snapshot before or after startup and
+     uses the shared C# seat and exchange navigation. It draws the named,
+     articulated cast, task and status labels, and inline JPEG portrait badges.
+     Local Release AOT Chromium `office-cast` passed on Graphics and Babylon:
+     the same reception and seated members, heading, badges, caption updates,
+     and removal on the next snapshot. The anatomical GLB, portrait-driven
+     face, detailed hair and glasses, and exchange link visuals remain open.
      The `shared-environment` scenario passed on the Graphics worker with two
      independent Chromium clients and a disposable signaling API. Each client
      saw the other's rigged avatar, position and heading. Entering and leaving
@@ -369,5 +375,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, bring the office-specific cast and portraits to
-the Graphics host and validate them in the authored environment.
+Next action: checkpoint 9, port the office cast's anatomical GLB and
+portrait-driven styling to Graphics.

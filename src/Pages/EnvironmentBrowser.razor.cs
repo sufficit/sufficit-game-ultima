@@ -67,6 +67,7 @@ public partial class EnvironmentBrowser : IAsyncDisposable
                 }
                 await JS.InvokeVoidAsync("game.net.init", _bridge, _environment.Id);
             }
+            if (!_disposed && !_sceneError && definition.Cast is not null) await JS.InvokeVoidAsync("game.activateCast");
         }
         catch (JSException) { _sceneError = true; }
         finally { _sceneStarting = false; }
