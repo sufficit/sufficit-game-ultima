@@ -75,6 +75,12 @@ game.setCast({
 beside the task under the character's name. Send the whole cast again whenever it changes. Characters that
 are no longer in it leave; up to 48 are drawn.
 
+A character can also carry a `profile`. Its `badge` is a small inline JPEG portrait above the label.
+For a frontal portrait, `face` is a feathered inline PNG crop and `skin` is a packed sRGB color
+(`0xRRGGBB`). Both images use base64 data URLs, limited to 64 KiB each. The crop follows the animated
+head surface. A symbol or nonhuman avatar can supply the badge alone. Profiles can arrive after the
+cast and can be replaced or removed without rebuilding the actor.
+
 Two characters with an exchange walk to a free meeting place and face each other. When none is free, or the
 second one is already in a meeting, the first walks to the second's side. They walk at 1.25 m/s around the
 scene's solid boxes and colliders, and return to their seats when the exchange is gone.

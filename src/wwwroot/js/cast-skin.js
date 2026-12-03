@@ -47,12 +47,15 @@
                 root.parent = rig.root;
                 // Preserve the imported handedness transform while matching the 1.75 m remote rig.
                 root.scaling.scaleInPlace(1.75 / 1.6803);
+                const accents = [];
                 for (const mesh of root.getChildMeshes()) {
                     mesh.isPickable = false;
                     const name = mesh.material?.name;
                     if (name === 'outfit-hood') mesh.setEnabled(false);
                     const slot = name === 'avatar-brows' ? 4 : slots.indexOf(name);
                     if (slot >= 0) mesh.material = tinted(mesh.material, colors[slot], slot);
+                    if (slot === 3) rig.castSurface = { skin: mesh, original: mesh.material, accents };
+                    if (name === 'avatar-brows' || name === 'avatar-eyes') accents.push(mesh);
                 }
                 rig.root.computeWorldMatrix(true).invertToRef(inverse);
                 for (const joint of joints) {
@@ -93,10 +96,11 @@
                     }
                 };
                 rig.castSkin(null);
+                rig.refreshPortrait?.();
                 for (const mesh of rig.shadowMeshes) mesh.visibility = 0;
                 rig.face.setEnabled(false);
                 rig.eyes.setEnabled(false);
-                rig.root.onDisposeObservable.addOnce(() => instance.dispose());
+                rig.root.onDisposeObservable.addOnce(() => { rig.portraitMaterial?.dispose(); instance.dispose(); });
             } catch (error) {
                 rig.castSkin = null;
                 instance?.dispose();

@@ -160,6 +160,7 @@
             const wanted = new Set(roster.map(character => 'cast:' + character.id));
             for (const [key, member] of members) {
                 if (wanted.has(key)) continue;
+                member.badgeMesh?.dispose();
                 member.plane.dispose();
                 member.texture.dispose();
                 member.material.dispose();
@@ -175,6 +176,9 @@
                 }
                 const member = members.get(key);
                 if (member.name !== character.name) renameRemote(key, member.name = character.name);
+                const entry = remotes.get(key);
+                entry.rig.refreshPortrait ??= () => scope.applyCastPortrait(B, member, entry, entry.rig.castProfile);
+                scope.applyCastPortrait(B, member, entry, character.profile);
                 write(member, character);
             }
             const host = assign(roster);
@@ -188,7 +192,7 @@
 
         return { set, pose, drawLinks, count: () => members.size, status: () => Array.from(members.keys(), key => {
             const { avatar } = remotes.get(key);
-            return { id: key.slice(5), skinned: !!remotes.get(key).rig.castSkin, x: avatar.position.x, z: avatar.position.z, yaw: avatar.rotation.y, seated: !!remotes.get(key).seated, caption: members.get(key).shown };
+            return { id: key.slice(5), skinned: !!remotes.get(key).rig.castSkin, portrait: !!members.get(key).badgeMesh, face: !!remotes.get(key).rig.overlay, x: avatar.position.x, z: avatar.position.z, yaw: avatar.rotation.y, seated: !!remotes.get(key).seated, caption: members.get(key).shown };
         }) };
     };
 })(globalThis);
