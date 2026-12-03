@@ -55,6 +55,8 @@ internal static class ContactPivot
         var verifyGrass = Environment.GetEnvironmentVariable("ULTIMA_VERIFY_GRASS") == "1";
         if (verifyGrass || trial > 0)
             await WaitAsync(() => RenderAsync<bool>(page, "() => pivotReplay.lawnReady()"), "authored garden lawn missing", timeoutMs: 90000);
+        var nativeSize = Environment.GetEnvironmentVariable("ULTIMA_PIVOT_NATIVE_SIZE") == "1";
+        if (nativeSize) await RenderAsync<object?>(page, "() => pivotReplay.pinNativeResolution()");
         var actualDebug = await page.EvaluateAsync<bool>("flag => game.probe('palmDebug',flag)", debug);
         Check(actualDebug == debug, "contact overlay matches the requested mode");
         var measureStages = trial > 0 && Environment.GetEnvironmentVariable("ULTIMA_STAGE_TIMING") != "0";
@@ -115,6 +117,12 @@ internal static class ContactPivot
         if (verifyGrass)
             Check(await RenderAsync<bool>(page, "() => pivotReplay.verifyGrassGeometry()"), "rendered grass geometry parity");
         var timing = await Sample();
+        if (nativeSize)
+        {
+            var sizes = timing.GetProperty("render").GetProperty("sizes");
+            Check(sizes.GetArrayLength() == 1 && sizes[0].GetString() == "1120x780",
+                "native render dimensions held throughout the replay", sizes);
+        }
         var frames = timing.GetProperty("cpu").GetArrayLength();
         var submissions = timing.GetProperty("submit").GetArrayLength();
         Check(frames == 130 && submissions > 0 && submissions <= frames, "complete frame capture");

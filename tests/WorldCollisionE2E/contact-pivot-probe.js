@@ -97,6 +97,10 @@ const pivotReplay = G.pivotReplay = {
         if (this.active) this.cpu.push(performance.now() - this.start);
     },
     ready() { return [...gatherableMeshes.values()].some(item => item.asset === 'prop.log'); },
+    pinNativeResolution() {
+        terrain.SetManualRenderScale(100);
+        applySize(...viewportMetrics);
+    },
     stage(side) {
         const x = -20, z = -.5;
         for (const [mesh, item] of gatherableMeshes) {

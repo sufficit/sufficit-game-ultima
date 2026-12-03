@@ -120,3 +120,22 @@ The overlay and plain draw p95 values were 21.9/10.1, 10.1/10.2 and
 10.1/10.1 ms by pair. The earlier off-CPU tail did not recur consistently.
 Checkpoint 3 remains open. Capture CPU stacks during the long callbacks in
 an isolated AOT run and compare the same interaction with the overlay on and off.
+
+The lateral-grip release (92a5726) caches nearby surface triangles for each
+palm during a sidestep and reuses the bend angles when solving the brace.
+The local AOT matrix on the RADV integrated adapter checked rendered grass
+geometry, all 130 submissions, both browser paths and both overlay settings.
+With Standard automatic resolution and timing wrappers disabled, all twelve
+draw interval p95 values met 16.67 ms, and ten met 11.11 ms. Main ranged from
+10.1 to 14.6 ms and worker from 10.1 to 11.5 ms. Eleven trials rendered at
+952 × 663 throughout. One worker trial also used 784 × 546.
+
+Set `ULTIMA_PIVOT_NATIVE_SIZE=1` to repeat the same replay with the entire
+1120 × 780 viewport at native resolution. It checks the size at every draw.
+In twelve instrumented native trials, median per-trial p95 for mesh evaluation,
+scene callbacks excluding nested stages, grass and draw dispatch were
+2.00/0.10/1.20/1.35 ms on main and 2.10/0.10/1.05/1.40 ms on worker.
+Draw interval p95 ranged from 17.3 to 21.2 ms on main and 20.4 to 23.7 ms
+on worker. These are CPU stage measurements with GPU timer queries disabled.
+
+With the stage wrappers also disabled at native resolution, 1 of twelve trials met 16.67 ms. Main ranged from 10.1 to 18.0 ms and worker from 20.0 to 21.5 ms. All frames were submitted. Checkpoint 3 stays open. Compare GPU query results at fixed resolution with the page animation cadence to isolate the cost of the larger drawing buffer.
