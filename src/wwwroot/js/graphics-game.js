@@ -33,6 +33,7 @@ export function exposeMain(page) {
 export function start(canvas, page, host = false, bridge = null, initialScale = 1) {
     const off = canvas.transferControlToOffscreen();
     worker = new Worker(new URL('graphics-worker.js', import.meta.url), { type: 'module' });
+    let finishStartup;
     const startup = host ? new Promise((resolve, reject) => {
         const timeout = setTimeout(() => finish(new Error('Tempo esgotado ao iniciar WebGPU.')), 120000);
         function finish(error) {
@@ -41,8 +42,8 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
             worker.removeEventListener('error', onError);
             if (error) reject(error); else resolve();
         }
+        finishStartup = finish;
         function onMessage({ data }) {
-            if (data?.type === 'ready') finish();
             if (data?.type === 'fatal') finish(new Error(data.message));
         }
         function onError(event) { finish(new Error(event.message || 'Falha ao iniciar o worker gráfico.')); }
@@ -59,9 +60,11 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
             worker.postMessage({ type: 'size', ...size() });
             if (host) {
                 resizeHost = scale => {
+                    if (viewportScale === scale) return;
                     viewportScale = scale;
                     worker.postMessage({ type: 'size', ...size() });
                 };
+                finishStartup();
                 page?.invokeMethodAsync('Ready');
             }
         }
@@ -137,8 +140,9 @@ export function defaultRenderer() {
 
 // The game page by its canvas id (Index with the Graphics renderer); bridge is the page's own callback reference,
 // which its input bridge calls for Escape and the touch buttons.
-export async function startHost(canvasId, page, bridge, environment, scale) {
+export async function startHost(canvasId, page, bridge, environment, scale, levels) {
     await start(document.getElementById(canvasId), page, true, bridge, scale);
+    if (!await applyGraphicsOptions(scale, levels)) throw new Error('Falha ao aplicar os ajustes gráficos.');
     // The player returns where the last visit left it, by the rules of the engine (PlayerPoseRecord).
     const pose = await globalThis.game.restorePose(environment, { x: 0, z: 0, ry: 0 }, null);
     if (pose.x || pose.z || pose.ry) world('spawn', JSON.stringify(pose));
@@ -147,10 +151,23 @@ export async function startHost(canvasId, page, bridge, environment, scale) {
 }
 
 // The Blazor panel supplies a fraction of native DPR. Projection and pointer coordinates stay in CSS pixels.
-export function setViewportScale(scale) {
-    if (!resizeHost) return false;
-    resizeHost(scale);
-    return true;
+export async function applyGraphicsOptions(scale, levels) {
+    if (!resizeHost || !worker) return false;
+    const id = ++statsId;
+    let timeout;
+    try {
+        const accepted = await new Promise(resolve => {
+            pendingStats.set(id, resolve);
+            timeout = setTimeout(() => resolve(false), 5000);
+            worker.postMessage({ type: 'settings', id, levels });
+        });
+        if (!accepted || !resizeHost) return false;
+        resizeHost(scale);
+        return true;
+    } finally {
+        clearTimeout(timeout);
+        pendingStats.delete(id);
+    }
 }
 
 // The device in use, for the page's control hints (body[data-input]), as the Babylon.js game reports it.

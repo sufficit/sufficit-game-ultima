@@ -10,7 +10,26 @@
                                data-close-graphics="" OnClick="Close" />
             </header>
             @RenderLevel(GraphicsLevel.Resolution)
-            @if (!ResolutionOnly)
+            @if (UsesGraphicsRenderer)
+            {
+                <SUIExpansionPanel Title="Terreno e vegetação">
+                    <SUIStack Spacing="2">
+                        @foreach (var option in GraphicsLevel.GraphicsTerrain)
+                        {
+                            @RenderLevel(option)
+                        }
+                    </SUIStack>
+                </SUIExpansionPanel>
+                <SUIExpansionPanel Title="Iluminação e sombras">
+                    <SUIStack Spacing="2">
+                        @foreach (var option in GraphicsLevel.GraphicsLighting)
+                        {
+                            @RenderLevel(option)
+                        }
+                    </SUIStack>
+                </SUIExpansionPanel>
+            }
+            else
             {
                 <SUIExpansionPanel Title="Terreno e vegetação">
                     <SUIStack Spacing="2">
@@ -42,13 +61,13 @@
             }
             <SUIStack Row="true" Spacing="2" Wrap="true" AlignItems="center">
                 <SUIButton VariantValue="SUIVariant.Outlined" Disabled="_busy"
-                           OnClick="@(() => ApplyAsync(ResolutionOnly ? Settings with { Resolution = 0 } : LiveGraphicsSettings.Default))">Restaurar ajustes</SUIButton>
+                           OnClick="@(() => ApplyAsync(UsesGraphicsRenderer ? Settings.ResetGraphicsRenderer() : LiveGraphicsSettings.Default))">Restaurar ajustes</SUIButton>
                 @if (_status is not null)
                 {
                     <span class="graphics-popup__status" role="status">@_status</span>
                 }
             </SUIStack>
-            @if (!ResolutionOnly)
+            @if (!UsesGraphicsRenderer)
             {
                 <SUIExpansionPanel Title="Perfil de inicialização" StartIcon="settings">
                     <SUIStack Spacing="2">
@@ -82,7 +101,7 @@
     [Parameter, EditorRequired] public LiveGraphicsSettings Settings { get; set; } = LiveGraphicsSettings.Default;
     [Parameter, EditorRequired] public Func<LiveGraphicsSettings, Task<bool>> Apply { get; set; } = default!;
     [Parameter, EditorRequired] public string Style { get; set; } = "padrao";
-    [Parameter] public bool ResolutionOnly { get; set; }
+    [Parameter] public bool UsesGraphicsRenderer { get; set; }
     [Parameter] public bool Dirty { get; set; }
     [Parameter] public EventCallback<string> StyleChanged { get; set; }
     [Parameter] public EventCallback Reload { get; set; }

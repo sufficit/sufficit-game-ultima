@@ -31,6 +31,12 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"tinted\":").Append(TintedCount);
         json.Append(",\"sun\":").Append(SkyDiscs.Sun ? "true" : "false").Append(",\"moon\":").Append(SkyDiscs.Moon ? "true" : "false");
         json.Append(",\"grass\":").Append(GrassCount);
+        json.Append(",\"grassRange\":").Append(Number(GrassQuality[0]));
+        json.Append(",\"grassDivisions\":").Append(GrassQuality[2]);
+        json.Append(",\"shadowPassEnabled\":").Append(_renderer?.Lighting.Shadows == true ? "true" : "false");
+        json.Append(",\"environmentIntensity\":").Append(Number(_renderer?.Lighting.EnvironmentIntensity));
+        json.Append(",\"hemisphereIntensity\":").Append(Number(_renderer?.Lighting.HemisphereIntensity));
+        json.Append(",\"ambientOcclusion\":").Append(Number(_renderer?.Lighting.AmbientOcclusion));
         json.Append(",\"frozen\":").Append(_frozen ? "true" : "false").Append(",\"partner\":\"").Append(_partner).Append('"');
         json.Append(",\"clock\":").Append(double.IsFinite(_epochAnchor) ? "true" : "false");
         json.Append(",\"labels\":").Append(LabelCount);

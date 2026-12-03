@@ -19,6 +19,9 @@ internal sealed partial class GraphicsGameScene
     internal double EnvironmentScale { get; set; } = .25;
     internal double LightGamma { get; set; } = 1;
 
+    private bool _projectedShadows = true;
+    private int _ambientPercent = 100, _occlusionPercent;
+
     private readonly WorldLighting _lighting = new();
     private readonly double[] _light = new double[WorldLighting.FrameSize];
 
@@ -36,14 +39,14 @@ internal sealed partial class GraphicsGameScene
         lighting.SunColor = new((float)_light[WorldLighting.SunDiffuse], (float)_light[WorldLighting.SunDiffuse + 1],
             (float)_light[WorldLighting.SunDiffuse + 2]);
         lighting.SunIntensity = (float)(Math.Pow(_light[WorldLighting.SunIntensity], LightGamma) * SunScale);
-        lighting.HemisphereIntensity = (float)(Math.Pow(_light[WorldLighting.Hemisphere], LightGamma) * HemisphereScale);
-        lighting.EnvironmentIntensity = (float)(Math.Pow(_light[WorldLighting.Environment], LightGamma) * EnvironmentScale);
+        lighting.HemisphereIntensity = (float)(Math.Pow(_light[WorldLighting.Hemisphere], LightGamma) * HemisphereScale * _ambientPercent / 100);
+        lighting.EnvironmentIntensity = (float)(Math.Pow(_light[WorldLighting.Environment], LightGamma) * EnvironmentScale * _ambientPercent / 100);
         lighting.SkyColor = new(.62f, .72f, .86f);
         lighting.GroundColor = new(.32f, .30f, .24f);
-        lighting.Shadows = _light[WorldLighting.Shadows] > 0;
+        lighting.Shadows = _projectedShadows && _light[WorldLighting.Shadows] > 0;
         // The Babylon.js standard profile has no SSAO, and the library's ambient occlusion took 4.9 of 9.5 GPU ms at
-        // 1280 × 720 on an integrated GPU (checkpoint 2), so this scene matches the standard profile and leaves it off.
-        lighting.AmbientOcclusion = 0;
+        // 1280 × 720 on an integrated GPU (checkpoint 2), so the standard profile keeps the default at zero.
+        lighting.AmbientOcclusion = _occlusionPercent / 100f;
         lighting.Background = new((float)_light[WorldLighting.FogColor], (float)_light[WorldLighting.FogColor + 1],
             (float)_light[WorldLighting.FogColor + 2]);
     }

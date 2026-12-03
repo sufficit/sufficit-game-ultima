@@ -38,7 +38,8 @@ public partial class Index
         _graphicsHost = DotNetObjectReference.Create(new GraphicsHost(_bridge!.Value));
         try
         {
-            await module.InvokeVoidAsync("startHost", "game-canvas", _graphicsHost, _bridge, environment, _liveGraphics.ViewportScale);
+            await module.InvokeVoidAsync("startHost", "game-canvas", _graphicsHost, _bridge, environment,
+                _liveGraphics.ViewportScale, _liveGraphics.GraphicsRendererLevels());
         }
         catch (JSException error)
         {

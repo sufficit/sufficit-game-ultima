@@ -318,8 +318,16 @@ until the maintainer says otherwise:
      build replayed the 35 edits and 23 placements from the shared map: 20
      scattered instances hidden, player movement and no frame errors. The
      graphics-game browser scenario passed with an isolated API.
-   - Pending page integration includes the remaining graphics options, station selection
-     and animation sounds.
+   - The Graphics panel applies near grass density and range, projected shadows,
+     ambient light intensity and SSAO through the rendering worker. The scene
+     keeps its existing defaults, including zero SSAO. Density changes release
+     old grass tiles and stream replacements. Preferences are applied on startup.
+     The worker acknowledges the scene change before the panel saves it. Reset
+     restores these settings and the native resolution preference while retaining
+     Babylon-only preferences. Local Release AOT Chromium `graphics-resolution`
+     verified all five active scene values, their persistence after reload, and
+     reset, including resolution changes and resizing.
+   - Pending page integration includes station selection and animation sounds.
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
      routed to the scene's remote bodies, without a scenario yet.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
@@ -337,6 +345,6 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, extend the Graphics panel to supported vegetation and
-lighting controls. Station selection depends on hosting authored scenes from
+Next action: checkpoint 9, finish station selection and animation sounds in
+the Graphics host. Station selection depends on hosting authored scenes from
 the environment browser, which currently starts Babylon directly.

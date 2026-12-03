@@ -34,7 +34,7 @@ public partial class Index
     {
         var applied = _graphicsHost is null
             ? await JS.InvokeAsync<bool>("game.graphics.apply", (object)settings.ToInterop())
-            : await _graphicsModule!.InvokeAsync<bool>("setViewportScale", settings.ViewportScale);
+            : await _graphicsModule!.InvokeAsync<bool>("applyGraphicsOptions", settings.ViewportScale, settings.GraphicsRendererLevels());
         if (!applied)
             throw new InvalidOperationException("The renderer is not ready.");
 

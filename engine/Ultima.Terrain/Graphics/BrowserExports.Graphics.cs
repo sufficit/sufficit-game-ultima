@@ -46,6 +46,11 @@ internal static partial class BrowserExports
     internal static Task<bool> GraphicsRegisterAsset(string id, byte[] bytes, double size) =>
         _graphicsScene?.RegisterAssetAsync(id, bytes, size) ?? Task.FromResult(false);
 
+    /// <summary>Applies the host's grass and lighting preferences to the current scene.</summary>
+    [JSExport]
+    internal static bool ApplyGraphicsOptions(int density, int near, int shadows, int ambient, int occlusion) =>
+        _graphicsScene?.ApplyGraphicsOptions(density, near, shadows, ambient, occlusion) ?? false;
+
     /// <summary>Hands live world updates to the scene, see GraphicsGameScene.ApplyWorldAsync.</summary>
     [JSExport]
     internal static Task GraphicsWorld(string kind, string json) => _graphicsScene?.ApplyWorldAsync(kind, json) ?? Task.CompletedTask;

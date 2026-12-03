@@ -41,11 +41,16 @@ self.addEventListener('message', async (e) => {
         if (msg.type === 'world') pendingWorld.push(msg);
         // Questions asked before the scene exists are answered with nothing, so the page never waits forever.
         else if (msg.type === 'query') self.postMessage({ type: 'answer', id: msg.id, json: msg.method === 'glb.register' || msg.method === 'glb.scatter' ? 'false' : 'null' });
+        else if (msg.type === 'settings') self.postMessage({ type: 'answer', id: msg.id, json: 'false' });
         else if (msg.type === 'stats') self.postMessage({ type: 'stats', id: msg.id, json: null });
         return;
     }
     if (msg.type === 'stats') self.postMessage({ type: 'stats', id: msg.id, json: await exports.GraphicsStats() });
     else if (msg.type === 'world') exports.GraphicsWorld(msg.kind, msg.json);
+    else if (msg.type === 'settings') {
+        const applied = exports.ApplyGraphicsOptions(...msg.levels);
+        self.postMessage({ type: 'answer', id: msg.id, json: JSON.stringify(applied) });
+    }
     else if (msg.type === 'size') exports.ResizeGraphics(msg.width, msg.height, msg.ratio);
     else if (msg.type === 'key') exports.GraphicsKey(msg.code, msg.down);
     else if (msg.type === 'drag') exports.GraphicsDrag(msg.dx, msg.dy);

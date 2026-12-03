@@ -33,7 +33,18 @@ public sealed record GraphicsLevel(string Key, string Label, int Minimum, int Ma
         new("rain", "Limite de partículas de chuva", 0, 100, 5)
     ];
 
-    internal static readonly GraphicsLevel[] All = [Resolution, Density, ShadowStrength, Fxaa, Materials, .. Shadows, .. Terrain, .. Effects];
+    internal static readonly GraphicsLevel GraphicsGrassDensity = new("graphicsGrassDensity", "Densidade da grama", 0, 2, 1,
+        Choices: ["Leve", "Padrão", "Alta"]);
+    internal static readonly GraphicsLevel GraphicsGrassNear = new("graphicsGrassNear", "Alcance da grama", 20, 150, 5);
+    internal static readonly GraphicsLevel GraphicsShadows = new("graphicsShadows", "Sombras projetadas", 0, 1, 1,
+        Choices: ["Desligadas", "Ligadas"]);
+    internal static readonly GraphicsLevel GraphicsAmbient = new("graphicsAmbient", "Intensidade da luz ambiente", 0, 150, 5);
+    internal static readonly GraphicsLevel GraphicsOcclusion = new("graphicsOcclusion", "Oclusão de contato (SSAO)", 0, 100, 5);
+    internal static readonly GraphicsLevel[] GraphicsTerrain = [GraphicsGrassDensity, GraphicsGrassNear];
+    internal static readonly GraphicsLevel[] GraphicsLighting = [GraphicsShadows, GraphicsAmbient, GraphicsOcclusion];
+
+    internal static readonly GraphicsLevel[] All =
+        [Resolution, Density, ShadowStrength, Fxaa, Materials, .. Shadows, .. Terrain, .. Effects, .. GraphicsTerrain, .. GraphicsLighting];
 
     internal int Normalize(int value)
     {

@@ -21,6 +21,23 @@ internal sealed partial class GraphicsGameScene
         RoughnessFactor = .85f, DoubleSided = true, WindResponse = 1,
     };
     private double[]? _grassQuality;
+    private int _grassDensity = 50, _grassNear = 100;
+
+    private double[] GrassQuality => _grassQuality ??= BrowserExports.GrassQuality(
+        Humanoid.ResolveBody(null).Species, "dense", true, "", _grassDensity, _grassNear, 100);
+
+    private void ApplyGrassOptions(int density, int near)
+    {
+        if (_grassDensity == density && _grassNear == near) return;
+        if (_grassDensity != density)
+        {
+            // Existing tiles contain the previous density's vertex buffers. Stream their replacements normally.
+            foreach (var node in _grass.Values)
+                if (node is not null) Scene.Nodes.Remove(node);
+            _grass.Clear();
+        }
+        (_grassDensity, _grassNear, _grassQuality) = (density, near, null);
+    }
 
     /// <summary>Grass tiles drawn, for the measurement probe.</summary>
     internal int GrassCount => _grass.Values.Count(node => node is not null);
@@ -28,8 +45,8 @@ internal sealed partial class GraphicsGameScene
     // Each frame: releases the tiles left behind and builds the nearest missing one.
     private void StreamGrass()
     {
-        _grassQuality ??= BrowserExports.GrassQuality(Humanoid.ResolveBody(null).Species, "dense", true, "", -1, 100, 100);
-        var range = _grassQuality[0];
+        var quality = GrassQuality;
+        var range = quality[0];
         var reach = range + GrassTile;
         (int X, int Z)? next = null;
         var nearest = double.MaxValue;
@@ -49,7 +66,7 @@ internal sealed partial class GraphicsGameScene
             _grass.Remove(key);
         }
         if (next is not { } tile) return;
-        var samples = BrowserExports.BuildGrassTile(tile.X, tile.Z, (int)_grassQuality[2], WorldHalf, GrassTile);
+        var samples = BrowserExports.BuildGrassTile(tile.X, tile.Z, (int)quality[2], WorldHalf, GrassTile);
         _grass[tile] = samples.Length == 0 ? null : Scene.Add(new Node($"grass-tile:{tile.X}:{tile.Z}") { Mesh = GrassMesh(samples, tile) });
     }
 

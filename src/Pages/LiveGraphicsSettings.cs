@@ -36,7 +36,8 @@ public sealed record LiveGraphicsSettings(int Resolution, string Density, bool S
         "density" => Density switch { "normal" => 25, "very-dense" => 75, _ => 50 },
         "shadowStrength" => Shadows ? 50 : 0,
         "fxaa" => Fxaa ? 1 : -1,
-        "ibl" or "rain" => 100,
+        "ibl" or "rain" or "graphicsGrassNear" or "graphicsAmbient" => 100,
+        "graphicsGrassDensity" or "graphicsShadows" => 1,
         _ => option.Minimum
     };
 
@@ -47,6 +48,18 @@ public sealed record LiveGraphicsSettings(int Resolution, string Density, bool S
         var updated = new Dictionary<string, int>(Levels) { [option.Key] = value };
         return this with { Levels = updated };
     }
+
+    internal LiveGraphicsSettings ResetGraphicsRenderer()
+    {
+        var updated = new Dictionary<string, int>(Levels);
+        foreach (var option in GraphicsLevel.GraphicsTerrain.Concat(GraphicsLevel.GraphicsLighting))
+            updated.Remove(option.Key);
+        return this with { Resolution = 0, Levels = updated };
+    }
+
+    internal int[] GraphicsRendererLevels() =>
+        [Level(GraphicsLevel.GraphicsGrassDensity), Level(GraphicsLevel.GraphicsGrassNear),
+            Level(GraphicsLevel.GraphicsShadows), Level(GraphicsLevel.GraphicsAmbient), Level(GraphicsLevel.GraphicsOcclusion)];
 
     private static string NormalizeDensity(string? density) => density is "normal" or "very-dense" ? density : "dense";
 
