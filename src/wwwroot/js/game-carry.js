@@ -1,7 +1,7 @@
 (function (scope) {
     'use strict';
 
-    scope.createGardenCarry = function (B, { getEngine, getPlayer, getFloor, obstacles, suspendObstacle, restoreObstacle, notice, getWorldTime, share }) {
+    scope.createGardenCarry = function (B, { getEngine, getPlayer, getFloor, obstacles, suspendObstacle, restoreObstacle, slidePalms, notice, getWorldTime, share }) {
         const candidates = new Map(), scattered = new Map(), relocations = new Map();
         const kinds = new Map();
         const handPosition = B.Vector3.Zero();
@@ -196,7 +196,7 @@
                     return;
                 }
                 if (kind === 1 && obstacles.has(item.mesh) && beginDrag(engine, player, item, point, !!hit)) {
-                    notice(item.resource.item + ' · ≈ ' + weight + '. Avance para empurrar ou recue para puxar. Aperte o mesmo botão para soltar.');
+                    notice(item.resource.item + ' · ≈ ' + weight + '. Avance para empurrar, recue para puxar ou ande de lado para mudar o apoio. Aperte o mesmo botão para soltar.');
                     return;
                 }
                 notice(item.resource.item + ' pesa cerca de ' + weight + ' e está pesado demais para levantar.');
@@ -242,6 +242,7 @@
             if (dx || dz) {
                 player.position.x += dx;
                 player.position.z += dz;
+                if (frame[11]) { slidePalms(frame); return Math.hypot(dx, dz); }
                 mesh.rotation.y += turn;
                 mesh.position.set(mesh.position.x + objectDx, baseY - bottom, mesh.position.z + objectDz);
                 target.dragMoved = true;

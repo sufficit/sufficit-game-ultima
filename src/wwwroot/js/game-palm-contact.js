@@ -190,7 +190,9 @@ globalThis.createGardenPalmContact = function (B, getEngine, getContactPoint) {
             }
         }
     }
-    return { update, restore, errors: () => errors ? Array.from(errors) : null, debug(value) {
+    return { slide(frame) {
+        if (anchors?.length) { anchors[0].fromArray(frame, 12); anchors[1].fromArray(frame, 15); }
+    }, update, restore, errors: () => errors ? Array.from(errors) : null, debug(value) {
         if (typeof value === 'boolean') { enabled = value; if (!enabled) { hide(); errors = null; } }
         return enabled;
     } };

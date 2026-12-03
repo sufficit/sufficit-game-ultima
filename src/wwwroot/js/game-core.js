@@ -803,6 +803,7 @@
     const palmContact = globalThis.createGardenPalmContact(BABYLON, () => terrain, () => gardenCarry.contactPoint());
     const gardenCarry = globalThis.createGardenCarry(BABYLON, {
         getEngine: () => terrain, getPlayer: () => player, getFloor: playerFloor, obstacles,
+        slidePalms: frame => palmContact.slide(frame),
         suspendObstacle(mesh) {
             const obstacle = obstacles.get(mesh);
             if (obstacle) {
@@ -1085,9 +1086,16 @@
 
     function terrainClickImpl(sx, sy) {
         if (buildMode === 'off') {
-            if (!player || frozen || preview || authored || gardenCarry.active() || characterRigs.get(player)?.action) return;
-            const hit = scene.pick(sx, sy, mesh => mesh.isEnabled() && mesh.isVisible && mesh.isPickable &&
+            if (!player || frozen || preview || authored || characterRigs.get(player)?.action) return;
+            const held = gardenCarry.groundLoad();
+            if (gardenCarry.active() && !held) return;
+            const hit = scene.pick(sx, sy, mesh => mesh.isEnabled() && mesh.isVisible && (mesh.isPickable || mesh === held) &&
                 mesh.layerMask !== PLAYER_LAYER && (gardenCarry.canPick(mesh) || obstacles.has(mesh) || mesh.name.startsWith('ground-')));
+            if (held) {
+                if (hit?.pickedPoint && hit.pickedMesh === held)
+                    terrain.AimGardenGrip(hit.pickedPoint.x - held.position.x, hit.pickedPoint.z - held.position.z, held.rotation.y);
+                return;
+            }
             if (hit?.pickedPoint && gardenCarry.canPick(hit.pickedMesh)) gardenCarry.toggle(hit);
             return;
         }

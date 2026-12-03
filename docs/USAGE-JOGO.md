@@ -25,6 +25,11 @@ Soltar sem arrastar depois de segurar cancela. Um toque rápido deixa a roda
 aberta: toque na ação, ou fora da roda para fechar. As ações ficam sempre na
 mesma posição.
 
+Para empurrar um tronco, aproxime-se e clique ou toque nele. Você também pode
+segurá-lo com **R** ou **Pegar**. Avance para empurrar e recue para puxar.
+Para mudar o apoio das mãos, ande de lado ou toque em outro ponto do mesmo
+tronco. O tronco fica parado durante a troca. Use **R** ou **Pegar** para soltar.
+
 O pulo tem preparação: o personagem flexiona as pernas por um décimo de
 segundo, sobe com os braços à frente e dobra os joelhos ao pousar. Espaço
 também levanta o personagem deitado, sentado ou caído.

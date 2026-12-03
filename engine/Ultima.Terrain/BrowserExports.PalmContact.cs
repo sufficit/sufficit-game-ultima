@@ -16,6 +16,7 @@ internal static partial class BrowserExports
             var anchor = WorldPalmContact.Anchor(point * scale, vertices, indices, scale);
             (result[i], result[i + 1], result[i + 2]) = (anchor.X, anchor.Y, anchor.Z);
         }
+        if (DragActive) _slidingPalms = new(vertices, indices, scale, result);
         return result;
     }
 

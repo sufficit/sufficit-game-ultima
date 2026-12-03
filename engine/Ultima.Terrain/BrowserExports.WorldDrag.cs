@@ -7,12 +7,20 @@ internal static partial class BrowserExports
     private static double _dragMass, _dragCapacity, _pushBlend;
     private static WorldDrag.Point? _palmGrip;
     private static WorldDrag.Point _localContact;
+    private static WorldDrag.Point? _slideTarget;
     private static double _initialGripYaw;
+
+    [JSExport]
+    internal static void AimGardenGrip(double offsetX, double offsetZ, double yaw)
+    {
+        if (DragActive) _slideTarget = new WorldDrag.Point(offsetX, offsetZ).Rotate(-yaw);
+    }
+    private static WorldSlidingPalmContact? _slidingPalms;
     private static readonly double[] ImpactDebug = new double[5];
     [JSExport]
     internal static double[] GardenDragImpact() => ImpactDebug;
     private static bool DragActive => _dragMass > 0;
-    private static readonly double[] DragResult = new double[11];
+    private static readonly double[] DragResult = new double[18];
     private static readonly double[] DragPose = [0, .38, -.40, -.43, .88, 0, .07, .44, 0, .12];
 
     [JSExport]
@@ -40,6 +48,8 @@ internal static partial class BrowserExports
     private static void EndGardenDrag()
     {
         if (!DragActive) return;
+        _slideTarget = null;
+        _slidingPalms = null;
         _palmGrip = null;
         _dragMass = _pushBlend = 0;
         _movement.Stop();
@@ -71,6 +81,37 @@ internal static partial class BrowserExports
         DragResult[8] = DragPose[2] - .32 * _pushBlend;
         DragResult[9] = DragPose[3] + .22 * _pushBlend;
         DragResult[10] = DragPose[7] - .30 * _pushBlend;
+        // Walk along the held face when the input is mainly across the grip.
+        var lateral = WorldDrag.GripInput(-awayZ, awayX, fx, fz, inputX, inputZ);
+        if (inputX != 0 || inputZ != 0) _slideTarget = null;
+        if (_slideTarget is { } goal)
+        {
+            var remaining = (goal - _localContact).Rotate(objectYaw);
+            var along = remaining.Z * awayX - remaining.X * awayZ;
+            if (Math.Abs(along) <= .003) _slideTarget = null;
+            else lateral = Math.Clamp(along / Math.Max(.001, .65 * Math.Clamp(delta, 0, .1)), -1, 1);
+        }
+        if (Math.Abs(lateral) > Math.Max(.08, Math.Abs(input)) && _slidingPalms is not null)
+        {
+            var step = new WorldDrag.Point(-awayZ, awayX) * (lateral * .65 * Math.Clamp(delta, 0, .1));
+            var localStep = step.Rotate(-objectYaw);
+            var next = _localContact + localStep;
+            var feet = _posture.FeetAt(y);
+            if (Math.Abs(next.X) > halfX + .002 || Math.Abs(next.Z) > halfZ + .002 ||
+                Math.Abs(Floor(x + step.X, z + step.Z) - Floor(x, z)) > .075 ||
+                !_movement.CanFollowGrip(x, feet, z, x + step.X, z + step.Z, Floor(x, z), _volumes, tunnels) ||
+                !_slidingPalms.TrySlide(localStep, DragResult.AsSpan(12)))
+            {
+                _slideTarget = null;
+                return StopDragMove();
+            }
+            _localContact = next;
+            _movement.CommitGripTravel(x, feet, z, step.X, step.Z, delta);
+            DragResult[0] = step.X;
+            DragResult[1] = step.Z;
+            DragResult[11] = 1;
+            return DragResult;
+        }
         if (Math.Abs(input) < .001) return StopDragMove();
         var pushing = input < 0;
         if (pushing) { awayX = -awayX; awayZ = -awayZ; input = -input; }

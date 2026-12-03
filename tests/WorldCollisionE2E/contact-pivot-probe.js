@@ -195,6 +195,8 @@ const pivotReplay = G.pivotReplay = {
     },
     sample() {
         return { yaw: this.load.rotation.y, x: this.load.position.x, z: this.load.position.z,
+            palmX: scene.meshes.filter(m => m.name === 'Contato da palma').map(m => m.position.x),
+            palmError: palmContact.errors(),
             px: player.position.x, pz: player.position.z, collisions: obstacles.has(this.load),
             dragging: !!gardenCarry.status()?.dragging, palmMax: this.palmMax, palmSamples: this.palmSamples,
             render: { adapter: engine.getGlInfo().renderer, sizes: [...this.sizes], maxFps: engine.maxFPS ?? null },

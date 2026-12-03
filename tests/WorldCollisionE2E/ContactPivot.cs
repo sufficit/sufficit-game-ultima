@@ -153,23 +153,52 @@ internal static class ContactPivot
             if (side < 0) await page.Keyboard.PressAsync("r");
             else
             {
-                var pixel = await RenderAsync<double[]>(page, "x => pivotReplay.gripPixel(x)", gripX);
-                var canvas = (await page.Locator("#game-canvas").BoundingBoxAsync())!;
-                var cx = canvas.X + (float)pixel[0] * canvas.Width;
-                var cy = canvas.Y + (float)pixel[1] * canvas.Height;
-                var element = await page.EvaluateAsync<string>("p => document.elementFromPoint(p.x,p.y)?.id", new { x=(double)cx, y=(double)cy });
-                Check(element == "game-canvas", "contact point visible on canvas", new { cx, cy, element });
-                if (MainThread) await page.Mouse.ClickAsync(cx, cy);
-                else await page.Touchscreen.TapAsync(cx, cy);
+                await SelectGripAt(gripX);
                 await WaitAsync(() => RenderAsync<bool>(page, "() => pivotReplay.sample().dragging"), "surface click must engage grip", timeoutMs: 2000);
             }
             var gripped = await Sample();
             Check(gripped.GetProperty("dragging").GetBoolean(), "grip near end of log", new { side, gripX });
+            await Advance("", 3);
+            gripped = await Sample();
+            var slid = await Advance(side < 0 ? "KeyD" : "KeyA", 24);
+            Check((Number(gripped,"px") - Number(slid,"px")) * side > .10 &&
+                Math.Abs(Number(slid,"x") - Number(gripped,"x")) < 1e-6 &&
+                Math.Abs(Number(slid,"z") - Number(gripped,"z")) < 1e-6 &&
+                slid.GetProperty("dragging").GetBoolean(), "walk along stationary log while holding grip",
+                new { side, before = Number(gripped,"px"), after = Number(slid,"px") });
+            for (var hand = 0; hand < 2; hand++)
+            {
+                var palmTravel = (gripped.GetProperty("palmX")[hand].GetDouble() -
+                    slid.GetProperty("palmX")[hand].GetDouble()) * side;
+                Check(palmTravel > .05 && slid.GetProperty("palmError")[hand].GetDouble() < 1,
+                    "each rendered palm follows the surface within one centimetre", new { hand, palmTravel, error = slid.GetProperty("palmError") });
+            }
+            if (side > 0)
+            {
+                await SelectGripAt(gripX);
+                var retargeted = await Advance("", 36);
+                Check(retargeted.GetProperty("dragging").GetBoolean() &&
+                    Number(retargeted,"px") > Number(slid,"px") + .07 &&
+                    Math.Abs(Number(retargeted,"x") - Number(slid,"x")) < 1e-6,
+                    "tap another surface point on the held log and sidestep back");
+            }
             var moved = await Advance("KeyW", 12);
             Check(Number(moved,"z") > Number(gripped,"z") + .01, "off-centre grip moves log");
             await page.Keyboard.PressAsync("r");
         }
         Check(errors.IsEmpty, "browser errors after off-centre grip", errors);
+
+        async Task SelectGripAt(double gripX)
+        {
+            var pixel = await RenderAsync<double[]>(page, "x => pivotReplay.gripPixel(x)", gripX);
+            var canvas = (await page.Locator("#game-canvas").BoundingBoxAsync())!;
+            var cx = canvas.X + (float)pixel[0] * canvas.Width;
+            var cy = canvas.Y + (float)pixel[1] * canvas.Height;
+            var element = await page.EvaluateAsync<string>("p => document.elementFromPoint(p.x,p.y)?.id", new { x=(double)cx, y=(double)cy });
+            Check(element == "game-canvas", "contact point visible on canvas", new { cx, cy, element });
+            if (MainThread) await page.Mouse.ClickAsync(cx, cy);
+            else await page.Touchscreen.TapAsync(cx, cy);
+        }
 
         Task<JsonElement> Sample() => RenderAsync<JsonElement>(page, "() => pivotReplay.sample()");
         async Task<JsonElement> Advance(string key, int frames)

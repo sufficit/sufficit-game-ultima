@@ -18,6 +18,14 @@ internal static class WorldCarryChecks
         check("palm outside a face lands on its edge; error is in centimetres",
             Vector3.Distance(WorldPalmContact.Anchor(new(1, 1, 0), face, [0, 1, 2], Vector3.One),
                 new(.5f, .5f, 0)) < .00001f && Math.Abs(WorldPalmContact.ErrorCm(.03, -.04, 0) - 5) < 1e-9);
+        var sliding = new WorldSlidingPalmContact(face, [0, 1, 2], new(2, 1, 1), [.1, .2, 0, .3, .2, 0]);
+        var palms = new double[6];
+        check("lateral grip shifts each palm at a different rate on the scaled face",
+            sliding.TrySlide(new(.06, 0), palms) && palms[0] > .14 && palms[3] is > .30 and < .32 &&
+            palms[2] == 0 && palms[5] == 0);
+        check("unreachable slide preserves the grip and reversing returns both palms",
+            !sliding.TrySlide(new(2, 0), palms) && sliding.TrySlide(new(-.06, 0), palms) &&
+            Math.Abs(palms[0] - .1) < 1e-6 && Math.Abs(palms[3] - .3) < 1e-6);
         var (ballRadius, ballDepth) = WorldAssetPhysics.RootBall(.30, .26, .62);
         var ballMass = WorldAssetPhysics.RootBallMass(.30, .26, .62);
         var (seedlingRadius, _) = WorldAssetPhysics.RootBall(.04, .04, .10);

@@ -46,12 +46,16 @@ internal static class WorldPalmContact
         return a + edge * Math.Clamp(Vector3.Dot(point - a, edge) / edge.LengthSquared(), 0, 1);
     }
 
+    private static readonly (float Sin, float Cos)[] Bends = Enumerable.Range(0, 25)
+        .Select(i => MathF.SinCos(i * .045f)).ToArray();
+
     // Find the smallest forward bend that puts both anchors inside the measured arm spans.
     internal static float Brace(ReadOnlySpan<double> arms, Vector3 pivot, float yaw)
     {
         var axis = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw));
         Span<Vector3> shoulders = stackalloc Vector3[2], goals = stackalloc Vector3[2];
         Span<float> spans = stackalloc float[2];
+        Span<Vector3> radial = stackalloc Vector3[2], tangents = stackalloc Vector3[2], centers = stackalloc Vector3[2];
         for (var side = 0; side < 2; side++)
         {
             var data = arms[(side * 15)..];
@@ -59,6 +63,11 @@ internal static class WorldPalmContact
             var elbow = Vertex(data, 1);
             spans[side] = Vector3.Distance(shoulders[side], elbow) + Vector3.Distance(elbow, Vertex(data, 2)) - .012f;
             goals[side] = Vertex(data, 3);
+            var offset = shoulders[side] - pivot;
+            var parallel = axis * Vector3.Dot(axis, offset);
+            centers[side] = pivot + parallel;
+            radial[side] = offset - parallel;
+            tangents[side] = Vector3.Cross(axis, offset);
         }
         var best = float.PositiveInfinity;
         var angle = 0f;
@@ -66,11 +75,11 @@ internal static class WorldPalmContact
         for (var i = 0; i <= 24; i++)
         {
             var test = i * .045f;
-            var turn = Quaternion.CreateFromAxisAngle(axis, test);
+            var (sin, cos) = Bends[i];
             var gap = float.NegativeInfinity;
             for (var side = 0; side < 2; side++)
             {
-                var shoulder = pivot + Vector3.Transform(shoulders[side] - pivot, turn);
+                var shoulder = centers[side] + radial[side] * cos + tangents[side] * sin;
                 gap = Math.Max(gap, Vector3.Distance(shoulder, goals[side]) - spans[side]);
             }
             if (gap < best) (best, angle) = (gap, test);
