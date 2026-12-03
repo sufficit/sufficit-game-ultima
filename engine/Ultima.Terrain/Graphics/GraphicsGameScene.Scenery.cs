@@ -76,17 +76,9 @@ internal sealed partial class GraphicsGameScene
     // A copy is not drawn inside an excavation or once collected, as the Babylon.js game hides it.
     private bool HidesCopy(double x, double z, string id) => _collected.Contains(id) || BrowserExports.WorldCutsScenery(x, z);
 
-    // After the world's edits or the collected resources change: every scatter whose drawn copies changed gets a new
-    // instance list.
     private void CutScenery()
     {
-        foreach (var set in _scatters)
-        {
-            var before = set.Current;
-            if (!set.Refresh(HidesCopy)) continue;
-            foreach (var node in Scene.Nodes)
-                if (ReferenceEquals(node.Instances, before)) node.Instances = set.Current;
-        }
+        foreach (var set in _scatters) set.Refresh(HidesCopy);
     }
 
     // One mesh in prototype space: every node's geometry moved by its world matrix, the WorldAssetCanon normalization

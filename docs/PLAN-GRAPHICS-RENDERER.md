@@ -307,6 +307,17 @@ until the maintainer says otherwise:
      `b42e9b853211d6a2c5686019b263471c462e3ae3e5c20f4a427d6fd8f9485c31`).
      The `graphics-workshop` scenario checks registration, scattering, placement
      size, invalid GLB rejection and WebGL startup when no adapter is returned.
+   - Shared-map frame regression: a carve could replace a scatter's instance list
+     between WebGPU scene synchronization and packet encoding. On published build
+     `4af4c24`, loading the live map produced an index exception in
+     `FrameBuilder.BuildPacket`. A two-instance reproduction with the pinned
+     renderer traced it to `NodeInstances.Matrix` after hiding the first copy.
+     Scatters now retain their slots and use per-instance visibility for drawing,
+     picking and shadows. RulesSmoke checks hiding and restoring the first copy
+     while preserving the second copy's id and transform. The local Release AOT
+     build replayed the 35 edits and 23 placements from the shared map: 20
+     scattered instances hidden, player movement and no frame errors. The
+     graphics-game browser scenario passed with an isolated API.
    - Pending page integration includes the remaining graphics options, station selection
      and animation sounds.
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are

@@ -14,6 +14,12 @@ internal static partial class GraphicsGameStreaming
         var site = new Uri(Environment.GetEnvironmentVariable("ULTIMA_SITE") ?? "https://sufficit.github.io/sufficit-game-ultima/");
         var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1100, Height = 700 } });
         var errors = TrackErrors(page);
+        // The WebGPU executor reports failed frames to the console and continues with a full packet.
+        page.Console += (_, message) =>
+        {
+            if (message.Type == "error" && message.Text.Contains("IndexOutOfRangeException", StringComparison.Ordinal))
+                errors.Enqueue(message.Text);
+        };
         // With a loopback server the page joins the live session, so world edits reach the Graphics scene.
         var api = Environment.GetEnvironmentVariable("ULTIMA_API");
         var query = (MainThread ? "render=main" : "") + (api is { Length: > 0 } ? (MainThread ? "&" : "") + "api=" + Uri.EscapeDataString(api) : "");

@@ -8,6 +8,18 @@ internal static class CameraAndSceneryChecks
 {
     public static void Run(Action<string, bool> Check)
     {
+        var treeSet = new Ultima.Terrain.Graphics.GraphicsScatterSet("pine:", "pine",
+            [System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitX], [], []);
+        var frameInstances = treeSet.Current;
+        treeSet.Refresh((_, _, id) => id == "pine:0");
+        Check("A prepared frame retains both instance slots when the first tree is hidden",
+            ReferenceEquals(frameInstances, treeSet.Current) && frameInstances.Count == 2 && treeSet.Hidden == 1 &&
+            !frameInstances.IsVisible(0) && frameInstances.IsVisible(1) && treeSet.ResourceId(1) == "pine:1" &&
+            frameInstances.Matrix(1).Translation == System.Numerics.Vector3.UnitX);
+        treeSet.Refresh((_, _, _) => false);
+        Check("Removing the carve restores the first tree in its original slot",
+            ReferenceEquals(frameInstances, treeSet.Current) && frameInstances.IsVisible(0) && treeSet.Hidden == 0);
+
         var cameraObstacles = new PlayerCameraObstacles();
         cameraObstacles.Set([
             1, -1, 2, 1, 5, -1, 6, 1, -3, -1, -2, 1, 1, 4, 2, 5, 1, -5, 2, -4

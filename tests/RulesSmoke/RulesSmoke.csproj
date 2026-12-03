@@ -10,6 +10,7 @@
     <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
     <Compile Include="../../src/Rules/*.cs" Link="Rules/%(Filename)%(Extension)" />
     <Compile Include="../../src/Npc/*.cs" Link="Npc/%(Filename)%(Extension)" />
+    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsScatterSet.cs" Link="Graphics/GraphicsScatterSet.cs" />
     <Compile Include="../../engine/Ultima.Terrain/AnimationTimeline.cs" Link="Terrain/AnimationTimeline.cs" />
     <Compile Include="../../engine/Ultima.Terrain/Terrain*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../../app/Terrain/*.cs" Link="Terrain/%(Filename)%(Extension)" />
@@ -17,6 +18,7 @@
     <Compile Include="../../engine/Ultima.Terrain/World*.cs" Link="Terrain/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Sufficit.Graphics" Version="[1.0.123]" />
     <PackageReference Include="Sufficit.Graphics.Physics" Version="1.*" />
   </ItemGroup>
   <ItemGroup>
