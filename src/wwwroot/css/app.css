@@ -92,7 +92,6 @@ body[data-input="touch"] .hint-touch { display: inline; }
     width: min(300px, calc(100vw - 8rem));
     z-index: 4;
 }
-.ultima-status__more { margin-top: .35rem; }
 
 /* Alternador do painel do jogo: canto superior direito */
 .ultima-panel-toggle {
@@ -115,26 +114,6 @@ body[data-input="touch"] .hint-touch { display: inline; }
     overflow-y: auto; overscroll-behavior: contain;
     z-index: 4;
 }
-
-/* Chat P2P: canto inferior esquerdo */
-.ultima-chat-log {
-    position: absolute; left: .75rem; bottom: 4.7rem;
-    max-width: min(360px, calc(100vw - 1.5rem));
-    padding: .4rem .7rem;
-    border-radius: var(--sui-radius, 12px);
-    background: var(--ultima-glass, rgba(17, 26, 20, .82));
-    border: 1px solid var(--ultima-glass-border, rgba(61, 81, 66, .7));
-    font-size: .78rem; z-index: 3;
-}
-.ultima-chat-log p { margin: .15rem 0; overflow-wrap: anywhere; }
-
-form.ultima-chat-compose {
-    position: absolute; left: .75rem; bottom: .8rem;
-    display: flex; gap: .4rem; align-items: flex-start;
-    width: min(360px, calc(100vw - 1.5rem));
-    z-index: 3;
-}
-form.ultima-chat-compose > :first-child { flex: 1 1 180px; min-width: 0; }
 
 /* Diálogo da Guardiã: base da tela, só quando ativo */
 .ultima-dialog {

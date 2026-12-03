@@ -1,0 +1,103 @@
+/* Player information and room chat share a compact surface over the scene. */
+.ultima-status .ultima-card--glass,
+.ultima-panel .ultima-card--glass,
+.ultima-chat {
+    background: linear-gradient(135deg, rgba(30, 43, 36, .96), rgba(13, 22, 18, .94));
+    border: 1px solid #506153;
+    border-radius: 12px;
+    box-shadow: 0 3px 14px #050b0766;
+    backdrop-filter: none;
+}
+
+.ultima-status .sui-card { padding: 0; }
+
+.ultima-status__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .35rem .7rem;
+    padding: .65rem .85rem;
+}
+.ultima-status__head strong {
+    font-size: 1rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+.ultima-status__room, .ultima-status__head p { grid-column: 1 / -1; min-width: 0; }
+.ultima-status__room > * { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.ultima-status__head p { margin: .1rem 0 0; font-size: .78rem; line-height: 1.4; color: #c5d2c6; }
+.ultima-status__details {
+    padding: .35rem .15rem;
+    background: transparent;
+    border: 0;
+    color: #b3dfbd;
+    cursor: pointer;
+    font: inherit;
+    font-size: .76rem;
+    text-transform: capitalize;
+}
+.ultima-status__details:hover { text-decoration: underline; }
+.ultima-chat {
+    position: absolute;
+    left: .75rem;
+    bottom: .8rem;
+    z-index: 3;
+    width: min(25rem, calc(100% - 1.5rem));
+    padding: .3rem;
+}
+.ultima-chat-compose {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .35rem;
+    align-items: stretch;
+}
+.ultima-chat-compose input {
+    min-width: 0;
+    width: 100%;
+    padding: .6rem .55rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #f0f6ed;
+    font: inherit;
+    font-size: .85rem;
+}
+.ultima-chat-compose input::placeholder { color: #bac8bb; }
+.ultima-chat-compose button {
+    display: inline-flex;
+    gap: .4rem;
+    align-items: center;
+    justify-content: center;
+    padding: .45rem .75rem;
+    border: 1px solid #588061;
+    border-radius: 8px;
+    background: #345b43;
+    color: #f0f8ef;
+    white-space: nowrap;
+    font: inherit; font-size: .82rem; font-weight: 600;
+    cursor: pointer;
+}
+.ultima-chat-compose button:hover { background: #416f51; }
+.ultima-chat :focus-visible, .ultima-status__details:focus-visible {
+    outline: 2px solid #b8dfbf;
+    outline-offset: -2px;
+}
+.ultima-chat-log {
+    max-height: 21vh;
+    overflow: auto;
+    padding: .25rem .55rem;
+    border-bottom: 1px solid #455448;
+    font-size: .82rem;
+    line-height: 1.45;
+}
+.ultima-chat-log p { margin: .2rem 0; overflow-wrap: anywhere; }
+.ultima-chat-log strong { color: #b8dfbf; }
+
+@media (pointer: coarse), (max-width: 760px) {
+    .ultima-menu-open .ultima-menu-fab { display: none; }
+    .ultima-menu-open .ultima-status { max-width: none; }
+    .ultima-chat { display: none; }
+    .ultima-menu-open .ultima-chat { position: static; display: block; width: 100%; }
+    .ultima-menu-open .ultima-chat-compose { display: grid; }
+    .ultima-menu-open .ultima-chat-log { display: block; }
+}

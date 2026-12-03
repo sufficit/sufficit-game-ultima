@@ -60,24 +60,6 @@
         }
 
 
-        @if (_chat.Count > 0)
-        {
-            <section class="ultima-chat-log" aria-label="Mensagens dos jogadores" aria-live="polite" inert="@WindowOpen">
-                @foreach (var message in _chat.TakeLast(4))
-                {
-                    <p><strong>@message.From:</strong> @message.Text</p>
-                }
-            </section>
-        }
-
-        <form class="ultima-chat-compose" @onsubmit="SendChatAsync" @onsubmit:preventDefault="true" inert="@WindowOpen">
-            <label class="sr-only" for="network-chat-input">Mensagem para outros jogadores</label>
-            <SUITextField TValue="string" Id="network-chat-input" Placeholder="Mensagem para outros jogadores…"
-                          MaxLength="300" Immediate="true" @bind-Value="_chatDraft" />
-            <SUIButton ButtonTypeValue="SUIButtonType.Submit" SizeValue="SUISize.Small" StartIcon="send"
-                       aria-label="Enviar mensagem">Enviar</SUIButton>
-        </form>
-
         @* The menu button and the backdrop also stay behind the window: with the conversation or the
         journal open, the window is the only way out (the menu does not open over it). *@
         @if (_menuOpen)
@@ -98,11 +80,13 @@
 
         <aside class="ultima-status" aria-label="Status do jogo">
             <SUICard Elevation="2" Class="ultima-card--glass">
-                <SUICardHeader Title="@StatusTitle()" Description="@StatusSummary()">
-                    <MetaContent>
-                        <SUIStatusBadge ToneValue="@NetTone()">@NetLabel()</SUIStatusBadge>
-                    </MetaContent>
-                </SUICardHeader>
+                <header class="ultima-status__head">
+                    <strong>@StatusTitle()</strong>
+                    <button type="button" class="ultima-status__details" @onclick="ToggleStatus"
+                            aria-expanded="@(_statusExpanded ? "true" : "false")">@(_statusExpanded ? "Ocultar detalhes" : "detalhes")</button>
+                    <span class="ultima-status__room"><SUIStatusBadge ToneValue="@NetTone()">@NetLabel()</SUIStatusBadge></span>
+                    <p>@StatusSummary()</p>
+                </header>
                 @{ var aiActivity = CurrentAiActivity(); }
                 @* O que a IA está fazendo agora (baixando, pensando, travada, erro) aparece mesmo com o
                    cartão recolhido: o resumo do cabeçalho só diz qual motor responde. Os detalhes e o
@@ -132,16 +116,30 @@
                                 <SUIText Typo="SUITypo.mono" Color="SUIColor.Secondary">FPS: @_fps.ToString("0") · @_contentSource · build @BuildId</SUIText>
                                 <SUIText Typo="SUITypo.mono" Color="SUIColor.Secondary">diálogos na fila: @_dialogQueueCount</SUIText>
                             }
-                            <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Text" OnClick="ToggleStatus">Ocultar detalhes</SUIButton>
                         </SUIStack>
                     </SUICardContent>
                 }
             </SUICard>
-            @if (!_statusExpanded)
-            {
-                <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Soft" OnClick="ToggleStatus" Class="ultima-status__more">detalhes</SUIButton>
-            }
         </aside>
+
+        <div class="ultima-chat">
+        @if (_chat.Count > 0)
+        {
+            <section class="ultima-chat-log" aria-label="Mensagens dos jogadores" aria-live="polite" inert="@WindowOpen">
+                @foreach (var message in _chat.TakeLast(4))
+                {
+                    <p><strong>@message.From:</strong> @message.Text</p>
+                }
+            </section>
+        }
+
+        <form class="ultima-chat-compose" @onsubmit="SendChatAsync" @onsubmit:preventDefault="true" inert="@WindowOpen">
+            <label class="sr-only" for="network-chat-input">Mensagem para outros jogadores</label>
+            <input id="network-chat-input" type="text" placeholder="Mensagem para outros jogadores…"
+                   maxlength="300" @bind="_chatDraft" @bind:event="oninput" />
+            <button type="submit" aria-label="Enviar mensagem">Enviar <span aria-hidden="true">↗</span></button>
+        </form>
+        </div>
 
         <div class="ultima-panel-toggle">
             @if (_collecting)
@@ -714,7 +712,11 @@
         StateHasChanged();
     });
     private string StatusTitle() => string.IsNullOrWhiteSpace(_playerName) ? "Ultima" : (_playerName.Length > 24 ? _playerName[..24] : _playerName);
-    private string StatusSummary() => $"{ActiveEngine()} · {_remoteCount} jogador(es) remoto(s)";
+    private string StatusSummary()
+    {
+        var players = _remoteCount switch { 0 => "sem outros jogadores", 1 => "1 outro jogador", _ => $"{_remoteCount} outros jogadores" };
+        return $"{ActiveEngine()} · {players}";
+    }
     private string NetLabel()
     {
         var label = _netStatus;
