@@ -3117,7 +3117,7 @@
         width ||= 1280;
         height ||= 720;
         viewportMetrics = [width, height, dpr];
-        const ratio = terrain.FrameRenderRatio(width, height, dpr || 1, softwareRenderer);
+        const ratio = Math.max(authored?.cast && !economy && !manualGraphicsScale ? 2 : 0, terrain.FrameRenderRatio(width, height, dpr || 1, softwareRenderer));
         engine.setHardwareScalingLevel(1 / ratio);
         engine.setSize(Math.max(1, Math.floor(width * ratio)), Math.max(1, Math.floor(height * ratio)));
     }

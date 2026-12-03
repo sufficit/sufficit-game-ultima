@@ -3,7 +3,7 @@
 (function (scope) {
     'use strict';
 
-    const COUNT = 9000, STEPS = 4, VERTICES = STEPS * 2 + 1;
+    const COUNT = 100_000, STEPS = 4, VERTICES = STEPS * 2 + 1;
     const TAU = Math.PI * 2;
     const STATIONS = [0, .06, .39, .70, 1];
     const scalpTables = new WeakMap();

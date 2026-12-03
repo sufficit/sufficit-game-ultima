@@ -114,12 +114,14 @@ the defaults for the jaw, nose, brows, lashes and lips. Set `hairStyle` to `"sho
 override the haircut suggested by the portrait. The bob derives from the original CC0 hair mesh.
 The renderer applies updated profiles to existing actors.
 
-The Babylon renderer draws 9,000 rooted strands on up to four nearby cast members. Roots are
+The Babylon renderer draws 100,000 rooted strands on up to four nearby cast members. Roots are
 sampled on the actual scalp mesh and anchored to the head joint. Independent samples give shafts
 a diameter of 25–125 μm in bind space and lengths that vary by cut and scalp region. Short regrowth
 is mixed in with the longer shafts, and thinner or longer strands bend more. The diameter envelope
 is informed by [scalp microscopy](https://doi.org/10.1111/jmi.13365) and the
 [adult trichogram](https://www.sciencedirect.com/science/article/pii/S0022202X15469076).
+Cast scenes default to at least two render pixels per CSS pixel for subpixel strand coverage,
+with explicit resolution settings and the economy profile taking precedence.
 Farther away the renderer draws the existing low-cost groom. The tips bend with the
 world wind and the actor's movement. Rain gradually darkens and weighs down exposed strands, with
 slower drying after the weather clears. Overhead scene boxes shelter the actors beneath them.
