@@ -33,7 +33,8 @@ internal sealed partial class PlayerPosture
             var o = JointGlobals + side * JointsPerSide;
             joints[o] = -.12 - 2.16 * crawl + stride * sign * .92;
             joints[o + 1] = -.1 - crawl * .38;
-            joints[o + 2] = -.32;
+            // Reach forward from the knees, or brace behind the hips when reclining.
+            joints[o + 2] = -.32 - 1.20 * _frontBrace + .95 * _backBrace;
             joints[o + 3] = Math.Abs(arms) * .45;
             joints[o + 4] = -1.42 * sit + stride * sign * .42 - .62 * tuck;
             joints[o + 5] = 2.42 * sit + prone * (.08 + Math.Max(0, stride * -sign) * .42) + 1.15 * tuck;

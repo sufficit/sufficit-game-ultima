@@ -15,7 +15,8 @@ internal sealed partial class PlayerPosture
     // Called when the target leaves Lying for Standing.
     private void BeginGetUp()
     {
-        if (_prone < .9 || _crawl > .1) return;
+        if (_backPhase < 1 || _crawl > .1) return;
+        _backPhase = _floorFlex = 0;
         _getUp = 0;
         _prone = 0;
     }

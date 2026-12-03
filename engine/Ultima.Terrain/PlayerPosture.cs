@@ -6,7 +6,7 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
     internal Kind Target { get; private set; }
     internal double SpeedScale => GettingUp || _recovering && _prone > .18 ? 0 : Target switch
     {
-        Kind.Crouching => .58, Kind.Crawling => .36, Kind.Lying or Kind.Sitting or Kind.Fallen => 0, _ => 1
+        Kind.Crouching => .58, Kind.Crawling => .36 * _crawl, Kind.Lying or Kind.Sitting or Kind.Fallen => 0, _ => 1
     };
     // Posture channels 0 to 10, then the procedural joint targets in PlayerPosture.Joints.cs.
     internal const int ChannelCount = JointsStart + JointCount;
@@ -42,6 +42,7 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
         if (Target == Kind.Fallen) return;
         CancelJumpInput();
         Target = Kind.Fallen;
+        _frontPhase = _backPhase = _frontBrace = _backBrace = _floorFlex = 0;
         _fallTime = 0;
         _fallYaw = yaw;
     }
@@ -90,7 +91,8 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
             // Approximate the supported fall as an accelerating tilt until the calibrated ground pose.
             _prone = Math.Max(_prone, Math.Min(1, .5 * PlayerSegmentMass.Gravity * _fallTime * _fallTime / 1.35));
         }
-        else _prone = Blend(_prone, Target is Kind.Crawling or Kind.Lying, response);
+        else if (_recovering) _prone = Blend(_prone, false, response);
+        else AdvanceFloorPose(step);
         if (_prone == 0)
         {
             _fallYaw = 0;
@@ -98,13 +100,13 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
         }
         _sit = Blend(_sit, Target == Kind.Sitting, response);
         _dance = Blend(_dance, Target == Kind.Dancing, 1 - Math.Exp(-7 * step));
-        _crawl = Blend(_crawl, Target == Kind.Crawling, response);
+        if (Target == Kind.Fallen || _recovering) _crawl = Blend(_crawl, false, response);
         var swing = Math.Sin(phase) * _crawl * gaitWeight;
         pose[0] = (double)Target;
         pose[1] = HasElevatedFeet ? Math.Max(0, _feet - support) : 0;
         pose[2] = _crouch * CrouchDepth + _dip * JumpFlexDepth;
         pose[3] = _prone;
-        pose[4] = _sit;
+        pose[4] = _sit + (1 - _sit) * _floorFlex;
         pose[5] = swing;
         // Extend toward the surface that will catch the descent, including elevated furniture.
         var landingClearance = _verticalSpeed <= 0 ? Math.Max(0, _feet - Math.Max(support, landingSurface)) : pose[1];
