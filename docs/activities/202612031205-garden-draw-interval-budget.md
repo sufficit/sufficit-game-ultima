@@ -1,18 +1,24 @@
 # Garden draw interval budget
 
+## Investigation
+
 Measure the 52.8 kg contact replay on the same physical GPU and resolution with normal browser pacing. The target is p95 at or below 16.67 ms across the main and worker paths with contact diagnostics enabled and disabled. Preserve the scene's detail. The preferred budget is 11.11 ms on a suitable display.
 
 1. Complete — measure active mesh selection, scene callbacks and draw dispatch across the four conditions.
 2. Complete — reduce terrain allocation and interop, compare the geometry byte for byte, and verify contact and resource picking eligibility in the rendered garden.
-3. In progress — repeat the paired runs, verify sustained pacing, and record delivery.
+3. Complete — verify sustained pacing across the four replay conditions.
 
 Baseline: twelve successful runs. Outer scene callbacks and active mesh evaluation exceeded draw dispatch in the garden. Candidate: cache static grass transforms and identical camera visibility calculations. Compare against the same camera path in both browser modes.
+
+## Changes
 
 The second candidate writes lawn attributes and indices directly into the WebAssembly output buffer, reuses the last chunk's tunnel lookup, and builds tile samples and geometry in one C# call. CPU allocation for a 256-strip fixture dropped from 97,112 to 47,752 bytes. SHA-256 matched the original buffers at 0, 1, 256 and 22,000 strips, including wide indices. RulesSmoke also exercises tunnel replacement within the same chunk. The packed grass replay has reached the preferred budget in individual worker runs. Main-thread runs have exceeded the minimum budget. Validate the final combined path using the same Chromium configuration and an AOT Release.
 
 The first visibility-cache experiment did not demonstrate a frame-time improvement in the paired capture. The final candidate uses the original culling and world transform behavior. Render materials, density and streaming order are identical. The combined C# geometry call is checked against the original two-step path for all three procedural tiers and the authored lawn after replay.
 
-## Reproduction
+## Validation and delivery
+
+### Reproduction
 
 Use a physical GPU and display above 60 Hz with normal refresh synchronization. Run the normal release catalog and terrain build, publish the Blazor site with `-p:UltimaAot=true`, and pass its wwwroot to `scripts/test-contact-pivot.sh`. Set `ULTIMA_PIVOT_SCENARIO=contact-pivot-timing`, `ULTIMA_HEADED=1`, and select the hardware driver for Chromium. Set `ULTIMA_VERIFY_GRASS=1` for builds with the single-call path. Set `ULTIMA_STAGE_TIMING=0` to measure cadence without wrapping the Babylon stages or issuing GPU queries. Use `ULTIMA_GPU_TIMING=0` to check the impact of the GPU timer on submission pacing. Report the selected adapter, actual buffer size, idle browser cadence and all runs per mode.
 
@@ -42,7 +48,7 @@ Set `ULTIMA_OWNER_TIMING=1` to sample the page's own requestAnimationFrame durin
 
 A local AOT replay with the table-edge stance, Sufficit.Graphics 1.0.98, native Wayland and RADV used a 952 × 663 drawing buffer inside the 1120 × 780 viewport. All twelve trials submitted all 130 frames. With contact diagnostics alternately enabled and disabled, the worker met 16.67 ms in six of six trials (p95 10.1–13.3 ms). The main thread met it in four of six (p95 10.1–21.9 ms). Four trials in each mode met the preferred 11.11 ms. The two slower main trials also had slow owner-window ticks. These figures cover the existing desktop configuration and predate the renderer package update to 1.0.123. Checkpoint 3 stays open.
 
-## Fixed-resolution replay after workspace cleanup
+### Fixed-resolution replay after workspace cleanup
 
 The same local AOT artifact was replayed with dense grass at 952 × 663 on RADV. Each cell below gives the number of trials meeting the 16.67 ms draw-interval p95 out of three, followed by the observed p95 range. GPU queries were disabled in both new matrices. Each trial submitted all 130 frames and the grass geometry parity check passed.
 
@@ -55,7 +61,7 @@ With the stage timers enabled, per-trial CPU p95 ranged from 1.3–2.3 ms for me
 
 Checkpoint 3 remains open. Compare browser presentation timing and CPU profiles from a fast and a slow worker trial on the current release before changing visual quality.
 
-## Presentation and CPU profiles for the published garden
+### Presentation and CPU profiles for the published garden
 
 The owner-timing replay now emits User Timing marks named
 `garden-pivot/{mode}/{trial}/{overlay|plain}/{begin|end}` around the push,
@@ -279,8 +285,57 @@ matrix ranged from 0.04% to 9.95%. The tail can recur with tracing off.
 This comparison cannot quantify the independent cost of tracing because
 CPU pressure varied across the sequential captures.
 
-Checkpoint 3 stays open. The remaining pacing variation is observable on
-the isolated output and is not explained solely by a change in requested
-refresh rate. Use matched draw and thread CPU windows to investigate the
-slow main replay with the overlay, while keeping the physical display
-arrangement in use.
+The earlier pacing variation recurred on the isolated output with a
+fixed requested refresh rate.
+
+### Matching Babylon submission to thread CPU time
+
+On the same 8b8bed1 AOT artifact, the main-thread replay placed a User
+Timing mark immediately before and after each Babylon scene render.
+Subtracting the timestamps and thread timestamps of matching marks gives
+elapsed submission time and CPU time for the same browser thread. The
+difference includes time spent off CPU, such as scheduling or blocking.
+The six runs matched all 780 submissions to trace pairs.
+
+With indicators on, draw-interval p95 was 10.3–10.6 ms, submission CPU
+p95 was 4.25–5.80 ms and per-frame off-CPU p95 was 0.01–0.11 ms. With
+indicators off, the corresponding ranges were 10.3–12.1 ms, 4.27–6.73 ms
+and 0.01–0.64 ms. The three submissions longer than 10 ms came from one
+run with indicators off. They took 10.31–13.24 ms elapsed, including
+3.55–5.25 ms off CPU. The previous 20.7 ms draw-interval p95 did not
+recur. These observations identify the waiting portion of the captured
+submissions and leave scheduling versus synchronization unresolved.
+
+### Acceptance on the current Release AOT build
+
+On 2026-12-03 the Release AOT client and terrain worker were built from
+ba84a05 and served over loopback. Chromium used WebGL2 through ANGLE Vulkan
+on the Ryzen integrated RADV adapter and an isolated 100 Hz Mutter
+Wayland output. The 1120 × 780 native buffer, same-window control, scene
+assets and dense lawn were retained. Browser tracing, Babylon stage
+wrappers and GPU timer queries were disabled during acceptance.
+The browser and game used normal frame scheduling without an FPS cap.
+Ten-second host CPU pressure samples during the benchmark ranged from
+0.00% to 1.68%.
+
+| Execution | Contact indicators | Draw interval p95 by trial (ms) |
+| --- | --- | --- |
+| Main | On | 10.3, 10.2, 10.2 |
+| Main | Off | 10.2, 10.2, 10.2 |
+| Worker | On | 10.2, 10.2, 10.3 |
+| Worker | Off | 10.2, 10.2, 10.7 |
+
+Each trial submitted 130 draws with zero skips. All twelve met the
+16.67 ms target and the preferred 11.11 ms target. Across all trials,
+mean submission cadence ranged from 99.9 to 101.2 FPS.
+The browser checks passed for the sampled grass vertices and indices
+at all three procedural tiers and the authored lawn, collectible grass
+candidate filtering, contact and turn direction, reverse movement,
+restored collision and browser errors. With indicators on, the palm
+residual check passed.
+
+Acceptance measures intervals between scene draw starts during gameplay
+segments. Earlier traced runs measured compositor feedback separately and
+showed larger delays under concurrent host load. The physical 59.96 Hz
+and 99.96 Hz outputs remained active throughout acceptance. The table
+describes the isolated 100 Hz replay on the reference GPU.
