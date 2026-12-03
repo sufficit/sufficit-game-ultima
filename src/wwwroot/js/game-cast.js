@@ -192,7 +192,7 @@
 
         return { set, pose, drawLinks, count: () => members.size, status: () => Array.from(members.keys(), key => {
             const { avatar } = remotes.get(key);
-            return { id: key.slice(5), skinned: !!remotes.get(key).rig.castSkin, portrait: !!members.get(key).badgeMesh, face: !!remotes.get(key).rig.overlay, x: avatar.position.x, z: avatar.position.z, yaw: avatar.rotation.y, seated: !!remotes.get(key).seated, caption: members.get(key).shown };
+            return { id: key.slice(5), skinned: !!remotes.get(key).rig.castSkin, glasses: !!remotes.get(key).rig.castSurface?.frame, styledHair: !!remotes.get(key).rig.castSurface?.sweep, portrait: !!members.get(key).badgeMesh, face: !!remotes.get(key).rig.overlay, x: avatar.position.x, z: avatar.position.z, yaw: avatar.rotation.y, seated: !!remotes.get(key).seated, caption: members.get(key).shown };
         }) };
     };
 })(globalThis);

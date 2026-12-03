@@ -54,6 +54,7 @@
                     if (name === 'outfit-hood') mesh.setEnabled(false);
                     const slot = name === 'avatar-brows' ? 4 : slots.indexOf(name);
                     if (slot >= 0) mesh.material = tinted(mesh.material, colors[slot], slot);
+                    if (name === 'avatar-hair') rig.castHair = mesh;
                     if (slot === 3) rig.castSurface = { skin: mesh, original: mesh.material, accents };
                     if (name === 'avatar-brows' || name === 'avatar-eyes') accents.push(mesh);
                 }

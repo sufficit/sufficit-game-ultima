@@ -79,7 +79,11 @@ A character can also carry a `profile`. Its `badge` is a small inline JPEG portr
 For a frontal portrait, `face` is a feathered inline PNG crop and `skin` is a packed sRGB color
 (`0xRRGGBB`). Both images use base64 data URLs, limited to 64 KiB each. The crop follows the animated
 head surface. A symbol or nonhuman avatar can supply the badge alone. Profiles can arrive after the
-cast and can be replaced or removed without rebuilding the actor.
+cast and can be replaced or removed without rebuilding the actor. With a face crop, the renderer
+looks for two dark outlined rims and a bridge, and can fit an acetate frame with temples to the
+animated head. A dark hair sample above the forehead supplies color for a swept crown. These
+heuristics work best for centered frontal images. Set `profile.eyewear` to `"glasses"` to equip
+the frame explicitly (also without a portrait), or `"none"` to suppress it.
 
 Two characters with an exchange walk to a free meeting place and face each other. When none is free, or the
 second one is already in a meeting, the first walks to the second's side. They walk at 1.25 m/s around the

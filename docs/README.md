@@ -2,7 +2,7 @@
 
 ## Jogar
 
-- [Guia do jogador](USAGE-JOGO.md) — controles, coleta, Guardiã e multiplayer. [Touch action wheel](activities/202612012200-touch-action-wheel.md). [Scene cast](activities/202612020330-scene-cast.md). [Skinned cast](activities/202612022036-skinned-scene-cast.md). [Handoff 2026-12-02](activities/202612021900-handoff-avatar-carry-wheel-cast.md).
+- [Guia do jogador](USAGE-JOGO.md) — controles, coleta, Guardiã e multiplayer. [Touch action wheel](activities/202612012200-touch-action-wheel.md). [Scene cast](activities/202612020330-scene-cast.md). [Skinned cast](activities/202612022036-skinned-scene-cast.md). [Cast hair and eyewear](PLAN-CAST-EYEWEAR.md). [Handoff 2026-12-02](activities/202612021900-handoff-avatar-carry-wheel-cast.md).
 - [Desktop packages for Linux and Windows](USAGE-DESKTOP.md)
 - [NPC dialogue guide](USAGE-DIALOGUE.md) — conversation topics and how to extend them.
 - [Environments and mission API guide](USAGE-ENVIRONMENTS.md).

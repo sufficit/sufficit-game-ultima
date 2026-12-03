@@ -76,6 +76,7 @@
         if (!rig.castSurface) return;
         const { skin, original, accents } = rig.castSurface;
         const face = image(profile?.face,'png');
+        scope.updateCastHeadwear(B,rig,face,profile?.eyewear);
         const tone = profile?.skin;
         if (rig.castFace === face && rig.castTone === tone) return;
         rig.castFace = face;
