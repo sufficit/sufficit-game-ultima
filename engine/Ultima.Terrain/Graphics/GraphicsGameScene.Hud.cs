@@ -14,9 +14,21 @@ internal sealed partial class GraphicsGameScene
     {
         static string N(double value) => double.IsFinite(value) ? value.ToString("R", CultureInfo.InvariantCulture) : "null";
         var epoch = double.IsFinite(_epochAnchor) ? WorldEpochMs + _now - _epochAnchor : WorldEpochMs;
-        var wind = BrowserExports.SampleWind(_x, _z, epoch / 1000, _light[WorldLighting.Wind]);
-        const int sky = WorldLighting.Sky;
-        var readings = BrowserExports.HudReadings(_light[sky], _light[sky + 1], _light[sky + 2], wind[0], wind[1], wind[2], double.NaN);
+        if (_interior is { Walk: null }) return "";
+        var room = _interior?.Walk;
+        double[] readings;
+        if (room is null)
+        {
+            var wind = BrowserExports.SampleWind(_x, _z, epoch / 1000, _light[WorldLighting.Wind]);
+            const int sky = WorldLighting.Sky;
+            readings = BrowserExports.HudReadings(_light[sky], _light[sky + 1], _light[sky + 2],
+                wind[0], wind[1], wind[2], double.NaN);
+        }
+        else
+        {
+            var span = Math.Max(room.MaxX - room.MinX, room.MaxZ - room.MinZ);
+            readings = BrowserExports.HudReadings(0, double.NaN, 0, double.NaN, 0, 0, span);
+        }
         var json = new StringBuilder("{");
         json.Append("\"x\":").Append(N(_x)).Append(",\"z\":").Append(N(_z)).Append(",\"yaw\":").Append(N(_yaw)).Append(",\"epoch\":").Append(N(epoch));
         // Remote players within the engine's marker range (kind 1) and the two garden characters (kind 0).
@@ -35,14 +47,21 @@ internal sealed partial class GraphicsGameScene
         if (_guardian is not null) Marker(GuideX, GuideZ, 0);
         if (_wanderer is not null) Marker(_wandererX, _wandererZ, 0);
         json.Append("],\"radar\":");
-        var refresh = BrowserExports.RadarRefresh(_x, _z, _radarX, _radarZ, _now, _nextRadar);
-        if (double.IsNaN(refresh[0])) json.Append("null");
+        var refresh = room is null ? BrowserExports.RadarRefresh(_x, _z, _radarX, _radarZ, _now, _nextRadar) : null;
+        if (refresh is null || double.IsNaN(refresh[0])) json.Append("null");
         else
         {
             (_radarX, _radarZ, _nextRadar) = (refresh[0], refresh[1], refresh[2]);
             json.Append('[').Append(N(_radarX)).Append(',').Append(N(_radarZ)).Append(",[").AppendJoin(',', BrowserExports.SampleRadarTile(_radarX, _radarZ)).Append("]]");
         }
-        json.Append(",\"windRadar\":null,\"room\":null,\"readings\":[").AppendJoin(',', readings.Select(N)).Append(']');
+        json.Append(",\"windRadar\":null,\"room\":");
+        if (room is null) json.Append("null");
+        else
+        {
+            json.Append("{\"minX\":").Append(N(room.MinX)).Append(",\"maxX\":").Append(N(room.MaxX))
+                .Append(",\"minZ\":").Append(N(room.MinZ)).Append(",\"maxZ\":").Append(N(room.MaxZ)).Append('}');
+        }
+        json.Append(",\"readings\":[").AppendJoin(',', readings.Select(N)).Append(']');
         return json.Append(",\"light\":").Append(N(_light[WorldLighting.NaturalLight])).Append('}').ToString();
     }
 }

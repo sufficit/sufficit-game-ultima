@@ -30,7 +30,7 @@ export function exposeMain(page) {
 
 // host: the game page (Index) drives this scene, so it also receives ticks, the interaction keys and the calls the
 // page makes through window.game (see hostCall).
-export function start(canvas, page, host = false, bridge = null, initialScale = 1) {
+export function start(canvas, page, host = false, bridge = null, initialScale = 1, authoredScene = '') {
     const off = canvas.transferControlToOffscreen();
     worker = new Worker(new URL('graphics-worker.js', import.meta.url), { type: 'module' });
     let finishStartup;
@@ -93,10 +93,10 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
         }
         else if (msg.type === 'fatal') document.documentElement.dataset.graphicsGame = 'error: ' + msg.message;
     });
-    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming, epoch }, [off]);
+    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming, epoch, authoredScene }, [off]);
     // Test hook: the same world updates the live session sends (kind: edits, placements, remotes).
     globalThis.ultimaGraphicsWorld = (kind, json) => worker?.postMessage({ type: 'world', kind, json });
-    if (weatherPreference() !== 'clear') globalThis.ultimaGraphicsWorld('weather', weatherPreference());
+    if (!authoredScene && weatherPreference() !== 'clear') globalThis.ultimaGraphicsWorld('weather', weatherPreference());
     globalThis.ultimaGraphicsStats = () => new Promise((resolve) => {
         const id = ++statsId;
         pendingStats.set(id, resolve);
@@ -140,11 +140,12 @@ export function defaultRenderer() {
 
 // The game page by its canvas id (Index with the Graphics renderer); bridge is the page's own callback reference,
 // which its input bridge calls for Escape and the touch buttons.
-export async function startHost(canvasId, page, bridge, environment, scale, levels) {
-    await start(document.getElementById(canvasId), page, true, bridge, scale);
-    if (!await applyGraphicsOptions(scale, levels)) throw new Error('Falha ao aplicar os ajustes gráficos.');
+export async function startHost(canvasId, page, bridge, environment, scale, levels, authoredScene = '') {
+    await start(document.getElementById(canvasId), page, true, bridge, scale, authoredScene);
+    if (levels && !await applyGraphicsOptions(scale, levels)) throw new Error('Falha ao aplicar os ajustes gráficos.');
     // The player returns where the last visit left it, by the rules of the engine (PlayerPoseRecord).
-    const pose = await globalThis.game.restorePose(environment, { x: 0, z: 0, ry: 0 }, null);
+    const walk = authoredScene ? JSON.parse(authoredScene).walk : null;
+    const pose = await globalThis.game.restorePose(environment, walk ? { x: walk.x, z: walk.z, ry: walk.yaw } : { x: 0, z: 0, ry: 0 }, null);
     if (pose.x || pose.z || pose.ry) world('spawn', JSON.stringify(pose));
     // Until the page's world clock answers, the sky follows the browser's clock, as the Babylon.js game does.
     world('time', String(Date.now()));
@@ -202,6 +203,7 @@ function hostCall(method, args) {
     if (method === 'setFrozen') world('frozen', JSON.stringify([!!args[0], args[1] ?? null]));
     else if (method === 'setWeather') world('weather', String(args[0]));
     else if (method === 'characterDialogueLine') world('speech', JSON.stringify(args));
+    else if (method === 'selectStation') world('station', String(args[0] ?? ''));
     else if (method === 'resetPlayer') world('reset', '');
     else if (method === 'setCollectedResources') world('collected', JSON.stringify(args[0] ?? []));
     // The world as the page or a scenario hands it over directly (the live session uses GraphicsWorldView).

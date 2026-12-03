@@ -40,6 +40,8 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"frozen\":").Append(_frozen ? "true" : "false").Append(",\"partner\":\"").Append(_partner).Append('"');
         json.Append(",\"clock\":").Append(double.IsFinite(_epochAnchor) ? "true" : "false");
         json.Append(",\"labels\":").Append(LabelCount);
+        json.Append(",\"interiorBoxes\":").Append(_interior?.Boxes.Length ?? 0);
+        json.Append(",\"station\":\"").Append(_interiorStation).Append('"');
         json.Append(",\"buildMode\":\"").Append(BuildMode).Append('"');
         json.Append(",\"view\":").Append(View);
         json.Append(",\"markers\":").Append(MarkerCount);

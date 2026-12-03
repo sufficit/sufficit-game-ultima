@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
+using System.Text.Json;
+using Ultima.Environments;
 using Sufficit.Graphics.WebGpu;
 using Ultima.Terrain.Graphics;
 
@@ -15,11 +17,16 @@ internal static partial class BrowserExports
     /// </summary>
     [JSExport]
     internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio,
-        bool gpuTiming, string assetBase, double epochMs)
+        bool gpuTiming, string assetBase, double epochMs, string authoredScene)
     {
-        var scene = new GraphicsGameScene { AssetBase = assetBase };
+        var authored = authoredScene.Length == 0 ? null :
+            JsonSerializer.Deserialize(authoredScene, EnvironmentJson.Default.SceneSettings);
+        if (authoredScene.Length > 0 && authored?.IsValid() != true)
+            throw new InvalidDataException("Invalid authored environment.");
+        var scene = new GraphicsGameScene(authored) { AssetBase = assetBase };
         if (double.IsFinite(epochMs)) scene.WorldEpochMs = epochMs;
-        _ = scene.ScatterSceneryAsync();
+        if (authored is null) _ = scene.ScatterSceneryAsync();
+        else await scene.BuildInteriorAsync(authored);
         var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.OptionsFor(gpuTiming), seconds =>
         {
             scene.Advance(seconds);

@@ -49,10 +49,11 @@ internal sealed partial class GraphicsGameScene
                     _remotes[id] = (remote.Serial, node);
                     _remoteNodes[remote.Serial] = node;
                 }
+                if (_interior is not null) break;
                 _wanderer = Body("wanderer", model);
                 PlaceCharacters();
                 break;
-            case "character.guardian":
+            case "character.guardian" when _interior is null:
                 _guardian = Body("npc", model);
                 var ring = new Material { Name = "npc-marker", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(.95f, .75f, .2f), MetallicFactor = 0, RoughnessFactor = 1 };
                 Scene.Add(new Node("npc-marker")

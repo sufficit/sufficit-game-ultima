@@ -69,15 +69,14 @@ public partial class EnvironmentBrowser : IAsyncDisposable
             var profile = await Live.LoadCharacterBodyAsync(CancellationToken.None) ?? _catalog?.PlayerBody;
             if (_disposed) return;
             Models.ConfigurePlayerBody(profile);
-            _sceneError = !await JS.InvokeAsync<bool>("game.init", "game-canvas", _bridge, _modelsRef,
-                _environment.Id, _environment.Terrain, definition, profile);
+            _sceneError = !await StartEnvironmentAsync(definition, profile);
             if (!_disposed && !_sceneError && definition.Walk is not null)
             {
                 foreach (var modelId in new[] { Ultima.Models.ModelLoader.PlayerModelId, "character.wanderer" })
                 {
                     var avatar = await Models.DescribeAsync(modelId);
                     if (_disposed) return;
-                    await JS.InvokeVoidAsync("game.models.register", avatar, false);
+                    await RegisterEnvironmentModelAsync(avatar);
                 }
                 await JS.InvokeVoidAsync("game.net.init", _bridge, _environment.Id);
             }
@@ -113,7 +112,7 @@ public partial class EnvironmentBrowser : IAsyncDisposable
     private async Task SelectStationAsync(string id)
     {
         _station = id;
-        if (_environment?.Scene?.Walk is null && _bridge is not null && !_sceneError)
+        if (_bridge is not null && !_sceneError && (_interiorGraphics is not null || _environment?.Scene?.Walk is null))
             await JS.InvokeVoidAsync("game.selectStation", id);
     }
 
@@ -228,6 +227,7 @@ public partial class EnvironmentBrowser : IAsyncDisposable
     {
         _disposed = true;
         await DisconnectAsync();
+        await DisposeInteriorGraphicsAsync();
         _bridge?.Dispose();
         _modelsRef?.Dispose();
     }

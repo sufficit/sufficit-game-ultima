@@ -46,7 +46,7 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    private static Node Label(string text)
+    private static Node Label(string text, float? worldWidth = null, float tall = .22f)
     {
         int cell = GraphicsLabelFont.GlyphWidth + 1;
         int width = (text.Length * cell - 1 + LabelPadding * 2) * LabelScale, height = (GraphicsLabelFont.GlyphHeight + LabelPadding * 2) * LabelScale;
@@ -71,7 +71,7 @@ internal sealed partial class GraphicsGameScene
             AlphaMode = AlphaMode.Blend, DoubleSided = true,
         };
         // 22 cm tall, centred above the head; the texture's first row is the top of the plate.
-        float tall = .22f, half = tall * width / height / 2;
+        var half = (worldWidth ?? tall * width / height) / 2;
         var primitive = new MeshPrimitive
         {
             Positions = [new(-half, 0, 0), new(half, 0, 0), new(half, tall, 0), new(-half, tall, 0)],

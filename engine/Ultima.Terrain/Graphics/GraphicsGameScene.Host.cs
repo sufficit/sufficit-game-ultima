@@ -46,16 +46,24 @@ internal sealed partial class GraphicsGameScene
     {
         using var document = JsonDocument.Parse(json);
         double x = Number(document.RootElement, "x"), z = Number(document.RootElement, "z"), yaw = Number(document.RootElement, "ry");
-        if (!double.IsFinite(x + z + yaw)) return;
+        if (!double.IsFinite(x + z + yaw) || _interior is { Walk: null } ||
+            _interior is not null && !BrowserExports.CanOccupyAuthoredSpawn(x, z)) return;
         (_x, _z, _yaw, _feet) = (x, z, yaw, double.NaN);
         BrowserExports.StopPlayer();
         BrowserExports.ResetCamera(yaw);
+        if (_interior is not null) _alpha = -Math.PI / 2 - yaw;
         PlacePlayer();
     }
 
     /// <summary>Returns the player to the spawn with the default camera.</summary>
     internal void ResetPlayer()
     {
+        if (_interior is { } interior)
+        {
+            ResetInteriorPose(interior);
+            PlacePlayer();
+            return;
+        }
         (_x, _z, _yaw, _feet) = (0, 0, 0, double.NaN);
         BrowserExports.StopPlayer();
         BrowserExports.ResetCamera(0);

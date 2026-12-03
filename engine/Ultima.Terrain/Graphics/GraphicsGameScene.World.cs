@@ -20,6 +20,7 @@ internal sealed partial class GraphicsGameScene
             case "speech": Speak(json); return Task.CompletedTask;
             case "reset": ResetPlayer(); return Task.CompletedTask;
             case "spawn": Spawn(json); return Task.CompletedTask;
+            case "station": SelectInteriorStation(json); return Task.CompletedTask;
             case "view": CycleView(); return Task.CompletedTask;
             case "profile": SetProfile(json); return Task.CompletedTask;
             case "collected": SetCollected(json); return Task.CompletedTask;

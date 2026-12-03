@@ -13,7 +13,8 @@ internal sealed partial class GraphicsGameScene
         if ((_projectedShadows, _ambientPercent, _occlusionPercent) != (shadows == 1, ambient, occlusion))
         {
             (_projectedShadows, _ambientPercent, _occlusionPercent) = (shadows == 1, ambient, occlusion);
-            _lighting.ResetSky();
+            if (_interior is { } interior && _renderer is not null) ApplyInteriorLighting(_renderer.Lighting, interior.Background);
+            else _lighting.ResetSky();
         }
         return true;
     }

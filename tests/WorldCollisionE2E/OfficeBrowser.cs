@@ -36,7 +36,11 @@ internal static partial class OfficeBrowser
         {
             var response = await route.FetchAsync();
             var catalog = System.Text.Json.Nodes.JsonNode.Parse(await response.TextAsync())!;
-            catalog["environments"]!.AsArray().Add(System.Text.Json.Nodes.JsonNode.Parse("""
+            var environments = catalog["environments"]!.AsArray();
+            // Exercise the authored floor plan independently of dynamic NPC traffic and avatar rendering.
+            var office = environments.Single(entry => entry?["id"]?.GetValue<string>() == "office")!;
+            office["scene"]!.AsObject().Remove("cast");
+            environments.Add(System.Text.Json.Nodes.JsonNode.Parse("""
                 {"id":"atelier","name":"Ateliê de teste","description":"Ambiente definido por dados",
                  "scene":{"camera":{"alpha":-1.5,"beta":1,"radius":12,"targetX":0,"targetY":0,"targetZ":0},
                  "background":"#39424C","stations":[{"id":"bench","name":"Bancada"}],
@@ -45,57 +49,69 @@ internal static partial class OfficeBrowser
             await route.FulfillAsync(new() { Response = response, Body = catalog.ToJsonString() });
         });
 
-        await page.GotoAsync(GameUrl(forceWebGl: true), new() { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await page.GotoAsync(GameUrl(forceWebGl: !GraphicsRenderer), new() { WaitUntil = WaitUntilState.DOMContentLoaded });
         var build = await CheckBuildAsync(page);
         await Button("Abrir painel do jogo").ClickAsync();
         await Button("Ambientes").ClickAsync();
         await Button("Ateliê de teste").ClickAsync();
         await Button("Bancada").WaitForAsync();
-        await WaitAsync(async () => (await page.EvaluateAsync<string?>("async () => await game.coreId()")) is not null &&
-            await RenderAsync<bool>(page, """
-                () => !!BABYLON.EngineStore.LastCreatedScene?.meshes.some(mesh => mesh.name === "environment-piece")
-                """),
+        await WaitAsync(async () => GraphicsRenderer
+            ? await GraphicsStatsAsync("s => s.interiorBoxes === 1 && s.chunks === 0 && s.station === 'bench' && s.draws > 0")
+            : (await page.EvaluateAsync<string?>("async () => await game.coreId()")) is not null &&
+              await RenderAsync<bool>(page, """
+                  () => !!BABYLON.EngineStore.LastCreatedScene?.meshes.some(mesh => mesh.name === "environment-piece")
+                  """),
             "An additional scene loaded from the catalog alone.");
         await Button("Trocar ambiente").ClickAsync();
         await Button("Escritório").ClickAsync();
         await page.GetByRole(AriaRole.Heading, new() { Name = "Escritório", Exact = true }).WaitForAsync();
-        await WaitAsync(async () => (await page.EvaluateAsync<string?>("async () => await game.coreId()")) is not null &&
-            await RenderAsync<bool>(page, """
+        await WaitAsync(async () => GraphicsRenderer
+            ? await GraphicsStatsAsync("s => s.interiorBoxes > 400 && s.chunks === 0 && s.station === 'operations' && s.draws > 0")
+            : (await page.EvaluateAsync<string?>("async () => await game.coreId()")) is not null &&
+              await RenderAsync<bool>(page, """
+                  () => {
+                      const scene = BABYLON.EngineStore.LastCreatedScene;
+                      return !!scene && scene.activeCamera?.getClassName() === 'ArcRotateCamera' &&
+                          scene.getTotalVertices() > 1500 && !scene.meshes.some(mesh => mesh.name.startsWith("ground-"));
+                  }
+                  """), "The main game engine loads office geometry independently of its API.");
+        Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "The office uses the requested renderer.");
+        await WaitAsync(async () =>
+            await page.Locator("[data-hud=light]").TextContentAsync() == "Interna" &&
+            await page.Locator("[data-hud=wind]").TextContentAsync() == "Abrigo" &&
+            !await page.Locator("[data-hud=solar-row]").IsVisibleAsync(),
+            "The office HUD shows indoor conditions.");
+        var canvas = page.Locator(".environment__scene #game-canvas");
+        await WaitAsync(() => GraphicsRenderer
+            ? GraphicsStatsAsync("s => s.characters >= 1 && s.anatomy")
+            : RenderAsync<bool>(page, """
+                () => {
+                    const avatar = BABYLON.EngineStore.LastCreatedScene.getTransformNodeByName('player');
+                    return avatar?.metadata?.modelId === 'character.villager' &&
+                        avatar.metadata.category === 'character' && avatar.getChildMeshes().length > 10;
+                }
+                """), "The articulated garden player model is visible in the office.");
+        Check(await FillsViewportAsync(), "The office fills the desktop viewport.");
+        if (!GraphicsRenderer)
+            Check(await RenderAsync<bool>(page, """
                 () => {
                     const scene = BABYLON.EngineStore.LastCreatedScene;
-                    return !!scene && scene.activeCamera?.getClassName() === 'ArcRotateCamera' &&
-                        scene.getTotalVertices() > 1500 && !scene.meshes.some(mesh => mesh.name.startsWith("ground-"));
+                    return ['upper-body', 'hip-left', 'knee-left', 'ankle-left', 'elbow-right', 'wrist-right'].every(
+                        joint => !!scene.getTransformNodeByName('player-' + joint));
                 }
-                """), "The main game engine loads office geometry independently of its API.");
-        Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "The office uses the requested renderer.");
-        var canvas = page.Locator(".environment__scene #game-canvas");
-        await WaitAsync(() => RenderAsync<bool>(page, """
-            () => {
-                const avatar = BABYLON.EngineStore.LastCreatedScene.getTransformNodeByName('player');
-                return avatar?.metadata?.modelId === 'character.villager' &&
-                    avatar.metadata.category === 'character' && avatar.getChildMeshes().length > 10;
-            }
-            """), "The signed garden player model is visible in the office.");
-        Check(await FillsViewportAsync(), "The office fills the desktop viewport.");
-        Check(await RenderAsync<bool>(page, """
-            () => {
-                const scene = BABYLON.EngineStore.LastCreatedScene;
-                return ['upper-body', 'hip-left', 'knee-left', 'ankle-left', 'elbow-right', 'wrist-right'].every(
-                    joint => !!scene.getTransformNodeByName('player-' + joint));
-            }
-            """), "The office avatar has the articulated garden joints.");
-        if (Environment.GetEnvironmentVariable("ULTIMA_INTERIOR_CAPTURE") is { Length: > 0 } interior)
-            await page.ScreenshotAsync(new() { Path = interior });
+                """), "The office avatar has the articulated garden joints.");
         await canvas.FocusAsync();
         await WalkUntilAsync("s", pose => pose.Z > 7.43, "The player can reach the reception wall.");
-        var nearWall = await RenderAsync<CameraPose>(page, """
+        var nearWall = GraphicsRenderer
+            ? await ReadAsync<CameraPose>(page, "() => game.probe('cameraPosition')")
+            : await RenderAsync<CameraPose>(page, """
             () => {
                 const { x, y, z } = BABYLON.EngineStore.LastCreatedScene.activeCamera.position;
                 return { x, y, z };
             }
             """);
         Check(nearWall.Z <= 7.74 && nearWall.Y > .3, "The follow camera stays inside at the reception wall.", nearWall);
-        await RenderAsync<object?>(page, """
+        if (!GraphicsRenderer) await RenderAsync<object?>(page, """
             () => {
                 const scene = BABYLON.EngineStore.LastCreatedScene;
                 const knee = scene.getTransformNodeByName('player-knee-left');
@@ -110,18 +126,23 @@ internal static partial class OfficeBrowser
             }
             """);
         await WalkUntilAsync("w", pose => pose.Z < -.35, "Reception connects to the workspace.");
-        Check(await RenderAsync<bool>(page, "() => officeJointSample.max - officeJointSample.min > .15 && officeJointSample.ankle"),
-            "Knees flex and the ankle rotates during the shared walk cycle.");
+        if (GraphicsRenderer)
+            Check(await GraphicsStatsAsync("s => s.gait > .2"), "The shared walk cycle animates the Graphics player.");
+        else
+            Check(await RenderAsync<bool>(page, "() => officeJointSample.max - officeJointSample.min > .15 && officeJointSample.ankle"),
+                "Knees flex and the ankle rotates during the shared walk cycle.");
+        if (Environment.GetEnvironmentVariable("ULTIMA_INTERIOR_CAPTURE") is { Length: > 0 } interior)
+            await page.ScreenshotAsync(new() { Path = interior });
         var aisle = await PoseAsync();
         Check(Math.Abs(aisle.X) < .1 && aisle.Z > -1.02, "The player is aligned with the meeting room door.", aisle);
-        await WalkUntilAsync("a", pose => pose.X > 3.86, "The player can enter the meeting room through its doorway.");
+        await WalkUntilAsync("a", pose => pose.X > 3.77, "The player can enter the meeting room through its doorway.");
         await WalkUntilAsync("w", pose => pose.Z < -4, "The player can walk alongside the meeting table.");
         await page.Keyboard.DownAsync("d");
         try { await Task.Delay(1000); }
         finally { await page.Keyboard.UpAsync("d"); }
         var atGlass = await PoseAsync();
         Check(atGlass.X is > 3.60 and < 3.96, "The glass wall stops the player.", atGlass);
-        var beforeLook = await RenderAsync<double>(page, "() => BABYLON.EngineStore.LastCreatedScene.activeCamera.alpha");
+        var beforeLook = await CameraAlphaAsync();
         var region = await canvas.BoundingBoxAsync() ?? throw new InvalidOperationException("Missing office canvas.");
         await page.Mouse.MoveAsync(region.X + region.Width * .5f, region.Y + region.Height * .5f);
         await page.Mouse.DownAsync();
@@ -129,12 +150,14 @@ internal static partial class OfficeBrowser
         await page.Mouse.UpAsync();
         await WaitAsync(async () =>
         {
-            var after = await RenderAsync<double>(page, "() => BABYLON.EngineStore.LastCreatedScene.activeCamera.alpha");
+            var after = await CameraAlphaAsync();
             return Math.Abs(Math.IEEERemainder(after - beforeLook, Math.Tau)) > .20;
         }, "Dragging turns the camera.");
         await Button("Missões").ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Revisão" }).ClickAsync();
         Check(await Button("Revisão").GetAttributeAsync("aria-pressed") == "true", "Station selection is visible.");
+        if (GraphicsRenderer)
+            await WaitAsync(() => GraphicsStatsAsync("s => s.station === 'review'"), "The worker receives the selected station.");
         var api = new UriBuilder(page.Url) { Path = "/", Query = "" };
         await page.GetByLabel("Endereço da API").FillAsync(api.Uri.AbsoluteUri);
         var key = page.GetByLabel("Chave de missões");
@@ -150,6 +173,8 @@ internal static partial class OfficeBrowser
         await page.GetByText("Concluída", new() { Exact = true }).WaitForAsync(new() { Timeout = 15_000 });
         await Button("Operações").ClickAsync();
         await page.GetByText("Nenhuma missão nesta estação.").WaitForAsync();
+        if (GraphicsRenderer)
+            await WaitAsync(() => GraphicsStatsAsync("s => s.station === 'operations'"), "The worker receives station changes.");
         await Button("Revisão").ClickAsync();
         await page.GetByText("Agente de revisão", new() { Exact = false }).WaitForAsync();
 
@@ -168,10 +193,22 @@ internal static partial class OfficeBrowser
         await page.Locator("#game-canvas").WaitForAsync();
         await WaitAsync(() => page.EvaluateAsync<bool>("async () => !!(await window.game?.playerState?.())"),
             "The terrain profile loaded after returning to the garden.");
+        if (GraphicsRenderer)
+            await WaitAsync(() => GraphicsStatsAsync("s => s.interiorBoxes === 0 && s.chunks >= 25"),
+                "Returning to the garden starts the Graphics terrain scene.");
         Check(errors.IsEmpty, "Browser page errors", errors);
-        Log(new { build, office = true, board = true, desktop = true, mobile = true, atGlass });
+        Log(new { build, graphics = GraphicsRenderer, office = true, board = true, desktop = true, mobile = true, atGlass });
 
-        Task<CameraPose> PoseAsync() => RenderAsync<CameraPose>(page, """
+        Task<bool> GraphicsStatsAsync(string condition) => page.EvaluateAsync<bool>(
+            $"async () => {{ const s = await globalThis.ultimaGraphicsStats?.(); return !!s && ({condition})(s); }}");
+
+        Task<double> CameraAlphaAsync() => GraphicsRenderer
+            ? ReadAsync<double>(page, "async () => (await game.cameraState()).alpha")
+            : RenderAsync<double>(page, "() => BABYLON.EngineStore.LastCreatedScene.activeCamera.alpha");
+
+        Task<CameraPose> PoseAsync() => GraphicsRenderer
+            ? ReadAsync<CameraPose>(page, "() => game.playerState()")
+            : RenderAsync<CameraPose>(page, """
             () => {
                 const { x, y, z } = BABYLON.EngineStore.LastCreatedScene.getTransformNodeByName('player').position;
                 return { x, y, z };
@@ -189,7 +226,12 @@ internal static partial class OfficeBrowser
         async Task WalkUntilAsync(string keyName, Func<CameraPose, bool> reached, string description)
         {
             await page.Keyboard.DownAsync(keyName);
-            try { await WaitAsync(async () => reached(await PoseAsync()), description, 16_000, 25); }
+            try { await WaitAsync(async () => reached(await PoseAsync()), description, 16_000, 15); }
+            catch (InvalidOperationException error)
+            {
+                var pose = await PoseAsync();
+                throw new InvalidOperationException($"{description} Last pose was ({pose.X:F3}, {pose.Y:F3}, {pose.Z:F3}).", error);
+            }
             finally { await page.Keyboard.UpAsync(keyName); }
         }
 

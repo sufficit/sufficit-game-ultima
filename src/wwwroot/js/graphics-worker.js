@@ -14,7 +14,7 @@ self.addEventListener('message', async (e) => {
         try {
             const ready = await engine;
             await ready.StartGraphics(msg.canvas, hostModule, msg.size.width, msg.size.height, msg.size.ratio, !!msg.gpuTiming,
-                new URL('../', self.location.href).href, msg.epoch ?? NaN);
+                new URL('../', self.location.href).href, msg.epoch ?? NaN, msg.authoredScene ?? '');
             exports = ready;
             for (const { kind, json } of pendingWorld.splice(0)) await ready.GraphicsWorld(kind, json);
             self.postMessage({ type: 'ready' });
@@ -29,6 +29,7 @@ self.addEventListener('message', async (e) => {
                 const events = ready.GraphicsEvents();
                 if (events) self.postMessage({ type: 'events', json: events });
             }, 200);
+            if (msg.authoredScene) return;
             // The detailed ground follows once the tiles decode; the palette ground shows meanwhile.
             const { loadGroundTiles, tileSize } = await import('./graphics-ground-tiles.js');
             ready.GraphicsGroundTiles(await loadGroundTiles(new URL('../', self.location.href)), tileSize);

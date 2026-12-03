@@ -33,7 +33,7 @@ internal sealed partial class GraphicsGameScene
     // The engine resolves acceleration, collision and the body yaw from the keys and the camera direction.
     private void MovePlayer(double delta)
     {
-        if (delta <= 0) return;
+        if (delta <= 0 || _interior is { Walk: null }) return;
         // One input frame from the engine: keys, touch sticks and gamepad already combined.
         BrowserExports.ReadPlayerInput().CopyTo(_input, 0);
         var moving = !_frozen && (_input[0] != 0 || _input[1] != 0 || _input[2] != 0 || _input[3] != 0);
@@ -58,6 +58,7 @@ internal sealed partial class GraphicsGameScene
             AdvanceAction(frame);
         }
         PlacePlayer();
+        if (_interior is not null) BrowserExports.SetPlayerPosition(_x, double.IsFinite(_feet) ? _feet : StandGap, _z);
     }
 
     // Horizontal view direction of the camera, in engine (left-handed) coordinates.

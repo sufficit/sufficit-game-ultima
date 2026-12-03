@@ -136,7 +136,7 @@
         if (sample.radar) drawTerrain(state, sample.radar);
         // [range, sun bearing, sun elevation, sun point, wind bearing, wind speed, wind point, wind arrow].
         const [, direction, elevation, sunPoint, windBearing, windSpeed, windPoint, windArrow] = sample.readings;
-        const hasSun = sunPoint >= 0, hasWind = !Number.isNaN(windBearing);
+        const hasSun = sunPoint >= 0, hasWind = Number.isFinite(windBearing);
         drawRadar(state, sample, direction, elevation);
         updateClock(state, sample.epoch);
         const { readings } = state;

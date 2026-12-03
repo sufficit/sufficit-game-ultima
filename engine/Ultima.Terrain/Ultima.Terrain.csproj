@@ -19,6 +19,7 @@
     <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.123]" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../src/Environments/*.cs" Link="Environments/%(Filename)%(Extension)" />
     <Compile Include="../../app/Terrain/*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <ProjectReference Include="../../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
   </ItemGroup>

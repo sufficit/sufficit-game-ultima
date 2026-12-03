@@ -25,7 +25,8 @@ internal sealed partial class GraphicsGameScene
         // The floor under the player: the feet once the character frame solved them (a tunnel gallery), else the ground.
         var tunnels = BrowserExports.WorldEditState()[1] != 0;
         var floor = double.IsFinite(_feet) ? _feet - StandGap : BrowserExports.Height(_x, _z);
-        var frame = BrowserExports.AdvanceCamera(_alpha, _beta, _radius, MaxZoom, delta, _frozen, _frozen ? 0 : _input[4], _frozen ? 0 : _input[5],
+        var zoomLimit = _interior is null ? MaxZoom : Math.Max(3.8, _interior.Camera.Radius * 1.5);
+        var frame = BrowserExports.AdvanceCamera(_alpha, _beta, _radius, zoomLimit, delta, _frozen, _frozen ? 0 : _input[4], _frozen ? 0 : _input[5],
             _dragX, _dragY, _wheel, floor);
         (_dragX, _dragY, _wheel) = (0, 0, 0);
         (_alpha, _beta, _radius) = (frame[0], frame[1], frame[6]);
@@ -37,6 +38,17 @@ internal sealed partial class GraphicsGameScene
             distance = Math.Min(distance, BrowserExports.TraceCameraGround(_x, targetY, _z, offsetX / length,
                 offsetY / length, offsetZ / length, length, length, tunnels, floor));
         var camera = _renderer.Camera;
+        if (_interior is { Walk: null } interior)
+        {
+            camera.Target = ToGraphics(interior.Camera.TargetX, interior.Camera.TargetY, interior.Camera.TargetZ);
+            camera.Alpha = (float)-_alpha;
+            camera.Beta = (float)_beta;
+            camera.Radius = (float)_radius;
+            return;
+        }
+        var offset = ToGraphics(offsetX, offsetY, offsetZ);
+        if (_interior is not null && length > 1e-6)
+            distance = InteriorCameraReach(ToGraphics(_x, targetY, _z), offset, distance);
         camera.Far = 400;
         if (_player is not null) _player.Visible = true;
         if (_view == 0)
@@ -68,8 +80,9 @@ internal sealed partial class GraphicsGameScene
         var reach = length;
         if (length > 1e-6)
             reach = Math.Min(length, BrowserExports.TraceCameraGround(_x, closeY, _z, offsetX / length, offsetY / length, offsetZ / length, length, length, tunnels, floor));
-        var fraction = length > 1e-6 ? Math.Min(1, reach / length) : 1;
         var target = ToGraphics(_x, closeY, _z);
+        if (_interior is not null && length > 1e-6) reach = InteriorCameraReach(target, offset, reach);
+        var fraction = length > 1e-6 ? Math.Min(1, reach / length) : 1;
         Look(camera, target + ToGraphics(offsetX, offsetY, offsetZ) * (float)fraction, target);
         if (_player is not null && BrowserExports.HidesPlayerBody(length * fraction)) _player.Visible = false;
     }

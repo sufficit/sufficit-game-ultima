@@ -332,9 +332,20 @@ until the maintainer says otherwise:
      `backpack` scenario observed one object-collection sound and one
      digging sound for each of the three soil layers. It counts starts on
      a running Web Audio context and distinguishes the two cue durations.
-   - Station selection remains open for the Graphics host. The existing
-     `office` scenario passed locally on Babylon, including station
-     selection, mission filtering, walking and collision checks.
+   - The Graphics worker loads the office and other authored scenes from
+     the same catalog as Babylon. It builds instanced geometry, applies
+     interior finishes, lights and signs, and reuses the authored movement
+     bounds and colliders. The follow camera checks solid scene geometry
+     and the HUD shows the interior radar. Mission station changes reach
+     the worker. The explicit entry point is
+     `/environments?id=office&renderer=graphics`. Local Release AOT Chromium
+     verified the data-only preview, reception and meeting room route,
+     avatar gait, glass collision, camera containment and drag, station
+     routing and mission filtering, indoor HUD, desktop and mobile viewport,
+     and return to the Graphics garden. The office navigation and mission
+     scenario passed on Babylon WebGL with the same floor plan and dynamic
+     cast disabled in the fixture. Office-specific NPC portraits and cast
+     remain open.
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
      routed to the scene's remote bodies, without a scenario yet.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
@@ -352,7 +363,6 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, host the authored office in Graphics before
-routing station selection to that scene. The existing office scenario
-covers the catalog geometry, interior navigation and mission filtering
-that the new host needs to preserve.
+Next action: checkpoint 9, exercise peer-to-peer presence in the Graphics
+office with two browser clients and verify that both receive the correct
+avatar and pose while sharing the same environment.

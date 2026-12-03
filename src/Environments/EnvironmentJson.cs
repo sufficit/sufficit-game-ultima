@@ -8,4 +8,5 @@ namespace Ultima.Environments;
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(EnvironmentCatalog))]
+[JsonSerializable(typeof(SceneSettings))]
 internal sealed partial class EnvironmentJson : JsonSerializerContext;

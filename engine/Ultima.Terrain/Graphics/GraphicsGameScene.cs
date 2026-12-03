@@ -1,5 +1,6 @@
 using Sufficit.Graphics;
 using Sufficit.Graphics.WebGpu;
+using Ultima.Environments;
 
 namespace Ultima.Terrain.Graphics;
 
@@ -17,20 +18,28 @@ internal sealed partial class GraphicsGameScene
     private WebGpuRenderer? _renderer;
     private double _now;
 
-    internal GraphicsGameScene()
+    private readonly SceneSettings? _interior;
+
+    internal GraphicsGameScene(SceneSettings? interior = null)
     {
         // This scene drives the engine directly: the Babylon.js game loop does not run alongside it.
-        BrowserExports.Reset(false);
+        _interior = interior;
+        BrowserExports.Reset(interior is not null);
         _packet = System.Text.Json.JsonSerializer.Deserialize(BrowserExports.ConfigurePlayer("null"), PlayerBodyJson.Default.PlayerBodyFrame)!;
         Scene = new Scene { Name = "ultima-terrain" };
-        FillTerrain();
-        AddPlayer(Scene);
+        if (interior is null) FillTerrain();
+        else ResetInteriorPose(interior);
+        if (interior is null || interior.Walk is not null) AddPlayer(Scene);
         _lighting.SetWeather(WorldWeather.Find("clear"), immediate: true);
     }
 
     internal Scene Scene { get; }
 
-    internal void Attach(WebGpuRenderer renderer) => _renderer = renderer;
+    internal void Attach(WebGpuRenderer renderer)
+    {
+        _renderer = renderer;
+        if (_interior is { } interior) ApplyInteriorLighting(renderer.Lighting, interior.Background);
+    }
 
     /// <summary>Advances movement, camera and light by <paramref name="delta"/> seconds before a frame.</summary>
     internal void Advance(double delta)
@@ -42,12 +51,15 @@ internal sealed partial class GraphicsGameScene
         MoveRemotes(delta);
         MoveWanderer(delta);
         AnimateGuardian(delta);
-        StreamTerrain();
-        StreamGrass();
+        if (_interior is null)
+        {
+            StreamTerrain();
+            StreamGrass();
+        }
         AdvanceCamera(delta);
-        PlaceSky();
+        if (_interior is null) PlaceSky();
         PlaceLabels();
         UpdateLanterns();
-        ApplyLighting(_now, delta);
+        if (_interior is null) ApplyLighting(_now, delta);
     }
 }
