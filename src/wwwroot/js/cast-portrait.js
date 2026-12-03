@@ -85,7 +85,7 @@
         skin.material = original;
         rig.portraitMaterial?.dispose();
         rig.portraitMaterial = null;
-        rig.overlay = face && patch(B,skin,face);
+        rig.overlay = face && patch(B,skin,rig.castSurface.cleaned || face);
         for (const mesh of accents) mesh.setEnabled(!rig.overlay);
         if (rig.overlay && Number.isInteger(tone) && tone >= 0 && tone <= 0xffffff) {
             const material = original.clone('cast-portrait-skin', false);

@@ -38,14 +38,81 @@
             bottom: rims?(left[1]+right[1])/192:.56, hair: strands.length>=9 ? strands[strands.length>>1] : null };
     }
 
+    // The frontal picture sometimes contains the very acetate outline we are
+    // reconstructing. Retouch just that narrow band, preserving the eyes,
+    // brows, portrait alpha and the original image used on the nameplate.
+    async function removePrintedFrame(ctx, image, fit) {
+        const src=image.data.slice(), mask=new Uint8Array(96*96);
+        const top=fit.top*96, bottom=fit.bottom*96, mid=(top+bottom)/2;
+        const luminance=i=>.25*src[i]+.6*src[i+1]+.15*src[i+2];
+        const limit=luminance(4*(66*96+52))*.76;
+        for(let y=Math.floor(top)-4;y<=bottom+4;y++) for(let x=8;x<90;x++) {
+            const lensX=x<50?32:67;
+            if(Math.abs(x-lensX)<10 && Math.abs(y-mid)<7) continue;
+            if(luminance(4*(y*96+x))>limit || src[4*(y*96+x)+3]<55) continue;
+            for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++)
+                if(dx*dx+dy*dy<=5) mask[(y+dy)*96+x+dx]=1;
+        }
+        for(let i=0;i<mask.length;i++) {
+            if(!mask[i]) continue;
+            const x=i%96,y=Math.floor(i/96),sum=[0,0,0];
+            let weight=0;
+            for(let dy=-9;dy<=9;dy++) for(let dx=-9;dx<=9;dx++) {
+                if(x+dx<0 || x+dx>=96) continue;
+                const j=(y+dy)*96+x+dx, d=dx*dx+dy*dy;
+                if(mask[j] || src[j*4+3]<60 || d<1) continue;
+                const w=1/(d*d);
+                for(let k=0;k<3;k++) sum[k]+=src[j*4+k]*w;
+                weight+=w;
+            }
+            if(weight) for(let k=0;k<3;k++) image.data[i*4+k]=sum[k]/weight;
+        }
+        ctx.putImageData(image,0,0);
+        const bytes=new Uint8Array(await (await ctx.canvas.convertToBlob({type:'image/png'})).arrayBuffer());
+        return 'data:image/png;base64,'+btoa(String.fromCharCode(...bytes));
+    }
+
     async function analyze(face) {
         const bytes=Uint8Array.from(atob(face.slice(face.indexOf(',')+1)), c=>c.charCodeAt(0));
         const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
         try {
             const canvas=new OffscreenCanvas(96,96), ctx=canvas.getContext('2d');
             ctx.drawImage(bitmap,0,0,96,96);
-            return readFace(ctx.getImageData(0,0,96,96).data);
+            const image=ctx.getImageData(0,0,96,96), fit=readFace(image.data);
+            if(fit.glasses) {
+                try { fit.cleanFace=await removePrintedFrame(ctx,image,fit); }
+                catch { /* The physical frame also works with the original portrait. */ }
+            }
+            return fit;
         } finally { bitmap.close(); }
+    }
+
+    // Oval acetate cross-section: the temple is wider vertically than it is
+    // thick against the head. The upward edge follows the helix in bind pose.
+    function temple(B, scene, side, hingeY, hingeZ) {
+        const points = [
+            [.069, hingeY, hingeZ], [.0698, hingeY, .145],
+            [.072, 1.580, .104], [.075, 1.582, .063],
+            [.076, 1.582, .046], [.0755, 1.581, .035],
+            [.074, 1.577, .027], [.072, 1.567, .018],
+            [.069, 1.557, .009], [.065, 1.551, .002]
+        ].map(([x,y,z]) => new B.Vector3(side*x,y,z));
+        const path = B.Curve3.CreateCatmullRomSpline(points, 5).getPoints();
+        const rings = [];
+        for (let j=0; j<12; j++) {
+            const angle = j*Math.PI/6;
+            rings.push([path[0], ...path.map((point,i) => {
+                const t = i/(path.length-1);
+                const tangent = path[Math.min(i+1,path.length-1)].subtract(path[Math.max(0,i-1)]);
+                const normal = new B.Vector3(-tangent.z,0,tangent.x).normalize();
+                const up = B.Vector3.Cross(normal,tangent.normalize()).normalize();
+                const taper = Math.min(1,(1-t)*18+.18);
+                return point.add(normal.scale(.00125*taper*Math.cos(angle)))
+                    .add(up.scale((.0021+.0007*t)*taper*Math.sin(angle)));
+            }), path[path.length-1]]);
+        }
+        return B.MeshBuilder.CreateRibbon('temple', {pathArray:rings,closeArray:true,
+            sideOrientation:B.Mesh.DOUBLESIDE}, scene);
     }
 
     function glasses(B,skin,fit) {
@@ -53,20 +120,24 @@
         const tube=(points,radius)=>parts.push(B.MeshBuilder.CreateTube('frame-part',{
             path:points.map(p=>new B.Vector3(...p)),radius,tessellation:8,cap:B.Mesh.CAP_ALL
         },scene));
-        const front=x=>.168-.035*Math.pow(Math.abs(x)/.059,1.7);
         const center=1.648-(fit.top+fit.bottom)*.199/2, height=(fit.bottom-fit.top)*.199/2;
+        const front=(x,y)=>.169-.0035*(x/.063)**2+.075*(y-center);
         for(const side of [-1,1]) {
             const rim=[];
-            for(let i=0;i<=40;i++) {
-                const a=i*Math.PI/20, c=Math.cos(a), s=Math.sin(a);
-                const x=side*(.028+.026*Math.sign(c)*Math.pow(Math.abs(c),.72));
-                rim.push([x,center+height*Math.sign(s)*Math.pow(Math.abs(s),.78),front(x)]);
+            for(let i=0;i<=48;i++) {
+                const a=i*Math.PI/24, c=Math.cos(a), s=Math.sin(a);
+                const x=side*(.0315+.0245*Math.sign(c)*Math.pow(Math.abs(c),.66));
+                const y=center+height*Math.sign(s)*Math.pow(Math.abs(s),.68);
+                rim.push([x,y,front(x,y)]);
             }
-            tube(rim,.0019);
-            tube([[side*.054,center+.007,front(.054)],[side*.065,center+.007,.126],
-                [side*.077,center+.005,.079],[side*.08,center+.003,.044],[side*.08,center-.003,.036],[side*.078,center-.012,.019]],.0018);
+            tube(rim,.0017);
+            const [x,y,z]=rim[3];
+            tube([[x,y,z],[side*.063,y+.0005,z-.0003],[side*.069,y,z-.002]],.0019);
+            parts.push(temple(B,scene,side,y,z-.002));
         }
-        tube([[-.003,center+.006,.168],[0,center+.009,.17],[.003,center+.006,.168]],.0021);
+        const bridgeY=center+height*.34;
+        tube([[-.008,bridgeY,front(.008,bridgeY)],[-.003,bridgeY+.002,.17],
+            [0,bridgeY+.0025,.1705],[.003,bridgeY+.002,.17],[.008,bridgeY,front(.008,bridgeY)]],.0018);
         const frame=B.Mesh.MergeMeshes(parts,true);
         frame.name='cast-glasses';
         frame.parent=skin.parent;
@@ -111,6 +182,11 @@
     scope.updateCastHeadwear=function(B,rig,face,eyewear) {
         const surface=rig.castSurface;
         if(!surface || (surface.face===face && surface.eyewear===eyewear)) return;
+        if(surface.cleaned && rig.overlay?.material && face===surface.face) {
+            rig.overlay.material.diffuseTexture.updateURL(face);
+            rig.overlay.material.emissiveTexture.updateURL(face);
+        }
+        surface.cleaned=null;
         surface.face=face;surface.eyewear=eyewear;
         const revision=surface.revision=(surface.revision??0)+1;
         surface.frame?.dispose();surface.frame=null;
@@ -119,6 +195,11 @@
         function apply(fit) {
             if(surface.revision!==revision || rig.root.isDisposed()) return;
             if(eyewear==='glasses' || (eyewear!=='none' && fit.glasses)) surface.frame=glasses(B,surface.skin,fit);
+            if(surface.frame && fit.cleanFace && rig.overlay?.material) {
+                rig.overlay.material.diffuseTexture.updateURL(fit.cleanFace);
+                rig.overlay.material.emissiveTexture.updateURL(fit.cleanFace);
+                surface.cleaned=fit.cleanFace;
+            }
             if(fit.hair && rig.castHair) surface.sweep=sweep(B,rig.castHair,fit.hair);
         }
         const fallback={top:.33,bottom:.56};
