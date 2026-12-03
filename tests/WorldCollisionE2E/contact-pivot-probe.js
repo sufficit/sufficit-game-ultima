@@ -4,7 +4,7 @@ const pivotReplay = G.pivotReplay = {
     frames: 0, draws: [], movement: [], palmMax: 0, palmSamples: 0, contacts: 0,
     cpu: [], simulation: [], prepare: [], submit: [], gpu: [], sizes: new Set(), pending: [],
     stages: { meshes: [], callbacks: [], dispatch: [] },
-    rafIntervals: [], rafDelay: [],
+    rafIntervals: [], rafDelay: [], submissionIntervals: [],
     enableProfile({ measureStages, captureGpu }) {
         const originalFrame = engine._processFrame;
         const replay = this;
@@ -79,6 +79,8 @@ const pivotReplay = G.pivotReplay = {
         }
         if (this.gl) this.stageTimes = { meshes: 0, callbacks: 0, dispatch: 0, grass: 0, canopy: 0, path: 0, water: 0 };
         this.submitted = performance.now();
+        if (this.lastSubmission !== null) this.submissionIntervals.push(this.submitted - this.lastSubmission);
+        this.lastSubmission = this.submitted;
     },
     afterDraw() {
         if (!this.active) return;
@@ -156,7 +158,7 @@ const pivotReplay = G.pivotReplay = {
         return [p.x / engine.getRenderWidth(), p.y / engine.getRenderHeight()];
     },
     run(key, frames) {
-        this.lastDraw = this.lastDrawTimestamp = null;
+        this.lastDraw = this.lastDrawTimestamp = this.lastSubmission = null;
         this.key = key;
         this.frames = frames;
         G.ultimaFixedStep = 1/60;
@@ -203,8 +205,8 @@ const pivotReplay = G.pivotReplay = {
             palmError: palmContact.errors(),
             px: player.position.x, pz: player.position.z, collisions: obstacles.has(this.load),
             dragging: !!gardenCarry.status()?.dragging, palmMax: this.palmMax, palmSamples: this.palmSamples,
-            render: { adapter: engine.getGlInfo().renderer, sizes: [...this.sizes], maxFps: engine.maxFPS ?? null },
+            render: { adapter: engine.getGlInfo().renderer, alpha: engine._gl?.getContextAttributes()?.alpha, sizes: [...this.sizes], maxFps: engine.maxFPS ?? null },
             cpu: this.cpu, simulation: this.simulation, prepare: this.prepare, submit: this.submit, gpu: this.gpu,
-            rafIntervals: this.rafIntervals, rafDelay: this.rafDelay, stages: this.stages, contacts: this.contacts, movement: this.movement, draws: this.draws };
+            submissionIntervals: this.submissionIntervals, rafIntervals: this.rafIntervals, rafDelay: this.rafDelay, stages: this.stages, contacts: this.contacts, movement: this.movement, draws: this.draws };
     }
 };

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.Playwright;
 using static BrowserTest;
@@ -10,17 +11,31 @@ internal static class ContactPivot
         var cases = profile
             ? Enumerable.Range(0, 6).Select(i => (side: 1, debug: i % 4 is 0 or 3, trial: i / 2 + 1))
             : new[] { -1, 0, 1 }.Select(side => (side, debug: true, trial: 0));
-        foreach (var (side, debug, trial) in cases)
+        var options = new BrowserNewPageOptions { HasTouch = !MainThread && !profile, ViewportSize = new() { Width = 1120, Height = 780 } };
+        // A compositor can assign successive windows different display clocks on a mixed-refresh desktop.
+        // Reuse the surface in this control; ReplayAsync still reloads and stages the garden for every trial.
+        var sameWindow = profile && Environment.GetEnvironmentVariable("ULTIMA_PIVOT_SAME_WINDOW") == "1";
+        var shared = sameWindow ? await browser.NewPageAsync(options) : null;
+        var sharedErrors = shared == null ? null : TrackErrors(shared);
+        try
         {
-            var page = await browser.NewPageAsync(new() { HasTouch = !MainThread && !profile, ViewportSize = new() { Width = 1120, Height = 780 } });
-            try { await ReplayAsync(page, fixture, side, debug, trial); }
-            finally { await page.CloseAsync(); }
+            foreach (var (side, debug, trial) in cases)
+            {
+                var page = shared ?? await browser.NewPageAsync(options);
+                try { await ReplayAsync(page, fixture, side, debug, trial, sameWindow, sharedErrors ?? TrackErrors(page)); }
+                finally
+                {
+                    if (shared == null) await page.CloseAsync();
+                    else await page.UnrouteAllAsync();
+                }
+            }
         }
+        finally { if (shared != null) await shared.CloseAsync(); }
     }
 
-    private static async Task ReplayAsync(IPage page, string fixture, int side, bool debug, int trial)
+    private static async Task ReplayAsync(IPage page, string fixture, int side, bool debug, int trial, bool sameWindow,
+        ConcurrentQueue<string> errors)
     {
-        var errors = TrackErrors(page);
         if (int.TryParse(Environment.GetEnvironmentVariable("ULTIMA_REPLAY_WINDOW_X"), out var left))
             await PositionWindowAsync(page, left);
         if (trial > 0)
@@ -75,8 +90,9 @@ internal static class ContactPivot
             await page.EvaluateAsync("""
                 label => {
                     performance.mark(label + "/begin");
-                    const state = window.pivotOwner = { label, intervals: [], previous: null, hidden: false };
+                    const state = window.pivotOwner = { label, intervals: [], delays: [], previous: null, hidden: false };
                     const tick = t => {
+                        state.delays.push(performance.now() - t);
                         state.hidden ||= document.hidden;
                         if (state.previous !== null) state.intervals.push(t - state.previous);
                         state.previous = t;
@@ -96,7 +112,8 @@ internal static class ContactPivot
                 delete window.pivotOwner;
                 const intervals = state.intervals.sort((a,b) => a-b);
                 const count = intervals.length;
-                return { count, p95: count ? intervals[Math.ceil(count * .95) - 1] : null,
+                const delays = state.delays.sort((a,b) => a-b);
+                return { count, callbackDelayP95: delays.length ? delays[Math.ceil(delays.length * .95) - 1] : null, p95: count ? intervals[Math.ceil(count * .95) - 1] : null,
                     hidden: state.hidden, focused: document.hasFocus() };
             }
             """) : null;
@@ -136,22 +153,25 @@ internal static class ContactPivot
                 Check(stage.Value.GetArrayLength() == submissions, "missing render stage", stage.Name);
                 stageP95Ms.Add(stage.Name, P95(stages, stage.Name));
             }
-        var interval = P95(timing, "draws");
+        // Each input segment has its own first draw. Polling gaps between segments are outside the replay.
+        Check(timing.GetProperty("submissionIntervals").GetArrayLength() == timing.GetProperty("draws").GetArrayLength(),
+            "draw starts paired with callback starts");
+        var interval = P95(timing, "submissionIntervals");
         JsonElement? afterReplayIdle = null;
         if (trial > 0)
         {
             await RenderAsync<object?>(page, "() => pivotReplay.stopDrawing()");
             afterReplayIdle = await MeasureIdleAsync(page);
         }
-        Log(new { Mode, side, debug, trial, mass, measureStages, captureGpu, idleTiming, afterReplayIdle, owner, stageP95Ms, turnDegrees = turn*180/Math.PI, frames,
+        Log(new { Mode, side, debug, trial, mass, measureStages, captureGpu, sameWindow, idleTiming, afterReplayIdle, owner, stageP95Ms, turnDegrees = turn*180/Math.PI, frames,
             rafIntervalP95 = timing.GetProperty("rafIntervals").GetArrayLength() > 0 ? P95(timing,"rafIntervals") : (double?)null,
             rafDelayP95 = timing.GetProperty("rafDelay").GetArrayLength() > 0 ? P95(timing,"rafDelay") : (double?)null,
             skipped = frames - submissions, render = timing.GetProperty("render"),
             palmMaxCm = Number(reversed,"palmMax"), movementP95Ms = P95(timing,"movement"), simulation = P95(timing,"simulation"), prepare = P95(timing,"prepare"),
             submit = P95(timing,"submit"), cpu = P95(timing,"cpu"), gpuSamples = timing.GetProperty("gpu").GetArrayLength(),
             gpu = timing.GetProperty("gpu").GetArrayLength() > 0 ? P95(timing,"gpu") : (double?)null,
-            averageFps = 1000d / timing.GetProperty("draws").EnumerateArray().Average(x => x.GetDouble()),
-            renderedP95Ms = interval, within60FpsBudget = interval <= 1000d/60, within90 = interval <= 1000d/90 });
+            averageFps = 1000d / timing.GetProperty("submissionIntervals").EnumerateArray().Average(x => x.GetDouble()),
+            callbackStartP95Ms = P95(timing, "draws"), renderedP95Ms = interval, within60FpsBudget = interval <= 1000d/60, within90 = interval <= 1000d/90 });
 
         if (trial == 0 && side != 0)
         {

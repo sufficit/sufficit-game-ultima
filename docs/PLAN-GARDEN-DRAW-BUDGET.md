@@ -147,3 +147,65 @@ Every worker run submitted all 130 frames. Some UI checks and builds ran on the
 same workstation during this capture. Treat the ranges as diagnostic only.
 Next compare display presentation and window animation cadence at this same
 native size in isolation. Checkpoint 3 remains open.
+
+### Native resolution and presentation on a mixed-refresh desktop
+
+The replay now measures the interval between starts of `scene.render()` on submitted frames.
+`callbackStartP95Ms` retains the earlier frame-loop metric. The owner sampler also reports
+callback arrival delay relative to its animation timestamp. All timing distributions omit
+the polling gaps between the push, hold and reverse segments.
+
+An X11 control placed the test window at screen X = 2049 on the 99.96 Hz output and used
+the earlier AOT artifact. On all twelve runs the window clock's p95 was 16.7–16.8 ms and
+the callback-start p95 on drawn frames was 17.3–17.5 ms. Window placement alone did not
+establish a 100 Hz callback cadence.
+
+The Wayland comparison used a fresh AOT build from 5311716, RADV, a fixed 1120 × 780
+buffer, the Standard garden and Babylon stage timers. Each entry below is the draw interval
+p95 in ms for one of three trials. Grass parity, grip and collision assertions passed.
+
+| Mode | Overlays on | Overlays off |
+| --- | --- | --- |
+| Main | 10.4, 18.0, 21.6 | 17.1, 10.3, 17.0 |
+| Worker | 20.3, 26.6, 35.1 | 20.2, 10.2, 43.1 |
+
+All 1,560 frames were submitted. The worker's third plain run had exclusively 10.001 ms
+display scheduler intervals inside the replay markers, yet owner animation and compositor
+presentation intervals both reached 40.0 ms at p95. The worker's complete CPU callback
+p95 was 5.4 ms. This trace measures browser presentation feedback on the shared desktop.
+It does not identify the cause of the missed display opportunities.
+
+Two separate loopback experiments used the same artifact and replay. Fusing tile
+visibility and wind updates removed a traversal and temporary arrays, but the median
+grass-stage p95 remained 1.10 ms on main and 1.05 ms on worker. One main trial ran at
+roughly one callback per second while the page reported visible and focused. Keep it in
+the results. It had insufficient presentation events to calculate a presentation p95.
+
+Requesting an opaque WebGL drawing buffer instead gave six worker trials at 10.2 ms
+and six compositor presentation p95 values of 10.0 ms. The display scheduler requested
+10.001 ms for every tick. Restoring the original alpha channel in fresh windows gave one
+passing worker run out of six. To test whether the alpha channel caused this difference,
+we alternated both contexts in one window, reversing their order in the second pair.
+All twelve worker runs reached 10.1–10.2 ms and all twelve presentation p95 values
+were 10.0 ms. This comparison provides no reason to change the shipped WebGL context.
+
+Set `ULTIMA_PIVOT_SAME_WINDOW=1` for a timing control that reloads the game and stages the
+same log in one browser tab. The default timing run opens a fresh browser context per
+trial. The same-window control shares browser storage and caches across trials. Verify
+the display clock inside each interaction using the Chromium trace; a desktop-wide
+refresh-rate setting or a blank-page measurement cannot establish the in-game cadence.
+
+With the original renderer and the same-window control, main passed all six trials
+(draw p95 10.1–10.2 ms, compositor p95 10.0 ms). The worker passed the first trial
+with 134 consecutive 10.001 ms scheduler intervals. In the remaining five worker trials
+every scheduler interval was 16.666 ms; draw p95 was 16.8–19.6 ms. Even a reused tab
+can change cadence across reloads. All twelve trials submitted all 130 frames.
+
+A final same-window control used the two updated browser scripts from 6b71d48, the
+original WebGL alpha channel and the same native AOT garden. With stage wrappers, GPU
+queries, owner sampling and Chromium tracing disabled, the six main p95 values were
+17.6, 17.3, 17.3, 17.2, 17.3 and 17.3 ms. Worker values were 19.6, 19.2, 19.1, 19.3,
+19.7 and 19.3 ms. Both modes submitted every frame. Neither loopback renderer change
+was retained. Checkpoint 3 remains open. The next isolation test is the same replay
+with only the 100 Hz output active; this changes the shared desktop and needs the
+operator's agreement.
