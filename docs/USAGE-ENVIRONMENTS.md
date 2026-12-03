@@ -115,7 +115,7 @@ override the haircut suggested by the portrait. The bob derives from the origina
 The renderer applies updated profiles to existing actors.
 
 The Babylon renderer draws 9,000 tapered strands over a matte inner volume on up to four nearby
-cast members. The strands are 0.09–0.154 mm wide at the root in bind space. Farther away it
+cast members. The inner volume takes the same color as the strands and fades into them at the hairline. The strands are 0.09–0.154 mm wide at the root in bind space. Farther away it
 draws the existing low-cost groom. Strand roots follow the head joint while the tips bend with the
 world wind and the actor's movement. Rain gradually darkens and weighs down exposed strands, with
 slower drying after the weather clears. Overhead scene boxes shelter the actors beneath them.

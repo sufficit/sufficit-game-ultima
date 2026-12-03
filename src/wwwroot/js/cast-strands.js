@@ -23,30 +23,39 @@
     }
 
     // A matte inner volume integrates fibers thinner than a pixel over the scalp.
-    // Its perimeter stops above the tips, which remain individual geometry.
+    // The outer rows fade under the strand roots instead of ending at a hard rim.
     function innerVolume(B, scene, bind, bob, dry) {
-        const rings = [], samples = 64;
-        for (let ring = 0; ring <= 15; ring++) {
-            const height = ring / 15;
+        const rings = [], colors = [], samples = 96, lastRing = 24;
+        for (let ring = 0; ring <= lastRing; ring++) {
+            const height = ring / lastRing;
             const points = [];
-            for (let sample = 0; sample < samples; sample++) {
+            for (let sample = 0; sample <= samples; sample++) {
                 const angle = sample * TAU / samples, front = Math.max(0, Math.cos(angle));
                 const edge = 1.89 - .85 * front ** 3;
-                const curl = Math.sin(angle * 5 + .7) * .027 + Math.sin(angle * 11) * .015;
-                const bottom = edge - .018 + curl + (bob ? .50 * (1 - front ** 3) : 0);
+                const curl = Math.sin(angle * 5 + .7) * .030 + Math.sin(angle * 13) * .019;
+                const bottom = edge + .018 + curl + (bob ? .50 * (1 - front ** 3) : 0);
                 const spread = .012 + height * bottom;
                 points.push(guide(B, { angle, comb: 0, elevation: spread, length: 0, layer: -.003 }, 0, bob));
+                const shade = .96 + .034 * Math.cos(21 * angle - 6 * height + .7 * Math.sin(9 * angle));
+                const coverage = Math.min(1, (1 - height) / .16);
+                colors.push(shade, shade, shade, coverage * coverage * (3 - 2 * coverage));
             }
             rings.push(points);
         }
         const mesh = B.MeshBuilder.CreateRibbon('cast-hair-volume', {
-            pathArray: rings, closePath: true, sideOrientation: B.Mesh.DOUBLESIDE
+            pathArray: rings,
+            sideOrientation: B.Mesh.DOUBLESIDE
         }, scene);
+        // RibbonBuilder duplicates the vertices for the back side.
+        mesh.setVerticesData(B.VertexBuffer.ColorKind, Float32Array.from([...colors, ...colors]));
+        mesh.hasVertexAlpha = true;
         bind(mesh);
         mesh.numBoneInfluencers = 1;
         const material = new B.StandardMaterial('cast-hair-volume-matte', scene);
-        material.diffuseColor.copyFrom(dry).scaleInPlace(.86);
-        material.specularColor.set(.045,.037,.032);
+        material.diffuseColor.copyFrom(dry);
+        material.specularColor.set(.085,.078,.072);
+        material.specularPower = 42;
+        material.transparencyMode = B.Material.MATERIAL_ALPHABLEND;
         mesh.material = material;
         mesh.onDisposeObservable.addOnce(() => material.dispose());
         return mesh;
@@ -75,7 +84,7 @@
                 length: (bob ? .65 + .75 * (1 - front ** 3) : .53) * (.68 + .57 * c)
             };
             const start = i * VERTICES;
-            const shade = .79 + c * .36;
+            const shade = .88 + c * .21;
             const radius = .000045 + .000032 * c;
             const points = Array.from({ length: STEPS + 1 }, (_, step) => guide(B, strand, step / STEPS, bob));
             for (let step = 0; step <= STEPS; step++) {
@@ -150,7 +159,8 @@
                 }
             }
             material.diffuseColor.copyFrom(dry).scaleInPlace(1 - .22*damp);
-            volume.material.diffuseColor.copyFrom(dry).scaleInPlace(.86 - .19*damp);
+            volume.material.diffuseColor.copyFrom(material.diffuseColor);
+            volume.material.specularPower = 42 + 36*damp;
             material.specularColor.set(.18+.2*damp,.16+.2*damp,.14+.2*damp);
             material.specularPower = 48 + 60*damp;
             mesh.updateVerticesData(B.VertexBuffer.PositionKind,moved);
