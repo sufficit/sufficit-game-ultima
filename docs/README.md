@@ -18,9 +18,7 @@
 - [Decisões históricas](../decisions/) — input, visual e API.
 
 ## Planos ativos (`PLAN-*.md`)
-Cada frente de trabalho tem um plano próprio. Um plano permanece aberto
-enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
-[atividade](activities/) (veja o [AGENTS.md](../AGENTS.md)).
+Cada frente de trabalho tem um plano próprio. Um plano permanece aberto enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em [atividade](activities/) (veja o [AGENTS.md](../AGENTS.md)).
 
 - [Genius local no Ultima](PLAN-GENIUS-LOCAL.md) — integração da Guardiã com sessões e inferência local.
 - [LLM tool qualification](PLAN-LLM-TOOL-QUALIFICATION.md).
@@ -74,6 +72,7 @@ as medições de cada entrega.
 
 ## Atividades (`activities/`)
 
+- [Contact-pivot release gate](activities/202612031357-contact-pivot-release-gate.md).
 - [Player balance through turns](activities/202612010851-player-turn-balance.md).
 
 - [Relaxed crouching hands](activities/202612010042-relaxed-crouching-hands.md).
