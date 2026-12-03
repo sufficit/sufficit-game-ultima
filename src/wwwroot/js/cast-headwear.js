@@ -52,7 +52,7 @@
     // thick against the head. The upward edge follows the helix in bind pose.
     function temple(B, scene, side, hingeY, hingeZ) {
         const points = [
-            [.069, hingeY, hingeZ], [.0698, hingeY, .145],
+            [.066, hingeY, hingeZ], [.068, hingeY, .145],
             [.072, 1.580, .104], [.075, 1.582, .063],
             [.076, 1.582, .046], [.0755, 1.581, .035],
             [.074, 1.577, .027], [.072, 1.567, .018],
@@ -136,36 +136,78 @@
         return mesh;
     }
 
+    // A rolled acetate bevel around a constant-radius rounded rectangle. Each
+    // corner meets its adjacent straight at the same tangent. Both the path and
+    // the bevel wrap by index, so there are no end caps at the rim seam.
+    function moldedRim(B,scene,side,center,front) {
+        const profile=[], lens=[], positions=[], normals=[], indices=[], uvs=[];
+        const radius=.0095, halfWidth=.028, halfHeight=.0175;
+        for (let corner=0;corner<4;corner++) {
+            const mid=(corner+.5)*Math.PI/2;
+            const cx=.035+Math.sign(Math.cos(mid))*(halfWidth-radius);
+            const cy=center+Math.sign(Math.sin(mid))*(halfHeight-radius);
+            for (let step=0;step<=12;step++) {
+                const a=(corner+step/12)*Math.PI/2;
+                const nx=side*Math.cos(a), ny=Math.sin(a);
+                const x=side*cx+radius*nx, y=cy+radius*ny;
+                profile.push([x,y,nx,ny]);
+                lens.push([x,y,front(x,y)]);
+            }
+        }
+
+        const bevelSteps=16;
+        for (const [i,[x,y,nx,ny]] of profile.entries()) {
+            for(let j=0;j<bevelSteps;j++) {
+                const angle=j*2*Math.PI/bevelSteps, c=Math.cos(angle), t=Math.sin(angle);
+                // Rounded rectangular section with a broad polished face.
+                const offset=.0021*Math.sign(c)*Math.pow(Math.abs(c),.65);
+                const depth=.00145*Math.sign(t)*Math.pow(Math.abs(t),.65);
+                const px=x+nx*offset, py=y+ny*offset;
+                positions.push(px,py,front(px,py)+depth);
+                const radial=Math.sign(c)*Math.pow(Math.abs(c),1.35)/.0021;
+                const axial=Math.sign(t)*Math.pow(Math.abs(t),1.35)/.00145;
+                const normal=new B.Vector3(nx*radial+axial*.007*px/(.063**2),
+                    ny*radial-axial*.075,axial).normalize();
+                normals.push(normal.x,normal.y,normal.z);
+                uvs.push(i/profile.length,j/bevelSteps);
+                const next=(i+1)%profile.length, k=(j+1)%bevelSteps;
+                const a=i*bevelSteps+j, b=next*bevelSteps+j, d=i*bevelSteps+k, e=next*bevelSteps+k;
+                if(side>0) indices.push(a,d,b,b,d,e);
+                else indices.push(a,b,d,b,e,d);
+            }
+        }
+        const mesh=new B.Mesh('acetate-rim',scene), data=new B.VertexData();
+        Object.assign(data,{positions,normals,indices,uvs});
+        data.applyToMesh(mesh);
+        return {mesh,lens};
+    }
+
     function glasses(B,skin) {
         const scene=skin.getScene(), parts=[], lensPaths=[];
-        const tube=(points,radius)=>parts.push(B.MeshBuilder.CreateTube('frame-part',{
-            path:points.map(p=>new B.Vector3(...p)),radius,tessellation:8,cap:B.Mesh.CAP_ALL
-        },scene));
-        const center=1.574, height=.019;
+        const curvedBar=(points,radius)=>{
+            const path=B.Curve3.CreateCubicBezier(...points.map(p=>new B.Vector3(...p)),20).getPoints();
+            parts.push(B.MeshBuilder.CreateTube('acetate-bar',{path,radius,tessellation:16,cap:B.Mesh.CAP_ALL},scene));
+        };
+        const center=1.574;
         const front=(x,y)=>.169-.0035*(x/.063)**2+.075*(y-center);
         for(const side of [-1,1]) {
-            const rim=[];
-            for(let i=0;i<=48;i++) {
-                const a=i*Math.PI/24, c=Math.cos(a), s=Math.sin(a);
-                const x=side*(.0315+.0245*Math.sign(c)*Math.pow(Math.abs(c),.66));
-                const y=center+height*Math.sign(s)*Math.pow(Math.abs(s),.68);
-                rim.push([x,y,front(x,y)]);
-            }
-            tube(rim,.0017);
-            lensPaths.push(rim.slice(0,-1));
-            const [x,y,z]=rim[3];
-            tube([[x,y,z],[side*.063,y+.0005,z-.0003],[side*.069,y,z-.002]],.0019);
-            parts.push(temple(B,scene,side,y,z-.002));
+            const rim=moldedRim(B,scene,side,center,front);
+            parts.push(rim.mesh);
+            lensPaths.push(rim.lens);
+            const y=center+.007, z=front(.063,y);
+            curvedBar([[side*.062,y,z],[side*.065,y,z],[side*.066,y,z-.001],
+                [side*.066,y,z-.004]],.0018);
+            parts.push(temple(B,scene,side,y,z-.004));
         }
-        const bridgeY=center+height*.34;
-        tube([[-.008,bridgeY,front(.008,bridgeY)],[-.003,bridgeY+.002,.17],
-            [0,bridgeY+.0025,.1705],[.003,bridgeY+.002,.17],[.008,bridgeY,front(.008,bridgeY)]],.0018);
+        const y=center+.005, z=front(.007,y);
+        curvedBar([[-.0078,y,z],[-.0045,y+.005,z+.001],
+            [.0045,y+.005,z+.001],[.0078,y,z]],.0018);
         const frame=B.Mesh.MergeMeshes(parts,true);
         frame.name='cast-glasses';
         bindToHead(B,frame,skin);
         const material=new B.StandardMaterial('cast-acetate',scene);
-        material.diffuseColor=B.Color3.FromInts(48,36,33);
-        material.specularColor=new B.Color3(.48,.42,.38);
+        material.diffuseColor=B.Color3.FromInts(48,42,40);
+        material.specularColor=new B.Color3(.48,.47,.46);
         material.specularPower=62;
         frame.isPickable=false;frame.material=material;
         const lenses=clearLenses(B,skin,lensPaths,center);

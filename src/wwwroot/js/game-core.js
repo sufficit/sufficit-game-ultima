@@ -2939,7 +2939,7 @@
                 try { adapter = await navigator.gpu.requestAdapter(); }
                 catch (e) { adapter = null; }
             }
-            const antialias = !economy && !standardProfile;
+            const antialias = !economy && (!standardProfile || (!!authored?.cast && graphicsLevels.msaa !== 1));
             const adaptToDeviceRatio = false;
             if (adapter?.limits.maxVertexBuffers >= requiredVertexBuffers) {
                 const gpu = new BABYLON.WebGPUEngine(host.canvas, {
