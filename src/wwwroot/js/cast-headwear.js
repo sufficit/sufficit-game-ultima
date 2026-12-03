@@ -325,7 +325,7 @@
             const style=hairStyle ?? (fit.longHair ? 'bob' : 'short');
             if((fit.hair || style==='bob') && rig.castHair) surface.sweep=sweep(B,rig.castHair,fit.hair,style);
             const source=surface.sweep ?? rig.castHair;
-            if(source) surface.groom={source,build:()=>scope.createCastStrands(B,source,mesh=>bindToHead(B,mesh,surface.skin),style==='bob')};
+            if(source) surface.groom={source,build:()=>scope.createCastStrands(B,source,surface.skin,mesh=>bindToHead(B,mesh,surface.skin),style==='bob')};
             if (fit.features) {
                 surface.portraitFeatures=fit.features;
                 rig.refreshPortrait?.();

@@ -74,6 +74,10 @@
                     if (built) continue;
                     built=true;
                     surface.strands=surface.groom.build();
+                    if (!surface.strands) {
+                        surface.groom=null;
+                        continue;
+                    }
                     surface.groom.source.setEnabled(false);
                     detailed.add(surface);
                 }

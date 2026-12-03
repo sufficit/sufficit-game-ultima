@@ -5,14 +5,80 @@
 
     const COUNT = 9000, STEPS = 4, VERTICES = STEPS * 2 + 1;
     const TAU = Math.PI * 2;
-    const FLEX = Float32Array.from({ length: VERTICES }, (_, vertex) => (Math.floor(vertex / 2) / STEPS) ** 2);
+    const STATIONS = [0, .06, .39, .70, 1];
+    const scalpTables = new WeakMap();
+    const FLEX = Float32Array.from({ length: VERTICES }, (_, vertex) => STATIONS[Math.floor(vertex / 2)] ** 2);
     const fraction = value => value - Math.floor(value);
+
+    function scalpCoordinates(x, y, z) {
+        const u = x / .081, v = (z - .052) / .103;
+        return [Math.atan2(u,v), Math.atan2(Math.hypot(u,v), (y - 1.598) / .093)];
+    }
+
+    function hairline(angle) {
+        return 1.89 - .85 * Math.max(0, Math.cos(angle)) ** 3;
+    }
+
+    // Sample follicles by surface area on the actual bind-pose head triangles.
+    // The hairline mask excludes the face and ears, including their skin folds.
+    function scalpTable(B, skin) {
+        const positions = skin.getVerticesData(B.VertexBuffer.PositionKind);
+        const cached = scalpTables.get(positions);
+        if (cached) return cached;
+        const indices = skin.getIndices(), faces = [];
+        let total = 0;
+        for (let i = 0; i < indices.length; i += 3) {
+            const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3;
+            if (Math.min(positions[a+1],positions[b+1],positions[c+1]) < 1.53 ||
+                Math.max(Math.abs(positions[a]),Math.abs(positions[b]),Math.abs(positions[c])) > .074) continue;
+            const origin = B.Vector3.FromArray(positions,a);
+            const u = B.Vector3.FromArray(positions,b).subtract(origin);
+            const v = B.Vector3.FromArray(positions,c).subtract(origin);
+            const center = origin.add(u.add(v).scale(1/3));
+            const [angle, latitude] = scalpCoordinates(center.x,center.y,center.z);
+            if (latitude > hairline(angle) - .035) continue;
+            const cross = B.Vector3.Cross(u,v), area = cross.length() * .5;
+            if (area < 1e-9) continue;
+            const normal = cross.normalize();
+            if (B.Vector3.Dot(normal,new B.Vector3(center.x,center.y-1.598,center.z-.052)) < 0) normal.negateInPlace();
+            total += area;
+            faces.push({origin,u,v,normal,limit:total});
+        }
+        const table = {faces,total};
+        scalpTables.set(positions,table);
+        return table;
+    }
+
+    function follicle(table, i) {
+        const area = fraction((i + .5) * .61803398875) * table.total;
+        let low = 0, high = table.faces.length - 1;
+        while (low < high) {
+            const mid = (low + high) >> 1;
+            if (area < table.faces[mid].limit) high = mid;
+            else low = mid + 1;
+        }
+        const face = table.faces[low];
+        if (!face) return null;
+        const r = Math.sqrt(fraction((i + .5) * .569840291));
+        const s = fraction((i + .5) * .414213562);
+        return {point:face.origin.add(face.u.scale(r * (1-s))).addInPlace(face.v.scale(r*s)), normal:face.normal};
+    }
+
+    // Metres. Fine/new growth is more common at the fringe. Diameter and
+    // length are sampled independently and kept stable when the camera moves.
+    function shaftDiameter(rank, fringe) {
+        const fine = .10 + .14 * fringe;
+        if (rank < fine) return (.025 + .021 * rank / fine) * 1e-3;
+        if (rank > .92) return (.105 + .020 * (rank - .92) / .08) * 1e-3;
+        const middle = (rank - fine) / (.92 - fine);
+        return (.046 + .059 * (.65 * middle + .35 * middle ** .65)) * 1e-3;
+    }
 
     function guide(B, strand, t, bob) {
         const angle = strand.angle + strand.comb * t;
         const front = Math.max(0, Math.cos(angle));
         const spread = strand.elevation + strand.length * t;
-        const edge = 1.89 - .85 * front ** 3;
+        const edge = hairline(angle);
         const latitude = Math.min(spread, edge);
         const hang = Math.max(0, spread - edge);
         return new B.Vector3(
@@ -22,8 +88,10 @@
         );
     }
 
-    function build(B, source, bind, bob) {
+    function build(B, source, skin, bind, bob) {
         const scene = source.getScene();
+        const table = scalpTable(B,skin);
+        if (!table.faces.length) return null;
         const mesh = new B.Mesh('cast-hair-strands', scene);
         const vertexCount = COUNT * VERTICES;
         const positions = new Float32Array(vertexCount * 3);
@@ -33,29 +101,42 @@
         let index = 0;
         const fibers = [];
         for (let i = 0; i < COUNT; i++) {
-            const a = fraction((i + .5) * .61803398875), b = (i + .5) / COUNT;
-            const c = fraction((i + .5) * .754877666);
-            const angle = a * TAU;
+            const root = follicle(table,i);
+            const {point,normal:rootNormal} = root;
+            const [angle,elevation] = scalpCoordinates(point.x,point.y,point.z);
             const front = Math.max(0, Math.cos(angle));
-            const edge = 1.89 - .85 * front ** 3;
+            const variation = fraction((i + .5) * .754877666);
+            const lengthRank = fraction((i + .5) * .732050808);
+            const diameterRank = fraction((i + .5) * .643594253);
+            const fringe = Math.max(0, Math.min(1, 1 - (hairline(angle) - elevation) / .30));
+            const newGrowth = lengthRank < .08;
+            const lengthScale = newGrowth ? .10 + 3.2 * lengthRank : .46 + .86 * lengthRank;
+            const diameter = shaftDiameter(diameterRank,fringe);
             const strand = {
-                angle, elevation: Math.acos(1 - b * (1 - Math.cos(edge - .12))),
-                comb: (.36 + .6 * c) * Math.tanh(8 * Math.sin(angle - .27 + (c - .5) * .12)),
-                layer: .0006 + .006 * c,
-                length: (bob ? .65 + .75 * (1 - front ** 3) : .53) * (.68 + .57 * c)
+                angle, elevation,
+                comb: (.34 + .47 * variation) * Math.tanh(8 * Math.sin(angle - .27 + (variation - .5) * .12)),
+                layer: .0008 + .006 * variation,
+                length: (bob ? .65 + .75 * (1 - front ** 3) : .53) * lengthScale
             };
-            const start = i * VERTICES;
-            const shade = .88 + c * .21;
-            const radius = .000045 + .000032 * c;
-            const points = Array.from({ length: STEPS + 1 }, (_, step) => guide(B, strand, step / STEPS, bob));
+            const start = i * VERTICES, shade = .88 + variation * .21;
+            const offset = point.subtract(guide(B,strand,0,bob));
+            const points = STATIONS.map(t => guide(B,strand,t,bob).addInPlace(offset.scale((1-t)**4)));
+            points[0] = point.subtract(rootNormal.scale(.0007));
+            // The buried root and the first exposed point cross the source
+            // triangle along its normal, before the shaft turns into the groom.
+            points[1] = point.add(rootNormal.scale(.00125));
+            let length = 0;
+            for (let step = 1; step <= STEPS; step++) length += B.Vector3.Distance(points[step-1],points[step]);
             for (let step = 0; step <= STEPS; step++) {
-                const t = step / STEPS, point = points[step];
+                const t = STATIONS[step], point = points[step];
                 const tangent = points[Math.min(STEPS, step + 1)].subtract(points[Math.max(0, step - 1)]).normalize();
                 const outward = new B.Vector3(point.x, (point.y - 1.598) * .75, point.z - .052).normalize();
-                const side = B.Vector3.Cross(tangent, outward).normalize();
+                const side = B.Vector3.Cross(tangent, outward);
+                if (side.lengthSquared() < 1e-10) side.copyFrom(B.Vector3.Cross(tangent, B.Axis.X));
+                side.normalize();
                 const normal = B.Vector3.Cross(side, tangent).normalize();
                 const row = start + step * 2;
-                const width = radius * (1 - t * .72);
+                const width = diameter * .5 * (1 - (newGrowth ? .60 : .20) * t ** 4);
                 const count = step === STEPS ? 1 : 2;
                 for (let sideIndex = 0; sideIndex < count; sideIndex++) {
                     const vertex = count === 1 ? point : point.add(side.scale(sideIndex ? -width : width));
@@ -75,7 +156,8 @@
                     indices[index++] = next;
                 }
             }
-            fibers.push({ start, phase: c * TAU, flow: Math.sin(angle), length: bob ? 1 : .46 });
+            const flexibility = Math.min(1.35, Math.max(.08, length / .12 * (.000075 / diameter) ** 1.3));
+            fibers.push({ start, phase: variation * TAU, flow: Math.sin(angle), flexibility });
         }
         const data = new B.VertexData();
         Object.assign(data, { positions, normals, indices, colors });
@@ -104,11 +186,11 @@
             const gust = Math.min(1, Math.hypot(leanX, leanZ));
             for (const fiber of fibers) {
                 const flutter = Math.sin(time * 6.5 + fiber.phase) * (.0011 + .004 * gust) * (1 - .78*damp);
-                const bend = fiber.length * (1 - .5*damp);
+                const bend = fiber.flexibility * (1 - .5*damp);
                 const dx = leanX * .027 * bend + flutter - fiber.flow * damp * .006;
-                const dy = -damp * .013 * fiber.length;
+                const dy = -damp * .013 * fiber.flexibility;
                 const dz = leanZ * .027 * bend + flutter * .34;
-                for (let v = 2; v < VERTICES; v++) {
+                for (let v = 4; v < VERTICES; v++) {
                     const i = (fiber.start + v) * 3, flex = FLEX[v];
                     moved[i] = rest[i] + flex * dx;
                     moved[i+1] = rest[i+1] + flex * dy;
