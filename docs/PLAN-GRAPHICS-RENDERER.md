@@ -327,7 +327,14 @@ until the maintainer says otherwise:
      Babylon-only preferences. Local Release AOT Chromium `graphics-resolution`
      verified all five active scene values, their persistence after reload, and
      reset, including resolution changes and resizing.
-   - Pending page integration includes station selection and animation sounds.
+   - Collection audio is verified end to end in the Graphics and Babylon
+     workers. On a local Release AOT build from bbf5ba0, Chromium's
+     `backpack` scenario observed one object-collection sound and one
+     digging sound for each of the three soil layers. It counts starts on
+     a running Web Audio context and distinguishes the two cue durations.
+   - Station selection remains open for the Graphics host. The existing
+     `office` scenario passed locally on Babylon, including station
+     selection, mission filtering, walking and collision checks.
      Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
      routed to the scene's remote bodies, without a scenario yet.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
@@ -345,6 +352,7 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, finish station selection and animation sounds in
-the Graphics host. Station selection depends on hosting authored scenes from
-the environment browser, which currently starts Babylon directly.
+Next action: checkpoint 9, host the authored office in Graphics before
+routing station selection to that scene. The existing office scenario
+covers the catalog geometry, interior navigation and mission filtering
+that the new host needs to preserve.

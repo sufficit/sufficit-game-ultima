@@ -20,10 +20,14 @@ internal sealed partial class Backpack(IBrowser browser)
         var errors = TrackErrors(page);
         await page.AddInitScriptAsync("""
             (() => {
-                window.gatherSounds = 0;
+                window.collectionSounds = { gather: 0, dig: 0 };
                 const start = AudioBufferSourceNode.prototype.start;
                 AudioBufferSourceNode.prototype.start = function (...args) {
-                    if (this.buffer && this.buffer.duration < 0.11) window.gatherSounds++;
+                    if (this.buffer && this.context.state === 'running') {
+                        const duration = this.buffer.duration;
+                        if (Math.abs(duration - 0.07) < 0.002) window.collectionSounds.gather++;
+                        if (Math.abs(duration - 0.10) < 0.002) window.collectionSounds.dig++;
+                    }
                     return start.apply(this, args);
                 };
             })();
@@ -46,7 +50,7 @@ internal sealed partial class Backpack(IBrowser browser)
         await UntilAsync(async () => await GestureMinAsync(page) < -.40,
             "a coleta confirmada deve acionar o gesto");
         await EndGestureProbeAsync(page);
-        await UntilAsync(async () => await page.EvaluateAsync<int>("() => window.gatherSounds") == 1,
+        await UntilAsync(async () => await page.EvaluateAsync<int>("() => window.collectionSounds.gather") == 1,
             "a marca de som da coleta não tocou");
         await UntilAsync(async () => await EnabledAsync(page) == false, "coleta esconde o toco");
         await PointAtAsync(page, new(X: 1, Z: 9));
@@ -76,7 +80,11 @@ internal sealed partial class Backpack(IBrowser browser)
             }
             await UntilAsync(async () => before - (await ProjectAsync(page, soil)).Alt > .35 * layer,
                 $"aprofunda a camada {layer}");
+            await UntilAsync(async () => await page.EvaluateAsync<int>("() => window.collectionSounds.dig") == layer,
+                $"a camada {layer} deve acionar exatamente um som de escavação");
         }
+        Check(await page.EvaluateAsync<int>("() => window.collectionSounds.gather") == 1,
+            "uma escavação não repete o som de coleta do objeto");
         var after = (await ProjectAsync(page, soil)).Alt;
         if (!Touch) await CheckGroundPreviewAsync(page, soil, after);
         var saved = await RecordsAsync(page);
@@ -120,7 +128,7 @@ internal sealed partial class Backpack(IBrowser browser)
         Check(errors.IsEmpty, "erros no navegador", errors);
         Log(new { build, mode = Mode, touch = Touch, deviceScaleFactor = Dpr, items = saved.Select(r => r.Item),
             depth = before - after, reload = true, legacyDepth = legacyBefore - legacyAfter,
-            atomicAcrossTabs = true, hoverTested = !Touch });
+            atomicAcrossTabs = true, hoverTested = !Touch, sounds = new { gather = 1, dig = 3 } });
     }
 
     private static Task NavigateAsync(IPage page) => page.GotoAsync(GameUrl(),
