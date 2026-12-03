@@ -5,32 +5,14 @@ internal static partial class OfficeBrowser
 {
     internal static async Task RunAsync(IBrowser browser)
     {
-        const string testKey = "synthetic-browser-key-office-verification";
         var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1360, Height = 860 } });
         var errors = TrackErrors(page);
-        var requested = 0;
-        var allowBoard = false;
-        await page.RouteAsync("**/v1/game/environments/office/missions", async route =>
+        var missionRequests = 0;
+        page.Request += (_, request) =>
         {
-            if (!allowBoard)
-            {
-                await route.FulfillAsync(new() { Status = 503, ContentType = "application/json", Body = "{}" });
-                return;
-            }
-            Check(route.Request.Headers.TryGetValue("authorization", out var authorization) &&
-                authorization == "Bearer " + testKey, "The office sends its bearer key in the header.");
-            var count = Math.Min(Interlocked.Increment(ref requested), 2);
-            await route.FulfillAsync(new()
-            {
-                ContentType = "application/json",
-                Body = $$"""
-                    {"missions":[{"id":"daily-review","title":"Revisar fila","station":"review",
-                    "complete":{{(count == 2 ? "true" : "false")}},
-                    "lastEvent":{"id":"job-1","kind":"task.completed","target":"daily-summary","agent":"Agente de revisão"},
-                    "objectives":[{"kind":"task.completed","target":"daily-summary","count":{{count}},"required":2}]}]}
-                    """
-            });
-        });
+            if (new Uri(request.Url).AbsolutePath == "/v1/game/environments/office/missions")
+                Interlocked.Increment(ref missionRequests);
+        };
 
         await page.RouteAsync("**/environments.json", async route =>
         {
@@ -160,30 +142,8 @@ internal static partial class OfficeBrowser
         await page.Keyboard.PressAsync("Tab");
         Check(await Button("Ambientes").EvaluateAsync<bool>("element => element === document.activeElement"),
             "Keyboard focus enters the shared panel in order.");
-        await Button("Missões").ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Revisão" }).ClickAsync();
-        Check(await Button("Revisão").GetAttributeAsync("aria-pressed") == "true", "Station selection is visible.");
-        if (GraphicsRenderer)
-            await WaitAsync(() => GraphicsStatsAsync("s => s.station === 'review'"), "The worker receives the selected station.");
-        var api = new UriBuilder(page.Url) { Path = "/", Query = "" };
-        await page.GetByLabel("Endereço da API").FillAsync(api.Uri.AbsoluteUri);
-        var key = page.GetByLabel("Chave de missões");
-        await key.FillAsync(testKey);
-        await Button("Conectar").ClickAsync();
-        await page.GetByText("A API de missões está indisponível neste servidor.").WaitForAsync();
-
-        allowBoard = true;
-        await key.FillAsync(testKey);
-        await Button("Conectar").ClickAsync();
-        await page.GetByText("Revisar fila", new() { Exact = true }).WaitForAsync();
-        await page.GetByText("1 / 2", new() { Exact = true }).WaitForAsync();
-        await page.GetByText("Concluída", new() { Exact = true }).WaitForAsync(new() { Timeout = 15_000 });
-        await Button("Operações").ClickAsync();
-        await page.GetByText("Nenhuma missão nesta estação.").WaitForAsync();
-        if (GraphicsRenderer)
-            await WaitAsync(() => GraphicsStatsAsync("s => s.station === 'operations'"), "The worker receives station changes.");
-        await Button("Revisão").ClickAsync();
-        await page.GetByText("Agente de revisão", new() { Exact = false }).WaitForAsync();
+        Check(await Button("Missões").CountAsync() == 0 && await page.GetByLabel("Chave de missões").CountAsync() == 0,
+            "The office panel has no mission entry or credentials form.");
 
         await page.SetViewportSizeAsync(390, 844);
         await WaitAsync(FillsViewportAsync, "The office fills the mobile viewport.");
@@ -195,9 +155,6 @@ internal static partial class OfficeBrowser
             await page.SetViewportSizeAsync(1360, 860);
             await page.ScreenshotAsync(new() { Path = capture });
         }
-        await Button("Desconectar").ClickAsync();
-        await key.WaitForAsync();
-        Check(await key.InputValueAsync() == "", "The key is cleared after disconnection.");
         await Button("Ambientes").ClickAsync();
         await Button("Jardim").ClickAsync();
         await page.Locator("#game-canvas").WaitForAsync();
@@ -206,8 +163,9 @@ internal static partial class OfficeBrowser
         if (GraphicsRenderer)
             await WaitAsync(() => GraphicsStatsAsync("s => s.interiorBoxes === 0 && s.chunks >= 25"),
                 "Returning to the garden starts the Graphics terrain scene.");
+        Check(missionRequests == 0, "Office navigation does not request missions.");
         Check(errors.IsEmpty, "Browser page errors", errors);
-        Log(new { build, graphics = GraphicsRenderer, office = true, board = true, desktop = true, mobile = true, atGlass });
+        Log(new { build, graphics = GraphicsRenderer, office = true, missionRequests, desktop = true, mobile = true, atGlass });
 
         Task<bool> GraphicsStatsAsync(string condition) => page.EvaluateAsync<bool>(
             $"async () => {{ const s = await globalThis.ultimaGraphicsStats?.(); return !!s && ({condition})(s); }}");

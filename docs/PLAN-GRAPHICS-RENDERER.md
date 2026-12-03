@@ -336,16 +336,16 @@ until the maintainer says otherwise:
      the same catalog as Babylon. It builds instanced geometry, applies
      interior finishes, lights and signs, and reuses the authored movement
      bounds and colliders. The follow camera checks solid scene geometry
-     and the HUD shows the interior radar. Mission station changes reach
-     the worker. The explicit entry point is
+     and the HUD shows the interior radar. The explicit entry point is
      `/environments?id=office&renderer=graphics`. Local Release AOT Chromium
      verified the data-only preview, reception and meeting room route,
      avatar gait, glass collision, camera containment and drag, station
      routing and mission filtering, indoor HUD, desktop and mobile viewport,
      and return to the Graphics garden. The office navigation and mission
      scenario passed on Babylon WebGL with the same floor plan and dynamic
-     cast disabled in the fixture. Office-specific NPC portraits and cast
-     remain open.
+     cast disabled in the fixture. The in-game mission panel was subsequently
+     removed by request. The server API remains available. Office-specific NPC
+     portraits and cast remain open.
      The `shared-environment` scenario passed on the Graphics worker with two
      independent Chromium clients and a disposable signaling API. Each client
      saw the other's rigged avatar, position and heading. Entering and leaving

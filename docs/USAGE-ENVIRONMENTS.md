@@ -17,9 +17,8 @@ behind the character and aims with mouse movement. Scroll to adjust between
 1.85 m and 3.80 m in clear space. Walls can reduce the distance.
 **Esc** releases the pointer. [Camera controls](USAGE-JOGO.md#camera-views)
 
-Open **Painel → Missões** to see the board and filter by station. Use
-**Painel → Ambientes** to return to the environment picker. The office can
-be explored without a connection to the mission API.
+Use **Painel → Ambientes** to return to the environment picker.
+The walkable office has no in-game mission controls.
 
 Players using the same multiplayer invitation keep the same room when they
 change environments. The office shows each player while they are in the
@@ -213,13 +212,12 @@ For agents, the office board is
 `/v1/game/environments/office/missions`. An unauthenticated request returns
 `401`. Hosted credentials are stored as separate `author` and `agent` entries
 in the workspace Secret `ultima-mission-credentials`. Give each integration
-only the role it needs. The browser board can connect with the agent role.
+only the role it needs.
 
 Configure `ULTIMA_MISSIONS_AUTHOR_KEY` and `ULTIMA_MISSIONS_AGENT_KEY` on the
 ASP.NET Core server with distinct random tokens of at least 32 characters.
 Both roles can read missions and submit events. The author role can also
-publish definitions. The office client accepts a key when connecting and
-keeps it in browser memory until disconnection. Use HTTPS for remote servers.
+publish definitions. Use HTTPS for remote servers.
 
 | Request | Role | Purpose |
 | --- | --- | --- |
@@ -265,8 +263,8 @@ provided by the caller and the key authorizes the request.
 
 The API keeps an independent board per environment ID. Its keys are shared across
 those boards in this pilot. It supports
-authoring through the API. The browser board is for watching progress.
-Agents are launched and managed by the operator's own service. The mission
+authoring and progress reads through the API. Agents are launched and managed
+by the operator's own service. The mission
 store uses `missions.json` in `ULTIMA_DATA_DIR` and expects one API
 writer process per data directory. The mission API requires server keys
 even when the client was deployed separately through GitHub Pages.

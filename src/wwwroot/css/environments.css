@@ -20,14 +20,13 @@
     font-size: clamp(1.7rem, 3vw, 2.7rem);
 }
 
-.environment__header p,
-.environment__mission p {
+.environment__header p {
     margin: .3rem 0;
 }
 
 .environment__workplace {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: 1rem;
     max-width: 100rem;
@@ -58,14 +57,7 @@
     right: .85rem;
 }
 
-.environment__mission-board { display: grid; gap: .8rem; }
-.environment__connect { display: grid; gap: .8rem; }
-.environment__mission { border-top: 1px solid var(--sui-border, #385044); padding-top: .7rem; }
-.environment__mission h3, .environment__status, .environment__mission-board h2 { margin: 0; }
-.environment__mission ul { padding-left: 1.2rem; }
-
 @media (max-width: 780px) {
-    .environment__workplace { grid-template-columns: minmax(0, 1fr); }
     .environment__scene { height: clamp(17rem, 49vh, 27rem); }
     .environment__header { flex-wrap: wrap; }
 }
