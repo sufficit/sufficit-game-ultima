@@ -18,7 +18,7 @@
         function lens(left,right) {
             const tops=[], bottoms=[];
             for (let x=left;x<=right;x++) {
-                const top=band(x,28,38), bottom=band(x,49,58);
+                const top=band(x,24,40), bottom=band(x,47,60);
                 if (top!==null && bottom!==null) { tops.push(top); bottoms.push(bottom); }
             }
             if (tops.length < (right-left)*.55) return null;

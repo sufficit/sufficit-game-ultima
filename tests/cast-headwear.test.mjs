@@ -17,6 +17,9 @@ test('glasses require paired lower rims, outside edges and a bridge', () => {
     assert.equal(globalThis.castPortraitFeatures(rgba).glasses,false);
     bar(17,47,51,53,35);bar(53,81,51,53,35);
     assert.equal(globalThis.castPortraitFeatures(rgba).glasses,true);
+    // Slight tilt in the source crop can place a top rim closer to the brow.
+    bar(59,79,30,35,255);bar(59,79,25,27,35);
+    assert.equal(globalThis.castPortraitFeatures(rgba).glasses,true);
     bar(48,52,29,40,255);
     assert.equal(globalThis.castPortraitFeatures(rgba).glasses,false);
 });
