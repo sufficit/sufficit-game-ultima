@@ -51,18 +51,17 @@
     touch-action: none;
 }
 
-.environment__scene-error,
-.environment__stations {
+.environment__scene-error {
     position: absolute;
+    top: .85rem;
     left: .85rem;
     right: .85rem;
 }
 
-.environment__scene-error { top: .85rem; }
-.environment__stations { bottom: .85rem; }
+.environment__mission-board { display: grid; gap: .8rem; }
 .environment__connect { display: grid; gap: .8rem; }
 .environment__mission { border-top: 1px solid var(--sui-border, #385044); padding-top: .7rem; }
-.environment__mission h3, .environment__status, .environment aside h2 { margin: 0; }
+.environment__mission h3, .environment__status, .environment__mission-board h2 { margin: 0; }
 .environment__mission ul { padding-left: 1.2rem; }
 
 @media (max-width: 780px) {
@@ -111,16 +110,6 @@
 .environment--walk .environment__header h1 { font-size: clamp(1.15rem, 2vw, 1.6rem); }
 .environment--walk .environment__header p { display: none; }
 
-.environment--walk .environment__workplace > aside {
-    position: absolute;
-    top: calc(max(.8rem, env(safe-area-inset-top)) + 4.3rem);
-    right: max(.8rem, env(safe-area-inset-right));
-    width: min(23rem, calc(100% - 1.7rem));
-    max-height: calc(100% - 9rem);
-    overflow: auto;
-}
-
-.environment--walk .environment__stations { bottom: 3.5rem; }
 .environment__walk-note {
     position: absolute;
     bottom: .45rem;
@@ -141,5 +130,4 @@
 }
 @media (max-width: 480px) {
     .environment--walk .environment__header { gap: .35rem; }
-    .environment--walk .environment__workplace > aside { top: 6rem; }
 }

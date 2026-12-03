@@ -95,7 +95,9 @@ body[data-input="touch"] .hint-touch { display: inline; }
 
 /* Alternador do painel do jogo: canto superior direito */
 .ultima-panel-toggle {
-    position: absolute; top: .75rem; right: .75rem; z-index: 4;
+    position: absolute; z-index: 4;
+    top: max(.75rem, env(safe-area-inset-top));
+    right: max(.75rem, env(safe-area-inset-right));
     display: flex; gap: .35rem; flex-wrap: wrap; justify-content: flex-end;
 }
 
@@ -108,9 +110,12 @@ body[data-input="touch"] .hint-touch { display: inline; }
 
 /* Painel do jogo (Oficina, multiplayer, IA, ajuda): gaveta à direita, só quando aberto */
 .ultima-panel {
-    position: absolute; top: 3.7rem; right: .75rem;
-    width: var(--ultima-panel-w, min(340px, calc(100vw - 1.5rem)));
-    max-height: calc(100% - 5rem);
+    position: absolute;
+    top: calc(max(.75rem, env(safe-area-inset-top)) + 2.95rem);
+    right: max(.75rem, env(safe-area-inset-right));
+    width: var(--ultima-panel-w, 340px);
+    max-width: calc(100% - max(.75rem, env(safe-area-inset-left)) - max(.75rem, env(safe-area-inset-right)));
+    max-height: calc(100% - max(.75rem, env(safe-area-inset-top)) - max(1.3rem, env(safe-area-inset-bottom)) - 2.95rem);
     overflow-y: auto; overscroll-behavior: contain;
     z-index: 4;
 }
@@ -231,7 +236,7 @@ form.ultima-dialog__compose > :first-child { flex: 1 1 200px; min-width: 0; }
     .ultima-update, .ultima-announce, .ultima-hint { top: calc(env(safe-area-inset-top, 0px) + .7rem); }
     .ultima-announce + .ultima-hint { top: calc(env(safe-area-inset-top, 0px) + 3.2rem); }
     /* Tela limpa por padrão no celular: status, oficina, painel e chat ficam atrás do menu */
-    .ultima-status, .ultima-panel, .ultima-panel-toggle,
+    .ultima-status, .game-shell .ultima-panel, .game-shell .ultima-panel-toggle,
     .ultima-chat-log, form.ultima-chat-compose { display: none; }
     /* Ao abrir o menu no celular, tudo dele vira uma folha sobre o mundo */
     .ultima-menu-backdrop {
@@ -266,7 +271,7 @@ form.ultima-dialog__compose > :first-child { flex: 1 1 200px; min-width: 0; }
     .game-shell.ultima-menu-open .ultima-status,
     .game-shell.ultima-menu-open .ultima-panel-toggle,
     .game-shell.ultima-menu-open .ultima-panel {
-        position: static; width: auto; max-height: none; overflow: visible; z-index: auto;
+        position: static; width: auto; max-width: none; max-height: none; overflow: visible; z-index: auto;
     }
     .game-shell.ultima-menu-open .ultima-panel-toggle { display: none; } /* o próprio fab fecha a folha */
     .game-shell.ultima-menu-open .ultima-panel { display: block; }
@@ -330,7 +335,6 @@ form.ultima-dialog__compose > :first-child { flex: 1 1 200px; min-width: 0; }
 /* Telas estreitas: coluna e painéis mais finos (menus SUI origin/main + mobile local) */
 @media (max-width: 760px) {
     .ultima-status { max-width: min(240px, 100%); }
-    .ultima-panel { top: 3.3rem; max-height: calc(100% - 4.5rem); }
     .ultima-dialog { bottom: .6rem; }
     .ultima-dialog__line { font-size: .9rem; }
 }

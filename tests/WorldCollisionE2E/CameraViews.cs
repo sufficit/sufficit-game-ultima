@@ -60,6 +60,7 @@ internal static partial class CameraViews
         await VerifyCloseMouseLookAsync(office: true);
         await page.Keyboard.PressAsync("v");
         await VerifyAsync(office: true, view: 0);
+        await Button("Abrir painel do jogo").ClickAsync();
         await Button("Alternar câmera").ClickAsync();
         await VerifyAsync(office: true, view: 1);
         await VerifyPointerLockAsync(office: true);

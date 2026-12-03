@@ -17,8 +17,8 @@ behind the character and aims with mouse movement. Scroll to adjust between
 1.85 m and 3.80 m in clear space. Walls can reduce the distance.
 **Esc** releases the pointer. [Camera controls](USAGE-JOGO.md#camera-views)
 
-Open **Missões** to see the board and filter by station. Use
-**Trocar ambiente** to return to the environment picker. The office can
+Open **Painel → Missões** to see the board and filter by station. Use
+**Painel → Ambientes** to return to the environment picker. The office can
 be explored without a connection to the mission API.
 
 Players using the same multiplayer invitation keep the same room when they

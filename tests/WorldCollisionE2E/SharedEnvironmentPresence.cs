@@ -38,7 +38,8 @@ internal static partial class SharedEnvironmentPresence
         await WalkAndCompareAsync(first, second, firstId, "w");
         await WalkAndCompareAsync(second, first, secondId, "s");
 
-        await Button(first, "Trocar ambiente").ClickAsync();
+        await Button(first, "Abrir painel do jogo").ClickAsync();
+        await Button(first, "Ambientes").ClickAsync();
         await Button(first, "Jardim").ClickAsync();
         await WaitAsync(async () => await PositionAsync(second, firstId) is null, "Returning to the garden clears the office avatar.");
         Check(firstErrors.IsEmpty && secondErrors.IsEmpty, "Both players use the room without browser errors",

@@ -24,7 +24,13 @@ public partial class EnvironmentBrowser : IAsyncDisposable
     private DotNetObjectReference<GameInterop>? _bridge;
     private DotNetObjectReference<Ultima.Models.ModelsInterop>? _modelsRef;
     private CancellationTokenSource? _connection;
-    private bool _missionPanel;
+    private bool _panelOpen, _missionPanel;
+    private void ToggleGamePanel()
+    {
+        _panelOpen = !_panelOpen;
+        if (!_panelOpen) _missionPanel = false;
+    }
+
     private void ToggleMissionPanel() => _missionPanel = !_missionPanel;
 
     private bool _sceneStarting, _sceneError, _connecting, _connected, _disposed;
@@ -61,7 +67,8 @@ public partial class EnvironmentBrowser : IAsyncDisposable
             {
                 Close = () => _ = InvokeAsync(() =>
                 {
-                    _missionPanel = false;
+                    if (_missionPanel) _missionPanel = false;
+                    else _panelOpen = false;
                     StateHasChanged();
                 })
             });

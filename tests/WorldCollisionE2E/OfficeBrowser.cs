@@ -153,6 +153,13 @@ internal static partial class OfficeBrowser
             var after = await CameraAlphaAsync();
             return Math.Abs(Math.IEEERemainder(after - beforeLook, Math.Tau)) > .20;
         }, "Dragging turns the camera.");
+        var panel = Button("Abrir painel do jogo");
+        await panel.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        Check(await Button("Fechar painel do jogo").GetAttributeAsync("aria-expanded") == "true", "The shared panel opens with the keyboard.");
+        await page.Keyboard.PressAsync("Tab");
+        Check(await Button("Ambientes").EvaluateAsync<bool>("element => element === document.activeElement"),
+            "Keyboard focus enters the shared panel in order.");
         await Button("Missões").ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Revisão" }).ClickAsync();
         Check(await Button("Revisão").GetAttributeAsync("aria-pressed") == "true", "Station selection is visible.");
@@ -180,6 +187,9 @@ internal static partial class OfficeBrowser
 
         await page.SetViewportSizeAsync(390, 844);
         await WaitAsync(FillsViewportAsync, "The office fills the mobile viewport.");
+        var drawer = await page.GetByRole(AriaRole.Complementary, new() { Name = "Painel do jogo", Exact = true }).BoundingBoxAsync();
+        Check(drawer is { X: >= 0, Y: >= 0 } && drawer.X + drawer.Width <= 390 && drawer.Y + drawer.Height <= 844,
+            "The shared panel fits the mobile viewport.", drawer);
         if (Environment.GetEnvironmentVariable("ULTIMA_OFFICE_CAPTURE") is { Length: > 0 } capture)
         {
             await page.SetViewportSizeAsync(1360, 860);
@@ -188,7 +198,7 @@ internal static partial class OfficeBrowser
         await Button("Desconectar").ClickAsync();
         await key.WaitForAsync();
         Check(await key.InputValueAsync() == "", "The key is cleared after disconnection.");
-        await Button("Trocar ambiente").ClickAsync();
+        await Button("Ambientes").ClickAsync();
         await Button("Jardim").ClickAsync();
         await page.Locator("#game-canvas").WaitForAsync();
         await WaitAsync(() => page.EvaluateAsync<bool>("async () => !!(await window.game?.playerState?.())"),

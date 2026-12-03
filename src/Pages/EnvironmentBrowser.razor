@@ -10,17 +10,9 @@
             <h1>@(_environment?.Name ?? "Ambientes")</h1>
             <p>@(_environment?.Description ?? "Escolha um ambiente para abrir")</p>
         </div>
-        @if (_environment is not null)
+        @if (_environment?.Scene is { Walk: null })
         {
-            <SUIStack Row="true" Spacing="2" Wrap="true">
-                @if (_environment.Scene?.Walk is not null)
-                {
-                    <SUIButton VariantValue="SUIVariant.Outlined" OnClick="CycleCameraViewAsync">Alternar câmera</SUIButton>
-                    <SUIButton VariantValue="SUIVariant.Outlined" aria-expanded="@(_missionPanel ? "true" : "false")"
-                               OnClick="ToggleMissionPanel">Missões</SUIButton>
-                }
-                <SUIButton VariantValue="SUIVariant.Outlined" OnClick="ShowCatalog">Trocar ambiente</SUIButton>
-            </SUIStack>
+            <SUIButton VariantValue="SUIVariant.Outlined" OnClick="ShowCatalog">Trocar ambiente</SUIButton>
         }
     </header>
 
@@ -43,6 +35,20 @@
     }
     else
     {
+        @if (definition.Walk is not null)
+        {
+            <GamePanel Open="_panelOpen" Toggle="ToggleGamePanel" OpenEnvironments="ShowCatalog" CycleCamera="CycleCameraViewAsync">
+                <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
+                           aria-expanded="@(_missionPanel ? "true" : "false")" aria-controls="office-missions"
+                           OnClick="ToggleMissionPanel">Missões</SUIButton>
+                @if (_missionPanel)
+                {
+                    <section id="office-missions" aria-labelledby="missions-title">
+                        @MissionBoard(definition)
+                    </section>
+                }
+            </GamePanel>
+        }
         <div class="environment__workplace">
             <section class="environment__scene" aria-label="Estações de trabalho">
                 <canvas id="game-canvas" tabindex="0" aria-label="Vista 3D do ambiente"
@@ -60,68 +66,73 @@
                 {
                     <p class="environment__scene-error" role="status">A vista 3D está indisponível neste navegador.</p>
                 }
-                <div class="environment__stations" hidden="@(definition.Walk is not null && !_missionPanel)">
-                    <SUIStack Row="true" Spacing="2" Wrap="true">
-                        @foreach (var station in definition.Stations)
-                        {
-                            <SUIButton @key="station.Id"
-                                       VariantValue="@(_station == station.Id ? SUIVariant.Filled : SUIVariant.Outlined)"
-                                       aria-pressed="@(_station == station.Id ? "true" : "false")"
-                                       OnClick="() => SelectStationAsync(station.Id)">@station.Name</SUIButton>
-                        }
-                    </SUIStack>
-                </div>
             </section>
 
-            <aside aria-label="Painel de missões" hidden="@(definition.Walk is not null && !_missionPanel)">
-                <SUICard Elevation="2">
-                    <SUICardContent>
-                        <SUIStack Spacing="2">
-                            <h2>Missões</h2>
-                            @if (!_connected)
-                            {
-                                <form class="environment__connect" @onsubmit="ConnectAsync" @onsubmit:preventDefault="true">
-                                    <SUITextField TValue="string" Label="Endereço da API" MaxLength="240" Immediate="true"
-                                                  @bind-Value="_endpoint" />
-                                    <SUITextField TValue="string" Label="Chave de missões" InputType="password" MaxLength="512"
-                                                  autocomplete="off" Immediate="true" @bind-Value="_draftKey" />
-                                    <SUIButton ButtonTypeValue="SUIButtonType.Submit" Disabled="@_connecting">Conectar</SUIButton>
-                                </form>
-                            }
-                            else
-                            {
-                                <SUIButton VariantValue="SUIVariant.Outlined" OnClick="DisconnectAsync">Desconectar</SUIButton>
-                                var missions = StationMissions;
-                                @if (missions.Length == 0)
-                                {
-                                    <p>Nenhuma missão nesta estação.</p>
-                                }
-                                @foreach (var mission in missions)
-                                {
-                                    <article class="environment__mission" @key="mission.Id">
-                                        <h3>@mission.Title</h3>
-                                        <p>@(mission.Complete ? "Concluída" : mission.LastEvent is null ? "Aguardando agente" : "Em andamento")</p>
-                                        <ul>
-                                            @foreach (var objective in mission.Objectives)
-                                            {
-                                                <li>@ObjectiveLabel(objective.Kind) · @objective.Target <strong>@objective.Count / @objective.Required</strong></li>
-                                            }
-                                        </ul>
-                                        @if (mission.LastEvent is { } last)
-                                        {
-                                            <p>Último registro · @last.Agent</p>
-                                        }
-                                    </article>
-                                }
-                            }
-                            @if (_status.Length > 0)
-                            {
-                                <p role="status" class="environment__status">@_status</p>
-                            }
-                        </SUIStack>
-                    </SUICardContent>
-                </SUICard>
-            </aside>
+            @if (definition.Walk is null)
+            {
+                <aside aria-label="Painel de missões">
+                    <SUICard Elevation="2">
+                        <SUICardContent>
+                            @MissionBoard(definition)
+                        </SUICardContent>
+                    </SUICard>
+                </aside>
+            }
         </div>
     }
 </main>
+
+@code {
+    private RenderFragment MissionBoard(SceneSettings definition) => @<div class="environment__mission-board">
+        <h2 id="missions-title">Missões</h2>
+        <SUIStack Row="true" Spacing="2" Wrap="true">
+            @foreach (var station in definition.Stations)
+            {
+                <SUIButton @key="station.Id"
+                           VariantValue="@(_station == station.Id ? SUIVariant.Filled : SUIVariant.Outlined)"
+                           aria-pressed="@(_station == station.Id ? "true" : "false")"
+                           OnClick="() => SelectStationAsync(station.Id)">@station.Name</SUIButton>
+            }
+        </SUIStack>
+        @if (!_connected)
+        {
+            <form class="environment__connect" @onsubmit="ConnectAsync" @onsubmit:preventDefault="true">
+                <SUITextField TValue="string" Label="Endereço da API" MaxLength="240" Immediate="true"
+                              @bind-Value="_endpoint" />
+                <SUITextField TValue="string" Label="Chave de missões" InputType="password" MaxLength="512"
+                              autocomplete="off" Immediate="true" @bind-Value="_draftKey" />
+                <SUIButton ButtonTypeValue="SUIButtonType.Submit" Disabled="@_connecting">Conectar</SUIButton>
+            </form>
+        }
+        else
+        {
+            <SUIButton VariantValue="SUIVariant.Outlined" OnClick="DisconnectAsync">Desconectar</SUIButton>
+            var missions = StationMissions;
+            @if (missions.Length == 0)
+            {
+                <p>Nenhuma missão nesta estação.</p>
+            }
+            @foreach (var mission in missions)
+            {
+                <article class="environment__mission" @key="mission.Id">
+                    <h3>@mission.Title</h3>
+                    <p>@(mission.Complete ? "Concluída" : mission.LastEvent is null ? "Aguardando agente" : "Em andamento")</p>
+                    <ul>
+                        @foreach (var objective in mission.Objectives)
+                        {
+                            <li>@ObjectiveLabel(objective.Kind) · @objective.Target <strong>@objective.Count / @objective.Required</strong></li>
+                        }
+                    </ul>
+                    @if (mission.LastEvent is { } last)
+                    {
+                        <p>Último registro · @last.Agent</p>
+                    }
+                </article>
+            }
+        }
+        @if (_status.Length > 0)
+        {
+            <p role="status" class="environment__status">@_status</p>
+        }
+    </div>;
+}

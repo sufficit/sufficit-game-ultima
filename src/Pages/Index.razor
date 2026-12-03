@@ -146,30 +146,19 @@
         }
         </div>
 
-        <div class="ultima-panel-toggle">
-            @if (_collecting)
-            {
-                <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Soft" OnClick="ToggleCollectionAsync">Parar coleta</SUIButton>
-            }
-            <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Soft" StartIcon="menu" OnClick="TogglePanel"
-                       aria-expanded="@(_panelOpen ? "true" : "false")"
-                       aria-label="@(_panelOpen ? "Fechar painel do jogo" : "Abrir painel do jogo")">@(_panelOpen ? "Fechar" : "Painel")</SUIButton>
-        </div>
-
-        @if (_panelOpen || _menuOpen)
-        {
-            <aside class="ultima-panel" aria-label="Painel do jogo">
-                <SUICard Elevation="3" Class="ultima-card--glass">
-                    <SUICardContent>
-                        <SUIStack Spacing="2">
-
-                            <SUIButton SizeValue="SUISize.Small" OnClick="OpenJournal">Diário</SUIButton>
-                            <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined" StartIcon="settings" OnClick="OpenGraphicsAsync">Gráficos</SUIButton>
-                            <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
-                                       OnClick="OpenEnvironments">Ambientes</SUIButton>
-                            <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
-                                       OnClick='() => JS.InvokeVoidAsync("game.cycleCameraView").AsTask()'>Alternar câmera</SUIButton>
-
+        <GamePanel Open="@(_panelOpen || _menuOpen)" Toggle="TogglePanel" OpenEnvironments="OpenEnvironments"
+                   CycleCamera='() => JS.InvokeVoidAsync("game.cycleCameraView").AsTask()'>
+            <QuickActions>
+                @if (_collecting)
+                {
+                    <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Soft" OnClick="ToggleCollectionAsync">Parar coleta</SUIButton>
+                }
+            </QuickActions>
+            <LeadingActions>
+                <SUIButton SizeValue="SUISize.Small" OnClick="OpenJournal">Diário</SUIButton>
+                <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined" StartIcon="settings" OnClick="OpenGraphicsAsync">Gráficos</SUIButton>
+            </LeadingActions>
+            <ChildContent>
                             <SUIExpansionPanel Title="Mochila" StartIcon="inbox">
                                 <SUIStack Spacing="2">
                                     <SUIButton SizeValue="SUISize.Small" StartIcon="plus" OnClick="ToggleCollectionAsync">
@@ -460,12 +449,8 @@
                                 </SUIStack>
                             </SUIExpansionPanel>
 
-                        </SUIStack>
-                    </SUICardContent>
-                </SUICard>
-            </aside>
-        }
-
+            </ChildContent>
+        </GamePanel>
 
         </div><!-- /.ultima-menu -->
 

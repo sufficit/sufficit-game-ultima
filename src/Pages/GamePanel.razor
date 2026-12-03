@@ -1,0 +1,36 @@
+@using Sufficit.Blazor.UI.Components
+
+<div class="ultima-panel-toggle">
+    @QuickActions
+    <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Soft" StartIcon="menu" OnClick="Toggle"
+               aria-expanded="@(Open ? "true" : "false")" aria-controls="game-panel"
+               aria-label="@(Open ? "Fechar painel do jogo" : "Abrir painel do jogo")">@(Open ? "Fechar" : "Painel")</SUIButton>
+</div>
+
+@if (Open)
+{
+    <aside id="game-panel" class="ultima-panel" aria-label="Painel do jogo">
+        <SUICard Elevation="3" Class="ultima-card--glass">
+            <SUICardContent>
+                <SUIStack Spacing="2">
+                    @LeadingActions
+                    <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
+                               OnClick="OpenEnvironments">Ambientes</SUIButton>
+                    <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
+                               OnClick="CycleCamera">Alternar câmera</SUIButton>
+                    @ChildContent
+                </SUIStack>
+            </SUICardContent>
+        </SUICard>
+    </aside>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter, EditorRequired] public EventCallback Toggle { get; set; }
+    [Parameter, EditorRequired] public EventCallback OpenEnvironments { get; set; }
+    [Parameter, EditorRequired] public EventCallback CycleCamera { get; set; }
+    [Parameter] public RenderFragment? QuickActions { get; set; }
+    [Parameter] public RenderFragment? LeadingActions { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

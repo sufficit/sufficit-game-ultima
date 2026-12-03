@@ -16,7 +16,7 @@
 .ultima-world-hud [hidden],
 .viewport:has(.ultima-panel) > .ultima-world-hud,
 .ultima-window-open .ultima-world-hud,
-.environment__workplace:has(> aside:not([hidden])) .ultima-world-hud,
+.environment--walk:has(> .ultima-panel) .ultima-world-hud,
 .ultima-menu-open .ultima-world-hud { display: none; }
 
 .ultima-world-hud__radar {
@@ -85,7 +85,6 @@
         inset-inline-end: calc(env(safe-area-inset-right, 0px) + .55rem);
     }
     .ultima-world-hud__readings { font-size: .655rem; }
-    .environment__scene > .ultima-world-hud { inset-block-start: calc(env(safe-area-inset-top, 0px) + 6.25rem); }
 }
 
 @media (max-height: 480px) {
