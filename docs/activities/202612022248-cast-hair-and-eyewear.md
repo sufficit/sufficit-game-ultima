@@ -27,3 +27,18 @@ the actor's own copy. Updates and removal release the accessory and restore the 
 - The [Pages run](https://github.com/sufficit/sufficit-game-ultima/actions/runs/47012092900) published
   `85364e8`. The public renderer equipped both hair and eyewear with the real incoming portrait.
   A separate worker check removed the accessory without removing the character.
+
+### Spectacle fit revision
+
+The first frame wrapped back about 30 mm at the rim edges and its temples bent down into the ears.
+The revised rims curve back about 3 mm. The temples cross above the helix and turn down behind it,
+following the fitting illustrations in the
+[GoodVision practical manual](https://goodvisionusa.org/wp-content/uploads/2019/11/Optic_Manual_ODG_PART_I_2017-06-19.pdf#page=83).
+A detected printed rim is retouched on the equipped face so it does not appear as a second frame
+in profile. The nameplate retains the source image.
+
+For engine commit `2434497`, the exported frame had no triangle intersections with the reference
+head in bind pose. The smallest sampled lateral clearance at either ear was 1.15 mm. The portable
+GLB re-imported with 3,657 vertices. Chromium rendered the seated accessory and exercised removal.
+In a six-second test with 14 actors, the median frame interval was 16.7 ms both with seven equipped
+frames and with the accessory disabled. Release publish, RulesSmoke and 43 JavaScript tests passed.
