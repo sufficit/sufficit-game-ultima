@@ -24,34 +24,92 @@
         return material;
     }
 
-    function patch(B, skin, face) {
-        const pos = skin.getVerticesData(B.VertexBuffer.PositionKind), triangles = skin.getIndices();
-        const indices = [], uv = new Float32Array(pos.length / 3 * 2);
-        for (let i = 0; i < triangles.length; i += 3) {
-            const a = triangles[i], b = triangles[i+1], c = triangles[i+2];
-            const front = v => pos[v*3+2] > .091 && pos[v*3+1] > 1.445 && pos[v*3+1] < 1.658;
-            if (front(a) && front(b) && front(c)) indices.push(a,b,c);
+    // Use original indexed triangles, UVs, normals and skin weights for the two grafts.
+    // Outer vertices stay fixed so their silhouette joins the body at every setting.
+    function extract(B,skin,name,triangles,control,weight) {
+        const mesh=new B.Mesh('cast-'+name,skin.getScene());
+        const vertices=[...new Set(triangles)], remap=new Map(vertices.map((v,i)=>[v,i]));
+        for (const kind of skin.getVerticesDataKinds()) {
+            const source=skin.getVerticesData(kind), stride=skin.getVertexBuffer(kind).getSize();
+            const buffer=new Float32Array(vertices.length*stride);
+            vertices.forEach((v,i)=>buffer.set(source.subarray(v*stride,(v+1)*stride),i*stride));
+            mesh.setVerticesData(kind,buffer,false,stride);
         }
-        if (!indices.length) return;
-        for (let i = 0; i < pos.length / 3; i++) {
-            // glTF positive X is the viewer's right when looking into the face.
-            uv[i*2] = .5 + pos[i*3]/.155;
-            uv[i*2+1] = (1.648-pos[i*3+1])/.199;
+        mesh.setIndices(triangles.map(v=>remap.get(v)));
+        mesh.sideOrientation=skin.sideOrientation;
+        mesh.parent=skin.parent;
+        mesh.skeleton=skin.skeleton;
+        mesh.material=skin.material;
+        mesh.isPickable=false;
+        return {mesh,control,weight,skin:true};
+    }
+
+    // Instances of the same verified GLB share the body index buffer. Only the
+    // smaller, adjustable facial patches need private vertex data.
+    const partitions=new WeakMap();
+    function splitBody(B,skin) {
+        const source=skin.geometry, cached=partitions.get(source);
+        if (cached && !cached.body.isDisposed()) {
+            cached.body.applyToMesh(skin);
+            return cached;
         }
-        const overlay = skin.clone('cast-face', skin.parent, true);
-        overlay.makeGeometryUnique();
-        overlay.setIndices(indices);
-        overlay.setVerticesData(B.VertexBuffer.UVKind, uv);
-        const mat = paint(B, overlay, face);
-        // Portrait pixels already include the lighting of the original artwork.
-        // Fill shadows gently while retaining the scene's directional light.
-        const fill = mat.diffuseTexture.clone();
-        fill.level = .36;
-        mat.emissiveTexture = fill;
-        overlay.onDisposeObservable.addOnce(() => fill.dispose());
-        mat.zOffset = -2;
-        mat.diffuseTexture.wrapU = mat.diffuseTexture.wrapV = B.Texture.CLAMP_ADDRESSMODE;
-        return overlay;
+        const positions=skin.getVerticesData(B.VertexBuffer.PositionKind), indices=skin.getIndices();
+        const lists={body:[],nose:[],lips:[]};
+        for(let i=0;i<indices.length;i+=3) {
+            const a=indices[i], b=indices[i+1], c=indices[i+2];
+            const center=k=>(positions[3*a+k]+positions[3*b+k]+positions[3*c+k])/3;
+            const x=Math.abs(center(0)), y=center(1), z=center(2);
+            let part='body';
+            if(z>.12 && x<.028 && y>1.524 && y<1.579) part='nose';
+            if(z>.12 && x<.031 && y>1.491 && y<=1.524) part='lips';
+            lists[part].push(a,b,c);
+        }
+        skin.makeGeometryUnique();
+        skin.setIndices(lists.body);
+        const result={body:skin.geometry,nose:lists.nose,lips:lists.lips};
+        partitions.set(source,result);
+        return result;
+    }
+
+    function prepareFace(B,{skin,accents}) {
+        const lists=splitBody(B,skin);
+        const bell=(x,y,rx,ry)=>Math.max(0,1-(x/rx)**2-(y/ry)**2)**2;
+        const parts=[
+            extract(B,skin,'nose',lists.nose,'noseProjection',(x,y)=>[0,0,.006*bell(x,y-1.54,.018,.014)]),
+            extract(B,skin,'lips',lists.lips,'lipFullness',(x,y)=>[0,(y-1.508)*.18*bell(x,y-1.508,.022,.012),.004*bell(x,y-1.508,.022,.012)])
+        ];
+        for(const [name,control,weight] of [
+            ['avatar-eyes','eyeDepth',()=>[0,0,.0018]],
+            ['avatar-brows','browLift',()=>[0,.003,0]],
+            ['avatar-lashes','lashLength',(x,y,z)=>[0,(y-1.574)*.12,(z-.128)*.15]]
+        ]) if(accents[name]) parts.push({mesh:accents[name],control,weight});
+        return parts;
+    }
+
+    // Stable, subtle neutral variations for roster entries that send no settings.
+    function defaultAmount(id,control) {
+        let hash=2166136261;
+        for (const ch of id+'|'+control) hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+        return ((hash>>>0)/4294967295-.5)*.85;
+    }
+
+    // A signed control is relative to the author's neutral mesh, never the last update.
+    function adjustFeature(B,part,value) {
+        const amount=Number.isFinite(value)?Math.max(-1,Math.min(1,value)):0;
+        if(amount===(part.amount??0)) return;
+        const mesh=part.mesh, kind=B.VertexBuffer.PositionKind;
+        if (!part.base) {
+            if (!part.skin) mesh.makeGeometryUnique();
+            part.base=mesh.getVerticesData(kind).slice();
+        }
+        const points=part.base.slice();
+        for(let i=0;i<points.length;i+=3) {
+            const delta=part.weight(points[i],points[i+1],points[i+2]);
+            for(let k=0;k<3;k++) points[i+k]+=amount*delta[k];
+        }
+        mesh.setVerticesData(kind,points);
+        mesh.refreshBoundingInfo();
+        part.amount=amount;
     }
 
     scope.applyCastPortrait = function (B, member, entry, profile) {
@@ -74,24 +132,28 @@
         const rig = entry.rig;
         rig.castProfile = profile;
         if (!rig.castSurface) return;
-        const { skin, original, accents } = rig.castSurface;
+        const { skin, original } = rig.castSurface;
         const face = image(profile?.face,'png');
         scope.updateCastHeadwear(B,rig,face,profile?.eyewear);
-        const tone = profile?.skin;
-        if (rig.castFace === face && rig.castTone === tone) return;
         rig.castFace = face;
+        const parts = rig.castSurface.parts ??= prepareFace(B,rig.castSurface);
+        for (const part of parts) {
+            part.neutral ??= defaultAmount(rig.root.name,part.control);
+            const value=profile?.features?.[part.control];
+            adjustFeature(B,part,Number.isFinite(value)?value:part.neutral);
+        }
+        const tone = profile?.skin;
+        if (rig.castTone === tone) return;
         rig.castTone = tone;
-        rig.overlay?.dispose();
-        skin.material = original;
         rig.portraitMaterial?.dispose();
+        skin.material = original;
         rig.portraitMaterial = null;
-        rig.overlay = face && patch(B,skin,rig.castSurface.cleaned || face);
-        for (const mesh of accents) mesh.setEnabled(!rig.overlay);
-        if (rig.overlay && Number.isInteger(tone) && tone >= 0 && tone <= 0xffffff) {
+        if (Number.isInteger(tone) && tone >= 0 && tone <= 0xffffff) {
             const material = original.clone('cast-portrait-skin', false);
             material.albedoColor = scope.UltimaCharacterAppearance.skinTint(B,
                 { red:(tone>>16)/255, green:((tone>>8)&255)/255, blue:(tone&255)/255 }, [217/255,157/255,129/255]);
             skin.material = rig.portraitMaterial = material;
         }
+        for (const part of parts) if (part.skin) part.mesh.material=skin.material;
     };
 })(globalThis);

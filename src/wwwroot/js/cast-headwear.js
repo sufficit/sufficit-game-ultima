@@ -38,52 +38,13 @@
             bottom: rims?(left[1]+right[1])/192:.56, hair: strands.length>=9 ? strands[strands.length>>1] : null };
     }
 
-    // The frontal picture sometimes contains the very acetate outline we are
-    // reconstructing. Retouch just that narrow band, preserving the eyes,
-    // brows, portrait alpha and the original image used on the nameplate.
-    async function removePrintedFrame(ctx, image, fit) {
-        const src=image.data.slice(), mask=new Uint8Array(96*96);
-        const top=fit.top*96, bottom=fit.bottom*96, mid=(top+bottom)/2;
-        const luminance=i=>.25*src[i]+.6*src[i+1]+.15*src[i+2];
-        const limit=luminance(4*(66*96+52))*.76;
-        for(let y=Math.floor(top)-4;y<=bottom+4;y++) for(let x=8;x<90;x++) {
-            const lensX=x<50?32:67;
-            if(Math.abs(x-lensX)<10 && Math.abs(y-mid)<7) continue;
-            if(luminance(4*(y*96+x))>limit || src[4*(y*96+x)+3]<55) continue;
-            for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++)
-                if(dx*dx+dy*dy<=5) mask[(y+dy)*96+x+dx]=1;
-        }
-        for(let i=0;i<mask.length;i++) {
-            if(!mask[i]) continue;
-            const x=i%96,y=Math.floor(i/96),sum=[0,0,0];
-            let weight=0;
-            for(let dy=-9;dy<=9;dy++) for(let dx=-9;dx<=9;dx++) {
-                if(x+dx<0 || x+dx>=96) continue;
-                const j=(y+dy)*96+x+dx, d=dx*dx+dy*dy;
-                if(mask[j] || src[j*4+3]<60 || d<1) continue;
-                const w=1/(d*d);
-                for(let k=0;k<3;k++) sum[k]+=src[j*4+k]*w;
-                weight+=w;
-            }
-            if(weight) for(let k=0;k<3;k++) image.data[i*4+k]=sum[k]/weight;
-        }
-        ctx.putImageData(image,0,0);
-        const bytes=new Uint8Array(await (await ctx.canvas.convertToBlob({type:'image/png'})).arrayBuffer());
-        return 'data:image/png;base64,'+btoa(String.fromCharCode(...bytes));
-    }
-
     async function analyze(face) {
         const bytes=Uint8Array.from(atob(face.slice(face.indexOf(',')+1)), c=>c.charCodeAt(0));
         const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
         try {
             const canvas=new OffscreenCanvas(96,96), ctx=canvas.getContext('2d');
             ctx.drawImage(bitmap,0,0,96,96);
-            const image=ctx.getImageData(0,0,96,96), fit=readFace(image.data);
-            if(fit.glasses) {
-                try { fit.cleanFace=await removePrintedFrame(ctx,image,fit); }
-                catch { /* The physical frame also works with the original portrait. */ }
-            }
-            return fit;
+            return readFace(ctx.getImageData(0,0,96,96).data);
         } finally { bitmap.close(); }
     }
 
@@ -115,12 +76,72 @@
             sideOrientation:B.Mesh.DOUBLESIDE}, scene);
     }
 
-    function glasses(B,skin,fit) {
-        const scene=skin.getScene(), parts=[];
+    function bindToHead(B,mesh,skin) {
+        mesh.parent=skin.parent;
+        mesh.skeleton=skin.skeleton;
+        const head=skin.skeleton.bones.find(b=>b.name==='head').getIndex();
+        const n=mesh.getTotalVertices(), indices=new Float32Array(n*4), weights=new Float32Array(n*4);
+        for(let i=0;i<n;i++){indices[4*i]=head;weights[4*i]=1;}
+        mesh.setVerticesData(B.VertexBuffer.MatricesIndicesKind,indices);
+        mesh.setVerticesData(B.VertexBuffer.MatricesWeightsKind,weights);
+        mesh.isPickable=false;
+    }
+
+    // Concentric rings form a shallow convex optical surface inside the exact rim.
+    // Indexed fans share normals across rings, letting the highlight travel with the view.
+    function clearLenses(B, skin, outlines, center) {
+        const mesh=new B.Mesh('cast-lenses', skin.getScene());
+        const positions=[], indices=[];
+        for (const rim of outlines) {
+            const origin=positions.length/3, count=rim.length, firstIndex=indices.length;
+            const cx=(rim[0][0]+rim[count/2][0])/2, cz=.169-.0035*(cx/.063)**2;
+            positions.push(cx,center,cz+.0022);
+            for(let ring=1;ring<=4;ring++) {
+                const t=ring/4;
+                for(let i=0;i<count;i++) {
+                    const [x,y,z]=rim[i];
+                    positions.push(cx+(x-cx)*t,center+(y-center)*t,cz+(z-cz)*t+.0022*(1-t*t));
+                    const a=origin+1+(ring-1)*count+i, b=origin+1+(ring-1)*count+(i+1)%count;
+                    if(ring===1) indices.push(origin,a,b);
+                    else indices.push(a-count,a,b,b,b-count,a-count);
+                }
+            }
+            // Babylon's clockwise front faces should point forward on both lenses.
+            if(rim[0][0]>0) {
+                for(let i=firstIndex;i<indices.length;i+=3) [indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+            }
+        }
+        const data=new B.VertexData(), normals=[];
+        B.VertexData.ComputeNormals(positions,indices,normals);
+        Object.assign(data,{positions,indices,normals});data.applyToMesh(mesh);
+        bindToHead(B,mesh,skin);
+        const glass=new B.StandardMaterial('cast-optical-glass',skin.getScene());
+        glass.diffuseColor=new B.Color3(.42,.58,.65);
+        glass.specularColor=new B.Color3(.94,.97,1);
+        glass.specularPower=108;
+        glass.useSpecularOverAlpha=true;
+        glass.alpha=.055;
+        glass.backFaceCulling=false;
+        const fresnel=new B.FresnelParameters();
+        fresnel.leftColor=new B.Color3(.16,.16,.16);
+        fresnel.rightColor=new B.Color3(.012,.012,.012);
+        fresnel.power=4;
+        glass.opacityFresnelParameters=fresnel;
+        if (skin.getScene().environmentTexture) {
+            glass.reflectionTexture=skin.getScene().environmentTexture;
+            glass.reflectionFresnelParameters=fresnel;
+        }
+        mesh.material=glass;
+        mesh.onDisposeObservable.addOnce(()=>glass.dispose());
+        return mesh;
+    }
+
+    function glasses(B,skin) {
+        const scene=skin.getScene(), parts=[], lensPaths=[];
         const tube=(points,radius)=>parts.push(B.MeshBuilder.CreateTube('frame-part',{
             path:points.map(p=>new B.Vector3(...p)),radius,tessellation:8,cap:B.Mesh.CAP_ALL
         },scene));
-        const center=1.648-(fit.top+fit.bottom)*.199/2, height=(fit.bottom-fit.top)*.199/2;
+        const center=1.574, height=.019;
         const front=(x,y)=>.169-.0035*(x/.063)**2+.075*(y-center);
         for(const side of [-1,1]) {
             const rim=[];
@@ -131,6 +152,7 @@
                 rim.push([x,y,front(x,y)]);
             }
             tube(rim,.0017);
+            lensPaths.push(rim.slice(0,-1));
             const [x,y,z]=rim[3];
             tube([[x,y,z],[side*.063,y+.0005,z-.0003],[side*.069,y,z-.002]],.0019);
             parts.push(temple(B,scene,side,y,z-.002));
@@ -140,19 +162,14 @@
             [0,bridgeY+.0025,.1705],[.003,bridgeY+.002,.17],[.008,bridgeY,front(.008,bridgeY)]],.0018);
         const frame=B.Mesh.MergeMeshes(parts,true);
         frame.name='cast-glasses';
-        frame.parent=skin.parent;
-        frame.skeleton=skin.skeleton;
-        const head=skin.skeleton.bones.find(b=>b.name==='head').getIndex();
-        const n=frame.getTotalVertices(), indices=new Float32Array(n*4), weights=new Float32Array(n*4);
-        for(let i=0;i<n;i++){indices[4*i]=head;weights[4*i]=1;}
-        frame.setVerticesData(B.VertexBuffer.MatricesIndicesKind,indices);
-        frame.setVerticesData(B.VertexBuffer.MatricesWeightsKind,weights);
+        bindToHead(B,frame,skin);
         const material=new B.StandardMaterial('cast-acetate',scene);
         material.diffuseColor=B.Color3.FromInts(48,36,33);
         material.specularColor=new B.Color3(.48,.42,.38);
         material.specularPower=62;
         frame.isPickable=false;frame.material=material;
-        frame.onDisposeObservable.addOnce(()=>material.dispose());
+        const lenses=clearLenses(B,skin,lensPaths,center);
+        frame.onDisposeObservable.addOnce(()=>{lenses.dispose();material.dispose();});
         return frame;
     }
 
@@ -182,11 +199,6 @@
     scope.updateCastHeadwear=function(B,rig,face,eyewear) {
         const surface=rig.castSurface;
         if(!surface || (surface.face===face && surface.eyewear===eyewear)) return;
-        if(surface.cleaned && rig.overlay?.material && face===surface.face) {
-            rig.overlay.material.diffuseTexture.updateURL(face);
-            rig.overlay.material.emissiveTexture.updateURL(face);
-        }
-        surface.cleaned=null;
         surface.face=face;surface.eyewear=eyewear;
         const revision=surface.revision=(surface.revision??0)+1;
         surface.frame?.dispose();surface.frame=null;
@@ -194,12 +206,7 @@
         rig.castHair?.setEnabled(true);
         function apply(fit) {
             if(surface.revision!==revision || rig.root.isDisposed()) return;
-            if(eyewear==='glasses' || (eyewear!=='none' && fit.glasses)) surface.frame=glasses(B,surface.skin,fit);
-            if(surface.frame && fit.cleanFace && rig.overlay?.material) {
-                rig.overlay.material.diffuseTexture.updateURL(fit.cleanFace);
-                rig.overlay.material.emissiveTexture.updateURL(fit.cleanFace);
-                surface.cleaned=fit.cleanFace;
-            }
+            if(eyewear==='glasses' || (eyewear!=='none' && fit.glasses)) surface.frame=glasses(B,surface.skin);
             if(fit.hair && rig.castHair) surface.sweep=sweep(B,rig.castHair,fit.hair);
         }
         const fallback={top:.33,bottom:.56};

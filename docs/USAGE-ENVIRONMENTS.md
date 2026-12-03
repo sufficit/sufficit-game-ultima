@@ -75,17 +75,21 @@ game.setCast({
 beside the task under the character's name. Send the whole cast again whenever it changes. Characters that
 are no longer in it leave; up to 48 are drawn.
 
-A character can also carry a `profile`. Its `badge` is a small inline JPEG portrait above the label.
-For a frontal portrait, `face` is a feathered inline PNG crop and `skin` is a packed sRGB color
-(`0xRRGGBB`). Both images use base64 data URLs, limited to 64 KiB each. The crop follows the animated
-head surface. A symbol or nonhuman avatar can supply the badge alone. Profiles can arrive after the
-cast and can be replaced or removed without rebuilding the actor. With a face crop, the renderer
-looks for two dark outlined rims and a bridge, and can fit an acetate frame with temples to the
-animated head. The shallow front follows the eye plane, and flat temples pass above the ear before
-bending behind it. For a detected outline, the projected face retouches the rim under the physical
-frame; the nameplate keeps the original image. A dark hair sample above the forehead supplies color for a swept crown. These
-heuristics work best for centered frontal images. Set `profile.eyewear` to `"glasses"` to equip
-the frame explicitly (also without a portrait), or `"none"` to suppress it.
+A character can carry a `profile`. Its `badge` is an inline JPEG on the nameplate. An optional
+frontal PNG crop in `face` supplies hints for swept hair and glasses. Both data URLs are limited
+to 64 KiB each. The face itself is rendered from the animated anatomical model. A packed sRGB
+`skin` color (0xRRGGBB) tints the skin, nose and lips together. The nose and lips use the body's
+original triangles, UVs and skeletal weights. Eyes, brows and lashes retain their authored meshes.
+
+`profile.features` accepts independent signed numbers from -1 to 1. Zero uses the original mesh.
+`noseProjection` moves the nose tip, `lipFullness` adjusts lip volume, `eyeDepth` moves the eyes
+within their sockets, `browLift` raises the brows and `lashLength` extends the lashes. Omitted
+controls use a small variation derived from the cast ID. Updates apply to existing actors.
+
+Set `profile.eyewear` to `"glasses"` to equip the acetate frame or `"none"` to suppress it.
+Otherwise the engine looks for two outlined lenses and a bridge in the crop. The transparent
+convex lenses sit inside the rims and produce view-dependent highlights. The fit follows the
+anatomical eyes; both temples pass above the ear before bending behind it.
 
 Two characters with an exchange walk to a free meeting place and face each other. When none is free, or the
 second one is already in a meeting, the first walks to the second's side. They walk at 1.25 m/s around the
