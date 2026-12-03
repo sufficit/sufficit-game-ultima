@@ -350,8 +350,13 @@ until the maintainer says otherwise:
      articulated cast, task and status labels, and inline JPEG portrait badges.
      Local Release AOT Chromium `office-cast` passed on Graphics and Babylon:
      the same reception and seated members, heading, badges, caption updates,
-     and removal on the next snapshot. The anatomical GLB, portrait-driven
-     face, detailed hair and glasses, and exchange link visuals remain open.
+     and removal on the next snapshot. Graphics now loads the verified Innerscene
+     GLB once and binds a separate skeleton per actor to the same standing and
+     seated pose. It applies the explicit complexion and face controls, and the
+     shared PNG measurement supplies jaw width and lip fullness when omitted.
+     Chromium verified the skinned bodies, portrait data with explicit overrides,
+     and the procedural fallback when the GLB bytes failed SHA-256 verification.
+     Detailed hair and glasses, and exchange link visuals remain open.
      The `shared-environment` scenario passed on the Graphics worker with two
      independent Chromium clients and a disposable signaling API. Each client
      saw the other's rigged avatar, position and heading. Entering and leaving
@@ -375,5 +380,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, port the office cast's anatomical GLB and
-portrait-driven styling to Graphics.
+Next action: checkpoint 9, port office cast hair styling and eyewear to
+Graphics and validate the resulting portraits in the authored scene.

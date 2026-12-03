@@ -115,9 +115,13 @@ The renderer applies updated profiles to existing actors.
 
 In Graphics, the office draws articulated roster members, the name and task plate,
 the status dot and the inline JPEG badge (up to 512 pixels on either axis). Its
-cast uses the same C# seat and exchange navigation as Babylon. The Graphics pass
-uses the procedural body. Portrait-derived facial details, the anatomical GLB
-body, detailed hair and glasses, and visual exchange links are Babylon features.
+cast uses the same C# seat and exchange navigation as Babylon. Graphics verifies
+the Innerscene GLB before binding it to each actor's office pose. It supports the
+explicit `skin`, `jawWidth`, `noseProjection`, and `lipFullness` controls.
+A compatible PNG crop (up to 512 pixels on either axis) can estimate jaw width
+and lip fullness when the profile omits those fields. The procedural body is the
+fallback if the anatomical model fails to load. Detailed hair and glasses, and
+visual exchange links are Babylon features.
 
 The Babylon renderer draws 100,000 rooted strands on up to four nearby cast members. Roots are
 sampled on the actual scalp mesh and anchored to the head joint. Independent samples give shafts

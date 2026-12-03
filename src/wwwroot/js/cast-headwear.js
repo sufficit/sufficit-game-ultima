@@ -335,4 +335,5 @@
         if(face) analyze(face).then(apply,()=>apply(fallback)); else apply(fallback);
     };
     scope.castPortraitFeatures=readFace;
+    scope.analyzeCastPortrait=analyze;
 })(globalThis);

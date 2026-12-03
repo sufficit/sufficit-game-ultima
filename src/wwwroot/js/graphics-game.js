@@ -6,7 +6,7 @@ let worker = null;
 let detach = null;
 let hostPage = null;
 let resizeHost = null;
-let statsId = 0;
+let statsId = 0, castRevision = 0;
 const pendingStats = new Map();
 const gpuTiming = new URLSearchParams(location.search).get('gpuTiming') === '1';
 // ?at=<epoch ms> fixes the world instant the scene lights (captures and calibration).
@@ -14,6 +14,7 @@ const epoch = Number(new URLSearchParams(location.search).get('at')) || NaN;
 
 // Main-thread mode: the Blazor page answers through its .NET reference and receives the decoded ground tiles.
 import { tileSize } from './graphics-ground-tiles.js';
+import { castPortraits } from './graphics-cast-portraits.js';
 export { loadGroundTiles } from './graphics-ground-tiles.js';
 export const groundTileSize = () => tileSize;
 
@@ -203,7 +204,13 @@ function hostCall(method, args) {
     if (method === 'setFrozen') world('frozen', JSON.stringify([!!args[0], args[1] ?? null]));
     else if (method === 'setWeather') world('weather', String(args[0]));
     else if (method === 'characterDialogueLine') world('speech', JSON.stringify(args));
-    else if (method === 'setCast') world('cast', JSON.stringify(args[0] ?? null));
+    else if (method === 'setCast') {
+        const revision = ++castRevision;
+        const receiver = worker;
+        void castPortraits(args[0], globalThis.analyzeCastPortrait).then(cast => {
+            if (worker === receiver && revision === castRevision) world('cast', JSON.stringify(cast));
+        });
+    }
     else if (method === 'selectStation') world('station', String(args[0] ?? ''));
     else if (method === 'resetPlayer') world('reset', '');
     else if (method === 'setCollectedResources') world('collected', JSON.stringify(args[0] ?? []));

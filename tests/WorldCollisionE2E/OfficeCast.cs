@@ -8,6 +8,14 @@ internal static class OfficeCast
         await using var context = await browser.NewContextAsync(new() { ViewportSize = new() { Width = 1280, Height = 800 } });
         var page = await context.NewPageAsync();
         var errors = TrackErrors(page);
+        var fallback = GraphicsRenderer && Environment.GetEnvironmentVariable("ULTIMA_CAST_FALLBACK") == "1";
+        var modelRequests = 0;
+        await context.RouteAsync("**/assets/characters/innerscene-preview.glb*", async route =>
+        {
+            Interlocked.Increment(ref modelRequests);
+            if (fallback) await route.FulfillAsync(new() { ContentType = "application/octet-stream", Body = "glTF mismatched asset" });
+            else await route.ContinueAsync();
+        });
         page.Console += (_, message) =>
         {
             if (message.Type == "error" && message.Text.Contains("Sufficit.Graphics: texture", StringComparison.Ordinal))
@@ -19,6 +27,11 @@ internal static class OfficeCast
 
         // Feed the roster before Blazor finishes booting. A generated image exercises the JPEG texture end to end.
         await page.AddInitScriptAsync("""
+            const send = Worker.prototype.postMessage;
+            Worker.prototype.postMessage = function (message, ...rest) {
+                if (message?.type === 'world' && message.kind === 'cast') globalThis.castToWorker = JSON.parse(message.json);
+                return send.call(this, message, ...rest);
+            };
             document.addEventListener('DOMContentLoaded', () => {
                 const canvas = document.createElement('canvas');
                 canvas.width = canvas.height = 24;
@@ -28,10 +41,17 @@ internal static class OfficeCast
                 ctx.fillStyle = '#e8b48d';
                 ctx.fillRect(8, 5, 8, 13);
                 const badge = canvas.toDataURL('image/jpeg');
+                canvas.width = canvas.height = 96;
+                ctx.fillStyle = '#d6a082';
+                ctx.fillRect(18, 14, 61, 57);
+                ctx.fillRect(28, 70, 40, 10);
+                ctx.fillStyle = '#a83d42';
+                ctx.fillRect(40, 68, 16, 5);
+                const face = canvas.toDataURL('image/png');
                 globalThis.officeCast = {
                     characters: [
-                        { id: 'host', name: 'Ana', station: 'reception', state: 'waiting', task: { title: 'Receber' }, profile: { badge } },
-                        { id: 'desk', name: 'Rui', desk: 0, state: 'working', task: { title: 'Revisar' }, profile: { badge } }
+                        { id: 'host', name: 'Ana', station: 'reception', state: 'waiting', task: { title: 'Receber' }, profile: { badge, face, skin: 0x98705c, features: { jawWidth: .4, noseProjection: .3 } } },
+                        { id: 'desk', name: 'Rui', desk: 0, state: 'working', task: { title: 'Revisar' }, profile: { badge, face } }
                     ],
                     exchanges: []
                 };
@@ -45,23 +65,34 @@ internal static class OfficeCast
         try
         {
             await WaitAsync(async () => await page.EvaluateAsync<bool>("""
-                async () => {
+                async fallback => {
                     const cast = await game.castStatus();
                     if (cast?.length !== 2) return false;
                     const [host, desk] = cast;
-                    const body = member => member.rigged || member.skinned;
+                    const body = member => fallback ? member.rigged && !member.skinned : member.skinned;
                     const near = (member, x, z) => Math.hypot(member.x - x, member.z - z) < .13;
                     return host.id === 'host' && body(host) && host.portrait && !host.seated && host.caption === 'waiting|Receber' &&
                         near(host, -4.21, 4.34) && Math.cos(host.yaw) > .98 &&
                         desk.id === 'desk' && body(desk) && desk.portrait && desk.seated && desk.caption === 'working|Revisar' &&
                         near(desk, -6.8, -3.52) && Math.cos(desk.yaw - Math.PI) > .98;
                 }
-                """), "Both rigged portraits and captions appear at the reception and desk, in the right poses.");
+                """, fallback), "Both actors use the expected body and show the portraits in the right poses.");
         }
         catch (InvalidOperationException error)
         {
             var cast = await page.EvaluateAsync<string>("async () => JSON.stringify(await game.castStatus())");
             throw new InvalidOperationException($"{error.Message} Cast: {cast}", error);
+        }
+        if (GraphicsRenderer)
+        {
+            Check(modelRequests == 1, "The cast shares one download of its anatomical asset.", modelRequests);
+            Check(await page.EvaluateAsync<bool>("""
+                () => {
+                    const [host, desk] = globalThis.castToWorker.characters;
+                    return !desk.profile.face && host.profile.features.jawWidth === .4 && host.profile.features.noseProjection === .3 &&
+                        desk.profile.features.jawWidth < 0 && desk.profile.features.lipFullness > 0;
+                }
+                """), "Portrait measurements reach the worker and explicit face controls take precedence.");
         }
         if (Environment.GetEnvironmentVariable("ULTIMA_CAST_CAPTURE") is { Length: > 0 } capture)
         {
@@ -84,6 +115,6 @@ internal static class OfficeCast
             }
             """), "A new snapshot removes the missing character and updates the retained caption.");
         Check(errors.IsEmpty, "The office cast produces no browser page errors.", errors);
-        Log(new { build, graphics = GraphicsRenderer, reception = true, seated = true, portraits = true, update = true });
+        Log(new { build, graphics = GraphicsRenderer, reception = true, seated = true, portraits = true, skinned = !fallback, fallback, update = true });
     }
 }

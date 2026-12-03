@@ -54,9 +54,11 @@ internal sealed partial class GraphicsGameScene
             var seat = CastHome(layout, entry, i, host, spot, ref lounge);
             member.Seat = seat.Slide == 0 ? null : seat;
             (homes[i * 3], homes[i * 3 + 1], homes[i * 3 + 2]) = (seat.X, seat.Z, seat.Yaw);
+            member.Style = GraphicsCastStyle.Read(entry);
             UpdateCastLabel(node, member, name, entry);
         }
 
+        if (roster.Count > 0) _castSkinAsset ??= LoadCastSkinAsync();
         var pairs = new List<int>();
         if (!allAssigned)
         {
@@ -181,6 +183,7 @@ internal sealed partial class GraphicsGameScene
         var drop = slide == 0 ? 0 : slide < 0 ? .12f : .23f;
         if (drop != 0 || member.Drop != 0) rig.SeatCast(slide, drop);
         member.Drop = drop;
+        PoseCastSkin(member, rig, slide, drop);
     }
 
     private float CastLabelDrop(Node body) => body.Name is { } name && name.StartsWith("remote-" + CastPrefix, StringComparison.Ordinal) &&
@@ -198,7 +201,8 @@ internal sealed partial class GraphicsGameScene
             json.Append(",\"caption\":\"").Append(JsonEncodedText.Encode(member.Caption ?? "")).Append('"')
                 .Append(",\"rigged\":").Append(_rigs.ContainsKey(node) ? "true" : "false")
                 .Append(",\"seated\":").Append(member.Drop > 0 ? "true" : "false")
-                .Append(",\"portrait\":").Append(member.Portrait ? "true" : "false").Append('}');
+                .Append(",\"portrait\":").Append(member.Portrait ? "true" : "false")
+                .Append(",\"skinned\":").Append(member.Skin is not null ? "true" : "false").Append('}');
         }
         return json.Append(']').ToString();
     }

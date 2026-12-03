@@ -10,5 +10,8 @@ internal sealed partial class GraphicsGameScene
         internal SceneSeat? Seat;
         internal bool Portrait;
         internal float Drop;
+        internal GraphicsCastSkin? Skin;
+        internal GraphicsCastStyle Style;
+        internal bool SkinAttempted;
     }
 }
