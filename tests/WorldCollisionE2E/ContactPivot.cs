@@ -176,8 +176,8 @@ internal static class ContactPivot
         if (trial == 0 && side != 0)
         {
             await RenderAsync<double>(page, "side => pivotReplay.stage(side)", side);
-            var gripX = await RenderAsync<double>(page, "side => pivotReplay.offsetGrip(side)", side);
-            await page.WaitForTimeoutAsync(200);
+            var gripX = await RenderAsync<double>(page, "side => pivotReplay.offsetGrip(side)", side)
+                .WaitAsync(TimeSpan.FromSeconds(15));
             if (side < 0) await page.Keyboard.PressAsync("r");
             else
             {
@@ -218,7 +218,8 @@ internal static class ContactPivot
 
         async Task SelectGripAt(double gripX)
         {
-            var pixel = await RenderAsync<double[]>(page, "x => pivotReplay.gripPixel(x)", gripX);
+            var pixel = await RenderAsync<double[]>(page, "x => pivotReplay.gripPixel(x)", gripX)
+                .WaitAsync(TimeSpan.FromSeconds(15));
             var canvas = (await page.Locator("#game-canvas").BoundingBoxAsync())!;
             var cx = canvas.X + (float)pixel[0] * canvas.Width;
             var cy = canvas.Y + (float)pixel[1] * canvas.Height;

@@ -140,14 +140,20 @@ const pivotReplay = G.pivotReplay = {
         }
         throw Error('No heavy release log in the garden');
     },
-    offsetGrip(side) {
+    afterNextDraw() {
+        return new Promise(resolve => scene.onAfterRenderObservable.addOnce(() => resolve()));
+    },
+    async offsetGrip(side) {
         const box = this.load.getBoundingInfo().boundingBox;
         const x = box.centerWorld.x + side * .72 * box.extendSizeWorld.x;
         placePlayer(x, box.minimumWorld.z - .32);
         player.rotation.y = 0;
+        await this.afterNextDraw();
         return x;
     },
-    gripPixel(x) {
+    async gripPixel(x) {
+        // Project with the view that has been drawn after moving the player or sliding the grip.
+        await this.afterNextDraw();
         const box = this.load.getBoundingInfo().boundingBox;
         const ray = new BABYLON.Ray(new BABYLON.Vector3(x, box.maximumWorld.y + 1, box.centerWorld.z),
             BABYLON.Vector3.Down());
