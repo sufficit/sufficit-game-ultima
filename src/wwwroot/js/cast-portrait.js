@@ -86,6 +86,14 @@
         return parts;
     }
 
+    // Shape the lower jaw on both meshes that share its vertices. The mask
+    // vanishes at the cheeks and before the neck, retaining the rig and eyewear fit.
+    function jawWidth(x,y,z) {
+        const area=Math.max(0,1-((y-1.493)/.04)**2)**2;
+        const front=Math.min(1,Math.max(0,(z-.024)/.070));
+        return x*.18*area*front;
+    }
+
     // Stable, subtle neutral variations for roster entries that send no settings.
     function defaultAmount(id,control) {
         let hash=2166136261;
@@ -94,9 +102,9 @@
     }
 
     // A signed control is relative to the author's neutral mesh, never the last update.
-    function adjustFeature(B,part,value) {
+    function adjustFeature(B,part,value,jaw=0,nose=0) {
         const amount=Number.isFinite(value)?Math.max(-1,Math.min(1,value)):0;
-        if(amount===(part.amount??0)) return;
+        if(amount===(part.amount??0) && jaw===(part.jaw??0) && nose===(part.nose??0)) return;
         const mesh=part.mesh, kind=B.VertexBuffer.PositionKind;
         if (!part.base) {
             if (!part.skin) mesh.makeGeometryUnique();
@@ -104,12 +112,19 @@
         }
         const points=part.base.slice();
         for(let i=0;i<points.length;i+=3) {
-            const delta=part.weight(points[i],points[i+1],points[i+2]);
-            for(let k=0;k<3;k++) points[i+k]+=amount*delta[k];
+            const x=points[i], y=points[i+1], z=points[i+2];
+            if (jaw) points[i]+=jaw*jawWidth(x,y,z);
+            if (nose) points[i]+=nose*x*.22*Math.max(0,1-(x/.019)**2-((y-1.541)/.015)**2)**2;
+            if (amount) {
+                const delta=part.weight(x,y,z);
+                for(let k=0;k<3;k++) points[i+k]+=amount*delta[k];
+            }
         }
         mesh.setVerticesData(kind,points);
         mesh.refreshBoundingInfo();
         part.amount=amount;
+        part.jaw=jaw;
+        part.nose=nose;
     }
 
     scope.applyCastPortrait = function (B, member, entry, profile) {
@@ -134,13 +149,25 @@
         if (!rig.castSurface) return;
         const { skin, original } = rig.castSurface;
         const face = image(profile?.face,'png');
-        scope.updateCastHeadwear(B,rig,face,profile?.eyewear);
+        const surface=rig.castSurface;
+        const feminine=profile?.faceStyle==='feminine';
+        const style=['bob','short'].includes(profile?.hairStyle) ? profile.hairStyle : undefined;
+        scope.updateCastHeadwear(B,rig,face,profile?.eyewear,style);
         rig.castFace = face;
-        const parts = rig.castSurface.parts ??= prepareFace(B,rig.castSurface);
+        const parts = surface.parts ??= prepareFace(B,surface);
+        const control = key => {
+            const value=profile?.features?.[key] ?? surface.portraitFeatures?.[key];
+            return Number.isFinite(value) ? Math.min(1,Math.max(-1,value)) : null;
+        };
+        const jaw=control('jawWidth') ?? (feminine ? -.6 : 0);
+        const nose=control('noseWidth') ?? (feminine ? -.3 : 0);
+        const jawBody=surface.jawBody ??= {mesh:skin,weight:()=>[0,0,0]};
+        adjustFeature(B,jawBody,0,jaw);
         for (const part of parts) {
             part.neutral ??= defaultAmount(rig.root.name,part.control);
-            const value=profile?.features?.[part.control];
-            adjustFeature(B,part,Number.isFinite(value)?value:part.neutral);
+            const lift=feminine ? {browLift:.35,lashLength:.6,lipFullness:.35}[part.control] ?? 0 : 0;
+            adjustFeature(B,part,control(part.control) ?? part.neutral+lift,part.skin ? jaw : 0,
+                part.control==='noseProjection' ? nose : 0);
         }
         const tone = profile?.skin;
         if (rig.castTone === tone) return;

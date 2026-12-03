@@ -3,6 +3,61 @@
 (function (scope) {
     'use strict';
 
+    // Read low-frequency shape and color hints from the normalized portrait.
+    // Reject empty, flat and nonhuman crops before applying face proportions.
+    function portraitShape(color, light, cheek, hair) {
+        const sample = color;
+        const skin = sample(52,66);
+        if (skin[3] < 200 || skin[0] - skin[2] < 12 || cheek < 32) return {};
+        const skinLike = p => p[3] > 145 && p[0]-p[2] > 9 &&
+            Math.abs((p[0]-p[1])-(skin[0]-skin[1])) < 36 && Math.abs(light(p)-cheek) < 54;
+        const width = (from,to) => {
+            let pixels = 0;
+            for (let y=from; y<=to; y++) for (let x=18; x<=78; x++) pixels += Number(skinLike(sample(x,y)));
+            return pixels/(to-from+1);
+        };
+        const cheeks = width(53,60), jaw = width(71,76);
+        const mouth = [];
+        for (let y=62; y<=79; y++) for (let x=34; x<=62; x++) {
+            const p = sample(x,y);
+            if (p[3]>145 && p[0]-p[1]>skin[0]-skin[1]+14 && light(p)<cheek*.92) mouth.push(p);
+        }
+        const clamp = value => Math.max(-1,Math.min(1,value));
+        const features = {};
+        if (cheeks>26 && jaw>12) features.jawWidth = clamp((jaw/cheeks-.74)*3);
+        if (mouth.length>=12 && mouth.length<230) {
+            features.lipFullness = clamp((mouth.length-55)/80);
+        }
+        // Use the nostril span only when both sides are visible. The result
+        // controls width, leaving projection and eyewear clearance independent.
+        const nostrils = [];
+        if (cheeks>26) {
+            for (let y=51; y<63; y++) for (let x=35; x<=61; x++) {
+                const p = sample(x,y);
+                if (p[3]>180 && p[0]-p[2]>10 && light(p)<cheek*.76) nostrils.push(x);
+            }
+        }
+        if (nostrils.length>=8 && nostrils.length<110 &&
+            nostrils.some(x=>x<44) && nostrils.some(x=>x>52)) {
+            features.noseWidth = clamp(((Math.max(...nostrils)-Math.min(...nostrils))/cheeks-.35)*4);
+        }
+        // Continuous side locks of similar color on both sides distinguish a
+        // chin-length cut from a short one, without assigning a gender.
+        const lockRows = side => {
+            let rows = 0;
+            for (let y=61; y<=80; y++) {
+                let hits = 0;
+                for (let x=13; x<=28; x++) {
+                    const p = sample(side<0 ? x : 95-x,y);
+                    if (p[3]>105 && light(p)<cheek*.74 && Math.abs(light(p)-light(hair))<35) hits++;
+                }
+                if (hits>=4) rows++;
+            }
+            return rows;
+        };
+        return { features, longHair: !!hair && Math.min(lockRows(-1),lockRows(1))>=12 };
+    }
+
     // Look for two outlined lenses joined at the nose. Dark pupils and brows
     // alone do not provide the lower and outer rim of each lens.
     function readFace(pixels) {
@@ -34,8 +89,8 @@
             if(p[3]>50 && light(p)<cheek*.76) strands.push(Array.from(p.slice(0,3)));
         }
         strands.sort((a,b)=>light(a)-light(b));
-        return { glasses: !!rims, top: rims?(left[0]+right[0])/192:.33,
-            bottom: rims?(left[1]+right[1])/192:.56, hair: strands.length>=9 ? strands[strands.length>>1] : null };
+        const hair = strands.length>=9 ? strands[strands.length>>1] : null;
+        return { glasses: !!rims, hair, ...portraitShape(color,light,cheek,hair) };
     }
 
     async function analyze(face) {
@@ -215,13 +270,13 @@
         return frame;
     }
 
-    function sweep(B,source,color) {
+    function sweep(B,source,color,style) {
         const mesh=source.clone('cast-swept-hair',source.parent,true);
         mesh.makeGeometryUnique();
         const pos=mesh.getVerticesData(B.VertexBuffer.PositionKind);
         const smooth=(lo,hi,v)=>{const t=Math.min(1,Math.max(0,(v-lo)/(hi-lo)));return t*t*(3-2*t);};
         for(let i=0;i<pos.length;i+=3) {
-            const y=pos[i+1], z=pos[i+2];
+            const x=pos[i], y=pos[i+1], z=pos[i+2];
             const crown=smooth(1.60,1.70,y), fringe=smooth(.065,.148,z)*smooth(1.54,1.61,y);
             // Balance the authored side part without shearing the crown sideways.
             // Reduce excess height above the scalp, keeping the temple roots fixed.
@@ -229,10 +284,22 @@
             pos[i+1]-=.16*Math.max(0,y-1.60)*crown;
             pos[i+1]+=.004*fringe;
             pos[i+2]-=.003*fringe;
+            if (style==='bob') {
+                // Stretch the authored side and back locks towards the jaw.
+                const locks=(1-smooth(1.553,1.648,y))*Math.max(smooth(.04,.071,Math.abs(x)),1-smooth(.035,.095,z));
+                pos[i]+=.020*locks*Math.sign(x);
+                pos[i+1]-=.079*locks;
+                pos[i+2]-=.008*locks;
+            }
         }
         // Preserve the imported strand normals and the smoothing across UV seams.
         mesh.setVerticesData(B.VertexBuffer.PositionKind,pos);
         mesh.refreshBoundingInfo();
+        if (!color) {
+            mesh.isPickable=false;
+            source.setEnabled(false);
+            return mesh;
+        }
         const mat=source.material.clone('cast-portrait-hair',false);
         mat.albedoColor=B.Color3.FromInts(...color).toLinearSpace().scale(2.6);
         mesh.material=mat;mesh.isPickable=false;source.setEnabled(false);
@@ -240,10 +307,11 @@
         return mesh;
     }
 
-    scope.updateCastHeadwear=function(B,rig,face,eyewear) {
+    scope.updateCastHeadwear=function(B,rig,face,eyewear,hairStyle) {
         const surface=rig.castSurface;
-        if(!surface || (surface.face===face && surface.eyewear===eyewear)) return;
-        surface.face=face;surface.eyewear=eyewear;
+        if(!surface || (surface.face===face && surface.eyewear===eyewear && surface.hairStyle===hairStyle)) return;
+        if (surface.face!==face) surface.portraitFeatures=null;
+        surface.face=face;surface.eyewear=eyewear;surface.hairStyle=hairStyle;
         const revision=surface.revision=(surface.revision??0)+1;
         surface.frame?.dispose();surface.frame=null;
         surface.sweep?.dispose();surface.sweep=null;
@@ -251,9 +319,14 @@
         function apply(fit) {
             if(surface.revision!==revision || rig.root.isDisposed()) return;
             if(eyewear==='glasses' || (eyewear!=='none' && fit.glasses)) surface.frame=glasses(B,surface.skin);
-            if(fit.hair && rig.castHair) surface.sweep=sweep(B,rig.castHair,fit.hair);
+            const style=hairStyle ?? (fit.longHair ? 'bob' : 'short');
+            if((fit.hair || style==='bob') && rig.castHair) surface.sweep=sweep(B,rig.castHair,fit.hair,style);
+            if (fit.features) {
+                surface.portraitFeatures=fit.features;
+                rig.refreshPortrait?.();
+            }
         }
-        const fallback={top:.33,bottom:.56};
+        const fallback={};
         if(face) analyze(face).then(apply,()=>apply(fallback)); else apply(fallback);
     };
     scope.castPortraitFeatures=readFace;

@@ -100,7 +100,7 @@ beside the task under the character's name. Send the whole cast again whenever i
 are no longer in it leave; up to 48 are drawn.
 
 A character can carry a `profile`. Its `badge` is an inline JPEG on the nameplate. An optional
-frontal PNG crop in `face` supplies hints for swept hair and glasses. Both data URLs are limited
+frontal PNG crop in `face` supplies hints for the hairstyle, glasses, jaw width, nose width and lip volume. Both data URLs are limited
 to 64 KiB each. The face itself is rendered from the animated anatomical model. A packed sRGB
 `skin` color (0xRRGGBB) tints the skin, nose and lips together. The nose and lips use the body's
 original triangles, UVs and skeletal weights. Eyes, brows and lashes retain their authored meshes.
@@ -108,7 +108,11 @@ original triangles, UVs and skeletal weights. Eyes, brows and lashes retain thei
 `profile.features` accepts independent signed numbers from -1 to 1. Zero uses the original mesh.
 `noseProjection` moves the nose tip, `lipFullness` adjusts lip volume, `eyeDepth` moves the eyes
 within their sockets, `browLift` raises the brows and `lashLength` extends the lashes. Omitted
-controls use a small variation derived from the cast ID. Updates apply to existing actors.
+controls use portrait measurements where available, then stable defaults derived from the cast ID.
+`jawWidth` and `noseWidth` also accept signed values. The optional `faceStyle: "feminine"` adjusts
+the defaults for the jaw, nose, brows, lashes and lips. Set `hairStyle` to `"short"` or `"bob"` to
+override the haircut suggested by the portrait. The bob derives from the original CC0 hair mesh.
+The renderer applies updated profiles to existing actors.
 
 Set `profile.eyewear` to `"glasses"` to equip the acetate frame or `"none"` to suppress it.
 Otherwise the engine looks for two outlined lenses and a bridge in the crop. The transparent

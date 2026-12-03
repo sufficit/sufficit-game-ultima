@@ -23,3 +23,22 @@ test('glasses require paired lower rims, outside edges and a bridge', () => {
     bar(48,52,29,40,255);
     assert.equal(globalThis.castPortraitFeatures(rgba).glasses,false);
 });
+
+test('portrait shape and side locks are distinct from eyewear', () => {
+    const rgba = new Uint8Array(96*96*4);
+    const paint = (left,right,top,bottom,color) => {
+        for (let y=top;y<=bottom;y++) for (let x=left;x<=right;x++) rgba.set([...color,255],(y*96+x)*4);
+    };
+    paint(19,77,19,70,[198,142,119]);
+    paint(29,66,71,79,[198,142,119]);
+    paint(29,68,2,17,[45,31,28]);
+    assert.equal(globalThis.castPortraitFeatures(rgba).longHair,false);
+    paint(14,28,61,80,[45,31,28]);
+    paint(67,81,61,80,[45,31,28]);
+    paint(37,58,68,71,[146,67,68]);
+    const hints = globalThis.castPortraitFeatures(rgba);
+    assert.equal(hints.glasses,false);
+    assert.equal(hints.longHair,true);
+    assert.ok(hints.features.jawWidth<0);
+    assert.ok(hints.features.lipFullness>0);
+});
