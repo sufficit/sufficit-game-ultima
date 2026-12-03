@@ -43,6 +43,12 @@
         overlay.setIndices(indices);
         overlay.setVerticesData(B.VertexBuffer.UVKind, uv);
         const mat = paint(B, overlay, face);
+        // Portrait pixels already include the lighting of the original artwork.
+        // Fill shadows gently while retaining the scene's directional light.
+        const fill = mat.diffuseTexture.clone();
+        fill.level = .36;
+        mat.emissiveTexture = fill;
+        overlay.onDisposeObservable.addOnce(() => fill.dispose());
         mat.zOffset = -2;
         mat.diffuseTexture.wrapU = mat.diffuseTexture.wrapV = B.Texture.CLAMP_ADDRESSMODE;
         return overlay;
