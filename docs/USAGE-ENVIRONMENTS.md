@@ -114,8 +114,8 @@ the defaults for the jaw, nose, brows, lashes and lips. Set `hairStyle` to `"sho
 override the haircut suggested by the portrait. The bob derives from the original CC0 hair mesh.
 The renderer applies updated profiles to existing actors.
 
-The Babylon renderer draws 9,000 tapered strands over a matte inner volume on up to four nearby
-cast members. The inner volume takes the same color as the strands and fades into them at the hairline. The strands are 0.09–0.154 mm wide at the root in bind space. Farther away it
+The Babylon renderer draws 9,000 tapered strands on up to four nearby cast members. The strands
+are 0.09–0.154 mm wide at the root in bind space. Farther away it
 draws the existing low-cost groom. Strand roots follow the head joint while the tips bend with the
 world wind and the actor's movement. Rain gradually darkens and weighs down exposed strands, with
 slower drying after the weather clears. Overhead scene boxes shelter the actors beneath them.
