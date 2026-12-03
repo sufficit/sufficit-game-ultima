@@ -96,3 +96,13 @@ one camera path. Next, profile the CPU-heavy worker frames individually to
 separate actual execution from scheduling gaps in the elapsed callback. Use
 the marked frame windows and report the display scheduler interval alongside
 each result. Checkpoint 3 remains open.
+
+Within these same markers, Chromium reported both elapsed duration and thread
+CPU duration for dedicated-worker `FireAnimationFrame` events. In trial 2
+with the overlay (134 callbacks), their p95 values were 7.22 and 6.21 ms.
+In trial 3 without it (137 callbacks), they were 21.57 and 8.39 ms. Computing
+elapsed minus CPU **per callback** before taking p95 gave 1.44 and 14.34 ms,
+respectively. Thus much of the slow callback tail elapsed while the thread
+was off CPU. This does not distinguish preemption from blocking on a resource.
+The next capture should distinguish runnable delay from WebGL synchronization
+in those frames before changing mesh quality.
