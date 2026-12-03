@@ -19,6 +19,7 @@ importScripts('environment-geometry.js' + V);
 importScripts('game-placements.js' + V);
 importScripts("game-palm-contact.js" + V);
 importScripts("game-carry.js" + V);
+importScripts('cast-strands.js' + V);
 importScripts('cast-headwear.js' + V);
 importScripts('cast-portrait.js' + V);
 importScripts('cast-skin.js' + V);

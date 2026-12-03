@@ -3008,7 +3008,7 @@
         if (cameraView !== 2) advanceCamera(delta, inputFrame);
         const p = player.position;
         updateOtherCharacters(delta);
-        sceneCast.drawLinks(player.position);
+        sceneCast.drawLinks(player.position, scene.activeCamera?.globalPosition, frameStart, worldTimeAnchor ? worldTimeAnchor.epoch + frameStart - worldTimeAnchor.monotonic : Date.now(), weatherMode);
         if (authored) terrain.SetPlayerPosition(p.x, p.y, p.z);
         else {
             const g = guardianRoot.position, w = wandererRoot.position;

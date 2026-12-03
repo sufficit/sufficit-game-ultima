@@ -38,7 +38,60 @@
             }
         }
 
-        function drawLinks(player) {
+        // At office distance the authored hair stays cheap. Limit deforming
+        // geometry to the four closest visible heads and sample weather once.
+        const detailed = new Set();
+        const cover = authored?.boxes.filter(box=>box.y-box.height/2>1.78 && box.width>1 && box.depth>1) ?? [];
+        let hairAt = -Infinity;
+        function moveHair(camera, now, epoch, weather) {
+            if (!members.size || now-hairAt<38) return;
+            const delta=Math.min(.5,(now-hairAt)/1000), time=epoch/1000;
+            if (!Number.isFinite(hairAt)) getEngine().SetWeather(weather,true);
+            hairAt=now;
+            const candidates=[];
+            for (const key of members.keys()) {
+                const entry=remotes.get(key), surface=entry.rig.castSurface;
+                if (!entry.visible || !surface?.groom) continue;
+                const p=entry.avatar.position;
+                const distance=(camera.x-p.x)**2+(camera.y-p.y-1.55)**2+(camera.z-p.z)**2;
+                if (distance < (surface.strands ? 4.5 : 3.8)**2) candidates.push({entry,surface,distance});
+            }
+            const closest=candidates.sort((a,b)=>a.distance-b.distance).slice(0,4);
+            const current=new Set(closest.map(item=>item.surface));
+            for (const surface of detailed) {
+                if (current.has(surface)) continue;
+                surface.strands?.mesh.dispose();
+                surface.strands=null;
+                surface.groom?.source.setEnabled(true);
+                detailed.delete(surface);
+            }
+            if (!closest.length) return;
+            const weatherFrame=getEngine().AdvanceLighting(now,epoch,delta*1000,0,0);
+            const [east,north]=getEngine().SampleWind(camera.x,camera.z,time,weatherFrame[22]);
+            let built=false;
+            for(const {entry,surface} of closest) {
+                if(!surface.strands) {
+                    if (built) continue;
+                    built=true;
+                    surface.strands=surface.groom.build();
+                    surface.groom.source.setEnabled(false);
+                    detailed.add(surface);
+                }
+                const p=entry.avatar.position;
+                const sheltered=cover.some(b=>b.y>p.y+1.65 && Math.abs(b.x-p.x)<b.width/2 && Math.abs(b.z-p.z)<b.depth/2);
+                const speedX=entry.hairPosition ? (p.x-entry.hairPosition.x)/delta : 0;
+                const speedZ=entry.hairPosition ? (p.z-entry.hairPosition.z)/delta : 0;
+                (entry.hairPosition ??= p.clone()).copyFrom(p);
+                const limit=value=>Math.max(-1,Math.min(1,value));
+                const exposure=sheltered ? .045 : .15;
+                const x=limit(east*exposure-speedX*.33), z=limit(north*exposure-speedZ*.33);
+                const yaw=entry.avatar.rotation.y, c=Math.cos(yaw), s=Math.sin(yaw);
+                surface.strands.move(now/1000,delta,c*x-s*z,-s*x-c*z,sheltered ? 0 : Math.min(1,weatherFrame[21]));
+            }
+        }
+
+        function drawLinks(player, camera, now, epoch, weather) {
+            if (camera) moveHair(camera, now, epoch, weather);
             for (const { from, to, mesh, points, detail, hasTitle } of links.values()) {
                 const a = remotes.get('cast:' + from).avatar.position, b = remotes.get('cast:' + to).avatar.position;
                 points[0].set(a.x, a.y + 1.1, a.z);
@@ -160,6 +213,7 @@
             const wanted = new Set(roster.map(character => 'cast:' + character.id));
             for (const [key, member] of members) {
                 if (wanted.has(key)) continue;
+                detailed.delete(remotes.get(key).rig.castSurface);
                 member.badgeMesh?.dispose();
                 member.plane.dispose();
                 member.texture.dispose();

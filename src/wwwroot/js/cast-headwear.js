@@ -314,6 +314,9 @@
         surface.face=face;surface.eyewear=eyewear;surface.hairStyle=hairStyle;
         const revision=surface.revision=(surface.revision??0)+1;
         surface.frame?.dispose();surface.frame=null;
+        surface.strands?.mesh.dispose();
+        surface.strands=null;
+        surface.groom=null;
         surface.sweep?.dispose();surface.sweep=null;
         rig.castHair?.setEnabled(true);
         function apply(fit) {
@@ -321,6 +324,8 @@
             if(eyewear==='glasses' || (eyewear!=='none' && fit.glasses)) surface.frame=glasses(B,surface.skin);
             const style=hairStyle ?? (fit.longHair ? 'bob' : 'short');
             if((fit.hair || style==='bob') && rig.castHair) surface.sweep=sweep(B,rig.castHair,fit.hair,style);
+            const source=surface.sweep ?? rig.castHair;
+            if(source) surface.groom={source,build:()=>scope.createCastStrands(B,source,mesh=>bindToHead(B,mesh,surface.skin),style==='bob')};
             if (fit.features) {
                 surface.portraitFeatures=fit.features;
                 rig.refreshPortrait?.();
