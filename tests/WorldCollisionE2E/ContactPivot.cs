@@ -71,8 +71,9 @@ internal static class ContactPivot
         var measureOwner = trial > 0 && Environment.GetEnvironmentVariable("ULTIMA_OWNER_TIMING") == "1";
         if (measureOwner)
             await page.EvaluateAsync("""
-                () => {
-                    const state = window.pivotOwner = { intervals: [], previous: null, hidden: false };
+                label => {
+                    performance.mark(label + "/begin");
+                    const state = window.pivotOwner = { label, intervals: [], previous: null, hidden: false };
                     const tick = t => {
                         state.hidden ||= document.hidden;
                         if (state.previous !== null) state.intervals.push(t - state.previous);
@@ -81,13 +82,14 @@ internal static class ContactPivot
                     };
                     state.frame = requestAnimationFrame(tick);
                 }
-                """);
+                """, $"garden-pivot/{Mode}/{trial}/{(debug ? "overlay" : "plain")}");
         var pushed = await Advance("KeyW", 75);
         var held = await Advance(side == 0 ? "KeyW" : "", 15);
         var reversed = await Advance("KeyS", 40);
         JsonElement? owner = measureOwner ? await page.EvaluateAsync<JsonElement>("""
             () => {
                 const state = window.pivotOwner;
+                performance.mark(state.label + "/end");
                 cancelAnimationFrame(state.frame);
                 delete window.pivotOwner;
                 const intervals = state.intervals.sort((a,b) => a-b);

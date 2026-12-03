@@ -54,3 +54,45 @@ The same local AOT artifact was replayed with dense grass at 952 × 663 on RADV.
 With the stage timers enabled, per-trial CPU p95 ranged from 1.3–2.3 ms for mesh evaluation, 0.1–0.1 ms for the remaining scene callbacks and 0.8–1.4 ms for draw dispatch. Owner-window tick p95 ranged from 10.1–39.9 ms. The matrices ran sequentially on the shared desktop, so their difference cannot be attributed to timer overhead alone.
 
 Checkpoint 3 remains open. Compare browser presentation timing and CPU profiles from a fast and a slow worker trial on the current release before changing visual quality.
+
+## Presentation and CPU profiles for the published garden
+
+The owner-timing replay now emits User Timing marks named
+`garden-pivot/{mode}/{trial}/{overlay|plain}/{begin|end}` around the push,
+hold and reverse sequence. The markers delimit the interaction in Chromium's
+`blink.user_timing` trace, including the short gaps between input segments.
+For a CPU and compositor capture include `viz,cc,devtools.timeline,disabled-by-default-v8.cpu_profiler`.
+Compare successive `Display::FrameDisplayed` timestamps within the marks;
+this is compositor feedback, distinct from both JavaScript draw starts and a
+physical measurement at the panel.
+
+The [published AOT artifact for 577747d](https://github.com/sufficit/sufficit-game-ultima/actions/runs/47009296034)
+was served locally after verifying its archive digest. Only the HTML base and
+stored Standard dense preset were set for loopback. All twelve traced trials
+submitted all 130 draws at 952 × 663 and passed grass geometry parity. On the
+worker, trial 2 with the overlay had a 10.9 ms draw p95 and a 10.0 ms
+presentation interval p95; all 139 display scheduler ticks requested 10.001 ms.
+Worker trial 1 without the overlay had 22.2 ms draw and 23.2 ms presentation
+p95; all 175 ticks requested 16.666 ms. In worker trial 3 without the overlay,
+the scheduler requested 10.001 ms throughout, while draw, presentation and CPU
+p95 reached 29.3, 20.0 and 21.5 ms respectively. Both browser pacing and
+game-thread stalls warrant investigation. Babylon active mesh selection was
+the most frequently sampled JavaScript function in the six worker interactions.
+
+A loopback experiment rejected out-of-view flowers, ferns and mushrooms before
+Babylon evaluated individual instances. On the final pose of every trial it
+excluded 213 of 300 candidates; none of those passed Babylon's own frustum
+test. Both comparison matrices kept stage timers on and GPU queries off, drew
+all 130 frames, and checked the same geometry and contact invariants.
+
+| Mode | Baseline → experiment, median of selection p95 | Baseline → experiment, median of draw p95 | Trials meeting 16.67 ms |
+| --- | --- | --- | --- |
+| Main | 1.85 → 1.80 ms | 17.70 → 17.80 ms | 1/6 → 0/6 |
+| Worker | 1.85 → 1.45 ms | 13.45 → 13.40 ms | 3/6 → 3/6 |
+
+The selection experiment stayed outside the shipped renderer. The matrices
+ran sequentially on the shared desktop and the final-pose check covers only
+one camera path. Next, profile the CPU-heavy worker frames individually to
+separate actual execution from scheduling gaps in the elapsed callback. Use
+the marked frame windows and report the display scheduler interval alongside
+each result. Checkpoint 3 remains open.
