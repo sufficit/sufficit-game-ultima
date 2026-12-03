@@ -47,6 +47,30 @@ Players can design environment definitions as JSON. The pilot loads a published
 catalog. The in-game editor and publishing permissions for player environments
 are future work.
 
+## Automatic world generation: terrain layers
+
+**Generation rule for future worlds.** Each biome defines the materials eligible for each
+layer, their relative weights, and a minimum and maximum thickness in metres. Use the world
+seed and world coordinates to choose both the material and the thickness. Neighbouring
+columns should share broad geological formations, with thickness varying smoothly across
+chunk boundaries. Measure depth downwards from the original surface and stack the sampled
+thicknesses so the layers meet.
+
+For example, a garden profile could start with 0.15–0.45 m of topsoil, followed by
+0.5–2 m of clay or sandy loam, then weathered rock. A 1 m cut could expose rock in one
+part of the garden and clay in another. These ranges illustrate the rule for authors.
+Stones and ore are inclusions within eligible layers. The water table has its own world
+elevation, so the same layer can be dry on a hill and saturated farther downslope.
+
+Digging reveals the existing column. Reopening a save, approaching from a neighbouring
+chunk, or undoing and repeating a cut must reproduce the same boundaries, materials and
+deposit identities. A collected deposit stays collected.
+
+**Current garden.** The shipped profile blends topsoil, clay and rock using depth and
+local noise. Pebbles, iron and copper have fixed minimum exposure depths, and groundwater
+is level at world Y = −3.5 m. Weighted material choices and configurable thickness ranges
+are a generator design requirement. [Garden excavation implementation](activities/202612022347-garden-excavation.md)
+
 ## Characters from outside data
 
 A scene can receive its characters from outside the game: who is there, what each one is doing and which of
