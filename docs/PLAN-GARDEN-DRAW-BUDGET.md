@@ -209,3 +209,37 @@ queries, owner sampling and Chromium tracing disabled, the six main p95 values w
 was retained. Checkpoint 3 remains open. The next isolation test is the same replay
 with only the 100 Hz output active; this changes the shared desktop and needs the
 operator's agreement.
+
+### Isolated 100 Hz virtual output
+
+The same local AOT artifact, with the original alpha channel and the updated
+browser scripts from 6b71d48, ran on RADV at native 1120 × 780. Both runs reused
+one tab per mode, kept Babylon CPU stage timers enabled, and omitted GPU timer
+queries. There were three trials per mode and overlay setting, with 130
+submissions and zero skipped draws in every trial.
+
+| Virtual display | Main, on | Main, off | Worker, on | Worker, off |
+| --- | --- | --- | --- | --- |
+| Gamescope/Xwayland | 17.3 | 17.3–17.5 | 17.2–17.4 | 17.4–17.5 |
+| Mutter/Wayland | 10.2 | 10.2 | 10.2–10.3 | 10.2 |
+
+Values are ranges of per-trial p95 draw intervals in ms. XRandR reported
+99.80 Hz inside Gamescope, while the Chromium owner callback p95 was
+16.7–16.8 ms during the replay. The direct Gamescope Wayland attempt lost the
+Chromium target before collecting a replay. The isolated Mutter virtual
+monitor delivered a 10.1 ms owner callback p95 in all twelve runs. On Mutter,
+mesh evaluation p95 was 1.1–1.8 ms, remaining callbacks 0.1 ms, and draw
+dispatch 0.8–1.1 ms. Both budgets passed throughout the Mutter matrix.
+
+To repeat the control, start a separate D-Bus session and isolated GNOME Shell
+with `--headless --wayland --no-x11 --wayland-display=ultima-replay-100
+--virtual-monitor=1120x780@100`. Point Chromium to that Wayland socket with
+`WAYLAND_DISPLAY` and `--ozone-platform=wayland`, then run the timing replay
+at native size. The physical 59.96 and 99.96 Hz outputs remained active
+throughout the experiment.
+
+Checkpoint 3 remains open. The virtual output verifies the GPU's submission
+capacity under a stable callback clock. Confirm that result on the physical
+100 Hz output with the 60 Hz output temporarily disabled and compositor
+feedback captured inside each replay window. The shared display layout
+change still requires the operator's agreement.
