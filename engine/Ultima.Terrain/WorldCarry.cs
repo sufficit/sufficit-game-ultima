@@ -3,6 +3,8 @@ namespace Ultima.Terrain;
 /// <summary>Selection, lift timing, pose and ground placement for one physical garden object.</summary>
 internal sealed class WorldCarry
 {
+    internal static bool LiftableSize(double span, double height) => span <= 3.05 && height <= 1.03;
+
     internal const int CandidateStride = 7, ObstacleStride = 6;
     private const double Reach = 1.34, PlaceClearance = .52, MaximumGroundDelta = .27;
     private const double PalmDepth = .022, DefaultGrip = .08, MinimumGrip = .018, MaximumGrip = .30;
@@ -13,7 +15,7 @@ internal sealed class WorldCarry
     /// Each candidate is centre XYZ, horizontal reach allowance, largest dimension, height and kind.
     /// The renderer supplies visible, accessible candidates in stable order. Returns best index or -1.
     /// </summary>
-    internal static int Select(double x, double y, double z, double yaw, ReadOnlySpan<double> candidates)
+    internal static int Select(double x, double y, double z, double yaw, ReadOnlySpan<double> candidates, bool surfaceContact = false)
     {
         var (sin, cos) = Math.SinCos(yaw);
         var best = -1;
@@ -28,7 +30,7 @@ internal sealed class WorldCarry
             var cross = cos * dx - sin * dz;
             var allowance = Math.Clamp(candidates[i + 3], 0, .48);
             var kind = candidates[i + 6];
-            if (kind is not (1 or 2) || candidates[i + 4] > 3.05 || candidates[i + 5] > 1.03 ||
+            if (kind is not (1 or 2) || (!surfaceContact && !LiftableSize(candidates[i + 4], candidates[i + 5])) ||
                 dy is < -.45 or > .92 || distance > Reach + allowance || along < .12 && distance > .28 ||
                 Math.Abs(cross) > .52 + .45 * Math.Max(0, along) + allowance) continue;
             var score = Math.Max(0, distance - allowance) + Math.Abs(cross) * .45 + Math.Abs(dy) * .22;

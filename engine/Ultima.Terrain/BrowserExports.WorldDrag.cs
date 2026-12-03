@@ -6,6 +6,8 @@ internal static partial class BrowserExports
 {
     private static double _dragMass, _dragCapacity, _pushBlend;
     private static WorldDrag.Point? _palmGrip;
+    private static WorldDrag.Point _localContact;
+    private static double _initialGripYaw;
     private static readonly double[] ImpactDebug = new double[5];
     [JSExport]
     internal static double[] GardenDragImpact() => ImpactDebug;
@@ -17,12 +19,17 @@ internal static partial class BrowserExports
     internal static double[] GardenDragPose() => DragPose;
 
     [JSExport]
+    internal static bool CanReachGardenContact(double dx, double dz) => WorldDrag.CanReachContact(dx, dz);
+
+    [JSExport]
     internal static bool BeginGardenDrag(double mass, double objectX, double objectZ, double objectYaw,
-        double halfX, double halfZ, double playerX, double playerZ)
+        double playerX, double playerZ, double playerYaw, double contactX, double contactZ)
     {
         var capacity = CarryCapacity();
         if (Carry.Active || !WorldDrag.CanGrip(mass, capacity) ||
-            !WorldDrag.InReach(playerX - objectX, playerZ - objectZ, objectYaw, halfX, halfZ)) return false;
+            !WorldDrag.CanReachContact(playerX - contactX, playerZ - contactZ)) return false;
+        _initialGripYaw = playerYaw;
+        _localContact = new WorldDrag.Point(contactX - objectX, contactZ - objectZ).Rotate(-objectYaw);
         (_dragMass, _dragCapacity) = (mass, capacity);
         _posture.CancelJumpInput();
         _movement.Stop();
@@ -47,14 +54,15 @@ internal static partial class BrowserExports
         Array.Clear(DragResult);
         Array.Clear(ImpactDebug);
         DragResult[2] = bottom;
-        var awayX = x - objectX;
-        var awayZ = z - objectZ;
+        var contact = _localContact.Rotate(objectYaw) + new WorldDrag.Point(objectX, objectZ);
+        var awayX = x - contact.X;
+        var awayZ = z - contact.Z;
         var length = double.Hypot(awayX, awayZ);
-        var yaw = Math.Atan2(-awayX, -awayZ);
+        var yaw = length < .01 ? _initialGripYaw : Math.Atan2(-awayX, -awayZ);
         DragResult[3] = yaw;
-        if (!DragActive || length < .01) return DragResult;
-        awayX /= length;
-        awayZ /= length;
+        if (!DragActive) return DragResult;
+        if (length < .01) (awayX, awayZ) = Math.SinCos(yaw + Math.PI);
+        else (awayX, awayZ) = (awayX / length, awayZ / length);
         (fx, fz) = PlayerForward(fx, fz);
         var input = WorldDrag.GripInput(awayX, awayZ, fx, fz, inputX, inputZ);
         // Blend into a forward brace with extended arms and open fingers, including against a blocked load.
@@ -91,7 +99,7 @@ internal static partial class BrowserExports
         {
             if (!pushing) return StopDragMove();
             var player = new WorldDrag.Point(x, z);
-            var impact = WorldDrag.Pivot(new(objectX, objectZ), objectYaw, player, _palmGrip ?? player,
+            var impact = WorldDrag.Pivot(new(objectX, objectZ), objectYaw, player, _palmGrip ?? contact,
                 new(dx, dz), baseY, baseY + height, halfX, halfZ, obstacles);
             if (!impact.Hit) return StopDragMove();
             ImpactDebug[0] = 1;

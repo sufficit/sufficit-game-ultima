@@ -106,3 +106,17 @@ respectively. Thus much of the slow callback tail elapsed while the thread
 was off CPU. This does not distinguish preemption from blocking on a resource.
 The next capture should distinguish runnable delay from WebGL synchronization
 in those frames before changing mesh quality.
+
+A follow-up local WebGL2 worker capture used the RADV adapter with a
+784 × 546 render buffer, three paired trials, and the release engine without
+AOT. We matched Chromium callback timestamps and thread IDs to Linux
+/proc thread schedstat and wchan samples taken approximately every 2 ms.
+Of 806 callbacks in the six marked interactions, 11 exceeded 16.67 ms.
+Run-queue wait advanced by at most 0.06 ms across the samples bracketing
+each of those callbacks. Five callbacks took 79–96 ms and spent essentially
+that whole interval on CPU. One 36.47 ms callback spent 6.41 ms off CPU
+and had two futex wait samples. These samples cannot identify the lock owner.
+The overlay and plain draw p95 values were 21.9/10.1, 10.1/10.2 and
+10.1/10.1 ms by pair. The earlier off-CPU tail did not recur consistently.
+Checkpoint 3 remains open. Capture CPU stacks during the long callbacks in
+an isolated AOT run and compare the same interaction with the overlay on and off.

@@ -4,10 +4,10 @@
     scope.createGardenCarry = function (B, { getEngine, getPlayer, getFloor, obstacles, suspendObstacle, restoreObstacle, notice, getWorldTime, share }) {
         const candidates = new Map(), scattered = new Map(), relocations = new Map();
         const kinds = new Map();
-        const eye = B.Vector3.Zero(), direction = B.Vector3.Zero(), handPosition = B.Vector3.Zero();
+        const handPosition = B.Vector3.Zero();
         const palms = [B.Vector3.Zero(), B.Vector3.Zero()], hollows = [], profiles = new Map();
         const PALM = .075, DAY = 86400000;
-        const ray = new B.Ray(eye, direction);
+        const select = scope.createGardenContactSelector(B, candidates, obstacles, getEngine);
         let target = null, attached = false, settled = false, posed = null, tended = 0;
         const mix = (from, to, weight) => B.Scalar.Lerp(from, to, weight);
         const kilos = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
@@ -142,41 +142,6 @@
             posed = null;
             getEngine().EndCarry();
         }
-        function clearPath(mesh, origin, point) {
-            eye.set(origin.x, origin.y + .74, origin.z);
-            point.subtractToRef(eye, direction);
-            ray.length = direction.length() - .04;
-            if (ray.length <= 0) return true;
-            direction.normalize();
-            for (const other of obstacles.keys()) {
-                if (other === mesh || !other.isEnabled()) continue;
-                if (ray.intersectsMesh(other, false).hit) return false;
-            }
-            return true;
-        }
-        function select(player) {
-            const items = [], values = [];
-            const origin = player.position;
-            for (const item of candidates.values()) {
-                const { mesh, halfX, halfZ, height } = item;
-                if (!mesh.isEnabled() || !mesh.isVisible ||
-                    Math.abs(mesh.position.x - origin.x) > 2 || Math.abs(mesh.position.z - origin.z) > 2) continue;
-                mesh.computeWorldMatrix(true);
-                const center = mesh.getBoundingInfo().boundingBox.centerWorld;
-                items.push({ item, center });
-                values.push(center.x, center.y, center.z, Math.max(halfX, halfZ), Math.max(2 * halfX, 2 * halfZ, height), height, item.kind);
-            }
-            const engine = getEngine();
-            const packed = Float64Array.from(values);
-            for (;;) {
-                const index = engine.SelectCarryObject(origin.x, origin.y, origin.z, player.rotation.y, packed);
-                if (index < 0) return null;
-                const { item, center } = items[index];
-                if (clearPath(item.mesh, origin, center)) return item;
-                packed[index * 7 + 6] = 0;
-            }
-        }
-
         function drop(player) {
             if (!settled) return;
             const engine = getEngine();
@@ -208,7 +173,7 @@
             restoreObstacle(mesh, target.obstacle);
             end();
         }
-        function toggle() {
+        function toggle(hit) {
             const player = getPlayer(), engine = getEngine();
             if (target?.dragging) { releaseDrag(); return; }
             if (!engine.CanHandleCarry()) {
@@ -216,16 +181,21 @@
                 return;
             }
             if (target) { drop(player); return; }
-            const item = select(player);
-            if (!item) {
+            const choice = select(player, hit);
+            if (!choice) {
                 notice('Aproxime-se e vire para um objeto que possa carregar.');
                 return;
             }
+            const { item, point } = choice;
             const kind = item.resource.detached ? 1 : item.kind;
-            const effort = engine.BeginCarry(kind, item.massKg, item.grip);
+            const effort = engine.BeginCarry(kind, item.massKg, item.grip, 2 * Math.max(item.halfX, item.halfZ), item.height);
             const weight = kilos.format(item.massKg) + ' kg';
             if (effort < 0) {
-                if (kind === 1 && obstacles.has(item.mesh) && beginDrag(engine, player, item)) {
+                if (kind === 1 && obstacles.has(item.mesh) && !engine.CanReachGardenContact(player.position.x - point.x, player.position.z - point.z)) {
+                    notice('Aproxime-se do ponto de apoio para mover o objeto.');
+                    return;
+                }
+                if (kind === 1 && obstacles.has(item.mesh) && beginDrag(engine, player, item, point, !!hit)) {
                     notice(item.resource.item + ' · ≈ ' + weight + '. Avance para empurrar ou recue para puxar. Aperte o mesmo botão para soltar.');
                     return;
                 }
@@ -240,10 +210,11 @@
             const action = kind === 2 ? 'Arrancando ' : 'Pegando ';
             notice(action + target.resource.item + ' · ≈ ' + weight + ' · esforço ' + Math.round(effort * 100) + '%');
         }
-        function beginDrag(engine, player, item) {
-            const { mesh, halfX, halfZ } = item;
+        function beginDrag(engine, player, item, point, picked) {
+            const { mesh } = item;
             const { x, z } = mesh.position;
-            if (!engine.BeginGardenDrag(item.massKg, x, z, mesh.rotation.y, halfX, halfZ, player.position.x, player.position.z)) return false;
+            if (!engine.BeginGardenDrag(item.massKg, x, z, mesh.rotation.y, player.position.x, player.position.z, player.rotation.y, point.x, point.z)) return false;
+            item.contactPoint = picked ? B.Vector3.TransformCoordinates(point, mesh.getWorldMatrix().clone().invert()) : null;
             target = Object.assign(item, { dragging: true, dragMoved: false, dragPose: engine.GardenDragPose(), effort: null });
             target.resource.carrying = true;
             target.pickable = mesh.isPickable;
@@ -392,7 +363,7 @@
             place(x, y, z, target.yawFrom, target.resource.detached);
         }
 
-        return { groundLoad: () => target?.dragging ? target.mesh : null, register, toggle, moveDrag, applyPose, interrupt, active: () => target !== null, barePatches: regrow, relocate, setRelocations,
+        return { contactPoint: () => target?.contactPoint, canPick: mesh => candidates.has(mesh), groundLoad: () => target?.dragging ? target.mesh : null, register, toggle, moveDrag, applyPose, interrupt, active: () => target !== null, barePatches: regrow, relocate, setRelocations,
             status: () => target && { id: target.resource.id, asset: target.resource.asset, attached,
                 dragging: !!target.dragging, massKg: target.massKg, effort: target.effort, rootBall: !!target.rootBall,
                 grip: target.grip, handGap: target.gap } };

@@ -1,5 +1,5 @@
 // Apply the engine's arm targets after retargeting the visible skin. Anchors stay in mesh space.
-globalThis.createGardenPalmContact = function (B, getEngine) {
+globalThis.createGardenPalmContact = function (B, getEngine, getContactPoint) {
     const input = new Float64Array(30), differences = new Float64Array(6);
     const scratch = () => B.Vector3.Zero();
     const inverse = new B.Matrix(), from = scratch(), to = scratch(), point = scratch(), desired = scratch();
@@ -38,12 +38,19 @@ globalThis.createGardenPalmContact = function (B, getEngine) {
         if (!vertices?.length || !indices?.length) return [];
         mesh.computeWorldMatrix(true).invertToRef(inverse);
         const query = new Float64Array(9);
+        const picked = getContactPoint();
+        const center = picked && B.Vector3.TransformCoordinates(picked, mesh.getWorldMatrix());
+        const shoulders = center && B.Vector3.Center(at(arms[0][0]), at(arms[1][0]));
         for (let side = 0; side < 2; side++) {
             // Query the near side of the load at a comfortable hand height. On an
             // irregular log both shoulders otherwise select the same elevated knot.
             point.copyFrom(at(arms[side][0]));
             const box = mesh.getBoundingInfo().boundingBox;
-            point.y = Math.min(point.y - .28, box.maximumWorld.y - .25 * (box.maximumWorld.y - box.minimumWorld.y));
+            if (center) {
+                point.subtractInPlace(shoulders).addInPlace(center);
+            } else {
+                point.y = Math.min(point.y - .28, box.maximumWorld.y - .25 * (box.maximumWorld.y - box.minimumWorld.y));
+            }
             B.Vector3.TransformCoordinatesToRef(point, inverse, point);
             point.toArray(query, side * 3);
         }
@@ -142,15 +149,14 @@ globalThis.createGardenPalmContact = function (B, getEngine) {
             const [shoulder, elbow] = arms[side];
             aim(shoulder, at(elbow), desired.fromArray(solved, side * 6));
             aim(elbow, palm(rig, side), desired.fromArray(solved, side * 6 + 3));
+            if (!enabled) continue;
             desired.fromArray(input, side * 15 + 9);
             const actual = palm(rig, side);
-            if (enabled) {
-                const scene = mesh.getScene(), i = side * 2;
-                markers[i] ??= marker(scene, 'Contato da palma', .022, new B.Color3(.1, 1, 1));
-                markers[i+1] ??= marker(scene, 'Apoio na superfície', .013, new B.Color3(1, .65, .05));
-                markers[i].position.copyFrom(actual);
-                markers[i+1].position.copyFrom(desired);
-            }
+            const scene = mesh.getScene(), i = side * 2;
+            markers[i] ??= marker(scene, 'Contato da palma', .022, new B.Color3(.1, 1, 1));
+            markers[i+1] ??= marker(scene, 'Apoio na superfície', .013, new B.Color3(1, .65, .05));
+            markers[i].position.copyFrom(actual);
+            markers[i+1].position.copyFrom(desired);
             actual.subtractToRef(desired, from).toArray(differences, side * 3);
         }
         if (enabled) {
@@ -188,4 +194,54 @@ globalThis.createGardenPalmContact = function (B, getEngine) {
         if (typeof value === 'boolean') { enabled = value; if (!enabled) { hide(); errors = null; } }
         return enabled;
     } };
+};
+
+// Locate a reachable contact on scattered garden resources.
+globalThis.createGardenContactSelector = function (B, candidates, obstacles, getEngine) {
+    const eye = B.Vector3.Zero(), direction = B.Vector3.Zero();
+    const ray = new B.Ray(eye, direction);
+    function clearPath(mesh, origin, point) {
+        eye.set(origin.x, origin.y + .74, origin.z);
+        point.subtractToRef(eye, direction);
+        ray.length = direction.length() - .04;
+        if (ray.length <= 0) return true;
+        direction.normalize();
+        for (const other of obstacles.keys()) {
+            if (other === mesh || !other.isEnabled()) continue;
+            if (ray.intersectsMesh(other, false).hit) return false;
+        }
+        return true;
+    }
+    function select(player, hit) {
+        const items = [], values = [];
+        const origin = player.position;
+        for (const item of candidates.values()) {
+            const { mesh, halfX, halfZ, height } = item;
+            if (hit && mesh !== hit.pickedMesh) continue;
+            if (!mesh.isEnabled() || !mesh.isVisible ||
+                Math.abs(mesh.position.x - origin.x) > halfX + halfZ + 2 || Math.abs(mesh.position.z - origin.z) > halfX + halfZ + 2) continue;
+            mesh.computeWorldMatrix(true);
+            const box = mesh.getBoundingInfo().boundingBox;
+            // For the interaction key, project the character onto the oriented footprint.
+            // A pointer supplies the exact triangle hit in world coordinates.
+            const local = B.Vector3.TransformCoordinates(origin, mesh.getWorldMatrix().clone().invert());
+            local.x = B.Scalar.Clamp(local.x, box.minimum.x, box.maximum.x);
+            local.z = B.Scalar.Clamp(local.z, box.minimum.z, box.maximum.z);
+            local.y = box.center.y;
+            const point = hit?.pickedPoint ?? B.Vector3.TransformCoordinates(local, mesh.getWorldMatrix());
+            items.push({ item, point });
+            values.push(point.x, point.y, point.z, 0, Math.max(2 * halfX, 2 * halfZ, height), height, item.kind);
+        }
+        const engine = getEngine();
+        const packed = Float64Array.from(values);
+        for (;;) {
+            const yaw = hit ? Math.atan2(hit.pickedPoint.x - origin.x, hit.pickedPoint.z - origin.z) : player.rotation.y;
+            const index = engine.SelectCarryObject(origin.x, origin.y, origin.z, yaw, packed);
+            if (index < 0) return null;
+            const { item, point } = items[index];
+            if (clearPath(item.mesh, origin, point)) return { item, point };
+            packed[index * 7 + 6] = 0;
+        }
+    }
+    return select;
 };

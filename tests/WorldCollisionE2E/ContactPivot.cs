@@ -12,7 +12,7 @@ internal static class ContactPivot
             : new[] { -1, 0, 1 }.Select(side => (side, debug: true, trial: 0));
         foreach (var (side, debug, trial) in cases)
         {
-            var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1120, Height = 780 } });
+            var page = await browser.NewPageAsync(new() { HasTouch = !MainThread && !profile, ViewportSize = new() { Width = 1120, Height = 780 } });
             try { await ReplayAsync(page, fixture, side, debug, trial); }
             finally { await page.CloseAsync(); }
         }
@@ -144,6 +144,32 @@ internal static class ContactPivot
             gpu = timing.GetProperty("gpu").GetArrayLength() > 0 ? P95(timing,"gpu") : (double?)null,
             averageFps = 1000d / timing.GetProperty("draws").EnumerateArray().Average(x => x.GetDouble()),
             renderedP95Ms = interval, within60FpsBudget = interval <= 1000d/60, within90 = interval <= 1000d/90 });
+
+        if (trial == 0 && side != 0)
+        {
+            await RenderAsync<double>(page, "side => pivotReplay.stage(side)", side);
+            var gripX = await RenderAsync<double>(page, "side => pivotReplay.offsetGrip(side)", side);
+            await page.WaitForTimeoutAsync(200);
+            if (side < 0) await page.Keyboard.PressAsync("r");
+            else
+            {
+                var pixel = await RenderAsync<double[]>(page, "x => pivotReplay.gripPixel(x)", gripX);
+                var canvas = (await page.Locator("#game-canvas").BoundingBoxAsync())!;
+                var cx = canvas.X + (float)pixel[0] * canvas.Width;
+                var cy = canvas.Y + (float)pixel[1] * canvas.Height;
+                var element = await page.EvaluateAsync<string>("p => document.elementFromPoint(p.x,p.y)?.id", new { x=(double)cx, y=(double)cy });
+                Check(element == "game-canvas", "contact point visible on canvas", new { cx, cy, element });
+                if (MainThread) await page.Mouse.ClickAsync(cx, cy);
+                else await page.Touchscreen.TapAsync(cx, cy);
+                await WaitAsync(() => RenderAsync<bool>(page, "() => pivotReplay.sample().dragging"), "surface click must engage grip", timeoutMs: 2000);
+            }
+            var gripped = await Sample();
+            Check(gripped.GetProperty("dragging").GetBoolean(), "grip near end of log", new { side, gripX });
+            var moved = await Advance("KeyW", 12);
+            Check(Number(moved,"z") > Number(gripped,"z") + .01, "off-centre grip moves log");
+            await page.Keyboard.PressAsync("r");
+        }
+        Check(errors.IsEmpty, "browser errors after off-centre grip", errors);
 
         Task<JsonElement> Sample() => RenderAsync<JsonElement>(page, "() => pivotReplay.sample()");
         async Task<JsonElement> Advance(string key, int frames)

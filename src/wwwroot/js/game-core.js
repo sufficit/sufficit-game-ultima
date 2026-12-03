@@ -800,7 +800,7 @@
     }
 
     const gatherableMeshes = new Map();
-    const palmContact = globalThis.createGardenPalmContact(BABYLON, () => terrain);
+    const palmContact = globalThis.createGardenPalmContact(BABYLON, () => terrain, () => gardenCarry.contactPoint());
     const gardenCarry = globalThis.createGardenCarry(BABYLON, {
         getEngine: () => terrain, getPlayer: () => player, getFloor: playerFloor, obstacles,
         suspendObstacle(mesh) {
@@ -1084,7 +1084,14 @@
     }
 
     function terrainClickImpl(sx, sy) {
-        if (buildMode === 'off' || !scene || typeof host.worldOp !== 'function') { return; }
+        if (buildMode === 'off') {
+            if (!player || frozen || preview || authored || gardenCarry.active() || characterRigs.get(player)?.action) return;
+            const hit = scene.pick(sx, sy, mesh => mesh.isEnabled() && mesh.isVisible && mesh.isPickable &&
+                mesh.layerMask !== PLAYER_LAYER && (gardenCarry.canPick(mesh) || obstacles.has(mesh) || mesh.name.startsWith('ground-')));
+            if (hit?.pickedPoint && gardenCarry.canPick(hit.pickedMesh)) gardenCarry.toggle(hit);
+            return;
+        }
+        if (!scene || typeof host.worldOp !== 'function') return;
         if (buildMode === 'collect') { collectAt(sx, sy); return; }
         const cid = 'c' + Math.random().toString(36).slice(2, 8);
         if (buildMode === 'remove') {

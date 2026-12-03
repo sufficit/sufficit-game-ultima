@@ -9,6 +9,8 @@ internal static partial class WorldDrag
     internal static bool CanGrip(double mass, double capacity) =>
         double.IsFinite(mass) && double.IsFinite(capacity) && mass > 0 && mass <= 3 * capacity;
 
+    internal static bool CanReachContact(double dx, double dz) => double.Hypot(dx, dz) <= Reach;
+
     internal static bool InReach(double dx, double dz, double yaw, double halfX, double halfZ)
     {
         var (sin, cos) = Math.SinCos(yaw);

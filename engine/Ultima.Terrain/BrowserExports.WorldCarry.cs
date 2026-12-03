@@ -35,16 +35,16 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static int SelectCarryObject(double x, double y, double z, double yaw, double[] candidates) =>
-        WorldCarry.Select(x, y, z, yaw, candidates);
+        WorldCarry.Select(x, y, z, yaw, candidates, surfaceContact: true);
 
     [JSExport]
     internal static bool CanHandleCarry() => !_posture.Airborne &&
         _posture.Target is PlayerPosture.Kind.Standing or PlayerPosture.Kind.Crouching;
 
     [JSExport]
-    internal static double BeginCarry(int kind, double mass, double grip)
+    internal static double BeginCarry(int kind, double mass, double grip, double span, double height)
     {
-        if (DragActive || !Carry.TryBegin(kind, mass, CarryCapacity(), grip)) return -1;
+        if (DragActive || !WorldCarry.LiftableSize(span, height) || !Carry.TryBegin(kind, mass, CarryCapacity(), grip)) return -1;
         AuthoredLayers.Gestures.Reset();
         _movement.CarryEffort = Carry.Effort;
         _posture.JumpLoadScale = WorldCarry.JumpScale(Carry.Effort);

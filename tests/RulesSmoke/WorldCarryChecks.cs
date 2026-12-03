@@ -30,6 +30,11 @@ internal static class WorldCarryChecks
             WorldCarry.Select(0, 0, 0, 0, items) == 3 && WorldCarry.Select(0, 0, 0, Math.PI, items) == 0 &&
             WorldCarry.Select(0, 0, 10, 0, items) == -1);
 
+        double[] longLogContact = [0, .4, .6, 0, 4, .8, 1];
+        check("a ponta próxima de um tronco longo permite arraste mesmo quando ele é grande demais para levantar",
+            WorldCarry.Select(0, 0, 0, 0, longLogContact, true) == 0 &&
+            WorldCarry.Select(0, 0, -2, 0, longLogContact, true) == -1 && !WorldCarry.LiftableSize(4, .8));
+
         var carry = new WorldCarry();
         Span<double> pose = stackalloc double[WorldCarry.PoseLength];
         carry.TryBegin(2, .1, 50);

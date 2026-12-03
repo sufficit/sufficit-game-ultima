@@ -134,6 +134,23 @@ const pivotReplay = G.pivotReplay = {
         }
         throw Error('No heavy release log in the garden');
     },
+    offsetGrip(side) {
+        const box = this.load.getBoundingInfo().boundingBox;
+        const x = box.centerWorld.x + side * .72 * box.extendSizeWorld.x;
+        placePlayer(x, box.minimumWorld.z - .32);
+        player.rotation.y = 0;
+        return x;
+    },
+    gripPixel(x) {
+        const box = this.load.getBoundingInfo().boundingBox;
+        const ray = new BABYLON.Ray(new BABYLON.Vector3(x, box.maximumWorld.y + 1, box.centerWorld.z),
+            BABYLON.Vector3.Down());
+        const hit = ray.intersectsMesh(this.load);
+        if (!hit.hit) throw Error('No surface at test grip');
+        const p = BABYLON.Vector3.Project(hit.pickedPoint, BABYLON.Matrix.Identity(), scene.getTransformMatrix(),
+            scene.activeCamera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()));
+        return [p.x / engine.getRenderWidth(), p.y / engine.getRenderHeight()];
+    },
     run(key, frames) {
         this.lastDraw = this.lastDrawTimestamp = null;
         this.key = key;
