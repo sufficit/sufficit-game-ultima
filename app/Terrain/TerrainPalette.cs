@@ -57,8 +57,10 @@ internal sealed partial class TerrainPalette(TerrainSurface surface)
             {
                 var x = x0 + (i - gutter + 0.5) * step;
                 var depth = surface.Depth(x, z);
-                var y = surface.Height(x, z, depth);
-                var color = Color(x, y, z, pathOffset, depth, paints);
+                var natural = surface.NaturalHeight(x, z);
+                var y = surface.HeightFromBase(x, z, natural, depth);
+                var cut = natural - y;
+                var color = Color(x, y, z, pathOffset, depth, paints, cut);
                 var mottling = Grain.Sample(x * 0.94, z * 0.94);
                 var grit = Grain.Sample(x * 2.1 + 13, z * 2.1 - 17);
                 var relief = detailed ? 1 - (color.Grass + color.Dirt) * 0.52 : 1;
@@ -69,6 +71,8 @@ internal sealed partial class TerrainPalette(TerrainSurface surface)
                 data[pixel + 3] = 255;
                 if (detailed)
                 {
+                    // The blue channel carries cut-wall coverage; alpha remains the lawn mask.
+                    if (cut > .04) data[plane + pixel + 2] = ClampedByte(255 * Smooth(.04, .28, cut));
                     data[plane + pixel + 3] = ClampedByte(color.Grass * 196);
                     data[2 * plane + pixel + 3] = ClampedByte(color.Dirt * 184);
                 }
@@ -98,11 +102,11 @@ internal sealed partial class TerrainPalette(TerrainSurface surface)
         return relevant?.ToArray() ?? [];
     }
 
-    private Sample Color(double x, double y, double z, double pathOffset, double soilDepth, Paint[] paints)
+    private Sample Color(double x, double y, double z, double pathOffset, double soilDepth, Paint[] paints, double? cut = null)
     {
         // O ruído está entre -2 e 2, e a neve satura antes de 14 m.
         // Sem pintura, cor e máscaras deixam de depender da inclinação nessa faixa.
-        if (y >= 14 && paints.Length == 0) return FullSnow;
+        if (y >= 14 && paints.Length == 0 && !surface.HasExcavation) return FullSnow;
 
         var slope = surface.Slope(x, z, false);
         var noise = TerrainSurface.Noise;
@@ -153,6 +157,25 @@ internal sealed partial class TerrainPalette(TerrainSurface surface)
         var cover = (1 - mineralCover) * (1 - snowy);
         var grass = path * cover;
         var dirt = (1 - path) * cover;
+        if (surface.HasExcavation)
+        {
+            var depth = cut ?? (surface.NaturalHeight(x, z) - y);
+            if (depth > .04)
+            {
+                var blend = Smooth(.04, .28, depth);
+                var stone = Smooth(1.2, 2.6, depth + patch * .45);
+                var clay = Smooth(.35, 1.1, depth);
+                var grains = RockRelief(rockU, rockV);
+                var bedding = Math.Sin(depth * 10 + patch * 4 + grains) * .045;
+                var shade = 1 + grains * .29 + bedding;
+                r = Lerp(r, Lerp(.31 + clay * .17, .37, stone) * shade, blend);
+                g = Lerp(g, Lerp(.20 + clay * .04, .35, stone) * shade, blend);
+                b = Lerp(b, Lerp(.12 + clay * .025, .32, stone) * shade, blend);
+                grass *= 1 - blend;
+                dirt = Lerp(dirt, .28 * (1 - stone), blend);
+                if (blend > .5) material = stone > .5 ? Soil.Rock : Soil.Dirt;
+            }
+        }
         foreach (var paint in paints)
         {
             var deltaX = x + (paint.Material == Soil.Water ? 0 : fringe * 0.32) - paint.X;

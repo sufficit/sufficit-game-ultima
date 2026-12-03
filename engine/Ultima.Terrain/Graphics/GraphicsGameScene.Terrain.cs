@@ -122,6 +122,7 @@ internal sealed partial class GraphicsGameScene
             _staleChunks.Remove(stale);
             var old = _chunks[stale];
             var rebuilt = ChunkMesh(BrowserExports.Build(stale.X, stale.Z), ChunkMaterial(stale.X, stale.Z), $"ground-{stale.X}-{stale.Z}");
+            AddExcavation(rebuilt, stale.X, stale.Z);
             Scene.Meshes.Add(rebuilt);
             _chunks[stale] = Scene.Add(new Node(rebuilt.Name) { Mesh = rebuilt });
             _volumeChunks.Remove(stale);
@@ -145,6 +146,7 @@ internal sealed partial class GraphicsGameScene
         // triangles for the camera trace (TerrainVisibleGround), as in the Babylon.js game.
         var bytes = BrowserExports.Build(chunk.X, chunk.Z);
         var mesh = ChunkMesh(bytes, ChunkMaterial(chunk.X, chunk.Z), $"ground-{chunk.X}-{chunk.Z}");
+        AddExcavation(mesh, chunk.X, chunk.Z);
         Scene.Meshes.Add(mesh);
         _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });
         if (BrowserExports.HasVolume(chunk.X, chunk.Z)) _volumeChunks.Add(chunk);

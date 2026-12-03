@@ -6,7 +6,7 @@
 - [Desktop packages for Linux and Windows](USAGE-DESKTOP.md)
 - [NPC dialogue guide](USAGE-DIALOGUE.md) — conversation topics and how to extend them.
 - [Environments and mission API guide](USAGE-ENVIRONMENTS.md).
-- [Edições, relógio e clima](USAGE-MUNDO.md) — Oficina do mundo e tempo local.
+- [Edições, relógio e clima](USAGE-MUNDO.md) — Oficina do mundo e tempo local. [Garden excavation geology](activities/202612022347-garden-excavation.md).
 
 ## Contribuir
 

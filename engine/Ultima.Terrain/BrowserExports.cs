@@ -77,5 +77,8 @@ internal static partial class BrowserExports
         => _palette.Rasterize(cx, cz, samples, gutter, detailed);
 
     [JSExport]
+    internal static double[] ExcavationFeatures(int cx, int cz) => _palette.ExcavationFeatures(cx, cz);
+
+    [JSExport]
     internal static byte[] RasterizeRock(int size) => TerrainPalette.RockTexture(size);
 }

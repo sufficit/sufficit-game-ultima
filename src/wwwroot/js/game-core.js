@@ -383,6 +383,7 @@
 
     // O módulo C# entrega a malha em um bloco binário. O Babylon consome
     // as vistas tipadas no próprio contexto que executa o renderizador.
+    let rebuildExcavation;
     function buildChunkMesh(cx, cz, mesh = null, cached = null) {
         const newChunk = mesh === null;
         mesh ??= new BABYLON.Mesh('ground-' + chunkKey(cx, cz), scene);
@@ -407,6 +408,8 @@
             terrainCells: cellCount ? words.subarray(indexStart + count) : null,
             meshSource: fromCache ? 'opfs' : 'generated' };
         vd.applyToMesh(mesh, true);
+        rebuildExcavation ??= G.createGardenExcavation(BABYLON, scene, trackGatherable);
+        rebuildExcavation(mesh, base ? [] : terrain.ExcavationFeatures(cx, cz));
         mesh.refreshBoundingInfo();
         if (newChunk && base && !fromCache && assetsReal?.report().opfs) {
             void saveBaseMesh(cx, cz, bytes).catch(() => {});

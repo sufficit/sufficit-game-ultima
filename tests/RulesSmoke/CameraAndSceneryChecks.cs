@@ -104,6 +104,21 @@ internal static class CameraAndSceneryChecks
 
         DirtTrackWeatherChecks.Run(Check);
 
+        var cutSurface = new TerrainSurface(flatHeight: 0);
+        var geology = new TerrainPalette(cutSurface);
+        Check("Unedited garden has no excavation features", geology.ExcavationFeatures(0, 0).Length == 0);
+        cutSurface.SetEdits([1, 0, 0, 12, -.65]);
+        var shallow = geology.ExcavationFeatures(0, 0).Chunk(6).ToArray();
+        Check("Shallow garden cut exposes stones only", shallow.Length > 0 && shallow.All(row => row[0] == 1));
+        cutSurface.SetEdits([1, 0, 0, 12, -4]);
+        var deep = geology.ExcavationFeatures(0, 0);
+        var features = deep.Chunk(6).ToArray();
+        Check("Deep garden cut exposes iron, copper and level groundwater", features.Any(row => row[0] == 2)
+            && features.Any(row => row[0] == 3) && features.Any(row => row[0] == 0 && row[2] == TerrainPalette.GardenWaterLevel));
+        Check("Reloading geological features preserves placement", deep.SequenceEqual(geology.ExcavationFeatures(0, 0)));
+        cutSurface.SetEdits([]);
+        Check("Undoing the excavation removes deposits and water", geology.ExcavationFeatures(0, 0).Length == 0);
+
         var paletteSurface = new TerrainSurface();
         var palette = new TerrainPalette(paletteSurface);
         var raster = palette.Rasterize(0, 0, 128, 4, detailed: false);

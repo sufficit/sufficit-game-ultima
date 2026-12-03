@@ -50,6 +50,10 @@ internal sealed class TerrainSurface(double? flatHeight = null)
         }
     }
 
+    internal bool HasExcavation => _cuts.Count != 0 || _carves.Count != 0 || _sculpts.Count != 0;
+
+    internal double NaturalHeight(double x, double z) => flatHeight ?? BaseHeight(x, z);
+
     internal double Depth(double x, double z)
     {
         if (_buckets.Count == 0 || !_buckets.TryGetValue((Bucket(x), Bucket(z)), out var ids)) return 0;
@@ -70,7 +74,7 @@ internal sealed class TerrainSurface(double? flatHeight = null)
     internal double HeightFromBase(double x, double z, double natural)
         => HeightFromBase(x, z, natural, Depth(x, z));
 
-    private double HeightFromBase(double x, double z, double natural, double depth)
+    internal double HeightFromBase(double x, double z, double natural, double depth)
     {
         var sculpted = 0.0;
         foreach (var (brush, height) in _sculpts)

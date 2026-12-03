@@ -30,6 +30,7 @@ importScripts('game-canopy.js' + V);
 importScripts("game-lawn.js" + V);
 importScripts("game-grass-contacts.js" + V);
 importScripts("game-grass.js" + V);
+importScripts("game-excavation.js" + V);
 importScripts("game-ground-lawn.js" + V);
 importScripts("game-path-effects.js" + V);
 importScripts("game-water.js" + V);
