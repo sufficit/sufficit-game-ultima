@@ -41,3 +41,16 @@ With native worker ticks deliberately delayed to one second and the owner window
 Set `ULTIMA_OWNER_TIMING=1` to sample the page's own requestAnimationFrame during the replay, independently of the worker. On the X11 primary-screen run, all six worker trials drew all 130 frames, with the page visible throughout and focused at the end. Game averages were 58.0–63.2 FPS. Window p95 was 20.1–24.3 ms and worker draw p95 was 20.8–24.4 ms, within 0.7 ms of the window in each trial. None met the sustained 60 FPS threshold. In a separate two-trial capture on this desktop, intervals still reached roughly one second with recovery enabled; idle calibration was interrupted by a navigation before the matrix completed. The optional calibration now records an unavailable measurement in that case. Keep the normal-display result separate from the injected one-second-worker test. Changing the shared workstation's active display layout to isolate the remaining pacing limit requires the operator's agreement.
 
 A local AOT replay with the table-edge stance, Sufficit.Graphics 1.0.98, native Wayland and RADV used a 952 × 663 drawing buffer inside the 1120 × 780 viewport. All twelve trials submitted all 130 frames. With contact diagnostics alternately enabled and disabled, the worker met 16.67 ms in six of six trials (p95 10.1–13.3 ms). The main thread met it in four of six (p95 10.1–21.9 ms). Four trials in each mode met the preferred 11.11 ms. The two slower main trials also had slow owner-window ticks. These figures cover the existing desktop configuration and predate the renderer package update to 1.0.123. Checkpoint 3 stays open.
+
+## Fixed-resolution replay after workspace cleanup
+
+The same local AOT artifact was replayed with dense grass at 952 × 663 on RADV. Each cell below gives the number of trials meeting the 16.67 ms draw-interval p95 out of three, followed by the observed p95 range. GPU queries were disabled in both new matrices. Each trial submitted all 130 frames and the grass geometry parity check passed.
+
+| CPU stage timers | Main, indicators on | Main, off | Worker, on | Worker, off |
+| --- | --- | --- | --- | --- |
+| Off | 2/3 (10.1–19.8 ms) | 3/3 (10.1–15.2 ms) | 2/3 (10.1–18.2 ms) | 2/3 (10.1–18.1 ms) |
+| On | 1/3 (10.1–21.3 ms) | 2/3 (10.1–21.1 ms) | 1/3 (10.1–37.6 ms) | 1/3 (10.1–42.4 ms) |
+
+With the stage timers enabled, per-trial CPU p95 ranged from 1.3–2.3 ms for mesh evaluation, 0.1–0.1 ms for the remaining scene callbacks and 0.8–1.4 ms for draw dispatch. Owner-window tick p95 ranged from 10.1–39.9 ms. The matrices ran sequentially on the shared desktop, so their difference cannot be attributed to timer overhead alone.
+
+Checkpoint 3 remains open. Compare browser presentation timing and CPU profiles from a fast and a slow worker trial on the current release before changing visual quality.
