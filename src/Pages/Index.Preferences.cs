@@ -19,6 +19,8 @@ public partial class Index
             var json = await JS.InvokeAsync<string?>("game.browser.read", PreferencesKey);
             if (json is not null && JsonSerializer.Deserialize(json, LocalPreferencesJson.Default.LocalPreferences) is { } saved)
             {
+                _chatOpen = _startChatOpen = saved.StartChatOpen;
+                _chatPreviews = saved.ChatPreviews;
                 _devHud = saved.DevHud;
                 _windowContrast = saved.WindowContrast;
                 _workshopOpen = saved.WorkshopOpen;
@@ -36,7 +38,7 @@ public partial class Index
     private Task SaveLocalPreferencesAsync()
     {
         var saved = new LocalPreferences(_devHud, _windowContrast, _workshopOpen,
-            _brushRadius, _uploadScale, _paintMaterial, _preferredBuildAsset);
+            _brushRadius, _uploadScale, _paintMaterial, _preferredBuildAsset, _startChatOpen, _chatPreviews);
         return JS.InvokeVoidAsync("game.browser.write", PreferencesKey,
             JsonSerializer.Serialize(saved, LocalPreferencesJson.Default.LocalPreferences)).AsTask();
     }

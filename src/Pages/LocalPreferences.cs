@@ -5,4 +5,5 @@ using Microsoft.JSInterop;
 namespace Ultima.Pages;
 
 internal sealed record LocalPreferences(bool DevHud, bool WindowContrast, bool WorkshopOpen,
-    double BrushRadius, double UploadScale, string? PaintMaterial, string? BuildAsset);
+    double BrushRadius, double UploadScale, string? PaintMaterial, string? BuildAsset,
+    bool StartChatOpen = false, bool ChatPreviews = false);

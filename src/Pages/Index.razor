@@ -122,7 +122,11 @@
             </SUICard>
         </aside>
 
-        <div class="ultima-chat">
+        <div class="ultima-chat @(_chatOpen ? "is-open" : "is-collapsed")">
+            <button type="button" class="ultima-chat-toggle" @onclick="() => _chatOpen = !_chatOpen"
+                    aria-expanded="@(_chatOpen ? "true" : "false")">@(_chatOpen ? "Recolher chat" : "Chat")</button>
+        @if (_chatOpen)
+        {
         @if (_chat.Count > 0)
         {
             <section class="ultima-chat-log" aria-label="Mensagens dos jogadores" aria-live="polite" inert="@WindowOpen">
@@ -139,6 +143,7 @@
                    maxlength="300" @bind="_chatDraft" @bind:event="oninput" />
             <button type="submit" aria-label="Enviar mensagem">Enviar <span aria-hidden="true">↗</span></button>
         </form>
+        }
         </div>
 
         <div class="ultima-panel-toggle">
@@ -334,6 +339,8 @@
                                                   Value="_playerName" ValueChanged="OnPlayerNameChanged" />
                                     <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined" StartIcon="copy"
                                                OnClick="CopyInviteAsync">Copiar convite</SUIButton>
+                                    <SUISwitch Label="Abrir o chat ao entrar" Value="_startChatOpen" ValueChanged="SetChatStartupAsync" />
+                                    <SUISwitch Label="Mostrar mensagens na tela com o chat recolhido" Value="_chatPreviews" ValueChanged="SetChatPreviewsAsync" />
                                     <SUISwitch Label="Transmitir minha voz" Value="_micEnabled" ValueChanged="OnMicToggled" />
                                     <SUIProgressLinear Value="@Math.Round(_micLevel * 100)" Rounded="true" ColorValue="SUIColor.Success"
                                                        AriaLabel="Nível do microfone" />
@@ -462,6 +469,15 @@
 
         </div><!-- /.ultima-menu -->
 
+        @if (_chatPreviews && _recentChat.Count > 0 && !WindowOpen)
+        {
+            <div class="ultima-chat-preview @(_chatOpen ? "chat-expanded" : "")" aria-live="polite">
+                @foreach (var message in _recentChat)
+                {
+                    <p><strong>@message.From:</strong> @message.Text</p>
+                }
+            </div>
+        }
         <GameTouchControls />
         @if (_graphicsOpen)
         {
@@ -500,7 +516,6 @@
     private string _micStatus = "Microfone desligado; o áudio só é transmitido quando você ativa a voz.";
     private string _speechError = string.Empty;
     private string _dialogDraft = string.Empty;
-    private string _chatDraft = string.Empty;
     private string _playerName = string.Empty;
     private bool _micEnabled;
     private bool _speakEnabled;
@@ -511,8 +526,6 @@
     private bool _collecting;
     private Dictionary<string, int> _backpack = [];
     private bool _devHud;
-    private readonly List<ChatMessage> _chat = [];
-    private sealed record ChatMessage(string From, string Text);
 
     private const string ContentApi = "https://w-5bee2eba74174628a92a487c6a938f9b.run.sufficit.com.br";
     private sealed record NpcDto(string? DisplayName, string[]? Lines);
@@ -931,21 +944,6 @@
             _netStatus = $"Convite copiado. Abra o link em outra aba ou dispositivo: {room}";
         }
         catch (JSException) { _netStatus = "Copie o link: " + link; }
-    }
-
-    private async Task SendChatAsync()
-    {
-        var text = _chatDraft.Trim();
-        if (text.Length == 0) return;
-        _chatDraft = string.Empty;
-        AddChat("Você", text);
-        await JS.InvokeVoidAsync("game.net.sendChat", text);
-    }
-
-    private void AddChat(string from, string text)
-    {
-        _chat.Add(new ChatMessage(from.Length > 40 ? from[..40] : from, text.Length > 300 ? text[..300] : text));
-        if (_chat.Count > 30) _chat.RemoveAt(0);
     }
 
     private async Task Restart()
