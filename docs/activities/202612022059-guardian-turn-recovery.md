@@ -1,8 +1,12 @@
 # Guardian turn recovery
 
+## Investigation
+
 Use the released Harness replay result and keep the garden proposal attached
 to the turn that committed it. Recover a confirmed edit's receipt without
 applying another change.
+
+## Changes
 
 1. Completed. Persist proposal metadata atomically with the conversation
    turn and recover it by turn ID when the Harness returns a replay.
@@ -10,9 +14,9 @@ applying another change.
    interface. Exercise concurrent submissions and a lost response in Chromium.
 3. Completed. Build the tracked backend source with the controlled Run job.
 4. Completed. Promote only the release reference with a single-writer handover.
-5. In progress. Verify the API, world storage, public Pages build, and receipt recovery.
+5. Completed. Verify the API, world storage, public Pages build, and receipt recovery.
 
-## Validation
+## Validation and delivery
 
 - Release WebAssembly and ASP.NET builds passed. RulesSmoke, all 46 Node
   tests and seven isolated server integration scenarios passed.
@@ -54,5 +58,11 @@ applying another change.
   The replacement was superseded while building. At the final check,
   [Pages run 46541076787](https://github.com/sufficit/sufficit-game-ultima/actions/runs/46541076787)
   on descendant `c6fc078` was active and the public frontend had not
-  advanced. The backend checks are complete. Keep the production
-  checkpoint open until Pages serves a build containing the change.
+  advanced. The backend checks are complete. At that point the production
+  checkpoint awaited a Pages build containing the change.
+
+On December 2, the [public build endpoint](https://sufficit.github.io/sufficit-game-ultima/build.json)
+returned `0b0bc24907c17f5bf0d8e01042bb1aadc69a06be`. Git ancestry confirmed
+that the deployed commit contains the Guardian change at `aab9117`. This closes
+the outstanding frontend delivery check. The receipt replay evidence above
+comes from the isolated browser scenario.

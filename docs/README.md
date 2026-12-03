@@ -34,7 +34,7 @@ enquanto houver pendências; ao concluir o escopo inteiro ele é convertido em
   [run and jump arms](activities/202612010430-run-and-jump-arms.md), [scarf and hem](activities/202612010530-scarf-and-hem.md),
   [run flight](activities/202612010630-run-flight.md), [toes through boots](activities/202612010800-toes-through-boots.md), [garment fit](activities/202612010930-garment-fit.md), [avatar skin and eyes](activities/202612011700-avatar-skin-and-eyes.md), [hair and colours](activities/202612011900-avatar-hair-and-colours.md), [cloth surface](activities/202612012000-avatar-cloth-surface.md), [complexions](activities/202612012100-avatar-complexions.md).
 - [Standard rendering fluidity](activities/202611302124-standard-rendering-fluidity.md).
-- [Guardian turn recovery](PLAN-GUARDIAN-TURN-RECOVERY.md).
+- [Guardian turn recovery](activities/202612022059-guardian-turn-recovery.md).
 - [Guardian storage acknowledgment recovery](activities/202612010041-guardian-commit-ack.md).
 - [Dirt path material and footsteps](activities/202611301530-dirt-path-effects.md).
 - [Visible boot prints](activities/202611301610-dirt-print-visibility.md).
