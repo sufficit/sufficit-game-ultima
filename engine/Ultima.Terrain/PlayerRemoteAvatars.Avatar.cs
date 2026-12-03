@@ -7,7 +7,7 @@ internal sealed partial class PlayerRemoteAvatars
         internal readonly int NameLength = nameLength;
         internal double X = x, Y = y, Z = z, Yaw = yaw;
         internal double TargetX, TargetZ, TargetYaw;
-        internal double Phase, Weight, Clock, Elapsed, Travel, Stumble;
+        internal double Phase, Weight, Clock, Elapsed, Travel, Stumble, BlockedTime;
         internal bool HasTarget, ForcePose = true, Near;
         internal int Revision = -1;
         internal GroundSample Ground, Left, Right;

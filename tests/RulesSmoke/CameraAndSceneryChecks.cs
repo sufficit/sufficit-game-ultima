@@ -260,5 +260,18 @@ internal static class CameraAndSceneryChecks
         var remainingRemote = avatars.Tick(0.02, 0, 0);
         Check("desconexão remove somente a linha do avatar",
             remainingRemote.Length == PlayerRemoteAvatars.Stride && remainingRemote[0] == 20);
+
+        var indoorSurface = new TerrainSurface(flatHeight: 0);
+        var space = new PlayerCharacterSpace();
+        space.Set(PlayerCharacterSpace.Player, 0, 0, 0);
+        var indoor = new PlayerRemoteAvatars(indoorSurface, .03, .82, .39, .06, .16, .05, space)
+            { RecoverBlockedTargets = true };
+        indoor.Add(1, 8, 0, .03, .36, 0);
+        indoor.Target(1, 0, .36, 0);
+        indoor.Target(1, 0, -1.5, Math.PI);
+        Check("Indoor avatar respects contact during ordinary interpolation", indoor.Tick(.1, 0, 0)[3] > 0);
+        for (var frame = 0; frame < 10; frame++) indoor.Tick(.05, 0, 0);
+        Check("Indoor avatar rejoins the peer after sustained obstruction with a free destination",
+            indoor.Tick(.02, 0, 0)[3] < -1.45);
     }
 }

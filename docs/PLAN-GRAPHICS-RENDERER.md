@@ -346,8 +346,14 @@ until the maintainer says otherwise:
      scenario passed on Babylon WebGL with the same floor plan and dynamic
      cast disabled in the fixture. Office-specific NPC portraits and cast
      remain open.
-     Peer-to-peer players (`addRemote`, `updateRemote`, `removeRemote`) are
-     routed to the scene's remote bodies, without a scenario yet.
+     The `shared-environment` scenario passed on the Graphics worker with two
+     independent Chromium clients and a disposable signaling API. Each client
+     saw the other's rigged avatar, position and heading. Entering and leaving
+     the office removed avatars belonging to the other scene while preserving
+     peer identities and the room. The indoor avatar simulation recovers after
+     sustained contact blocks interpolation to an already clear peer position.
+     RulesSmoke covers the delayed correction and ordinary contact. The same
+     browser scenario passed on Babylon WebGL in worker and main-thread modes.
 10. Pending. Default switch and Babylon.js removal, with the maintainer.
 10b. Pending. Multitasking, requested by the maintainer on 2026-11-30 ("e multi task também se possível").
    Two routes, measured before choosing:
@@ -363,6 +369,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, exercise peer-to-peer presence in the Graphics
-office with two browser clients and verify that both receive the correct
-avatar and pose while sharing the same environment.
+Next action: checkpoint 9, bring the office-specific cast and portraits to
+the Graphics host and validate them in the authored environment.

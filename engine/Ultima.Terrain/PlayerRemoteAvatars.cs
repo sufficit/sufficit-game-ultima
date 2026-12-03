@@ -9,8 +9,12 @@ internal sealed partial class PlayerRemoteAvatars(TerrainSurface surface, double
     internal const double NearEnter = 28;
     internal const double NearExit = 32;
     internal const double DistantInterval = 0.1;
+    private const double RecoveryDelay = .30;
+    private const double RecoveryGap = .55;
     private readonly Dictionary<int, Avatar> _avatars = [];
     private double[] _frame = [];
+
+    internal bool RecoverBlockedTargets { get; set; }
 
     internal void Add(int id, int nameLength, double x, double y, double z, double yaw)
     {
@@ -47,7 +51,7 @@ internal sealed partial class PlayerRemoteAvatars(TerrainSurface surface, double
         {
             (actor.X, actor.Y, actor.Z, actor.Yaw) = (x, destinationY, z, yaw);
             characters?.Set(id, x, destinationY, z);
-            actor.Travel = 0;
+            actor.Travel = actor.BlockedTime = 0;
             actor.ForcePose = true;
         }
         return snap;
@@ -75,6 +79,7 @@ internal sealed partial class PlayerRemoteAvatars(TerrainSurface surface, double
                 actor.Travel += travelled;
                 if (allowed.Blocked && delta > 0 && (motion.Distance - travelled) / delta > 1.8 && actor.Stumble <= 0)
                     actor.Stumble = 0.48;
+                if (RecoverBlockedTargets) RecoverBlockedTarget(id, actor, allowed.Blocked, delta);
             }
             actor.Stumble = Math.Max(0, actor.Stumble - delta);
             actor.Clock += delta;
@@ -125,6 +130,20 @@ internal sealed partial class PlayerRemoteAvatars(TerrainSurface surface, double
             offset += Stride;
         }
         return _frame;
+    }
+
+    // At a shared spawn two clients can resolve the initial overlap on opposite sides. After sustained
+    // obstruction, rejoin the sender's position once it is itself free, without counting the correction as a step.
+    private void RecoverBlockedTarget(int id, Avatar actor, bool blocked, double delta)
+    {
+        actor.BlockedTime = blocked ? actor.BlockedTime + delta : 0;
+        if (characters is null || actor.BlockedTime < RecoveryDelay ||
+            double.Hypot(actor.TargetX - actor.X, actor.TargetZ - actor.Z) < RecoveryGap) return;
+        if (characters.Place(id, actor.TargetX, actor.Y, actor.TargetZ) != (actor.TargetX, actor.TargetZ)) return;
+
+        (actor.X, actor.Z) = (actor.TargetX, actor.TargetZ);
+        actor.Travel = actor.BlockedTime = actor.Stumble = 0;
+        actor.ForcePose = true;
     }
 
     internal struct GroundSample

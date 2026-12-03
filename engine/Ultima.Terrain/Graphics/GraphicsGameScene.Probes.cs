@@ -28,6 +28,14 @@ internal sealed partial class GraphicsGameScene
         {
             case "playerState":
                 return $"{{\"x\":{N(_x)},\"y\":{N(feet)},\"z\":{N(_z)},\"ry\":{N(_yaw)}}}";
+            case "remotePose":
+                {
+                    var id = args.GetArrayLength() > 0 ? args[0].GetString() : null;
+                    if (id is null || !_remotes.TryGetValue("p2p-" + id, out var remote) || !remote.Node.Visible) return "null";
+                    var node = remote.Node;
+                    var yaw = -2 * Math.Atan2(node.Rotation.Y, node.Rotation.W);
+                    return $"{{\"x\":{N(node.Translation.X)},\"z\":{N(-node.Translation.Z)},\"ry\":{N(yaw)},\"rigged\":{(_rigs.ContainsKey(node) ? "true" : "false")}}}";
+                }
             case "cameraPosition" when _renderer is not null:
                 var eye = _renderer.Camera.Position;
                 return $"{{\"x\":{N(eye.X)},\"y\":{N(eye.Y)},\"z\":{N(-eye.Z)}}}";

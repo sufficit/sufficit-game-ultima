@@ -21,7 +21,6 @@ internal static partial class BrowserExports
     private static readonly PlayerCameraObstacles CameraObstacles = new();
     private static readonly double[] CameraResult = new double[12];
     private static double _kneeHeight, _footGap, _hipHeight, _femurLength, _tibiaLength, _ankleOffset, _spacing, _shoeOffset;
-
     private static PlayerRemoteAvatars? _remoteAvatars;
 
     [JSExport]
@@ -152,6 +151,7 @@ internal static partial class BrowserExports
     internal static void ConfigureAuthoredScene(double[] bounds, double[] boxes, double orbitRadius, int stepSurfaceCount)
     {
         _movement.SetSceneBounds(bounds);
+        _remoteAvatars!.RecoverBlockedTargets = bounds.Length == 4;
         _movement.SetSolidBoxes(boxes, stepSurfaceCount); Cast.SetScene(bounds, boxes);
         Camera.SetDefaultRadius(orbitRadius);
     }
