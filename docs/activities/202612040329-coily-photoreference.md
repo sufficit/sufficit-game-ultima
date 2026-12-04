@@ -37,3 +37,17 @@ outer coils and sparse backlit tips.
   Radeon RDNA 2 at 1280 × 800. Neither sample meets the default frame target.
 - Release publish, the AOT worker build, RulesSmoke, 44 JavaScript tests, and
   the covered and roofless Graphics office scenarios passed.
+
+## Visual checkpoint
+
+The maintainer saw a small improvement and judged the result below the
+desired visual quality. Keep `9626cd1` as the comparison baseline for
+future coily work. Preserve the broken-up frontal edge, the shorter temple
+transition, and the separation between shaded inner coils and the visible
+outer locks when comparing a new approach.
+
+The open visual issues are the uniform grain across parts of the groom and
+the speckled silhouette in motion. Compare candidates at the same dark-brown
+tint, camera poses, lateral light, and strand density. An isolated experiment
+on subpixel strand coverage, with the geometry and lighting held fixed,
+would help establish how much of the edge grain comes from rasterization.
