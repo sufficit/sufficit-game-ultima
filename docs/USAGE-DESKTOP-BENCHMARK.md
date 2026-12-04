@@ -48,3 +48,11 @@ outside the measurement. The benchmark is intended for controlled comparisons
 on the same desktop; the software-rendered release checks in CI test behavior.
 
 Protocol reference: [Chrome DevTools Protocol Tracing](https://chromedevtools.github.io/devtools-protocol/tot/Tracing/).
+
+## XWayland swap stalls
+
+On the measured AMD/XWayland setup, adding `--disable-vulkan-surface` to
+`ULTIMA_CHROMIUM_ARGS` preserved hardware WebGPU and stabilized the 60 Hz
+comparison. Keep this flag consistent between the builds being compared.
+Use a separate configuration for high-refresh measurements. The workaround
+changes which browser surface path is exercised.
