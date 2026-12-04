@@ -83,7 +83,7 @@ internal sealed partial class GraphicsGameScene
             if (((int)frame[i + 5] & 1) == 0 || !_rigs.TryGetValue(node, out var rig)) continue;
             rig.Legs(frame.AsSpan(i + 12, 6));
             rig.Upper(frame[i + 6], 0, frame[i + 7], frame[i + 8], 0, frame[i + 9], 1, 1, 0, frame[i + 10], frame[i + 11]);
-            PoseCast((int)frame[i], rig, x, z, yaw);
+            PoseCast((int)frame[i], rig, x, z, yaw, delta);
         }
     }
 

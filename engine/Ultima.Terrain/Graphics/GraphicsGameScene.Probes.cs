@@ -61,7 +61,7 @@ internal sealed partial class GraphicsGameScene
                 return $"{{\"direct\":{N(_light[WorldLighting.SunIntensity])},\"ambient\":{N(_light[WorldLighting.Hemisphere])},\"directionY\":{N(-_light[WorldLighting.Sky + 1])},\"moon\":{N(_light[WorldLighting.Moon])},\"fog\":{N(_light[WorldLighting.Fog] / FogSpan)}}}";
             case "weatherStatus":
                 // drops is 1 while the renderer draws rain: it has no particle count to report.
-                return $"{{\"mode\":\"{_weatherMode}\",\"rain\":{N(_light[WorldLighting.Rain])},\"drops\":{(Scene.Weather.Rain > 0 ? 1 : 0)},\"materials\":0,\"vegetation\":0}}";
+                return $"{{\"mode\":\"{_weatherMode}\",\"rain\":{N(_interior?.Cast is null ? _light[WorldLighting.Rain] : _castRain)},\"drops\":{(Scene.Weather.Rain > 0 ? 1 : 0)},\"materials\":0,\"vegetation\":0}}";
             case "project":
                 // A world point on the view in CSS pixels: on the ground at (x, z), or at the given height above it.
                 {

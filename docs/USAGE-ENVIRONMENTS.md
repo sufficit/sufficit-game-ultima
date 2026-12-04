@@ -121,7 +121,9 @@ explicit `skin`, `jawWidth`, `noseProjection`, and `lipFullness` controls.
 A compatible PNG crop (up to 512 pixels on either axis) can estimate jaw width,
 lip fullness, haircut, hair color and eyewear when the profile omits the related
 controls. Graphics draws the short and bob haircuts with the GLB's skinned hair
-mesh. The acetate frame and convex lenses follow the anatomical head joint.
+mesh. It also supports all four `hairPattern` values and both `hairOil` and `hairDryness` controls.
+Graphics shapes the skinned locks and changes the material's roughness and root-to-tip tones.
+Exposed hair temporarily darkens and becomes glossier in rain. The acetate frame and convex lenses follow the anatomical head joint.
 The procedural body is the fallback if the anatomical model fails to load.
 Babylon also draws individual scalp strands and visual exchange links.
 
@@ -134,13 +136,13 @@ vary independently by strand, cut and scalp region. Short regrowth
 is mixed in with the longer shafts, and thinner or longer strands bend more. The diameter envelope
 is informed by [scalp microscopy](https://doi.org/10.1111/jmi.13365) and the
 [adult trichogram](https://www.sciencedirect.com/science/article/pii/S0022202X15469076).
-For detailed Babylon hair, set `profile.hairPattern` to `"straight"`, `"wavy"`, `"curly"`, or
+To choose the curl pattern in either renderer, set `profile.hairPattern` to `"straight"`, `"wavy"`, `"curly"`, or
 `"coily"`. The default is straight. Waves bend across the direction of growth. Curls and coils
 also turn outward and shorten the vertical drop of the haircut. Nearby strands share a loose
 curl phase while retaining individual lengths and diameters. Set `profile.hairOil` and
 `profile.hairDryness` independently between 0 and 1 (both default to 0). Oil groups adjacent
 strands and darkens the roots, with sharper reflections. Dryness spreads the tips and softens
-the highlight. Rain adds a separate, temporary change to the material and movement. These visual
+the highlight. In Babylon rain also changes individual strand movement. These visual
 controls are informed by studies of [hair curvature](https://pubmed.ncbi.nlm.nih.gov/17919196/),
 [sebum spreading](https://doi.org/10.1111/srt.12613) and [cuticle wear](https://doi.org/10.1111/bjd.13241).
 

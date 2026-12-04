@@ -15,6 +15,7 @@ internal sealed partial class GraphicsCastSkin
     private Node? _glasses;
     internal bool Glasses => _glasses?.Visible == true;
     internal string? Haircut => _style?.Haircut;
+    internal GraphicsCastStyle? Appearance => _style;
     private GraphicsCastStyle? _style;
 
     private GraphicsCastSkin(Node actor, Node visual, (Node Target, Node Driver, Matrix4x4 Basis)[] bindings, int[] colors,
@@ -76,7 +77,10 @@ internal sealed partial class GraphicsCastSkin
         {
             // A glasses-only update keeps the existing GPU body geometry.
             if (_style is not { } previous || (previous with { Glasses = style.Glasses }) != style)
+            {
+                _hairMaterials.Clear();
                 foreach (var (node, original) in _meshes) node.Mesh = StyleMesh(original, style);
+            }
             if (style.Glasses && _glasses is null)
             {
                 _glasses = new Node("cast-eyewear") { Mesh = GraphicsCastEyewear.Mesh, LocalMatrix = _bindToHead };

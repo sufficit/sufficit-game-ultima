@@ -174,7 +174,7 @@ internal sealed partial class GraphicsGameScene
         return null;
     }
 
-    private void PoseCast(int serial, GraphicsCharacterRig rig, double x, double z, double yaw)
+    private void PoseCast(int serial, GraphicsCharacterRig rig, double x, double z, double yaw, double delta)
     {
         if (!_castMembers.TryGetValue(serial, out var member)) return;
         var seat = member.Seat;
@@ -184,6 +184,13 @@ internal sealed partial class GraphicsGameScene
         if (drop != 0 || member.Drop != 0) rig.SeatCast(slide, drop);
         member.Drop = drop;
         PoseCastSkin(member, rig, slide, drop);
+        if (member.Skin is { } skin)
+        {
+            var rain = _castRain;
+            if (rain > 0 && _interior?.Boxes.Any(box => box.Y - box.Height / 2 > rig.Root.Translation.Y + 1.78 &&
+                box.Width > 1 && box.Depth > 1 && Math.Abs(box.X - x) < box.Width / 2 && Math.Abs(box.Z - z) < box.Depth / 2) == true) rain = 0;
+            skin.UpdateHairWeather(rain, delta);
+        }
     }
 
     private float CastLabelDrop(Node body) => body.Name is { } name && name.StartsWith("remote-" + CastPrefix, StringComparison.Ordinal) &&
@@ -205,7 +212,10 @@ internal sealed partial class GraphicsGameScene
                 .Append(",\"skinned\":").Append(member.Skin is not null ? "true" : "false")
                 .Append(",\"glasses\":").Append(member.Skin?.Glasses == true ? "true" : "false")
                 .Append(",\"styledHair\":").Append(member.Skin?.Haircut is not null ? "true" : "false")
-                .Append(",\"hairStyle\":\"").Append(member.Skin?.Haircut).Append("\"}");
+                .Append(",\"hairStyle\":\"").Append(member.Skin?.Haircut).Append('"');
+            if (member.Skin?.Appearance is { } appearance)
+                json.Append(FormattableString.Invariant($",\"hairPattern\":\"{appearance.HairPattern ?? "straight"}\",\"hairOil\":{appearance.HairOil},\"hairDryness\":{appearance.HairDryness},\"hairWetness\":{member.Skin.HairWetness}"));
+            json.Append('}');
         }
         return json.Append(']').ToString();
     }

@@ -12,12 +12,14 @@ internal sealed partial class GraphicsGameScene
     // The engine's wind level is unitless (0.06 clear, 0.24 in heavy rain); this maps it to metres per second.
     private const double WindSpeed = 25;
     private string _weatherMode = "clear";
+    private float _castRain;
 
     /// <summary>Sets the weather by its engine id (clear, cloudy, fog, rain, heavy-rain), without a blend.</summary>
     internal void SetWeather(string id)
     {
         var profile = WorldWeather.Find(id.Trim().Trim('"'));
         _weatherMode = profile.Id;
+        _castRain = (float)Math.Clamp(profile.Rain, 0, 1);
         _lighting.SetWeather(profile, immediate: true);
         _lighting.ResetSky();
     }
@@ -41,6 +43,6 @@ internal sealed partial class GraphicsGameScene
     {
         static string N(double value) => value.ToString("0.#####", CultureInfo.InvariantCulture);
         var weather = Scene.Weather;
-        return $"{{\"rain\":{N(weather.Rain)},\"wetness\":{N(weather.Wetness)},\"fog\":{N(weather.FogDensity)},\"wind\":{N(weather.Wind.Speed)}}}";
+        return $"{{\"rain\":{N(_interior?.Cast is null ? weather.Rain : _castRain)},\"wetness\":{N(weather.Wetness)},\"fog\":{N(weather.FogDensity)},\"wind\":{N(weather.Wind.Speed)}}}";
     }
 }

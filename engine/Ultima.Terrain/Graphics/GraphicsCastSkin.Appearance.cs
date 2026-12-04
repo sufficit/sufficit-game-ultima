@@ -50,7 +50,8 @@ internal sealed partial class GraphicsCastSkin
                 "avatar-hair" or "avatar-brows" => 4, _ => -1,
             };
             var shape = slot == 3 && (style.Jaw != 0 || style.Nose != 0 || style.Lips != 0);
-            var hair = material?.Name == "avatar-hair" && style.Haircut is not null;
+            var hair = material?.Name == "avatar-hair";
+            var styledHair = hair && (style.Haircut is not null || style.HairPattern is not null || style.HairOil != 0 || style.HairDryness != 0);
             if (slot >= 0 && material is not null)
             {
                 material = material.Clone();
@@ -58,16 +59,21 @@ internal sealed partial class GraphicsCastSkin
                 if (slot == 3) color = Vector3.Min(new(1.35f), color / LinearRgb(0xd99d81));
                 if (slot == 4) color *= style.HairColor is null ? 1.9f : 2.6f;
                 material.BaseColorFactor = new(color, material.BaseColorFactor.W);
+                if (hair)
+                {
+                    material.RoughnessFactor = Math.Clamp(material.RoughnessFactor - .30f * style.HairOil + .30f * style.HairDryness, .12f, .96f);
+                    _hairMaterials.Add((material, material.BaseColorFactor, material.RoughnessFactor));
+                }
             }
             var primitive = new MeshPrimitive
             {
                 Topology = source.Topology, Positions = shape ? Array.ConvertAll(source.Positions, point => Shape(point, style))
-                    : hair ? Array.ConvertAll(source.Positions, point => ShapeHair(point, style.Haircut == "bob")) : source.Positions,
-                Normals = source.Normals, Tangents = source.Tangents, Colors = source.Colors, Joints = source.Joints,
+                    : styledHair ? Array.ConvertAll(source.Positions, point => ShapeHair(point, style)) : source.Positions,
+                Normals = source.Normals, Tangents = source.Tangents, Colors = styledHair && (style.HairOil != 0 || style.HairDryness != 0) ? HairColors(source, style) : source.Colors, Joints = source.Joints,
                 Weights = source.Weights, Indices = source.Indices, Material = material,
             };
             primitive.TexCoords.AddRange(source.TexCoords);
-            if (shape)
+            if (shape || styledHair && (style.HairPattern is not null || style.HairOil != 0 || style.HairDryness != 0))
             {
                 primitive.ComputeNormals();
                 primitive.Tangents = null;
@@ -94,18 +100,6 @@ internal sealed partial class GraphicsCastSkin
         var lips = point.Z > .12f ? Falloff(point.X / .031f, (point.Y - 1.508f) / .015f) : 0;
         return point + new Vector3(point.X * .18f * style.Jaw * jaw, (point.Y - 1.508f) * .18f * style.Lips * lips,
             .006f * style.Nose * nose + .004f * style.Lips * lips);
-    }
-
-    // Deform the authored locks in bind-space metres, preserving UVs, strand normals and skin weights.
-    private static Vector3 ShapeHair(Vector3 point, bool bob)
-    {
-        var (x, y, z) = (point.X, point.Y, point.Z);
-        var crown = Smooth(1.60f, 1.70f, y);
-        var fringe = Smooth(.065f, .148f, z) * Smooth(1.54f, 1.61f, y);
-        var locks = bob ? (1 - Smooth(1.553f, 1.648f, y)) *
-            Math.Max(Smooth(.04f, .071f, Math.Abs(x)), 1 - Smooth(.035f, .095f, z)) : 0;
-        return point + new Vector3(.004f * crown + .020f * locks * Math.Sign(x),
-            -.16f * Math.Max(0, y - 1.60f) * crown + .004f * fringe - .079f * locks, -.003f * fringe - .008f * locks);
     }
 
     private static float Smooth(float start, float end, float value)
