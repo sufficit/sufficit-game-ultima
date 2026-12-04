@@ -91,12 +91,14 @@ internal sealed partial class GraphicsGameScene
     }
 
     // Poses a body from an engine character frame (AnimateCharacter layout); returns the feet height the frame solved.
-    private static double PoseBody(GraphicsCharacterRig rig, double[] frame, bool player)
+    private static double PoseBody(GraphicsCharacterRig rig, double[] frame, bool player, bool skinned = false)
     {
         (rig.Phase, rig.Weight, rig.Clock, rig.Speech) = (frame[0], frame[1], frame[12], frame[13]);
         if (rig.HasAnatomy) rig.SolveLegs(frame, 17);
         else rig.Legs(frame.AsSpan(18, 6));
         rig.Upper(frame[2], player ? frame[45] : 0, frame[3], frame[4], frame[5], frame[6], frame[7], frame[8], frame[9], frame[10], frame[11]);
+        // With the dressed avatar the frame also carries the skinned gait (pelvis, chest, clavicles, elbows, wrists).
+        if (player && skinned) rig.SkinGait(frame, 46);
         return frame[17];
     }
 

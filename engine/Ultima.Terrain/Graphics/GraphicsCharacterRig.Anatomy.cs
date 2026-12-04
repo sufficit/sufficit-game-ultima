@@ -32,6 +32,7 @@ internal sealed partial class GraphicsCharacterRig
             joints[joint.Name] = Joint(joint.Name, parent, joint.X, joint.Y, joint.Z);
         }
         (_upper, _head, _eyes) = (joints["upper-body"], joints["head-pivot"], joints["eye-pivot"]);
+        KeepSkinJoints(joints);
         var head = (float)(body.Height * .07);
         Mesh thigh = M.Limb("thigh", _femur, _femur + .085, body.ThighRadius, model.Materials.GetValueOrDefault("legs"));
         Mesh shin = M.Limb("shin", _tibia, _tibia + .085, body.CalfRadius, model.Materials.GetValueOrDefault("legs"));

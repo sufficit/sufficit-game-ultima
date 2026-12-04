@@ -59,7 +59,7 @@ internal sealed partial class GraphicsGameScene
             var frame = BrowserExports.AnimateCharacter(_x, bodyY, _z, _yaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, _actionElapsed,
                 _action?.Duration ?? 0, result[3], delta, _player.Name.Length, listening, _frozen, _action?.Bend ?? 0, _action?.Reach ?? 0, true, true, tunnels);
             AdvancePlayerJump(frame, bodyY, delta, tunnels);
-            _feet = PoseBody(rig, frame, true);
+            _feet = PoseBody(rig, frame, true, _playerSkin is not null);
             AdvanceAction(frame);
         }
         PlacePlayer();

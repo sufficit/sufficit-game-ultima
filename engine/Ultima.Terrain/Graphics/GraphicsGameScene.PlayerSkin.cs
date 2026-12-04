@@ -9,6 +9,7 @@ internal sealed partial class GraphicsGameScene
     // hair of the player's body. Until the file arrives the procedural body shows, as in the Babylon.js game.
     private GraphicsCastSkin? _playerSkin;
     private bool _playerSkinTried;
+    private GraphicsPlayerFeet? _playerFeet;
     private string _playerIdentity = "";
 
     /// <summary>"loading", "ready" or "error", as the Babylon.js game reports its skinned avatar.</summary>
@@ -22,10 +23,10 @@ internal sealed partial class GraphicsGameScene
     }
 
     // A new rig (the villager model or another body profile) wears the avatar again.
-    private void ResetPlayerSkin() => (_playerSkin, _playerSkinTried) = (null, false);
+    private void ResetPlayerSkin() => (_playerSkin, _playerFeet, _playerSkinTried) = (null, null, false);
 
     // Each frame after the player's pose: attaches the avatar once the rig and the file are there, then follows the rig.
-    private void PosePlayerSkin()
+    private void PosePlayerSkin(double delta)
     {
         if (_player is null || !_rigs.TryGetValue(_player, out var rig)) return;
         _castSkinAsset ??= LoadCastSkinAsync();
@@ -36,12 +37,20 @@ internal sealed partial class GraphicsGameScene
             {
                 var colors = PlayerOutfit.CastColors(_playerIdentity);
                 (colors[3], colors[4]) = (Rgb(_packet.Body.Skin), Rgb(_packet.Body.Hair));
-                _playerSkin = GraphicsCastSkin.Attach(template, rig, colors, _playerIdentity);
+                _playerSkin = GraphicsCastSkin.Attach(template, rig, colors, _playerIdentity, (float)_packet.Body.Height, rig.SkinDrivers());
                 // The dressed avatar walks with the natural gait, as when the Babylon.js game binds it.
-                if (_playerSkin is not null) BrowserExports.UseNaturalGait();
+                if (_playerSkin is not null)
+                {
+                    BrowserExports.UseNaturalGait();
+                    _playerFeet = GraphicsPlayerFeet.Bind(rig.Root, _playerSkin.Visual, rig);
+                }
             }
         }
-        _playerSkin?.Update(default, 0, 0);
+        // Lowered by the body's floor offset so the soles meet the ground, and swayed with the gait.
+        if (_playerSkin is null) return;
+        _playerSkin.Update(default, 0, (float)_packet.Body.FloorOffset, (float)rig.SkinSway);
+        // The feet follow the rig's foot targets on the floor the player stands on.
+        _playerFeet?.Align(PlayerRenderedHeight, PlayerHeightOnGround - _packet.Body.FloorOffset, rig.Weight, delta, _yaw);
     }
 
     private static int Rgb(BodyColor color) =>

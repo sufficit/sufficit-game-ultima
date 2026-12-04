@@ -114,7 +114,8 @@ until the maintainer says otherwise:
      player's body profile (`profile` world kind), which the villager model
      already uses. `graphics-game` checks the player's rig has the anatomy.
    - The player wears the dressed avatar (`GraphicsGameScene.PlayerSkin.cs`): the cast's Innerscene skeleton on the player's rig, outfit by identity, complexion and hair from the body; `models.status` reports `skinPreview`.
-   - Not yet on the avatar: pelvis, chest, clavicle, hand and finger motion, foot alignment (`SolvePlayerSkinLegs`), postures (`PlaceSkin`), authored poses, arm clearance,
+   - The avatar follows the skinned gait (`GraphicsCharacterRig.Skin.cs`: pelvis twist and roll, chest, clavicles, elbows, wrists, sway) and its feet are aligned to the rig's foot targets with the engine's leg solve (`GraphicsPlayerFeet`, the port of `fitLegs`).
+   - Not yet on the avatar: finger curls, postures (`PlaceSkin`), authored poses, arm clearance, the supine rest fit,
      garment variants and morphs, complexion images; also carry poses and the crowd.
 6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet
    ground, from `WorldLighting`; water and wind.

@@ -14,6 +14,8 @@ internal sealed partial class GraphicsCastSkin
     private readonly Matrix4x4 _bindToHead;
     private Node? _glasses;
     private readonly string _identity;
+    /// <summary>The node that carries the skeleton under the actor, for the player's foot alignment.</summary>
+    internal Node Visual => _visual;
     internal bool Glasses => _glasses?.Visible == true;
     internal string? Haircut => _style?.Haircut;
     internal GraphicsCastStyle? Appearance => _style;
@@ -27,7 +29,9 @@ internal sealed partial class GraphicsCastSkin
         _meshes = visual.Traverse().Where(node => node.Mesh is not null).Select(node => (node, node.Mesh!)).ToArray();
     }
 
-    internal static GraphicsCastSkin? Attach(Scene template, GraphicsCharacterRig rig, int[] colors, string identity)
+    // height and the drivers default to the office cast's; the player passes its own body height and anatomy drivers.
+    internal static GraphicsCastSkin? Attach(Scene template, GraphicsCharacterRig rig, int[] colors, string identity,
+        float height = 1.75f, IEnumerable<(string Bone, Node Driver, Matrix4x4 Neutral, Matrix4x4 Correction)>? skinDrivers = null)
     {
         if (template.Skins.Count != 1 || template.Nodes.Count == 0) return null;
         var sourceSkin = template.Skins[0];
@@ -36,7 +40,7 @@ internal sealed partial class GraphicsCastSkin
         var visual = new Node("cast-skin")
         {
             Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI),
-            Scale = new(1.75f / 1.6803f)
+            Scale = new(height / 1.6803f)
         };
         foreach (var source in template.Nodes) visual.AddChild(Copy(source));
         if (sourceSkin.Joints.Any(joint => !resolved.ContainsKey(joint))) return null;
@@ -44,7 +48,7 @@ internal sealed partial class GraphicsCastSkin
         foreach (var joint in sourceSkin.Joints) skin.Joints.Add(resolved[joint]);
         foreach (var (old, node) in resolved)
             if (old.Skin == sourceSkin) node.Skin = skin;
-        var drivers = rig.CastDrivers().ToDictionary(driver => driver.Bone, StringComparer.Ordinal);
+        var drivers = (skinDrivers ?? rig.CastDrivers()).ToDictionary(driver => driver.Bone, StringComparer.Ordinal);
         var bindings = new List<(Node, Node, Matrix4x4)>();
         // Traverse in parent-first order so each child sees the updated parent during retargeting.
         foreach (var joint in visual.Traverse())
@@ -72,7 +76,7 @@ internal sealed partial class GraphicsCastSkin
         }
     }
 
-    internal void Update(GraphicsCastStyle style, double slide, float drop)
+    internal void Update(GraphicsCastStyle style, double slide, float drop, float sway = 0)
     {
         if (_style != style)
         {
@@ -94,7 +98,7 @@ internal sealed partial class GraphicsCastSkin
             if (_glasses is not null) _glasses.Visible = style.Glasses;
             _style = style;
         }
-        _visual.Translation = new(0, -drop, (float)-slide);
+        _visual.Translation = new(sway, -drop, (float)-slide);
         foreach (var (target, driver, basis) in _bindings)
         {
             var parent = Relative(target.Parent, _actor);
