@@ -396,5 +396,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: finish checkpoint 9 by running the consolidated Chromium parity scenarios on Graphics and Babylon,
-and recheck the Standard frame-rate target before considering a default renderer change.
+Next action: address Graphics camera and input parity and isolate the daytime output pass against the 16.67 ms budget.
+See the [consolidated parity and frame-pacing results](activities/202612040310-graphics-renderer-parity.md).
