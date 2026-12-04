@@ -117,7 +117,7 @@ until the maintainer says otherwise:
    - The avatar follows the skinned gait (`GraphicsCharacterRig.Skin.cs`: pelvis twist and roll, chest, clavicles, elbows, wrists, sway) and its feet are aligned to the rig's foot targets with the engine's leg solve (`GraphicsPlayerFeet`, the port of `fitLegs`).
    - Postures reach the avatar: the engine's posture frame blends into the rig (`BlendPosture`) and places the skeleton (`PlaceSkin`: drop, crawl and lying pitch); `graphics-host` crouches and lies down with C and Z and stands again.
    - Authored poses blend into the avatar (`GraphicsPlayerPoses`): the skin's bind rotations go to the engine in the convention the clips use, and each joint turns toward the clip by the pose, arm or leg weight; `graphics-host` plays the dance. The pose was checked by eye only, not against a Babylon.js frame.
-   - Not yet on the avatar: finger curls, arm clearance, the supine rest fit, actions' authored clips,
+   - Not yet on the avatar: finger curls, arm clearance, the supine rest fit,
      garment variants and morphs, complexion images; also carry poses and the crowd.
 6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet
    ground, from `WorldLighting`; water and wind.

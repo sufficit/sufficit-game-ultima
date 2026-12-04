@@ -41,7 +41,7 @@ internal sealed partial class GraphicsGameScene
             _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
             return;
         }
-        if (PlayerActions.Resolve("dig", null, 0) is not { } clip) return;
+        if (BeginAction("dig") is not { } clip) return;
         static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
         var item = JavaScriptEncoder.Default.Encode(BrowserExports.SoilItem(x, y, z));
         _actionTarget = $"{{\"resource\":{{\"item\":\"{item}\",\"kind\":\"soil\",\"x\":{N(x)},\"z\":{N(z)}}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
@@ -60,7 +60,7 @@ internal sealed partial class GraphicsGameScene
             _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
             return;
         }
-        if (PlayerActions.Resolve("gather", null, 0) is not { } clip) return;
+        if (BeginAction("gather") is not { } clip) return;
         static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
         var item = JavaScriptEncoder.Default.Encode(WorldResourceLabels.Label(asset));
         _actionTarget = $"{{\"resource\":{{\"id\":\"{JavaScriptEncoder.Default.Encode(id)}\",\"item\":\"{item}\",\"kind\":\"object\"}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
@@ -100,6 +100,12 @@ internal sealed partial class GraphicsGameScene
         }
         InvalidateGrass(brushes);
     }
+
+    // The engine resolves the clip (PlayerActions) and, for the dressed avatar, starts the authored clip whose
+    // duration replaces the procedural one, as the Babylon.js game does through BeginPlayerAction.
+    private ActionClip? BeginAction(string name) =>
+        BrowserExports.BeginPlayerAction(name, "", _playerSkin is not null) is { Length: > 0 } json
+            ? System.Text.Json.JsonSerializer.Deserialize(json, PlayerActionJson.Default.ActionClip) : null;
 
     // After the player's character frame: sends the markers the action crossed and ends it when the clip is over.
     private void AdvanceAction(double[] frame)
