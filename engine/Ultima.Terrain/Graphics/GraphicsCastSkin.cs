@@ -76,7 +76,8 @@ internal sealed partial class GraphicsCastSkin
         }
     }
 
-    internal void Update(GraphicsCastStyle style, double slide, float drop, float sway = 0)
+    // pose, when given, turns each retargeted joint's actor-space rotation (the player's authored poses).
+    internal void Update(GraphicsCastStyle style, double slide, float drop, float sway = 0, Func<string, Quaternion, Quaternion>? pose = null)
     {
         if (_style != style)
         {
@@ -103,9 +104,25 @@ internal sealed partial class GraphicsCastSkin
         {
             var parent = Relative(target.Parent, _actor);
             if (!Matrix4x4.Invert(parent, out var inverseParent)) continue;
-            var local = basis * Relative(driver, _actor) * inverseParent;
+            var posed = basis * Relative(driver, _actor);
+            if (pose is not null && target.Name is { } bone && Matrix4x4.Decompose(posed, out var size, out var turned, out var place))
+                posed = Matrix4x4.CreateScale(size) * Matrix4x4.CreateFromQuaternion(pose(bone, turned)) * Matrix4x4.CreateTranslation(place);
+            var local = posed * inverseParent;
             if (Matrix4x4.Decompose(local, out _, out var rotation, out _)) target.Rotation = Quaternion.Normalize(rotation);
         }
+    }
+
+    /// <summary>The actor-space rotation of a bone by name, or null when the skeleton has no such bone.</summary>
+    internal Quaternion? ActorRotation(string bone) =>
+        _visual.Find(bone) is { } node && Matrix4x4.Decompose(Relative(node, _actor), out _, out var rotation, out _) ? rotation : null;
+
+    /// <summary>Turns one bone's actor-space rotation in place, through its parent's current transform.</summary>
+    internal void Turn(string bone, Func<string, Quaternion, Quaternion> change)
+    {
+        if (_visual.Find(bone) is not { } node || !Matrix4x4.Decompose(Relative(node, _actor), out var size, out var rotation, out var place) ||
+            !Matrix4x4.Invert(Relative(node.Parent, _actor), out var inverseParent)) return;
+        var posed = Matrix4x4.CreateScale(size) * Matrix4x4.CreateFromQuaternion(change(bone, rotation)) * Matrix4x4.CreateTranslation(place);
+        if (Matrix4x4.Decompose(posed * inverseParent, out _, out var local, out _)) node.Rotation = Quaternion.Normalize(local);
     }
 
     /// <summary>

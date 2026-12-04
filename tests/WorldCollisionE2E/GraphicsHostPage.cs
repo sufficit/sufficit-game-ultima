@@ -40,6 +40,14 @@ internal static class GraphicsHostPage
             await page.Keyboard.PressAsync(key);
             await WaitAsync(async () => (await Stats(page)).GetProperty("posture")[channel].GetDouble() < .02, $"{key} again stands up from {name}", 30_000);
         }
+        // G dances: an authored clip poses the dressed avatar until the player walks on.
+        await page.Keyboard.PressAsync("KeyG");
+        await WaitAsync(async () => (await Stats(page)).GetProperty("poseWeight").GetDouble() > .8, "G plays the authored dance on the avatar", 20_000);
+        if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_VIEWS") is { Length: > 0 } poses)
+        {
+            await page.WaitForTimeoutAsync(900);
+            await page.ScreenshotAsync(new() { Path = Path.Combine(poses, "pose-dance.png") });
+        }
 
         // The Guardian stands 14 m behind the spawn; the page shows its talk hint when the player arrives.
         await page.Locator("#game-canvas").ClickAsync();
