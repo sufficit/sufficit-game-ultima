@@ -108,6 +108,18 @@ internal sealed partial class GraphicsCastSkin
         }
     }
 
+    /// <summary>
+    /// Places the skeleton under the actor after <see cref="Update"/>: an offset and a pitch and yaw in the actor's
+    /// engine space (z forward), as the engine's skin placement gives them for lying and falling poses.
+    /// </summary>
+    internal void Place(double x, double y, double z, double pitch, double yaw)
+    {
+        _visual.Translation = new((float)x, (float)y, (float)-z);
+        var turned = Quaternion.CreateFromYawPitchRoll((float)yaw, (float)pitch, 0);
+        // Mirrored on Z for the renderer, after the half turn that faces the Innerscene skeleton forward.
+        _visual.Rotation = Quaternion.Concatenate(Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI), new(-turned.X, -turned.Y, turned.Z, turned.W));
+    }
+
     private static Matrix4x4 Relative(Node? node, Node root) => node is null || node == root
         ? Matrix4x4.Identity : node.LocalMatrix * Relative(node.Parent, root);
 }

@@ -23,6 +23,24 @@ internal static class GraphicsHostPage
         await WaitAsync(async () => (await Stats(page)).GetProperty("characters").GetInt32() >= 3,
             "the page's model loader fills the scene with the characters", 90_000);
         var start = (await Stats(page)).GetProperty("player");
+        await page.Locator("#game-canvas").ClickAsync();
+        // The posture keys reach the engine and the dressed avatar follows: C crouches, Z lies down, and each returns.
+        await WaitAsync(async () => (await page.EvaluateAsync<JsonElement>("() => game.models.status()")).GetProperty("skinPreview").GetString() == "ready",
+            "the player wears the dressed avatar", 60_000);
+        // The crouch channel is the body's drop in metres; the prone channel is a weight from 0 to 1.
+        foreach (var (key, channel, name, reached) in new[] { ("KeyC", 0, "crouch", .1), ("KeyZ", 1, "prone", .9) })
+        {
+            await page.Keyboard.PressAsync(key);
+            await WaitAsync(async () => (await Stats(page)).GetProperty("posture")[channel].GetDouble() > reached, $"{key} takes the {name} posture", 20_000);
+            if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_VIEWS") is { Length: > 0 } directory)
+            {
+                await page.WaitForTimeoutAsync(600);
+                await page.ScreenshotAsync(new() { Path = Path.Combine(directory, $"posture-{name}.png") });
+            }
+            await page.Keyboard.PressAsync(key);
+            await WaitAsync(async () => (await Stats(page)).GetProperty("posture")[channel].GetDouble() < .02, $"{key} again stands up from {name}", 30_000);
+        }
+
         // The Guardian stands 14 m behind the spawn; the page shows its talk hint when the player arrives.
         await page.Locator("#game-canvas").ClickAsync();
         await page.Keyboard.DownAsync("KeyS");

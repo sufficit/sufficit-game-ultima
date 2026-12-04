@@ -30,8 +30,41 @@ internal sealed partial class GraphicsCharacterRig
         {
             if (_clavicles[side] is { } clavicle) clavicle.Rotation = Euler(0, frame[index + 6], frame[index + 7]);
             _elbows[side].Rotation = Euler(frame[index + 8 + side], 0, 0);
+            _pitches[2 + side * 4] = frame[index + 8 + side];
             if (_wrists[side] is { } wrist) wrist.Rotation = Euler(frame[index + 10 + side], 0, 0);
         }
+    }
+
+    // Pitches last applied, which the posture blend starts from: torso, then shoulder, elbow, hip and knee per side.
+    private readonly double[] _pitches = new double[9];
+    private double _torsoY, _torsoZ;
+
+    /// <summary>
+    /// Blends the engine's posture frame (PlayerPosture: crouch, prone, sit and the rest) into the current torso,
+    /// shoulder, elbow, hip and knee pitches, as the Babylon.js rig does (PlayerPostureBlend).
+    /// </summary>
+    internal void Posture(double[] pose)
+    {
+        if (!HasAnatomy) return;
+        var result = BrowserExports.BlendPosture(pose, _pitches);
+        _upper.Rotation = Euler(result[0], _torsoY, _torsoZ);
+        var legs = result[9] > 0;
+        for (var side = 0; side < 2; side++)
+        {
+            var j = 1 + side * 4;
+            _shoulders[side].Rotation = Euler(result[j], 0, side == 0 ? -.055 : .055);
+            _elbows[side].Rotation = Euler(result[j + 1], 0, 0);
+            if (!legs) continue;
+            _hips[side].Rotation = Euler(result[j + 2], 0, 0);
+            _knees[side].Rotation = Euler(result[j + 3], 0, 0);
+        }
+    }
+
+    // The pitch of an engine-space rotation, as Babylon.js reads it from a quaternion.
+    private static double Pitch(double x, double y, double z, double w)
+    {
+        var axis = y * z - x * w;
+        return axis < -.4999999 ? Math.PI / 2 : axis > .4999999 ? -Math.PI / 2 : Math.Asin(-2 * axis);
     }
 
     /// <summary>The gameplay ankle joint of a side (0 left, 1 right): the dressed avatar's foot target.</summary>

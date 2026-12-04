@@ -8,6 +8,7 @@ internal sealed partial class GraphicsGameScene
     {
         var support = BrowserExports.SolvePlayerSupport(frame, _yaw, StandGap);
         var posture = BrowserExports.AdvancePlayerPosture(_x, _z, support[2], delta, frame[0], frame[1], tunnels);
+        posture.CopyTo(_posture, 0);
         _jumpHeight = posture[1];
         if (posture[2] <= 0 && support[0] <= frame[27] && support[1] <= frame[32]) return;
 

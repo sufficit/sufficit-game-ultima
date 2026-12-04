@@ -53,6 +53,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"anatomy\":").Append(_player is not null && _rigs.TryGetValue(_player, out var playerRig) && playerRig.HasAnatomy ? "true" : "false");
         json.Append(",\"placementsHidden\":").Append(_placements.Values.Count(node => !node.Visible));
         json.Append(",\"lastClick\":\"").Append(LastClick).Append('"');
+        json.Append(",\"posture\":[").Append(Number(_posture[2])).Append(',').Append(Number(_posture[3])).Append(',').Append(Number(_posture[4])).Append(']');
         json.Append(",\"water\":").Append(WaterCount);
         json.Append(",\"weather\":").Append(WeatherJson());
         json.Append(",\"gait\":").Append(Number(PlayerGait));

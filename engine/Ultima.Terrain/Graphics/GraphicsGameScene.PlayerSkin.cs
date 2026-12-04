@@ -10,6 +10,9 @@ internal sealed partial class GraphicsGameScene
     private GraphicsCastSkin? _playerSkin;
     private bool _playerSkinTried;
     private GraphicsPlayerFeet? _playerFeet;
+    // The engine's posture frame of this frame (AdvancePlayerPosture) and the player's ground velocity.
+    private readonly double[] _posture = new double[PlayerPosture.ChannelCount];
+    private double _velocityX, _velocityZ;
     private string _playerIdentity = "";
 
     /// <summary>"loading", "ready" or "error", as the Babylon.js game reports its skinned avatar.</summary>
@@ -48,9 +51,20 @@ internal sealed partial class GraphicsGameScene
         }
         // Lowered by the body's floor offset so the soles meet the ground, and swayed with the gait.
         if (_playerSkin is null) return;
-        _playerSkin.Update(default, 0, (float)_packet.Body.FloorOffset, (float)rig.SkinSway);
-        // The feet follow the rig's foot targets on the floor the player stands on.
-        _playerFeet?.Align(PlayerRenderedHeight, PlayerHeightOnGround - _packet.Body.FloorOffset, rig.Weight, delta, _yaw);
+        var body = _packet.Body;
+        // The engine places the avatar for the posture (PlayerSkinPlacement): [elevation, crouch, prone, sit, tuck,
+        // crawl, fall yaw] in, offsets, the foot-alignment flag and the lying pitch and yaw out.
+        var support = PlayerHeightOnGround - body.FloorOffset;
+        double[] posture = [_posture[1], _posture[2], _posture[3], _posture[4], _posture[6], _posture[7], _posture[8]];
+        var cloth = BrowserExports.AdvancePlayerOutfit(_velocityX, _velocityZ, _light[WorldLighting.Wind], _yaw, rig.Phase, delta, 0);
+        var placed = BrowserExports.PlaceSkin(posture, support, PlayerRenderedHeight, body.FloorOffset, body.Height / 1.6803, body.Height, new double[5], cloth);
+        // The skeleton is retargeted upright (last frame's lying pitch would otherwise be cancelled joint by joint),
+        // at the gait's sway and the authored pelvis travel; a low posture tilts the whole body afterwards.
+        _playerSkin.Place(0, 0, 0, 0, 0);
+        _playerSkin.Update(default, placed[2], (float)(body.FloorOffset - placed[1]), (float)(rig.SkinSway + placed[0]));
+        // The feet follow the rig's foot targets on the floor the player stands on, unless the posture lays the body down.
+        if (placed[3] > 0) _playerFeet?.Align(PlayerRenderedHeight, support + posture[0] - posture[1], rig.Weight, delta, _yaw);
+        if (placed[4] > 0) _playerSkin.Place(rig.SkinSway + placed[0], placed[6], placed[2], placed[5], placed[7]);
     }
 
     private static int Rgb(BodyColor color) =>

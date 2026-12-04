@@ -48,6 +48,7 @@ internal sealed partial class GraphicsGameScene
         var bodyY = PlayerHeightOnGround;
         var result = BrowserExports.MovePlayer(_x, bodyY, _z, _yaw, forwardX, forwardZ, _frozen ? 0 : _input[0],
             _frozen ? 0 : _input[1], _frozen ? 0 : _input[2], _frozen ? 0 : _input[3], _input[6] != 0, delta, tunnels);
+        (_velocityX, _velocityZ) = ((result[0] - _x) / delta, (result[1] - _z) / delta);
         (_x, _z, _yaw) = (result[0], result[1], result[2]);
         // With a rigged body, the engine's character frame gives the gait, the arm swing and the feet height.
         if (_player is not null && _rigs.TryGetValue(_player, out var rig))
@@ -60,6 +61,8 @@ internal sealed partial class GraphicsGameScene
                 _action?.Duration ?? 0, result[3], delta, _player.Name.Length, listening, _frozen, _action?.Bend ?? 0, _action?.Reach ?? 0, true, true, tunnels);
             AdvancePlayerJump(frame, bodyY, delta, tunnels);
             _feet = PoseBody(rig, frame, true, _playerSkin is not null);
+            // Crouching, lying, sitting and the other postures blend into the rig after the gait.
+            if (_playerSkin is not null) rig.Posture(_posture);
             AdvanceAction(frame);
         }
         PlacePlayer();

@@ -80,6 +80,7 @@ internal sealed partial class GraphicsCharacterRig
         {
             var o = leg * 8;
             _knees[leg].Rotation = Euler(frame[start + 2 + leg * 3], 0, 0);
+            (_pitches[3 + leg * 4], _pitches[4 + leg * 4]) = (Pitch(rotations[o], rotations[o + 1], rotations[o + 2], rotations[o + 3]), frame[start + 2 + leg * 3]);
             _hipRolls[leg]!.Rotation = Euler(0, 0, frame[37 + leg]);
             _hips[leg].Rotation = Mirror(rotations[o], rotations[o + 1], rotations[o + 2], rotations[o + 3]);
             _ankles[leg].Rotation = Mirror(rotations[o + 4], rotations[o + 5], rotations[o + 6], rotations[o + 7]);

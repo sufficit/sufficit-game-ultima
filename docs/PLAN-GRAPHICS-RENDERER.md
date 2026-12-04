@@ -115,7 +115,8 @@ until the maintainer says otherwise:
      already uses. `graphics-game` checks the player's rig has the anatomy.
    - The player wears the dressed avatar (`GraphicsGameScene.PlayerSkin.cs`): the cast's Innerscene skeleton on the player's rig, outfit by identity, complexion and hair from the body; `models.status` reports `skinPreview`.
    - The avatar follows the skinned gait (`GraphicsCharacterRig.Skin.cs`: pelvis twist and roll, chest, clavicles, elbows, wrists, sway) and its feet are aligned to the rig's foot targets with the engine's leg solve (`GraphicsPlayerFeet`, the port of `fitLegs`).
-   - Not yet on the avatar: finger curls, postures (`PlaceSkin`), authored poses, arm clearance, the supine rest fit,
+   - Postures reach the avatar: the engine's posture frame blends into the rig (`BlendPosture`) and places the skeleton (`PlaceSkin`: drop, crawl and lying pitch); `graphics-host` crouches and lies down with C and Z and stands again.
+   - Not yet on the avatar: finger curls, authored poses, arm clearance, the supine rest fit,
      garment variants and morphs, complexion images; also carry poses and the crowd.
 6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet
    ground, from `WorldLighting`; water and wind.

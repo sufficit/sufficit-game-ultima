@@ -102,6 +102,8 @@ internal sealed partial class GraphicsCharacterRig
     {
         _upper.Rotation = Euler(torsoX, torsoY, torsoZ);
         (_headX, _headZ) = (headX, headZ);
+        (_pitches[0], _torsoY, _torsoZ, _pitches[1], _pitches[5]) = (torsoX, torsoY, torsoZ, leftArm, rightArm);
+        (_pitches[2], _pitches[6]) = (0, 0);
         _head.Rotation = Euler(headX, 0, headZ);
         _eyes.Scale = new(1, (float)blink, 1);
         _mouth.Scale = new((float)mouthX, (float)mouthY, 1);
