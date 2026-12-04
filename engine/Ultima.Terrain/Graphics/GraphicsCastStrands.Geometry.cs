@@ -23,6 +23,7 @@ internal sealed partial class GraphicsCastStrands
         var vertices = steps * 2 + 1;
         var positions = new Vector3[count * vertices];
         var normals = new Vector3[positions.Length];
+        var tangents = coily ? new Vector4[positions.Length] : null;
         var colors = new Vector4[positions.Length];
         var joints = new JointIndices[positions.Length];
         var weights = new Vector4[positions.Length];
@@ -64,7 +65,8 @@ internal sealed partial class GraphicsCastStrands
             points[1] = root + rootNormal * .00125f;
             if (coily)
                 GraphicsCastCoilyGuides.Shape(points, stations, root, rootNormal, angle, elevation, variation,
-                    lengthScale, style.HairOil, style.HairDryness, bob, newGrowth);
+                    Random(seed ^ unchecked((uint)(i + 1) * 0x27d4eb2du)), lengthScale,
+                    style.HairOil, style.HairDryness, bob, newGrowth);
             else
             {
                 for (var step = 2; step <= steps; step++)
@@ -104,6 +106,7 @@ internal sealed partial class GraphicsCastStrands
                 var normal = Vector3.Normalize(Vector3.Cross(side, tangent) +
                     side * (dryTip * .38f * MathF.Sin(phase + t * 15)));
                 var shade = (.88f + variation * .21f) * (1 - .19f * style.HairOil * (1 - t) * (1 - t) + .10f * dryTip);
+                if (coily) shade *= .68f + .28f * MathF.Sqrt(t);
                 var width = diameter * .5f * (1 - (newGrowth ? .60f : .20f) * Fourth(t));
                 // Nonnegative weights sum to one. The first two stations stay pinned; tip flex grows quadratically.
                 var flex = step < 2 ? 0 : t * t;
@@ -115,6 +118,7 @@ internal sealed partial class GraphicsCastStrands
                     var at = row + edge;
                     positions[at] = tip ? point : point + side * (edge == 0 ? width : -width);
                     normals[at] = normal;
+                    if (tangents is not null) tangents[at] = new Vector4(tangent, 1);
                     colors[at] = new Vector4(shade, shade, shade, 1);
                     joints[at] = palette;
                     weights[at] = new Vector4(1 - w.X - w.Y - w.Z, w.X, w.Y, w.Z);
@@ -126,7 +130,7 @@ internal sealed partial class GraphicsCastStrands
                 indices[written++] = a + 1; indices[written++] = a + 2; indices[written++] = a + 3;
             }
         }
-        return new MeshPrimitive { Positions = positions, Normals = normals, Colors = colors,
+        return new MeshPrimitive { Positions = positions, Normals = normals, Tangents = tangents, Colors = colors,
             Indices = indices, Joints = joints, Weights = weights, Material = _material };
     }
 

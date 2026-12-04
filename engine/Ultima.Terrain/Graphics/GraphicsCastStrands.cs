@@ -28,6 +28,13 @@ internal sealed partial class GraphicsCastStrands
         _color = new Vector4(color, 1);
         _roughness = .52f - .30f * style.HairOil + .30f * style.HairDryness;
         _material = new Material { Name = "cast-shaft", MetallicFactor = 0, DoubleSided = true };
+        if (style.HairPattern == "coily")
+        {
+            // Use the actual fibre tangents to shape the lobe and keep dry tips free of sharp pinpoints.
+            _roughness = .62f - .27f * style.HairOil + .25f * style.HairDryness;
+            _material.SpecularFactor = .55f + .30f * style.HairOil;
+            _material.AnisotropyStrength = .78f;
+        }
         Node = new Node("cast-hair-strands") { LocalMatrix = bindToHead, Mesh = new Mesh(), Skin = new Skin() };
         for (var i = 0; i < _joints.Length; i++)
         {

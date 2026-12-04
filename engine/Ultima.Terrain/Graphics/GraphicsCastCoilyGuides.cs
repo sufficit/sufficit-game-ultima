@@ -38,7 +38,7 @@ internal static class GraphicsCastCoilyGuides
     private static readonly Vector3[] Directions = Array.ConvertAll(Guides, guide => ScalpDirection(guide.Azimuth, guide.Latitude));
 
     internal static void Shape(Span<Vector3> points, ReadOnlySpan<float> stations, Vector3 root, Vector3 normal,
-        float azimuth, float latitude, float variation, float lengthScale, float oil, float dryness, bool bob, bool regrowth)
+        float azimuth, float latitude, float variation, float grouping, float lengthScale, float oil, float dryness, bool bob, bool regrowth)
     {
         var radial = ScalpDirection(azimuth, latitude);
         int selected = 0, runnerUp = 0;
@@ -59,17 +59,22 @@ internal static class GraphicsCastCoilyGuides
         var (_, front) = MathF.SinCos(azimuth);
         var perimeter = Math.Clamp((latitude - .95f) / .88f, 0, 1);
         var elongation = bob ? 1 + .36f * perimeter * (1 - Math.Max(0, front)) : 1;
-        reach *= elongation * (regrowth ? lengthScale : .6f + .46f * lengthScale);
-        sweep *= .65f + .56f * lengthScale;
-        coil *= (.72f + .53f * variation) * (1 - .15f * oil);
+        // Separate the main coils from a smaller population with a different cadence.
+        // Only a few fibres escape their lock; the rest end together with slight variation.
+        var stray = grouping > .93f - .07f * dryness;
+        var smallCoil = grouping < .24f;
+        var lift = stray ? .91f + .29f * variation : smallCoil ? .78f : .94f;
+        reach *= elongation * lift * (regrowth ? lengthScale : .77f + .25f * lengthScale);
+        sweep *= .78f + .32f * lengthScale;
+        coil *= (smallCoil ? .66f : 1.08f) * (.92f + .16f * variation) * (1 - .15f * oil);
 
         // Smooth scalp directions keep neighbouring axes coherent even at triangle edges.
         var axis = Vector3.Normalize(radial * .80f + normal * .20f);
-        var tangent = Vector3.Normalize(Vector3.UnitX - axis * axis.X);
+        var tangent = Vector3.Normalize(Vector3.UnitX - axis * axis.X + Vector3.UnitY * .001f);
         var across = Vector3.Normalize(Vector3.Cross(axis, tangent));
         var towardGuide = Directions[selected] - radial * closest;
-        var phases = guide.Phase + (variation - .5f) * (2.6f - 1.25f * oil);
-        var turns = 2.4f + 1.45f * variation + .40f * MathF.Sin(guide.Phase);
+        var phases = guide.Phase + (smallCoil ? 1.6f : 0) + (variation - .5f) * (stray ? 3.5f : .56f - .28f * oil);
+        var turns = (smallCoil ? 3.65f : 2.55f) + .26f * variation + .38f * MathF.Sin(guide.Phase);
         if (regrowth) turns *= .40f;
         for (var i = 2; i < points.Length; i++)
         {
@@ -77,10 +82,12 @@ internal static class GraphicsCastCoilyGuides
             var t2 = t * t;
             var envelope = Math.Min(t * 5, 1) * (1 - .46f * t2);
             var (wave, crest) = MathF.SinCos(phases + MathF.Tau * turns * t);
-            var bend = tangent * (sweep * t2) + towardGuide * ((.025f + .025f * oil) * t2);
+            var converge = stray ? .005f : smallCoil ? .028f : .050f + .020f * oil;
+            var bend = tangent * (sweep * t2) + towardGuide * (converge * t2);
             var fall = Vector3.UnitY * (.018f * perimeter * t2 * elongation);
             var texture = coil * envelope * (tangent * wave + across * crest);
-            var frizz = tangent * (dryness * (variation - .5f) * .007f * t2 * t * MathF.Sin(phases + 15 * t));
+            var frizz = stray ? tangent * (dryness * (variation - .5f) * .008f * t2 * t * MathF.Sin(phases + 15 * t))
+                : Vector3.Zero;
             points[i] = root + axis * (reach * t) + bend - fall + texture + frizz;
         }
     }
