@@ -13,10 +13,10 @@
     <RunAOTCompilation Condition="'$(UltimaAot)' == 'true'">true</RunAOTCompilation>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Sufficit.Graphics.Physics" Version="1.*" />
-    <PackageReference Include="Sufficit.Graphics" Version="[1.0.123]" />
-    <PackageReference Include="Sufficit.Graphics.WebGpu" Version="[1.0.123]" />
-    <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.123]" />
+    <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.132]" />
+    <PackageReference Include="Sufficit.Graphics" Version="[1.0.132]" />
+    <PackageReference Include="Sufficit.Graphics.WebGpu" Version="[1.0.132]" />
+    <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.132]" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../src/Environments/*.cs" Link="Environments/%(Filename)%(Extension)" />
