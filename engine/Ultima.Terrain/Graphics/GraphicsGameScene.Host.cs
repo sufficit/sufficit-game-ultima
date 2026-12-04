@@ -49,6 +49,7 @@ internal sealed partial class GraphicsGameScene
         if (!double.IsFinite(x + z + yaw) || _interior is { Walk: null } ||
             _interior is not null && !BrowserExports.CanOccupyAuthoredSpawn(x, z)) return;
         (_x, _z, _yaw, _feet) = (x, z, yaw, double.NaN);
+        ResetPlayerJump();
         BrowserExports.StopPlayer();
         BrowserExports.ResetCamera(yaw);
         if (_interior is not null) _alpha = -Math.PI / 2 - yaw;
@@ -65,6 +66,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         (_x, _z, _yaw, _feet) = (0, 0, 0, double.NaN);
+        ResetPlayerJump();
         BrowserExports.StopPlayer();
         BrowserExports.ResetCamera(0);
         (_alpha, _beta, _radius) = (-Math.PI / 2, 1.12, 7.5);
@@ -95,10 +97,9 @@ internal sealed partial class GraphicsGameScene
         var fps = seconds > 0 ? _tickFrames / seconds : 0;
         _tickFrames = 0;
         _tickClock.Restart();
-        var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
         return
         [
-            _x, feet, _z, fps,
+            _x, PlayerRenderedHeight, _z, fps,
             _guardian is not null && BrowserExports.IsNear(_x, _z, GuideX, GuideZ) ? 1 : 0,
             _wanderer is not null && BrowserExports.IsNear(_x, _z, _wandererX, _wandererZ) ? 1 : 0,
         ];

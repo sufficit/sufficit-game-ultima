@@ -168,7 +168,7 @@ internal static partial class BrowserExports
     internal static void SetColliders(double[] colliders) => _movement.SetColliders(colliders);
 
     [JSExport]
-    internal static bool SetPlayerInputKey(string code, bool down) => HandlePostureKey(code, down) || Input.SetKey(code, down);
+    internal static bool SetPlayerInputKey(string code, bool down) => ApplyPlayerInputKey(code, down);
 
     [JSExport]
     internal static bool SetPlayerInputTouch(bool look, double x, double y) => Input.SetTouch(look, x, y);

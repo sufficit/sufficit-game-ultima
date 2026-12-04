@@ -34,7 +34,7 @@ internal static partial class InputDevices
                 };
             })();
             """);
-        await page.GotoAsync(GameUrl(forceWebGl: true), new() { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await page.GotoAsync(GameUrl(forceWebGl: !GraphicsRenderer), new() { WaitUntil = WaitUntilState.DOMContentLoaded });
         var build = await CheckBuildAsync(page);
         var timeout = LoadTimeoutMs(180);
         Task<Position?> PositionAsync() => ReadAsync<Position?>(page, "async () => await window.game?.playerState?.()");
@@ -49,9 +49,12 @@ internal static partial class InputDevices
         }
         Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "modo do renderizador", Mode);
 
+        var core = await page.EvaluateAsync<string>("() => game.coreId()");
+        Check((core == "graphics") == GraphicsRenderer, "The input scenario uses the requested renderer.", core);
+
         var baseline = await SampleAsync(page);
         var observationOnly = Environment.GetEnvironmentVariable("ULTIMA_INPUT_BASELINE") == "1";
-        Log(new { build, mode = Mode, idleControl = baseline, observationOnly });
+        Log(new { build, core, mode = Mode, idleControl = baseline, observationOnly });
         if (observationOnly) return;
         Check(baseline.AxisMessages == 0, "o gamepad em repouso não envia eixos ao worker", baseline);
 
@@ -106,8 +109,10 @@ internal static partial class InputDevices
 
         // Jump from the touch button and from the controller's X button.
         // The jump belongs to the dressed avatar's natural gait.
-        await WaitAsync(async () => await page.EvaluateAsync<string?>(
-            "async () => (await game.models.status())?.skinPreview") == "ready", "o avatar vestido não carregou", timeout);
+        var avatarReady = GraphicsRenderer
+            ? "async () => (await game.probe('cameraFrame'))?.left != null"
+            : "async () => (await game.models.status())?.skinPreview === 'ready'";
+        await WaitAsync(() => page.EvaluateAsync<bool>(avatarReady), "o avatar vestido não carregou", timeout);
         var tapApex = await JumpedAsync(async () =>
         {
             await page.Locator("#touch-jump").DispatchEventAsync("pointerdown", new { pointerId = 3, pointerType = "touch", bubbles = true });
@@ -143,7 +148,7 @@ internal static partial class InputDevices
         await ButtonAsync(1, false);
 
         Check(errors.IsEmpty, "erros no navegador", errors);
-        Log(new { build, mode = Mode, heldControl = held, keyboard = true, touch = true, gamepad = true, tapApex, heldApex });
+        Log(new { build, core, mode = Mode, heldControl = held, keyboard = true, touch = true, gamepad = true, tapApex, heldApex });
         await page.CloseAsync();
 
         Task<string> InputModeAsync() => page.EvaluateAsync<string>("() => document.body.dataset.input || 'keyboard'");

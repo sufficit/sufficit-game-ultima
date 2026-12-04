@@ -50,10 +50,13 @@ internal static partial class BrowserExports
         _posture.CancelJumpInput();
     }
 
-    private static bool HandlePostureKey(string code, bool down)
+    internal static bool ApplyPlayerInputKey(string code, bool down, bool canJump = false)
+        => HandlePostureKey(code, down, canJump) || Input.SetKey(code, down);
+
+    private static bool HandlePostureKey(string code, bool down, bool canJump = false)
     {
         if (code is not ("Space" or "KeyC" or "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH")) return false;
-        if (!_movement.NaturalGait || (!down && code != "Space")) return true;
+        if (!(_movement.NaturalGait || (canJump && code == "Space")) || (!down && code != "Space")) return true;
         if ((Carry.Active || DragActive) && code is "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH") return true;
         if (DragActive && code == "Space" && down && _posture.Target != PlayerPosture.Kind.Fallen) return true;
         if (code == "KeyH")

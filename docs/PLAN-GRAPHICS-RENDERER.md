@@ -396,5 +396,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: verify the remaining Graphics input-device scenarios and isolate the daytime output pass against the 16.67 ms budget. [Camera parity](activities/202612040410-graphics-camera-parity.md) passed on both renderers.
+Next action: isolate the daytime output pass against the 16.67 ms budget. [Keyboard, touch and gamepad parity](activities/202612040422-graphics-input-parity.md) passed on both renderers. [Camera parity](activities/202612040410-graphics-camera-parity.md) passed on both renderers.
 See the [consolidated parity and frame-pacing results](activities/202612040310-graphics-renderer-parity.md).

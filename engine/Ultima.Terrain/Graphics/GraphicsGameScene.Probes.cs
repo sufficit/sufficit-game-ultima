@@ -23,11 +23,10 @@ internal sealed partial class GraphicsGameScene
         var args = document.RootElement;
         double Argument(int index) => args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > index && args[index].ValueKind == JsonValueKind.Number
             ? args[index].GetDouble() : double.NaN;
-        var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
         switch (method)
         {
             case "playerState":
-                return $"{{\"x\":{N(_x)},\"y\":{N(feet)},\"z\":{N(_z)},\"ry\":{N(_yaw)}}}";
+                return $"{{\"x\":{N(_x)},\"y\":{N(PlayerRenderedHeight)},\"z\":{N(_z)},\"ry\":{N(_yaw)}}}";
             case "remotePose":
                 {
                     var id = args.GetArrayLength() > 0 ? args[0].GetString() : null;
@@ -126,12 +125,14 @@ internal sealed partial class GraphicsGameScene
             case "setPlayerPose":
                 // Scenarios place the player at a point and height (inside a tunnel, on a roof).
                 (_x, _feet, _z) = (Argument(0), Argument(1), Argument(2));
+                ResetPlayerJump();
                 BrowserExports.StopPlayer();
                 PlacePlayer();
                 return "true";
             case "teleportToGuardian":
                 // Two metres in front of the Guardian, facing her, as the Babylon.js game places the player.
                 (_x, _z, _yaw, _feet) = (GuideX, GuideZ + 2, Math.PI, double.NaN);
+                ResetPlayerJump();
                 BrowserExports.StopPlayer();
                 PlacePlayer();
                 return "true";
