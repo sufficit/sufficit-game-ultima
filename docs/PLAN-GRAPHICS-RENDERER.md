@@ -396,5 +396,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: isolate the daytime output pass against the 16.67 ms budget. [Keyboard, touch and gamepad parity](activities/202612040422-graphics-input-parity.md) passed on both renderers. [Camera parity](activities/202612040410-graphics-camera-parity.md) passed on both renderers.
+Next action: reduce the fog shadow cost while preserving visual quality. The [daytime output experiment](activities/202612040430-daytime-output-pass.md) isolated directional shadow filtering and the 32-step candidate still exceeded 16.67 ms. [Keyboard, touch and gamepad parity](activities/202612040422-graphics-input-parity.md) passed on both renderers. [Camera parity](activities/202612040410-graphics-camera-parity.md) passed on both renderers.
 See the [consolidated parity and frame-pacing results](activities/202612040310-graphics-renderer-parity.md).
