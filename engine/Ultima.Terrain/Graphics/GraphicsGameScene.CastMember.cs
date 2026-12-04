@@ -8,7 +8,7 @@ internal sealed partial class GraphicsGameScene
     {
         internal string? Name, Caption, Badge;
         internal SceneSeat? Seat;
-        internal bool Portrait;
+        internal bool Portrait, Sheltered;
         internal float Drop;
         internal GraphicsCastSkin? Skin;
         internal GraphicsCastStyle Style;

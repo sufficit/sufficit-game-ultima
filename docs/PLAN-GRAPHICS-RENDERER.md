@@ -370,6 +370,7 @@ until the maintainer says otherwise:
      GPU time of 22.67 ms without strands and 22.96 ms with one detailed head.
      Draws rose from 157 to 161 and median FPS changed from 40.06 to 39.83.
      The comparison measures steady-state rendering on one adapter.
+     See [the full-density strand migration](activities/202612040247-graphics-cast-strands.md) for the subsequent update.
      Exchange link visuals remain open.
      The `shared-environment` scenario passed on the Graphics worker with two
      independent Chromium clients and a disposable signaling API. Each client

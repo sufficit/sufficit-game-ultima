@@ -57,7 +57,7 @@ internal sealed partial class GraphicsGameScene
             StreamGrass();
         }
         AdvanceCamera(delta);
-        UpdateCastStrands();
+        AdvanceCastStrands(delta);
         if (_interior is null) PlaceSky();
         PlaceLabels();
         UpdateLanterns();

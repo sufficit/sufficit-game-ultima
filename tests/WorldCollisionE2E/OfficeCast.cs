@@ -126,52 +126,30 @@ internal static partial class OfficeCast
                         Number.isInteger(desk.profile.hairColor);
                 }
                 """), "Portrait measurements reach the worker and explicit face controls take precedence.");
-            if (!fallback)
-            {
-                await page.EvaluateAsync("() => game.weather.set('heavy-rain')");
-                await WaitAsync(async () => await page.EvaluateAsync<bool>("async () => (await game.weather.status())?.rain > .9"),
-                    "The Graphics weather system registers heavy rain.");
-                if (exposed)
-                {
-                    await WaitAsync(async () => await page.EvaluateAsync<bool>("async () => (await game.castStatus())[0]?.hairWetness > .20"),
-                        "Exposed hair wets in the rain.");
-                    await page.EvaluateAsync("() => game.weather.set('clear')");
-                    await WaitAsync(async () => await page.EvaluateAsync<bool>("async () => (await game.castStatus())[0]?.hairWetness < .20"),
-                        "Exposed hair dries after rain.");
-                }
-                else
-                {
-                    Check(await page.EvaluateAsync<bool>("async () => (await game.castStatus()).every(member => member.hairWetness === 0)"),
-                        "The office roof keeps the cast's hair dry.");
-                }
-            }
         }
-        if (GraphicsRenderer && !fallback) await CheckStrandsAsync(page);
+        if (GraphicsRenderer && !fallback) await CheckStrandsAsync(page, exposed);
         else if (Environment.GetEnvironmentVariable("ULTIMA_CAST_CAPTURE") is { Length: > 0 } capture)
             await page.ScreenshotAsync(new() { Path = capture });
         if (GraphicsRenderer && !fallback)
         {
             var patternCapture = Environment.GetEnvironmentVariable("ULTIMA_CAST_HAIR_CAPTURES");
-            if (!string.IsNullOrEmpty(patternCapture))
-            {
-                Directory.CreateDirectory(patternCapture);
-                await page.EvaluateAsync("() => game.probe('setPlayerPose', -4.21, .14, 5.85)");
-                await page.EvaluateAsync("() => game.cycleCameraView()");
-                await page.WaitForTimeoutAsync(450);
-            }
+            if (!string.IsNullOrEmpty(patternCapture)) Directory.CreateDirectory(patternCapture);
+            await page.EvaluateAsync("() => game.probe('setPlayerPose', -4.21, .14, 5.85)");
+            await page.EvaluateAsync("() => game.cycleCameraView()");
+            await page.WaitForFunctionAsync("async () => (await game.cameraState())?.view === 1");
             foreach (var pattern in new[] { "straight", "wavy", "curly", "coily" })
             {
                 await page.EvaluateAsync("""
                     pattern => {
                         const [host, desk] = officeCast.characters;
                         game.setCast({ characters: [{ ...host, profile: { ...host.profile, hairPattern: pattern,
-                            hairOil: .65, hairDryness: .4 } }, desk] });
+                            hairOil: .65, hairDryness: .4, hairDiameter: 78 } }, desk] });
                     }
                     """, pattern);
                 await WaitAsync(async () => await page.EvaluateAsync<bool>("""
                     async pattern => {
                         const [host] = await game.castStatus();
-                        return host?.skinned && host.glasses && host.hairPattern === pattern &&
+                        return host?.skinned && host.glasses && host.hairPattern === pattern && host.hairStrands === 100000 &&
                             Math.abs(host.hairOil - .65) < .001 && Math.abs(host.hairDryness - .4) < .001;
                     }
                     """, pattern), $"Graphics applies {pattern} hair and both independent surface controls.");

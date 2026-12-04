@@ -79,6 +79,7 @@ internal sealed partial class GraphicsCastSkin
                 primitive.Tangents = null;
             }
             mesh.Primitives.Add(primitive);
+            if (hair) _hairCards.Add((mesh, primitive));
         }
         return mesh;
     }

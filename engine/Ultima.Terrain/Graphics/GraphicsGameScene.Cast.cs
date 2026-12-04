@@ -186,10 +186,9 @@ internal sealed partial class GraphicsGameScene
         PoseCastSkin(member, rig, slide, drop);
         if (member.Skin is { } skin)
         {
-            var rain = _castRain;
-            if (rain > 0 && _interior?.Boxes.Any(box => box.Y - box.Height / 2 > rig.Root.Translation.Y + 1.78 &&
-                box.Width > 1 && box.Depth > 1 && Math.Abs(box.X - x) < box.Width / 2 && Math.Abs(box.Z - z) < box.Depth / 2) == true) rain = 0;
-            skin.UpdateHairWeather(rain, delta);
+            member.Sheltered = _interior?.Boxes.Any(box => box.Y - box.Height / 2 > rig.Root.Translation.Y + 1.78 &&
+                box.Width > 1 && box.Depth > 1 && Math.Abs(box.X - x) < box.Width / 2 && Math.Abs(box.Z - z) < box.Depth / 2) == true;
+            skin.UpdateHairWeather(member.Sheltered ? 0 : _castRain, delta);
         }
     }
 
@@ -215,6 +214,7 @@ internal sealed partial class GraphicsGameScene
                 .Append(",\"hairStyle\":\"").Append(member.Skin?.Haircut).Append('"');
             if (member.Skin?.Appearance is { } appearance)
                 json.Append(FormattableString.Invariant($",\"hairPattern\":\"{appearance.HairPattern ?? "straight"}\",\"hairOil\":{appearance.HairOil},\"hairDryness\":{appearance.HairDryness},\"hairWetness\":{member.Skin.HairWetness}"));
+            json.Append(FormattableString.Invariant($",\"hairStrands\":{member.Skin?.StrandCount ?? 0},\"hairMotion\":{member.Skin?.StrandMotion ?? 0}"));
             json.Append('}');
         }
         return json.Append(']').ToString();

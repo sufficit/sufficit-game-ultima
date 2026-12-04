@@ -4,29 +4,34 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private const int StrandActorLimit = 2;
-    private double _nextStrandSelection;
+    private CastMember? _detailedCast;
     private bool _castStrandsEnabled = true;
-    private readonly List<(GraphicsCastSkin Skin, float Distance)> _strandCandidates = [];
-    private int CastStrandCount => GraphicsCastStrands.Count * _castMembers.Values.Count(member => member.Skin?.StrandsVisible == true);
+    private int CastStrandCount => _detailedCast?.Skin?.StrandCount ?? 0;
 
-    private void UpdateCastStrands()
+    private void AdvanceCastStrands(double delta)
     {
-        if (_castMembers.Count == 0 || _renderer is null || _now < _nextStrandSelection) return;
-        _nextStrandSelection = _now + 250;
-        _strandCandidates.Clear();
+        if (_renderer is null || _castMembers.Count == 0 && _detailedCast is null) return;
         var eye = _renderer.Camera.Position;
+        CastMember? closest = null;
+        var best = float.PositiveInfinity;
+        // Keep the full-density groom for the closest head. The outer radius avoids rebuilding at the boundary.
         foreach (var member in _castMembers.Values)
         {
-            if (member.Skin is not { } skin) continue;
+            if (!_castStrandsEnabled || member.Skin is not { } skin) continue;
             var distance = Vector3.DistanceSquared(eye, skin.HeadPosition);
-            // Hysteresis keeps the groom steady at the transition when the camera drifts.
-            var reach = skin.StrandsVisible ? 3.1f : 2.7f;
-            if (_castStrandsEnabled && distance < reach * reach) _strandCandidates.Add((skin, distance));
-            else skin.SetStrandsVisible(false);
+            var retained = ReferenceEquals(member, _detailedCast);
+            var radius = retained ? 3.1f : 2.7f;
+            var score = retained ? distance * .90f : distance;
+            if (distance >= radius * radius || score >= best) continue;
+            (closest, best) = (member, score);
         }
-        _strandCandidates.Sort(static (a, b) => a.Distance.CompareTo(b.Distance));
-        for (var i = 0; i < _strandCandidates.Count; i++)
-            _strandCandidates[i].Skin.SetStrandsVisible(i < StrandActorLimit);
+        if (!ReferenceEquals(closest, _detailedCast))
+        {
+            _detailedCast?.Skin?.SetDetailedHair(false);
+            _detailedCast = closest;
+        }
+        if (closest?.Skin is not { } target) return;
+        target.SetDetailedHair(true);
+        target.AdvanceStrands(_now / 1000, delta, closest.Sheltered, WorldWeather.Find(_weatherMode).Wind);
     }
 }

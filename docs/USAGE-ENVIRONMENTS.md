@@ -126,13 +126,12 @@ Graphics shapes the skinned locks and changes the material's roughness and root-
 Exposed hair temporarily darkens and becomes glossier in rain. The acetate frame and convex lenses follow the anatomical head joint.
 The procedural body is the fallback if the anatomical model fails to load.
 
-Graphics adds 4,096 scalp-rooted strands per actor over the skinned haircut for up to two
-actors near the camera. The detail enters within 2.7 m of the head and stays until 3.1 m,
-subject to the two-actor limit. It follows the head joint and uses the profile's shaft
-diameter, curl pattern, oil and dryness. The skinned haircut provides coverage at all distances.
-Babylon also draws visual exchange links and simulates weather on the individual strands.
+Graphics draws 100,000 animated strands on the nearest cast member within 2.7 m of the
+camera, with hysteresis out to 3.1 m. In this view the individual strands provide all
+coverage. Beyond it Graphics uses the skinned haircut. Babylon draws 100,000 animated
+strands per head for up to four nearby cast members and also draws exchange links.
 
-The Babylon renderer draws 100,000 rooted strands on up to four nearby cast members. Roots are
+In both renderers, roots are
 sampled on the actual scalp mesh and anchored to the head joint. Set `profile.hairDiameter` in μm
 to select a typical shaft diameter (35–115 μm). If absent, the cast ID determines a stable typical
 diameter. The strand distribution is also seeded by the ID and clusters around that value, with
@@ -147,7 +146,7 @@ also turn outward and shorten the vertical drop of the haircut. Nearby strands s
 curl phase while retaining individual lengths and diameters. Set `profile.hairOil` and
 `profile.hairDryness` independently between 0 and 1 (both default to 0). Oil groups adjacent
 strands and darkens the roots, with sharper reflections. Dryness spreads the tips and softens
-the highlight. In Babylon rain also changes individual strand movement. These visual
+the highlight. These visual
 controls are informed by studies of [hair curvature](https://pubmed.ncbi.nlm.nih.gov/17919196/),
 [sebum spreading](https://doi.org/10.1111/srt.12613) and [cuticle wear](https://doi.org/10.1111/bjd.13241).
 

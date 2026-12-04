@@ -13,11 +13,7 @@ internal sealed partial class GraphicsCastSkin
     private readonly Node _actor, _head;
     private readonly Matrix4x4 _bindToHead;
     private Node? _glasses;
-    private Node? _groom;
-    private (string? Cut, int Color, GraphicsCastFiber Fiber) _groomKey;
     private readonly string _identity;
-    internal bool StrandsVisible => _groom?.Visible == true;
-    internal Vector3 HeadPosition => _head.WorldPosition;
     internal bool Glasses => _glasses?.Visible == true;
     internal string? Haircut => _style?.Haircut;
     internal GraphicsCastStyle? Appearance => _style;
@@ -84,9 +80,12 @@ internal sealed partial class GraphicsCastSkin
             if (_style is not { } previous ||
                 (previous with { Glasses = style.Glasses, Fiber = previous.Fiber with { Diameter = style.Fiber.Diameter } }) != style)
             {
+                SetDetailedHair(false);
+                _hairCards.Clear();
                 _hairMaterials.Clear();
                 foreach (var (node, original) in _meshes) node.Mesh = StyleMesh(original, style);
             }
+            if (_style is { } current && current.Fiber.Diameter != style.Fiber.Diameter) SetDetailedHair(false);
             if (style.Glasses && _glasses is null)
             {
                 _glasses = new Node("cast-eyewear") { Mesh = GraphicsCastEyewear.Mesh, LocalMatrix = _bindToHead };
@@ -103,25 +102,6 @@ internal sealed partial class GraphicsCastSkin
             var local = basis * Relative(driver, _actor) * inverseParent;
             if (Matrix4x4.Decompose(local, out _, out var rotation, out _)) target.Rotation = Quaternion.Normalize(rotation);
         }
-    }
-
-    internal void SetStrandsVisible(bool visible)
-    {
-        if (visible && _style is { } style)
-        {
-            var key = (style.Haircut, style.HairColor ?? _colors[4], style.Fiber);
-            if (_groomKey != key || _groom is null)
-            {
-                var scalp = _meshes.SelectMany(mesh => mesh.Original.Primitives).FirstOrDefault(p => p.Material?.Name == "avatar-skin");
-                if (scalp is null) return;
-                var mesh = GraphicsCastStrands.Build(scalp, _identity, key.Item1 == "bob", key.Item3, LinearRgb(key.Item2));
-                if (mesh is null) return;
-                if (_groom is null) _groom = _head.AddChild(new Node("cast-scalp-strands") { LocalMatrix = _bindToHead });
-                _groom.Mesh = mesh;
-                _groomKey = key;
-            }
-        }
-        if (_groom is not null) _groom.Visible = visible;
     }
 
     private static Matrix4x4 Relative(Node? node, Node root) => node is null || node == root

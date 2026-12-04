@@ -87,7 +87,6 @@ internal sealed partial class GraphicsGameScene
                 if (args.GetArrayLength() > 0 && args[0].ValueKind is JsonValueKind.True or JsonValueKind.False)
                 {
                     _castStrandsEnabled = args[0].GetBoolean();
-                    _nextStrandSelection = 0;
                 }
                 return CastStrandCount.ToString(CultureInfo.InvariantCulture);
             case "castStatus":
