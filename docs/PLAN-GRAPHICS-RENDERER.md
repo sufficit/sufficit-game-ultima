@@ -359,8 +359,18 @@ until the maintainer says otherwise:
      Graphics also draws the short and bob hairstyles and head-bound acetate
      glasses with convex lenses. The browser scenario verified explicit
      eyewear, inferred style and tint, removal on profile updates, and the
-     fallback with rejected GLB bytes. Individual scalp strands and exchange
-     link visuals remain open.
+     fallback with rejected GLB bytes. Graphics layers 4,096 tapered strands on
+     each of up to two nearby heads using roots sampled from the verified scalp.
+     The detail enters at 2.7 m and exits at 3.1 m, with the skinned haircut
+     providing coverage throughout. The shaft diameter, curl, oil and dryness
+     come from the profile. Individual strands move with the head joint.
+     Release AOT Chromium verified the distance transition, the corrupted GLB
+     fallback, and the Babylon office regression. Three alternating pairs at
+     the reception on Radeon RDNA 2 (RADV Raphael, 1280 × 800) measured median
+     GPU time of 22.67 ms without strands and 22.96 ms with one detailed head.
+     Draws rose from 157 to 161 and median FPS changed from 40.06 to 39.83.
+     The comparison measures steady-state rendering on one adapter.
+     Exchange link visuals remain open.
      The `shared-environment` scenario passed on the Graphics worker with two
      independent Chromium clients and a disposable signaling API. Each client
      saw the other's rigged avatar, position and heading. Entering and leaving
@@ -384,5 +394,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, port the close-range scalp strands to Graphics
-and measure their cost in the office.
+Next action: checkpoint 9, render office exchange links in Graphics and verify
+their lifecycle against the shared cast snapshots in the browser.

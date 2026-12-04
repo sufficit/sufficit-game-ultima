@@ -37,7 +37,10 @@ internal sealed partial class GraphicsGameScene
         {
             member.SkinAttempted = true;
             if (asset.Result is { } template && rig.Root.Name is { } name)
-                member.Skin = GraphicsCastSkin.Attach(template, rig, PlayerOutfit.CastColors(name[("remote-" + CastPrefix).Length..]));
+            {
+                var id = name[("remote-" + CastPrefix).Length..];
+                member.Skin = GraphicsCastSkin.Attach(template, rig, PlayerOutfit.CastColors(id), id);
+            }
         }
         member.Skin?.Update(member.Style, slide, drop);
     }

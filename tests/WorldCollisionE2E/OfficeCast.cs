@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Playwright;
 using static BrowserTest;
 
-internal static class OfficeCast
+internal static partial class OfficeCast
 {
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -37,7 +37,7 @@ internal static class OfficeCast
         }
         var office = new UriBuilder(GameUrl(forceWebGl: !GraphicsRenderer));
         office.Path = office.Path.TrimEnd('/') + "/environments/";
-        office.Query = office.Query.TrimStart('?') + "&id=office";
+        office.Query = office.Query.TrimStart('?') + "&id=office&gpuTiming=1";
 
         // Feed the roster before Blazor finishes booting. A generated image exercises the JPEG texture end to end.
         await page.AddInitScriptAsync("""
@@ -77,7 +77,7 @@ internal static class OfficeCast
                 const styled = canvas.toDataURL('image/png');
                 globalThis.officeCast = {
                     characters: [
-                        { id: 'host', name: 'Ana', station: 'reception', state: 'waiting', task: { title: 'Receber' }, profile: { badge, face, hairStyle: "short", eyewear: "glasses", skin: 0x98705c, features: { jawWidth: .4, noseProjection: .3 } } },
+                        { id: 'host', name: 'Ana', station: 'reception', state: 'waiting', task: { title: 'Receber' }, profile: { badge, face, hairStyle: "short", hairPattern: "wavy", hairDiameter: 74, hairOil: .2, eyewear: "glasses", skin: 0x98705c, features: { jawWidth: .4, noseProjection: .3 } } },
                         { id: 'desk', name: 'Rui', desk: 0, state: 'working', task: { title: 'Revisar' }, profile: { badge, face: styled } }
                     ],
                     exchanges: []
@@ -146,17 +146,9 @@ internal static class OfficeCast
                 }
             }
         }
-        if (Environment.GetEnvironmentVariable("ULTIMA_CAST_CAPTURE") is { Length: > 0 } capture)
-        {
-            if (GraphicsRenderer)
-            {
-                await page.EvaluateAsync("() => game.probe('setPlayerPose', -4.21, .03, 7.3)");
-                await page.EvaluateAsync("() => game.cycleCameraView()");
-                await page.WaitForFunctionAsync("async () => (await game.cameraState())?.view === 1");
-                await page.WaitForTimeoutAsync(350);
-            }
+        if (GraphicsRenderer && !fallback) await CheckStrandsAsync(page);
+        else if (Environment.GetEnvironmentVariable("ULTIMA_CAST_CAPTURE") is { Length: > 0 } capture)
             await page.ScreenshotAsync(new() { Path = capture });
-        }
         if (GraphicsRenderer && !fallback)
         {
             var patternCapture = Environment.GetEnvironmentVariable("ULTIMA_CAST_HAIR_CAPTURES");

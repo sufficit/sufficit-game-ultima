@@ -125,7 +125,12 @@ mesh. It also supports all four `hairPattern` values and both `hairOil` and `hai
 Graphics shapes the skinned locks and changes the material's roughness and root-to-tip tones.
 Exposed hair temporarily darkens and becomes glossier in rain. The acetate frame and convex lenses follow the anatomical head joint.
 The procedural body is the fallback if the anatomical model fails to load.
-Babylon also draws individual scalp strands and visual exchange links.
+
+Graphics adds 4,096 scalp-rooted strands per actor over the skinned haircut for up to two
+actors near the camera. The detail enters within 2.7 m of the head and stays until 3.1 m,
+subject to the two-actor limit. It follows the head joint and uses the profile's shaft
+diameter, curl pattern, oil and dryness. The skinned haircut provides coverage at all distances.
+Babylon also draws visual exchange links and simulates weather on the individual strands.
 
 The Babylon renderer draws 100,000 rooted strands on up to four nearby cast members. Roots are
 sampled on the actual scalp mesh and anchored to the head joint. Set `profile.hairDiameter` in μm

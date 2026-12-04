@@ -13,20 +13,25 @@ internal sealed partial class GraphicsCastSkin
     private readonly Node _actor, _head;
     private readonly Matrix4x4 _bindToHead;
     private Node? _glasses;
+    private Node? _groom;
+    private (string? Cut, int Color, GraphicsCastFiber Fiber) _groomKey;
+    private readonly string _identity;
+    internal bool StrandsVisible => _groom?.Visible == true;
+    internal Vector3 HeadPosition => _head.WorldPosition;
     internal bool Glasses => _glasses?.Visible == true;
     internal string? Haircut => _style?.Haircut;
     internal GraphicsCastStyle? Appearance => _style;
     private GraphicsCastStyle? _style;
 
     private GraphicsCastSkin(Node actor, Node visual, (Node Target, Node Driver, Matrix4x4 Basis)[] bindings, int[] colors,
-        Node head, Matrix4x4 bindToHead)
+        Node head, Matrix4x4 bindToHead, string identity)
     {
         (_actor, _visual, _bindings, _colors) = (actor, visual, bindings, colors);
-        (_head, _bindToHead) = (head, bindToHead);
+        (_head, _bindToHead, _identity) = (head, bindToHead, identity);
         _meshes = visual.Traverse().Where(node => node.Mesh is not null).Select(node => (node, node.Mesh!)).ToArray();
     }
 
-    internal static GraphicsCastSkin? Attach(Scene template, GraphicsCharacterRig rig, int[] colors)
+    internal static GraphicsCastSkin? Attach(Scene template, GraphicsCharacterRig rig, int[] colors, string identity)
     {
         if (template.Skins.Count != 1 || template.Nodes.Count == 0) return null;
         var sourceSkin = template.Skins[0];
@@ -60,7 +65,7 @@ internal sealed partial class GraphicsCastSkin
         foreach (var node in actor.Traverse())
             if (node.Mesh is not null) node.Visible = false;
         actor.AddChild(visual);
-        return new GraphicsCastSkin(actor, visual, bindings.ToArray(), colors, head, bindToHead);
+        return new GraphicsCastSkin(actor, visual, bindings.ToArray(), colors, head, bindToHead, identity);
 
         Node Copy(Node source)
         {
@@ -75,8 +80,9 @@ internal sealed partial class GraphicsCastSkin
     {
         if (_style != style)
         {
-            // A glasses-only update keeps the existing GPU body geometry.
-            if (_style is not { } previous || (previous with { Glasses = style.Glasses }) != style)
+            // Glasses and shaft diameter only affect their own meshes.
+            if (_style is not { } previous ||
+                (previous with { Glasses = style.Glasses, Fiber = previous.Fiber with { Diameter = style.Fiber.Diameter } }) != style)
             {
                 _hairMaterials.Clear();
                 foreach (var (node, original) in _meshes) node.Mesh = StyleMesh(original, style);
@@ -97,6 +103,25 @@ internal sealed partial class GraphicsCastSkin
             var local = basis * Relative(driver, _actor) * inverseParent;
             if (Matrix4x4.Decompose(local, out _, out var rotation, out _)) target.Rotation = Quaternion.Normalize(rotation);
         }
+    }
+
+    internal void SetStrandsVisible(bool visible)
+    {
+        if (visible && _style is { } style)
+        {
+            var key = (style.Haircut, style.HairColor ?? _colors[4], style.Fiber);
+            if (_groomKey != key || _groom is null)
+            {
+                var scalp = _meshes.SelectMany(mesh => mesh.Original.Primitives).FirstOrDefault(p => p.Material?.Name == "avatar-skin");
+                if (scalp is null) return;
+                var mesh = GraphicsCastStrands.Build(scalp, _identity, key.Item1 == "bob", key.Item3, LinearRgb(key.Item2));
+                if (mesh is null) return;
+                if (_groom is null) _groom = _head.AddChild(new Node("cast-scalp-strands") { LocalMatrix = _bindToHead });
+                _groom.Mesh = mesh;
+                _groomKey = key;
+            }
+        }
+        if (_groom is not null) _groom.Visible = visible;
     }
 
     private static Matrix4x4 Relative(Node? node, Node root) => node is null || node == root

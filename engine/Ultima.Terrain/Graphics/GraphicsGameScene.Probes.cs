@@ -83,6 +83,13 @@ internal sealed partial class GraphicsGameScene
                 // The resolved body, as the engine's player packet carries it.
                 using (var packet = JsonDocument.Parse(JsonSerializer.Serialize(_packet, PlayerBodyJson.Default.PlayerBodyFrame)))
                     return packet.RootElement.GetProperty("body").GetRawText();
+            case "castStrands":
+                if (args.GetArrayLength() > 0 && args[0].ValueKind is JsonValueKind.True or JsonValueKind.False)
+                {
+                    _castStrandsEnabled = args[0].GetBoolean();
+                    _nextStrandSelection = 0;
+                }
+                return CastStrandCount.ToString(CultureInfo.InvariantCulture);
             case "castStatus":
                 return CastStatus();
             case "coreId":
