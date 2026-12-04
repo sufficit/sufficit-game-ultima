@@ -3,11 +3,15 @@
 (function (scope) {
     'use strict';
 
-    const COUNT = 100_000, STEPS = 4, VERTICES = STEPS * 2 + 1;
-    const TAU = Math.PI * 2;
-    const STATIONS = [0, .06, .39, .70, 1];
+    const COUNT = 100_000, TAU = Math.PI * 2;
     const scalpTables = new WeakMap();
-    const FLEX = Float32Array.from({ length: VERTICES }, (_, vertex) => STATIONS[Math.floor(vertex / 2)] ** 2);
+    const PATTERNS = {
+        straight: { segments: 4, reach: 1, amplitude: 0, turns: 0, lift: 0 },
+        wavy: { segments: 9, reach: .93, amplitude: .009, turns: 1.3, lift: .002 },
+        curly: { segments: 15, reach: .76, amplitude: .013, turns: 2.3, lift: .011 },
+        coily: { segments: 21, reach: .53, amplitude: .0048, turns: 3.3, lift: .023 }
+    };
+
     const fraction = value => value - Math.floor(value);
 
     function scalpCoordinates(x, y, z) {
@@ -86,10 +90,14 @@
         return (center + variation * spread) * 1e-6;
     }
 
+    function guideAngle(strand,t) {
+        return strand.angle + strand.comb * t + strand.clusterX * t * t;
+    }
+
     function guide(B, strand, t, bob) {
-        const angle = strand.angle + strand.comb * t;
+        const angle = guideAngle(strand,t);
         const front = Math.max(0, Math.cos(angle));
-        const spread = strand.elevation + strand.length * t;
+        const spread = strand.elevation + strand.length * t + strand.clusterY * t * t;
         const edge = hairline(angle);
         const latitude = Math.min(spread, edge);
         const hang = Math.max(0, spread - edge);
@@ -100,18 +108,40 @@
         );
     }
 
-    function build(B, source, skin, bind, bob, id, preferredDiameter) {
+    // Root-attached curves use lateral displacement for waves and a radial
+    // component for coils. Nearby shafts share a loose phase and differ slightly.
+    function shapePoint(point, strand, look, fiber, t) {
+        const angle = guideAngle(strand,t);
+        const blend = Math.min(1,t * 5);
+        const envelope = blend * blend * (3 - 2 * blend);
+        const phase = fiber.phase + TAU * fiber.turns * t;
+        const lift = look.lift + look.radial * (1 - Math.cos(phase));
+        const sway = look.amplitude * fiber.variation * Math.sin(phase);
+        const flyaway = fiber.flyaway * t ** 3 * Math.sin(fiber.phase + 12 * t);
+        point.x += (Math.sin(angle) * lift + Math.cos(angle) * (sway + flyaway)) * envelope;
+        point.y += lift * (.93 - .50 * Math.min(1,strand.elevation)) * envelope;
+        point.z += (Math.cos(angle) * lift - Math.sin(angle) * (sway + flyaway)) * envelope;
+        return point;
+    }
+
+    function build(B, source, skin, bind, bob, id, hair) {
         const scene = source.getScene();
         const table = scalpTable(B,skin);
         if (!table.faces.length) return null;
         const mesh = new B.Mesh('cast-hair-strands', scene);
-        const vertexCount = COUNT * VERTICES;
+        const pattern = PATTERNS[hair.pattern];
+        const steps = pattern.segments, vertices = steps * 2 + 1;
+        const stations = steps === 4 ? [0,.06,.39,.70,1] :
+            Array.from({length:steps+1},(_,i)=>i < 2 ? i * .045 : .045 + .955 * (i-1)/(steps-1));
+        const flex = Float32Array.from({length:vertices},(_,v)=>stations[Math.floor(v/2)] ** 2);
+        const look = {...pattern, radial: hair.pattern==='curly' || hair.pattern==='coily' ? pattern.amplitude * .82 : 0};
+        const vertexCount = COUNT * vertices;
         const positions = new Float32Array(vertexCount * 3);
         const normals = new Float32Array(positions.length);
         const colors = new Float32Array(vertexCount * 4);
-        const indices = new Uint32Array(COUNT * (STEPS * 6 - 3));
+        const indices = new Uint32Array(COUNT * (steps * 6 - 3));
         const seed = characterSeed(id);
-        const typicalDiameter = preferredDiameter ?? (56 + 38 * randomFrom(seed));
+        const typicalDiameter = hair.diameter ?? (56 + 38 * randomFrom(seed));
         let index = 0;
         const fibers = [];
         for (let i = 0; i < COUNT; i++) {
@@ -125,32 +155,56 @@
             const newGrowth = lengthRank < .08;
             const lengthScale = newGrowth ? .10 + 3.2 * lengthRank : .46 + .86 * lengthRank;
             const diameter = shaftDiameter(seed,i,typicalDiameter,fringe);
-            const strand = {
-                angle, elevation,
-                comb: (.34 + .47 * variation) * Math.tanh(8 * Math.sin(angle - .27 + (variation - .5) * .12)),
-                layer: .0008 + .006 * variation,
-                length: (bob ? .65 + .75 * (1 - front ** 3) : .53) * lengthScale
+            // Adjacent follicles form loose locks; the phase varies more
+            // between locks than between the individual shafts within one.
+            const cluster = hair.pattern==='curly' ? .24 : hair.pattern==='coily' ? .14 : .20;
+            const clumpAngle = Math.round(angle / cluster) * cluster;
+            const clumpLatitude = Math.round(elevation / cluster) * cluster;
+            const clumpPhase = Math.sin(clumpAngle * 7 + clumpLatitude * 13) * Math.PI;
+            // Length varies within every lock, while adjacent locks end at
+            // different heights so their separate tips can be seen.
+            const lockLength = .93 + .31 * Math.sin(clumpAngle * 17 - clumpLatitude * 9);
+            const lockReach = look.radial && !newGrowth ? .43*lengthScale + .57*lockLength : lengthScale;
+            const clumping = pattern.turns ? .84 + .12 * hair.oil : .68 * hair.oil;
+            const fiber = {
+                phase: clumpPhase + (variation-.5) * (1.1 - .75*hair.oil),
+                variation: .84 + .32 * variation,
+                turns: pattern.turns * (.92 + .11 * Math.sin(clumpPhase) + .11 * lengthRank),
+                flyaway: hair.dryness * (variation-.5) * .013
             };
-            const start = i * VERTICES, shade = .88 + variation * .21;
+            const comb = (.34 + .47 * variation) * Math.tanh(8 * Math.sin(angle - .27 + (variation - .5) * .12));
+            const clump = Math.tanh(8 * Math.sin(clumpAngle - .27)) * .58;
+            const strand = {
+                angle, elevation, comb: comb + (clump - comb) * clumping * .72,
+                clusterX: (clumpAngle - angle) * clumping,
+                clusterY: (clumpLatitude - elevation) * clumping,
+                layer: .0008 + .006 * variation * (1 - .62 * hair.oil),
+                length: (bob ? .65 + .75 * (1 - front ** 3) : .53) * lockReach * pattern.reach
+            };
+            const start = i * vertices;
             const offset = point.subtract(guide(B,strand,0,bob));
-            const points = STATIONS.map(t => guide(B,strand,t,bob).addInPlace(offset.scale((1-t)**4)));
+            const points = stations.map(t => shapePoint(guide(B,strand,t,bob),strand,look,fiber,t)
+                .addInPlace(offset.scale((1-t)**4)));
             points[0] = point.subtract(rootNormal.scale(.0007));
             // The buried root and the first exposed point cross the source
             // triangle along its normal, before the shaft turns into the groom.
             points[1] = point.add(rootNormal.scale(.00125));
             let length = 0;
-            for (let step = 1; step <= STEPS; step++) length += B.Vector3.Distance(points[step-1],points[step]);
-            for (let step = 0; step <= STEPS; step++) {
-                const t = STATIONS[step], point = points[step];
-                const tangent = points[Math.min(STEPS, step + 1)].subtract(points[Math.max(0, step - 1)]).normalize();
+            for (let step = 1; step <= steps; step++) length += B.Vector3.Distance(points[step-1],points[step]);
+            for (let step = 0; step <= steps; step++) {
+                const t = stations[step], point = points[step];
+                const tangent = points[Math.min(steps, step + 1)].subtract(points[Math.max(0, step - 1)]).normalize();
                 const outward = new B.Vector3(point.x, (point.y - 1.598) * .75, point.z - .052).normalize();
                 const side = B.Vector3.Cross(tangent, outward);
                 if (side.lengthSquared() < 1e-10) side.copyFrom(B.Vector3.Cross(tangent, B.Axis.X));
                 side.normalize();
                 const normal = B.Vector3.Cross(side, tangent).normalize();
+                const dryTip = hair.dryness * t ** 2;
+                normal.addInPlace(side.scale(dryTip * .38 * Math.sin(fiber.phase + t * 15))).normalize();
+                const shade = (.88 + variation * .21) * (1 - .19 * hair.oil * (1-t) ** 2 + .10 * dryTip);
                 const row = start + step * 2;
                 const width = diameter * .5 * (1 - (newGrowth ? .60 : .20) * t ** 4);
-                const count = step === STEPS ? 1 : 2;
+                const count = step === steps ? 1 : 2;
                 for (let sideIndex = 0; sideIndex < count; sideIndex++) {
                     const vertex = count === 1 ? point : point.add(side.scale(sideIndex ? -width : width));
                     const at = row + sideIndex;
@@ -158,12 +212,12 @@
                     normal.toArray(normals, at * 3);
                     colors.set([shade,shade,shade,1], at * 4);
                 }
-                if (step === STEPS) continue;
+                if (step === steps) continue;
                 const next = row + 2;
                 indices[index++] = row;
                 indices[index++] = row + 1;
                 indices[index++] = next;
-                if (step < STEPS - 1) {
+                if (step < steps - 1) {
                     indices[index++] = row + 1;
                     indices[index++] = next + 1;
                     indices[index++] = next;
@@ -203,16 +257,17 @@
                 const dx = leanX * .027 * bend + flutter - fiber.flow * damp * .006;
                 const dy = -damp * .013 * fiber.flexibility;
                 const dz = leanZ * .027 * bend + flutter * .34;
-                for (let v = 4; v < VERTICES; v++) {
-                    const i = (fiber.start + v) * 3, flex = FLEX[v];
-                    moved[i] = rest[i] + flex * dx;
-                    moved[i+1] = rest[i+1] + flex * dy;
-                    moved[i+2] = rest[i+2] + flex * dz;
+                for (let v = 4; v < vertices; v++) {
+                    const i = (fiber.start + v) * 3, weight = flex[v];
+                    moved[i] = rest[i] + weight * dx;
+                    moved[i+1] = rest[i+1] + weight * dy;
+                    moved[i+2] = rest[i+2] + weight * dz;
                 }
             }
             material.diffuseColor.copyFrom(dry).scaleInPlace(1 - .22*damp);
-            material.specularColor.set(.18+.2*damp,.16+.2*damp,.14+.2*damp);
-            material.specularPower = 48 + 60*damp;
+            const gloss = .11 * hair.oil - .08 * hair.dryness + .20 * damp;
+            material.specularColor.set(.18+gloss,.16+gloss,.14+gloss);
+            material.specularPower = 48 + 30*hair.oil - 22*hair.dryness + 60*damp;
             mesh.updateVerticesData(B.VertexBuffer.PositionKind,moved);
         } };
     }

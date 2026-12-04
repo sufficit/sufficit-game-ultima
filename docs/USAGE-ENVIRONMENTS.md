@@ -134,6 +134,16 @@ vary independently by strand, cut and scalp region. Short regrowth
 is mixed in with the longer shafts, and thinner or longer strands bend more. The diameter envelope
 is informed by [scalp microscopy](https://doi.org/10.1111/jmi.13365) and the
 [adult trichogram](https://www.sciencedirect.com/science/article/pii/S0022202X15469076).
+For detailed Babylon hair, set `profile.hairPattern` to `"straight"`, `"wavy"`, `"curly"`, or
+`"coily"`. The default is straight. Waves bend across the direction of growth. Curls and coils
+also turn outward and shorten the vertical drop of the haircut. Nearby strands share a loose
+curl phase while retaining individual lengths and diameters. Set `profile.hairOil` and
+`profile.hairDryness` independently between 0 and 1 (both default to 0). Oil groups adjacent
+strands and darkens the roots, with sharper reflections. Dryness spreads the tips and softens
+the highlight. Rain adds a separate, temporary change to the material and movement. These visual
+controls are informed by studies of [hair curvature](https://pubmed.ncbi.nlm.nih.gov/17919196/),
+[sebum spreading](https://doi.org/10.1111/srt.12613) and [cuticle wear](https://doi.org/10.1111/bjd.13241).
+
 Cast scenes default to at least two render pixels per CSS pixel for subpixel strand coverage,
 with explicit resolution settings and the economy profile taking precedence.
 Farther away the renderer draws the existing low-cost groom. The tips bend with the

@@ -152,7 +152,7 @@
         const surface=rig.castSurface;
         const feminine=profile?.faceStyle==='feminine';
         const style=['bob','short'].includes(profile?.hairStyle) ? profile.hairStyle : undefined;
-        scope.updateCastHeadwear(B,rig,face,profile?.eyewear,style,profile?.hairDiameter);
+        scope.updateCastHeadwear(B,rig,face,profile?.eyewear,style,profile);
         rig.castFace = face;
         const parts = surface.parts ??= prepareFace(B,surface);
         const control = key => {

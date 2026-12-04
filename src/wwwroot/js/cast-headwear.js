@@ -307,13 +307,19 @@
         return mesh;
     }
 
-    scope.updateCastHeadwear=function(B,rig,face,eyewear,hairStyle,preferredDiameter) {
+    scope.updateCastHeadwear=function(B,rig,face,eyewear,hairStyle,profile) {
         const surface=rig.castSurface;
         if (!surface) return;
-        const diameter = Number.isFinite(preferredDiameter) ? Math.max(35,Math.min(115,preferredDiameter)) : undefined;
+        const bounded = (value, min, max) => Number.isFinite(value) ? Math.max(min,Math.min(max,value)) : undefined;
+        const hair = {
+            diameter: bounded(profile?.hairDiameter,35,115),
+            pattern: ['wavy','curly','coily'].includes(profile?.hairPattern) ? profile.hairPattern : 'straight',
+            oil: bounded(profile?.hairOil,0,1) ?? 0,
+            dryness: bounded(profile?.hairDryness,0,1) ?? 0
+        };
         const sameHeadwear = surface.face===face && surface.eyewear===eyewear && surface.hairStyle===hairStyle;
-        if (sameHeadwear && surface.hairDiameter===diameter) return;
-        surface.hairDiameter=diameter;
+        if (sameHeadwear && Object.keys(hair).every(key=>hair[key]===surface.hair?.[key])) return;
+        surface.hair=hair;
         surface.strands?.mesh.dispose();
         surface.strands=null;
         if (sameHeadwear) {
@@ -335,7 +341,7 @@
             const source=surface.sweep ?? rig.castHair;
             if (source) {
                 surface.groom = { source, build: () => scope.createCastStrands(B,source,surface.skin,
-                    mesh=>bindToHead(B,mesh,surface.skin),style==='bob',rig.root.name,surface.hairDiameter) };
+                    mesh=>bindToHead(B,mesh,surface.skin),style==='bob',rig.root.name,surface.hair) };
             }
             if (fit.features) {
                 surface.portraitFeatures=fit.features;
