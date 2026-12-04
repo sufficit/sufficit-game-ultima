@@ -53,16 +53,16 @@ The site was served locally with a loopback API server, Chromium ran with a real
 | --- | --- | --- |
 | `backpack` (worker) | passed | passed |
 | `graphics-host` (with `outfit=long-sleeve` since the garments) | | passed: waits for `skinPreview == ready`, crouches with C, lies down with Z, stands up from both, dances with G, then walks to the Guardian, talks, edits, collects and cycles the camera views |
-| `graphics-game` (worker) | | passed |
+| `graphics-game` (worker) | | passed. After `4cbd9f9` it failed once on the other session's new check "the authored lawn covers the near garden" (`36ce965`) and passed after rebasing onto their follow-up `96b1a8e` |
 | `input-devices`, `world-undo`, `tunnel` (worker, `ULTIMA_RENDERER=graphics`) | | passed. `input-devices` had failed before because it waited for `skinPreview` |
 | `camera-views` (worker, `ULTIMA_RENDERER=graphics`) | | failed with `ReferenceError: game is not defined` in the first batch of this session. The plan records a pass on both renderers through another session's selection path. The difference was not investigated. |
 
 Captures from the last runs, local and not committed:
 
 - Walking: `/home/hugodeco/.cache/light-caps/walk.png`
-- Close view: `/home/hugodeco/.cache/light-caps/view-close.png`
+- Close view: `/home/hugodeco/.cache/light-caps/view-close.png` (after `4cbd9f9`: long sleeves and the scarf collar)
 - Crouched: `/home/hugodeco/.cache/light-caps/posture-crouch.png`
-- Lying: `/home/hugodeco/.cache/light-caps/posture-prone.png`
+- Lying: `/home/hugodeco/.cache/light-caps/posture-prone.png` (after `2d5186d`: on its back, hands beside the head)
 - Dancing: `/home/hugodeco/.cache/light-caps/pose-dance.png`
 
 The first lying capture showed the avatar still upright. The skeleton was retargeted after the tilt, so the joints

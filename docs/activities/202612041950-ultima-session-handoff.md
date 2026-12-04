@@ -22,7 +22,7 @@ and the maintainer switches the default ([renderer plan](../PLAN-GRAPHICS-RENDER
 | Calls from the page | Freeze and dialogue partner, speech, reset, saved pose, world clock, weather, build tools, collected resources, camera views, single world ops, world edits and placements, peer-to-peer players, body profile and identity reach the scene as world kinds (`GraphicsGameScene.World.cs`). |
 | Probes | Scenarios ask through `window.game` and `game.probe(name, …)`. The scene answers in `GraphicsGameScene.Probes.cs` with the same response shapes as Babylon.js. Both renderers answer `project`, `lightingStatus`, `playerState` and `cameraState`. |
 | World and gameplay | Terrain streaming and edits, tunnels, water, carves, scatter, tint, lanterns, weather, sun and moon, grass, collecting with preview, digging and gathering, labels, world HUD. Details are in the plan's checkpoints 3 to 9 and the activities linked there. |
-| Characters | Procedural bodies for NPCs and remote players. The player has the anatomy rig and the dressed avatar with the skinned gait, feet, postures, authored poses and actions ([player avatar](202612041945-graphics-player-avatar.md)). |
+| Characters | Procedural bodies for NPCs and remote players. The player has the anatomy rig and the dressed avatar ([player avatar](202612041945-graphics-player-avatar.md)): skinned gait, feet, postures, authored poses, actions, garments (variants, complexion images, fabric morphs, scarf), finger curls, arm clearance and the supine rest fit. Only the eye colour is missing. |
 | Rules moved out of `game-core.js` in this workstream | Item names of collected objects (`WorldResourceLabels`, export `ResourceLabel`). |
 
 ### Scenario status on the Graphics path
@@ -62,8 +62,18 @@ The office cast and Graphics hosts added files in the meantime.
 1. **Avatar remainder** ([limitations](202612041945-graphics-player-avatar.md#limitations)): the eye colour. Garments,
    fingers, arm clearance and the rest fit were done after this handoff was first written. Then compare one gait,
    posture and dance frame numerically with Babylon.js.
-2. **Carrying and palm contact** (`game-carry.js`, `game-palm-contact.js`). Many engine rules already exist
-   (`Carry`, `DragActive`, `PlaceSkin` drag branch). The JavaScript applies them to Babylon.js nodes.
+2. **Carrying and palm contact** (`game-carry.js`, 372 lines; `game-palm-contact.js`, 249 lines). The engine
+   already holds the rules: `CarryKind`, `CarryMass`, `CarryRootBall`, `CarryGripRadius`, `BeginCarry`,
+   `AdvanceCarry`, `CarryGripClosure`, `CarryDropSite`, `CarryDropHeight`, `BeginGardenDrag`, `MoveGardenDrag`,
+   `CarryBarePatch` and the drag branch of `PlaceSkin`. The JavaScript keeps the per-object state and moves
+   Babylon.js meshes.
+
+   On Graphics the garden objects are copies in a scatter's instance list (`GraphicsScatterSet`). The copy must
+   leave the list and become a node of its own while it is carried, and then rejoin the list or stay a node once
+   placed. The other session's per-instance visibility (`82ed96d`) keeps the indices stable, so hiding the copy and
+   drawing a node in its place should not renumber the resource ids. The shared `relocate` ops must also move
+   copies that were never carried in this client. Start with lifting and placing, then dragging, uprooting, the
+   bare patch and palm contact.
 3. **Remaining scenarios on neutral probes.** Port `terrain-seams`, `browser-services` and `shared-environment` the
    way `backpack` was ported: keep the Babylon.js reading for that renderer and add a `game.probe` for Graphics.
    Reconcile `camera-views`.
