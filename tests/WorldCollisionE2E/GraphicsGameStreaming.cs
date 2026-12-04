@@ -79,6 +79,8 @@ internal static partial class GraphicsGameStreaming
         {
             await WaitAsync(async () => (await StatsAsync(page)).GetProperty("grass").GetInt32() >= 8,
                 "grass tiles grow around the player", 60_000);
+            await WaitAsync(async () => (await StatsAsync(page)).GetProperty("lawn").GetInt32() >= 4,
+                "the authored lawn covers the near garden", 60_000);
         }
         catch
         {

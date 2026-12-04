@@ -1,4 +1,3 @@
-using System.Numerics;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 using Ultima.Models.Core;
@@ -7,17 +6,13 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Decorative grass near the player: 8 m tiles of the engine's blade ribbons (TerrainGrassModel), streamed one per
-    // frame and released behind, as the near ring of the Babylon.js game (game-grass.js). It starts with the engine's
-    // constrained profile (compact ribbons); wind bends each blade above its own root. The distant ring, the planted lawn,
-    // the range fade and the footprints are not drawn yet.
     private const int GrassTile = 8;
     private const double WorldHalf = 400;
     private readonly Dictionary<(int X, int Z), Node?> _grass = [];
     private readonly Material _grassMaterial = new()
     {
-        Name = "garden-grass", BaseColorFactor = new(.86f, .93f, .82f, 1), EmissiveFactor = new(.06f, .10f, .03f), MetallicFactor = 0,
-        RoughnessFactor = .85f, DoubleSided = true,
+        Name = "garden-grass", BaseColorFactor = new(.86f, .93f, .82f, 1), EmissiveFactor = new(.06f, .10f, .03f),
+        MetallicFactor = 0, RoughnessFactor = .85f, DoubleSided = true,
     };
     private double[]? _grassQuality;
     private int _grassDensity = 50, _grassNear = 100;
@@ -30,59 +25,72 @@ internal sealed partial class GraphicsGameScene
         if (_grassDensity == density && _grassNear == near) return;
         if (_grassDensity != density)
         {
-            // Existing tiles contain the previous density's vertex buffers. Stream their replacements normally.
-            foreach (var node in _grass.Values)
-                if (node is not null) Scene.Nodes.Remove(node);
-            _grass.Clear();
+            foreach (var tiles in new[] { _grass, _lawn })
+            {
+                foreach (var node in tiles.Values)
+                    if (node is not null) Scene.Nodes.Remove(node);
+                tiles.Clear();
+            }
         }
         (_grassDensity, _grassNear, _grassQuality) = (density, near, null);
     }
 
-    /// <summary>Grass tiles drawn, for the measurement probe.</summary>
+    /// <summary>Procedural grass tiles drawn, for the measurement probe.</summary>
     internal int GrassCount => _grass.Values.Count(node => node is not null);
 
-    // Each frame: releases the tiles left behind and builds the nearest missing one.
     private void StreamGrass()
     {
         var quality = GrassQuality;
-        var range = quality[0];
-        var reach = range + GrassTile;
-        (int X, int Z)? next = null;
-        var nearest = double.MaxValue;
-        for (var z = (int)Math.Floor((_z - reach) / GrassTile); z <= (int)Math.Floor((_z + reach) / GrassTile); z++)
-        {
-            for (var x = (int)Math.Floor((_x - reach) / GrassTile); x <= (int)Math.Floor((_x + reach) / GrassTile); x++)
-            {
-                var distance = double.Hypot((x + .5) * GrassTile - _x, (z + .5) * GrassTile - _z);
-                if (distance > reach || distance >= nearest || _grass.ContainsKey((x, z))) continue;
-                (next, nearest) = ((x, z), distance);
-            }
-        }
-        foreach (var (key, node) in _grass.ToArray())
-        {
-            if (double.Hypot((key.X + .5) * GrassTile - _x, (key.Z + .5) * GrassTile - _z) <= reach + 6) continue;
-            if (node is not null) Scene.Nodes.Remove(node);
-            _grass.Remove(key);
-        }
-        if (next is not { } tile) return;
-        var samples = BrowserExports.BuildGrassTile(tile.X, tile.Z, (int)quality[2], WorldHalf, GrassTile);
-        var name = $"grass-tile:{tile.X}:{tile.Z}";
-        _grass[tile] = samples.Length == 0 ? null : Scene.Add(new Node(name)
-        {
-            Mesh = GraphicsGrassTile.Build(name, samples, _grassMaterial, GrassGround)
-        });
+        var hasLawn = _lawnMaterial is not null;
+        // Keep the two layers progressing without building more than one tile in a frame.
+        if (hasLawn && _tickFrames % 3 == 1 && StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true)) return;
+        if (StreamGroundCover(_grass, GrassTile, quality[0], (int)quality[2], false)) return;
+        if (hasLawn && _tickFrames % 3 != 1) StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true);
     }
 
-    // Drops the tiles a surface edit touches (x, z, radius, geometry flag per brush); the stream rebuilds them.
+    private bool StreamGroundCover(Dictionary<(int X, int Z), Node?> tiles, int size, double range, int divisions, bool lawn)
+    {
+        var reach = range + size * (lawn ? .72 : 1);
+        (int X, int Z)? next = null;
+        var nearest = double.MaxValue;
+        for (var z = (int)Math.Floor((_z - reach) / size); z <= (int)Math.Floor((_z + reach) / size); z++)
+        for (var x = (int)Math.Floor((_x - reach) / size); x <= (int)Math.Floor((_x + reach) / size); x++)
+        {
+            var distance = double.Hypot((x + .5) * size - _x, (z + .5) * size - _z);
+            if (distance > reach || distance >= nearest || tiles.ContainsKey((x, z))) continue;
+            (next, nearest) = ((x, z), distance);
+        }
+        foreach (var (key, node) in tiles.ToArray())
+        {
+            var distance = double.Hypot((key.X + .5) * size - _x, (key.Z + .5) * size - _z);
+            if (distance > reach + (lawn ? size : 6)) RemoveGroundCover(tiles, key);
+            else if (lawn && node is not null) node.Visible = distance <= reach;
+        }
+        if (next is not { } tile) return false;
+        var samples = BrowserExports.BuildGrassTile(tile.X, tile.Z, divisions, WorldHalf, size);
+        var name = $"{(lawn ? "lawn" : "grass")}-tile:{tile.X}:{tile.Z}";
+        if (samples.Length == 0) tiles[tile] = null;
+        else tiles[tile] = Scene.Add(lawn
+            ? GraphicsGrassTile.BuildLawn(name, _lawnSource!, samples, _lawnMaterial!, GrassGround)
+            : GraphicsGrassTile.Build(name, samples, _grassMaterial, GrassGround));
+        return true;
+    }
+
+    // Brush bounds include terrain edits that affect eligibility as well as height.
     private void InvalidateGrass(double[] brushes)
     {
-        foreach (var (key, node) in _grass.ToArray())
+        InvalidateGroundCover(_grass, GrassTile, brushes);
+        InvalidateGroundCover(_lawn, LawnTile, brushes);
+    }
+
+    private void InvalidateGroundCover(Dictionary<(int X, int Z), Node?> tiles, int size, double[] brushes)
+    {
+        foreach (var key in tiles.Keys.ToArray())
         {
             for (var i = 0; i + 3 < brushes.Length; i += 4)
             {
-                if (double.Hypot((key.X + .5) * GrassTile - brushes[i], (key.Z + .5) * GrassTile - brushes[i + 1]) > brushes[i + 2] + GrassTile) continue;
-                if (node is not null) Scene.Nodes.Remove(node);
-                _grass.Remove(key);
+                if (double.Hypot((key.X + .5) * size - brushes[i], (key.Z + .5) * size - brushes[i + 1]) > brushes[i + 2] + size) continue;
+                RemoveGroundCover(tiles, key);
                 break;
             }
         }
@@ -90,26 +98,43 @@ internal sealed partial class GraphicsGameScene
 
     private static double GrassGround(double x, double z) => BrowserExports.VisibleGroundHeight(x, z, true, double.NaN);
 
-    // The outer row covers blades whose roots cross the chunk edge from a neighbouring tile.
     private void RefreshGrassForChunk(int chunkX, int chunkZ)
     {
-        if (_grass.Count == 0) return;
-        const int tilesPerChunk = TerrainSurface.Chunk / GrassTile;
-        var firstX = chunkX * tilesPerChunk - tilesPerChunk / 2;
-        var firstZ = chunkZ * tilesPerChunk - tilesPerChunk / 2;
-        for (var z = firstZ - 1; z <= firstZ + tilesPerChunk; z++)
-        for (var x = firstX - 1; x <= firstX + tilesPerChunk; x++)
-            if (_grass.Remove((x, z), out var node) && node is not null) Scene.Nodes.Remove(node);
+        RefreshGroundCover(_grass, GrassTile, chunkX, chunkZ);
+        RefreshGroundCover(_lawn, LawnTile, chunkX, chunkZ);
+    }
+
+    // Include neighbouring tiles because strips and blades extend beyond their sample positions.
+    private void RefreshGroundCover(Dictionary<(int X, int Z), Node?> tiles, int size, int chunkX, int chunkZ)
+    {
+        if (tiles.Count == 0) return;
+        var perChunk = TerrainSurface.Chunk / size;
+        var firstX = chunkX * perChunk - perChunk / 2;
+        var firstZ = chunkZ * perChunk - perChunk / 2;
+        for (var z = firstZ - 1; z <= firstZ + perChunk; z++)
+        for (var x = firstX - 1; x <= firstX + perChunk; x++)
+            RemoveGroundCover(tiles, (x, z));
+    }
+
+    private void RemoveGroundCover(Dictionary<(int X, int Z), Node?> tiles, (int X, int Z) key)
+    {
+        if (tiles.Remove(key, out var node) && node is not null) Scene.Nodes.Remove(node);
     }
 
     private void ApplyGrassWind()
     {
+        ApplyGroundCoverWind(_grass, GrassTile);
+        ApplyGroundCoverWind(_lawn, LawnTile);
+    }
+
+    private void ApplyGroundCoverWind(Dictionary<(int X, int Z), Node?> tiles, int size)
+    {
         var weather = Scene.Weather;
-        foreach (var (tile, node) in _grass)
+        foreach (var (tile, node) in tiles)
         {
-            if (node?.Mesh is not { } mesh) continue;
-            var center = ToGraphics((tile.X + .5) * GrassTile, 0, (tile.Z + .5) * GrassTile);
-            GraphicsGrassTile.SetWind(mesh, weather.Wind.Velocity(center, weather.Time));
+            if (node is not { Visible: true }) continue;
+            var center = ToGraphics((tile.X + .5) * size, 0, (tile.Z + .5) * size);
+            GraphicsGrassTile.SetWind(node, weather.Wind.Velocity(center, weather.Time));
         }
     }
 }

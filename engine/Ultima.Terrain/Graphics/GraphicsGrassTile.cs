@@ -7,48 +7,94 @@ namespace Ultima.Terrain.Graphics;
 
 internal static class GraphicsGrassTile
 {
-    // Compact ribbons carry a separate world-space root for every blade. The two morph targets
-    // encode horizontal bend in metres per m/s, so a tile shares its breeze without sharing its roots.
-    internal static Mesh Build(string name, double[] samples, Material material, Func<double, double, double> groundAt)
+    // The flexible joint moves 7.2 mm per m/s. Rising from the individual root to 10 cm
+    // grows its blend weight quadratically, so both wind axes leave rooted vertices still.
+    private const float TipBend = .0072f;
+
+    internal static Node Build(string name, double[] samples, Material material, Func<double, double, double> groundAt) =>
+        Decode(name, TerrainGrassModel.Build(samples, TerrainGrassModel.Tier.Compact, groundAt), material, false);
+
+    internal static Node BuildLawn(string name, TerrainLawnTemplate template, double[] samples, Material material,
+        Func<double, double, double> groundAt) => Decode(name, TerrainLawn.Build(template, samples, groundAt), material, true);
+
+    internal static TerrainLawnTemplate PrepareLawn(MeshPrimitive primitive, Vector2[] uvs)
     {
-        var bytes = TerrainGrassModel.Build(samples, TerrainGrassModel.Tier.Compact, groundAt).AsSpan();
-        var counts = MemoryMarshal.Cast<byte, uint>(bytes[..8]);
-        int vertices = (int)counts[0], indexCount = (int)counts[1];
-        var floats = MemoryMarshal.Cast<byte, float>(bytes.Slice(8, vertices * 13 * 4));
+        var positions = new double[primitive.VertexCount * 3];
+        var atlas = new double[primitive.VertexCount * 2];
+        for (var i = 0; i < primitive.VertexCount; i++)
+        {
+            var p = primitive.Positions[i];
+            (positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]) = (p.X, p.Y, -p.Z);
+            (atlas[i * 2], atlas[i * 2 + 1]) = (uvs[i].X, uvs[i].Y);
+        }
+        return TerrainLawnTemplate.From(positions, atlas, Array.ConvertAll(primitive.GetTriangleIndices(), index => (int)index));
+    }
+
+    private static Node Decode(string name, ReadOnlySpan<byte> bytes, Material material, bool lawn)
+    {
+        int headerBytes = lawn ? 12 : 8, columns = lawn ? 15 : 13;
+        var header = MemoryMarshal.Cast<byte, uint>(bytes[..headerBytes]);
+        int vertices = (int)header[0], indexCount = (int)header[1];
+        int attributesBytes = vertices * columns * sizeof(float);
+        var floats = MemoryMarshal.Cast<byte, float>(bytes.Slice(headerBytes, attributesBytes));
         var positions = new Vector3[vertices];
         var normals = new Vector3[vertices];
         var colors = new Vector4[vertices];
-        var bendX = new Vector3[vertices];
-        var bendZ = new Vector3[vertices];
+        var joints = new JointIndices[vertices];
+        var weights = new Vector4[vertices];
+        var uvs = lawn ? new Vector2[vertices] : null;
         for (var i = 0; i < vertices; i++)
         {
             int p = i * 3, n = vertices * 3 + p, c = vertices * 6 + i * 4;
             positions[i] = new(floats[p], floats[p + 1], -floats[p + 2]);
             normals[i] = new(floats[n], floats[n + 1], -floats[n + 2]);
             colors[i] = new(floats[c], floats[c + 1], floats[c + 2], floats[c + 3]);
-            var height = Math.Max(0, floats[p + 1] - floats[vertices * 10 + p + 1]);
-            var flex = .72f * height * height;
-            bendX[i] = new(flex, 0, 0);
-            bendZ[i] = new(0, 0, flex);
+            var height = Math.Clamp((floats[p + 1] - floats[vertices * 10 + p + 1]) * 10, 0, 1);
+            var weight = height * height;
+            joints[i] = new JointIndices(0, 1, 0, 0);
+            weights[i] = new(1 - weight, weight, 0, 0);
+            if (uvs is not null)
+            {
+                var u = vertices * 13 + i * 2;
+                uvs[i] = new(floats[u], floats[u + 1]);
+            }
         }
 
-        // The ribbons are in engine space; mirroring Z for Graphics flips the winding.
-        var source = MemoryMarshal.Cast<byte, ushort>(bytes.Slice(8 + vertices * 13 * 4, indexCount * 2));
+        var source = bytes[(headerBytes + attributesBytes)..];
         var indices = new uint[indexCount];
-        for (var i = 0; i + 2 < indexCount; i += 3)
-            (indices[i], indices[i + 1], indices[i + 2]) = (source[i], source[i + 2], source[i + 1]);
+        if (lawn && header[2] == 4) MemoryMarshal.Cast<byte, uint>(source).CopyTo(indices);
+        else
+        {
+            var narrow = MemoryMarshal.Cast<byte, ushort>(source);
+            for (var i = 0; i < indices.Length; i++) indices[i] = narrow[i];
+        }
+        // The procedural source uses engine winding; the authored indices came from glTF.
+        if (!lawn)
+            for (var i = 0; i + 2 < indices.Length; i += 3) (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
 
-        var primitive = new MeshPrimitive { Positions = positions, Normals = normals, Colors = colors, Indices = indices, Material = material };
-        primitive.Targets.Add(new MorphTarget { Positions = bendX });
-        primitive.Targets.Add(new MorphTarget { Positions = bendZ });
-        var mesh = new Mesh { Name = name, MorphWeights = new float[2] };
+        var primitive = new MeshPrimitive { Positions = positions, Normals = normals, Colors = colors, Indices = indices,
+            Joints = joints, Weights = weights, Material = material };
+        if (uvs is not null) primitive.TexCoords.Add(uvs);
+        var mesh = new Mesh { Name = name };
         mesh.Primitives.Add(primitive);
-        return mesh;
+        var bounds = primitive.Bounds;
+        return WithWind(name, mesh, bounds.Min, bounds.Max);
     }
 
-    internal static void SetWind(Mesh mesh, Vector3 velocity)
+    private static Node WithWind(string name, Mesh mesh, Vector3 min, Vector3 max)
     {
-        mesh.MorphWeights[0] = velocity.X;
-        mesh.MorphWeights[1] = velocity.Z;
+        // Opposite corners give the renderer conservative skinned bounds. Inverse binds
+        // cancel the starting translations; only the moving joint's wind offset deforms the mesh.
+        var skin = new Skin { InverseBindMatrices = [Matrix4x4.CreateTranslation(-min), Matrix4x4.CreateTranslation(-max)] };
+        var node = new Node(name) { Mesh = mesh, Skin = skin };
+        skin.Joints.Add(node.AddChild(new Node { Translation = min }));
+        skin.Joints.Add(node.AddChild(new Node { Translation = max }));
+        return node;
+    }
+
+    internal static void SetWind(Node tile, Vector3 velocity)
+    {
+        var skin = tile.Skin!;
+        skin.Joints[1].Translation = -skin.InverseBindMatrices[1].Translation + new Vector3(velocity.X, 0, velocity.Z) * TipBend;
     }
 }

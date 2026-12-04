@@ -29,6 +29,7 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Loads and scatters the standard scenery assets; each appears as soon as its file arrives.</summary>
     internal async Task ScatterSceneryAsync()
     {
+        _ = LoadLawnAsync();
         foreach (var id in WorldSceneryPlan.Standard)
             if (await AssetAsync(id) is { } source) Scene.Add(ScatterNode(source, id));
     }

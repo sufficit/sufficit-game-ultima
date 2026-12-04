@@ -82,7 +82,13 @@ internal sealed partial class GraphicsGameScene
         var size = texels + 2 * gutter;
         var pixels = BrowserExports.RasterizePalette(cx, cz, PaletteTexels, PaletteGutter, detailed);
         if (detailed)
-            pixels = TerrainGroundComposer.Compose(pixels, PaletteTexels + 2 * PaletteGutter, _groundTiles, _tileSize, GroundMaterials, size);
+        {
+            const double metresPerTexel = (double)TerrainSurface.Chunk / DetailTexels;
+            const double fromCenter = TerrainSurface.Chunk / 2d + DetailGutter * metresPerTexel;
+            var origin = (cx * TerrainSurface.Chunk - fromCenter, cz * TerrainSurface.Chunk - fromCenter);
+            pixels = TerrainGroundComposer.Compose(pixels, PaletteTexels + 2 * PaletteGutter, _groundTiles, _tileSize,
+                GroundMaterials, size, origin, metresPerTexel);
+        }
         var image = new Image { Name = $"palette-{cx}-{cz}", MimeType = "image/png", Data = TerrainPng.Encode(pixels, size, size) };
         var texture = new Texture
         {
