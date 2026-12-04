@@ -82,6 +82,7 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
             for (const event of JSON.parse(msg.json)) {
                 if (event.status) page?.invokeMethodAsync('BackpackStatus', event.status);
                 else if (event.inputMode) inputMode(event.inputMode);
+                else if (event.cameraView) globalThis.game.onCameraView(event.cameraView.view, event.cameraView.capture);
                 else if (event.interact) page?.invokeMethodAsync('Interact');
                 else if (event.close) page?.invokeMethodAsync('Close');
                 else if (event.marker) page?.invokeMethodAsync('AnimationMarker', event.marker.name, event.marker.payload, event.marker.target);

@@ -102,8 +102,10 @@ internal sealed partial class GraphicsGameScene
     internal int View => _view;
 
     /// <summary>Switches to the next camera view (the engine's PlayerCamera cycle); frozen players keep theirs.</summary>
-    internal void CycleView()
+    internal void CycleView(bool capture = true)
     {
-        if (!_frozen) _view = BrowserExports.CycleCameraView(_yaw);
+        if (_frozen) return;
+        _view = BrowserExports.CycleCameraView(_yaw);
+        _events.Enqueue($"{{\"cameraView\":{{\"view\":{_view},\"capture\":{(capture ? "true" : "false")}}}}}");
     }
 }

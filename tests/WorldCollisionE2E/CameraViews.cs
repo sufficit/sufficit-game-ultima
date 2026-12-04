@@ -16,10 +16,13 @@ internal static partial class CameraViews
                 Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] });
             })();
             """);
-        await page.GotoAsync(GameUrl(forceWebGl: true), new() { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await page.GotoAsync(GameUrl(forceWebGl: !GraphicsRenderer), new() { WaitUntil = WaitUntilState.DOMContentLoaded });
         var build = await CheckBuildAsync(page);
         await WaitAsync(() => page.EvaluateAsync<bool>("async () => !!(await window.game?.playerState?.())"), "Garden is ready.");
         Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "Expected garden renderer.");
+
+        var core = await page.EvaluateAsync<string>("() => game.coreId()");
+        Check((core == "graphics") == GraphicsRenderer, "The garden uses the requested renderer.", core);
 
         var canvas = page.Locator("#game-canvas");
         await canvas.FocusAsync();
@@ -31,6 +34,8 @@ internal static partial class CameraViews
         await VerifyAsync(office: false, view: 2);
         await Task.Delay(450);
         await VerifyAsync(office: false, view: 2);
+        Check(await page.EvaluateAsync<bool>("() => document.pointerLockElement === null"),
+            "Switching to close view with the gamepad does not capture the mouse.");
         await SetR3Async(false);
         await VerifyLookKeysAsync(office: false);
         await VerifyCloseMouseLookAsync(office: false);
@@ -46,6 +51,8 @@ internal static partial class CameraViews
         canvas = page.Locator(".environment__scene #game-canvas");
         await VerifyAsync(office: true, view: 0);
         Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "Expected office renderer.");
+        var officeCore = await page.EvaluateAsync<string>("() => game.coreId()");
+        Check((officeCore == "graphics") == GraphicsRenderer, "The office uses the requested renderer.", officeCore);
         await canvas.FocusAsync();
         await VerifyLookKeysAsync(office: true);
         await MiddleAsync(canvas);
@@ -55,6 +62,8 @@ internal static partial class CameraViews
         await VerifyAsync(office: true, view: 2);
         await Task.Delay(450);
         await VerifyAsync(office: true, view: 2);
+        Check(await page.EvaluateAsync<bool>("() => document.pointerLockElement === null"),
+            "Switching to close view with the gamepad does not capture the mouse.");
         await SetR3Async(false);
         await VerifyLookKeysAsync(office: true);
         await VerifyCloseMouseLookAsync(office: true);
@@ -66,25 +75,14 @@ internal static partial class CameraViews
         await VerifyPointerLockAsync(office: true);
 
         Check(errors.IsEmpty, "Perspective switches produce no page errors.", errors);
-        Log(new { build, mode = Mode, garden = true, office = true, inputs = new[] { "middle", "R3", "V", "button", "arrow-look", "mouse-look", "scroll", "escape" } });
+        Log(new { build, core, mode = Mode, garden = true, office = true, inputs = new[] { "middle", "R3", "V", "button", "arrow-look", "mouse-look", "scroll", "escape" } });
 
         ILocator Button(string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
         Task MiddleAsync(ILocator target) => target.ClickAsync(new() { Button = MouseButton.Middle });
         Task SetR3Async(bool pressed) => page.EvaluateAsync("pressed => testPerspectivePad.buttons[11].pressed = pressed", pressed);
 
-        async Task<LookPose> ReadLookAsync()
-        {
-            var worker = MainThread ? null : page.Workers[0];
-            return await ReadAsync<LookPose>(page, """
-                () => {
-                    const scene = BABYLON.EngineStore.LastCreatedScene;
-                    const player = scene.getTransformNodeByName('player');
-                    const direction = scene.activeCamera.getForwardRay().direction;
-                    return { x: player.position.x, z: player.position.z,
-                        yaw: Math.atan2(direction.x, direction.z), vertical: direction.y, heading: player.rotation.y };
-                }
-                """, worker: worker);
-        }
+        async Task<CameraFrame> ReadLookAsync() => await ReadFrameAsync(page)
+            ?? throw new InvalidOperationException("The renderer has no camera frame.");
 
         async Task VerifyPointerLockAsync(bool office)
         {
@@ -102,22 +100,13 @@ internal static partial class CameraViews
 
         async Task VerifyAimStanceAsync(bool office)
         {
-            var worker = MainThread ? null : page.Workers[0];
-            Task<Stance> ReadStanceAsync() => ReadAsync<Stance>(page, """
-                () => {
-                    const name = 'player';
-                    const scene = BABYLON.EngineStore.LastCreatedScene;
-                    const root = scene.getTransformNodeByName(name);
-                    const lateral = side => {
-                        const ankle = scene.getTransformNodeByName(name + '-ankle-' + side);
-                        ankle.computeWorldMatrix(true);
-                        const foot = ankle.getAbsolutePosition();
-                        return (foot.x - root.position.x) * Math.cos(root.rotation.y) -
-                            (foot.z - root.position.z) * Math.sin(root.rotation.y);
-                    };
-                    return { x: root.position.x, z: root.position.z, left: lateral('left'), right: lateral('right') };
-                }
-                """, worker: worker);
+            async Task<Stance> ReadStanceAsync()
+            {
+                var frame = await ReadFrameAsync(page, ankles: true);
+                return frame is { Left: double left, Right: double right }
+                    ? new Stance(frame.X, frame.Z, left, right)
+                    : throw new InvalidOperationException("The renderer has no articulated player stance.");
+            }
 
             var start = await ReadStanceAsync();
             var current = start;
@@ -146,17 +135,12 @@ internal static partial class CameraViews
             // Zoom and walking settle in simulated time. Under software rendering on a loaded
             // host one simulated second can take several real ones, so allow a longer wall time.
             const int ZoomWaitMs = 15_000;
-            var worker = MainThread ? null : page.Workers[0];
-            Task<double> DistanceAsync() => ReadAsync<double>(page, """
-                () => {
-                    const scene = BABYLON.EngineStore.LastCreatedScene;
-                    const player = scene.getTransformNodeByName('player');
-                    const camera = scene.activeCamera;
-                    const direction = camera.getForwardRay().direction;
-                    return Math.hypot(camera.position.x - player.position.x, camera.position.z - player.position.z) /
-                        Math.hypot(direction.x, direction.z);
-                }
-                """, worker: worker);
+            async Task<double> DistanceAsync()
+            {
+                var frame = await ReadLookAsync();
+                return double.Hypot(frame.EyeX - frame.X, frame.EyeZ - frame.Z) /
+                    Math.Sqrt(1 - frame.Vertical * frame.Vertical);
+            }
 
             var initial = await DistanceAsync();
             Check(Math.Abs(initial - 2.15) < .02, "The close view starts at its default distance.", new { office, initial });
@@ -264,49 +248,29 @@ internal static partial class CameraViews
 
         async Task VerifyAsync(bool office, int view)
         {
-            IWorker? scene = null;
+            CameraFrame? latest = null;
             try
             {
                 await WaitAsync(async () =>
                 {
                     if (await page.EvaluateAsync<int>("async () => (await game.cameraState())?.view ?? -1") != view)
                         return false;
-                    if (!MainThread && (scene = page.Workers.FirstOrDefault()) is null) return false;
-                    return await ReadAsync<bool>(page, """
-                        view => {
-                            const scene = globalThis.BABYLON?.EngineStore.LastCreatedScene;
-                            const camera = scene?.activeCamera;
-                            if (!camera) return false;
-                            const player = scene.getTransformNodeByName('player');
-                            if (!player) return false;
-                            const visible = player.getChildMeshes().some(
-                                mesh => Boolean(mesh.layerMask & camera.layerMask));
-                            if (visible === (view === 1)) return false;
-                            const dx = camera.position.x - player.position.x, dz = camera.position.z - player.position.z;
-                            if (view === 1)
-                                return Math.hypot(dx, dz) < .02 && camera.position.y - player.position.y > 1.5;
-                            if (view === 2)
-                                return Math.hypot(dx, dz) < 3.81 &&
-                                    dx * Math.sin(player.rotation.y) + dz * Math.cos(player.rotation.y) < -.1;
-                            return Math.hypot(dx, dz) > .2;
-                        }
-                        """, view, scene);
+                    latest = await ReadFrameAsync(page);
+                    if (latest is null || latest.Visible == (view == 1)) return false;
+                    var dx = latest.EyeX - latest.X;
+                    var dz = latest.EyeZ - latest.Z;
+                    var distance = double.Hypot(dx, dz);
+                    return view switch
+                    {
+                        1 => distance < .02 && latest.EyeY - latest.Y > 1.5,
+                        2 => distance < 3.81 && dx * Math.Sin(latest.Heading) + dz * Math.Cos(latest.Heading) < -.1,
+                        _ => distance > .2
+                    };
                 }, $"Perspective {view} displayed and correctly placed in {(office ? "office" : "garden")}.", 20_000);
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException error)
             {
-                var details = await ReadAsync<string>(page, """
-                    () => {
-                        const scene = BABYLON.EngineStore.LastCreatedScene;
-                        const camera = scene.activeCamera;
-                        const player = scene.getTransformNodeByName('player');
-                        return JSON.stringify({ camera: camera.name, position: camera.position.asArray(),
-                            player: player.position.asArray(), heading: player.rotation.y, mask: camera.layerMask });
-                    }
-                    """, worker: scene);
-                Console.Error.WriteLine(details);
-                foreach (var error in errors) Console.Error.WriteLine(error);
-                throw;
+                throw new InvalidOperationException($"{error.Message} Last frame: {latest}", error);
             }
         }
     }

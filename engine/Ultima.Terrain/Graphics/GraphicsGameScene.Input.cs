@@ -44,7 +44,7 @@ internal sealed partial class GraphicsGameScene
                 if ((events & 8) != 0) _events.Enqueue("{\"inputMode\":\"gamepad\"}");
                 if ((events & 1) != 0) _events.Enqueue("{\"interact\":true}");
                 if ((events & 2) != 0) _events.Enqueue("{\"close\":true}");
-                if ((events & 4) != 0) CycleView();
+                if ((events & 4) != 0) CycleView(capture: false);
                 break;
             case "clear":
                 BrowserExports.ClearPlayerInput(false);

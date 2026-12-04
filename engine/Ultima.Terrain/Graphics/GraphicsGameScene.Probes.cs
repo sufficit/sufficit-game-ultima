@@ -39,6 +39,8 @@ internal sealed partial class GraphicsGameScene
             case "cameraPosition" when _renderer is not null:
                 var eye = _renderer.Camera.Position;
                 return $"{{\"x\":{N(eye.X)},\"y\":{N(eye.Y)},\"z\":{N(-eye.Z)}}}";
+            case "cameraFrame":
+                return CameraProbe();
             case "cameraState":
                 return $"{{\"alpha\":{N(_alpha)},\"beta\":{N(_beta)},\"radius\":{N(_renderer?.Camera.Radius ?? _radius)},\"zoom\":{N(_radius)},\"view\":{_view}}}";
             case "build.state":
