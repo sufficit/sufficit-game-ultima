@@ -307,15 +307,23 @@
         return mesh;
     }
 
-    scope.updateCastHeadwear=function(B,rig,face,eyewear,hairStyle) {
+    scope.updateCastHeadwear=function(B,rig,face,eyewear,hairStyle,preferredDiameter) {
         const surface=rig.castSurface;
-        if(!surface || (surface.face===face && surface.eyewear===eyewear && surface.hairStyle===hairStyle)) return;
+        if (!surface) return;
+        const diameter = Number.isFinite(preferredDiameter) ? Math.max(35,Math.min(115,preferredDiameter)) : undefined;
+        const sameHeadwear = surface.face===face && surface.eyewear===eyewear && surface.hairStyle===hairStyle;
+        if (sameHeadwear && surface.hairDiameter===diameter) return;
+        surface.hairDiameter=diameter;
+        surface.strands?.mesh.dispose();
+        surface.strands=null;
+        if (sameHeadwear) {
+            surface.groom?.source.setEnabled(true);
+            return;
+        }
         if (surface.face!==face) surface.portraitFeatures=null;
         surface.face=face;surface.eyewear=eyewear;surface.hairStyle=hairStyle;
         const revision=surface.revision=(surface.revision??0)+1;
         surface.frame?.dispose();surface.frame=null;
-        surface.strands?.mesh.dispose();
-        surface.strands=null;
         surface.groom=null;
         surface.sweep?.dispose();surface.sweep=null;
         rig.castHair?.setEnabled(true);
@@ -325,7 +333,10 @@
             const style=hairStyle ?? (fit.longHair ? 'bob' : 'short');
             if((fit.hair || style==='bob') && rig.castHair) surface.sweep=sweep(B,rig.castHair,fit.hair,style);
             const source=surface.sweep ?? rig.castHair;
-            if(source) surface.groom={source,build:()=>scope.createCastStrands(B,source,surface.skin,mesh=>bindToHead(B,mesh,surface.skin),style==='bob')};
+            if (source) {
+                surface.groom = { source, build: () => scope.createCastStrands(B,source,surface.skin,
+                    mesh=>bindToHead(B,mesh,surface.skin),style==='bob',rig.root.name,surface.hairDiameter) };
+            }
             if (fit.features) {
                 surface.portraitFeatures=fit.features;
                 rig.refreshPortrait?.();

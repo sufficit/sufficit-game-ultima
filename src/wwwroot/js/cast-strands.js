@@ -64,14 +64,26 @@
         return {point:face.origin.add(face.u.scale(r * (1-s))).addInPlace(face.v.scale(r*s)), normal:face.normal};
     }
 
-    // Metres. Fine/new growth is more common at the fringe. Diameter and
-    // length are sampled independently and kept stable when the camera moves.
-    function shaftDiameter(rank, fringe) {
-        const fine = .10 + .14 * fringe;
-        if (rank < fine) return (.025 + .021 * rank / fine) * 1e-3;
-        if (rank > .92) return (.105 + .020 * (rank - .92) / .08) * 1e-3;
-        const middle = (rank - fine) / (.92 - fine);
-        return (.046 + .059 * (.65 * middle + .35 * middle ** .65)) * 1e-3;
+    function characterSeed(id) {
+        let hash = 2166136261;
+        for (const character of id) hash = Math.imul(hash ^ character.codePointAt(0), 16777619);
+        return hash >>> 0;
+    }
+
+    function randomFrom(key) {
+        key = Math.imul(key ^ (key >>> 16), 0x7feb352d);
+        key = Math.imul(key ^ (key >>> 15), 0x846ca68b);
+        return ((key ^ (key >>> 16)) >>> 0) / 0x100000000;
+    }
+
+    // The two samples give a triangular distribution around the character's
+    // typical diameter. Keep the extreme variations inside 25–125 µm.
+    function shaftDiameter(seed, strand, typical, fringe) {
+        const key = seed ^ Math.imul(strand + 1, 0x9e3779b1);
+        const variation = randomFrom(key) + randomFrom(key ^ 0x85ebca6b) - 1;
+        const center = typical * (1 - .06 * fringe);
+        const spread = Math.min(typical * .26, variation < 0 ? center - 25 : 125 - center);
+        return (center + variation * spread) * 1e-6;
     }
 
     function guide(B, strand, t, bob) {
@@ -88,7 +100,7 @@
         );
     }
 
-    function build(B, source, skin, bind, bob) {
+    function build(B, source, skin, bind, bob, id, preferredDiameter) {
         const scene = source.getScene();
         const table = scalpTable(B,skin);
         if (!table.faces.length) return null;
@@ -98,6 +110,8 @@
         const normals = new Float32Array(positions.length);
         const colors = new Float32Array(vertexCount * 4);
         const indices = new Uint32Array(COUNT * (STEPS * 6 - 3));
+        const seed = characterSeed(id);
+        const typicalDiameter = preferredDiameter ?? (56 + 38 * randomFrom(seed));
         let index = 0;
         const fibers = [];
         for (let i = 0; i < COUNT; i++) {
@@ -107,11 +121,10 @@
             const front = Math.max(0, Math.cos(angle));
             const variation = fraction((i + .5) * .754877666);
             const lengthRank = fraction((i + .5) * .732050808);
-            const diameterRank = fraction((i + .5) * .643594253);
             const fringe = Math.max(0, Math.min(1, 1 - (hairline(angle) - elevation) / .30));
             const newGrowth = lengthRank < .08;
             const lengthScale = newGrowth ? .10 + 3.2 * lengthRank : .46 + .86 * lengthRank;
-            const diameter = shaftDiameter(diameterRank,fringe);
+            const diameter = shaftDiameter(seed,i,typicalDiameter,fringe);
             const strand = {
                 angle, elevation,
                 comb: (.34 + .47 * variation) * Math.tanh(8 * Math.sin(angle - .27 + (variation - .5) * .12)),

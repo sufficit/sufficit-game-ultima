@@ -124,8 +124,11 @@ fallback if the anatomical model fails to load. Detailed hair and glasses, and
 visual exchange links are Babylon features.
 
 The Babylon renderer draws 100,000 rooted strands on up to four nearby cast members. Roots are
-sampled on the actual scalp mesh and anchored to the head joint. Independent samples give shafts
-a diameter of 25–125 μm in bind space and lengths that vary by cut and scalp region. Short regrowth
+sampled on the actual scalp mesh and anchored to the head joint. Set `profile.hairDiameter` in μm
+to select a typical shaft diameter (35–115 μm). If absent, the cast ID determines a stable typical
+diameter. The strand distribution is also seeded by the ID and clusters around that value, with
+slightly finer strands near the hairline and absolute bounds of 25–125 μm in bind space. Lengths
+vary independently by strand, cut and scalp region. Short regrowth
 is mixed in with the longer shafts, and thinner or longer strands bend more. The diameter envelope
 is informed by [scalp microscopy](https://doi.org/10.1111/jmi.13365) and the
 [adult trichogram](https://www.sciencedirect.com/science/article/pii/S0022202X15469076).
