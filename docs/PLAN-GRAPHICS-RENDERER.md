@@ -5,6 +5,17 @@ instead of Babylon.js, so scene state, rendering and simulation are C#, and
 the same frame packet can later run natively on the desktop through
 `Sufficit.Graphics.WebGpu.Native` (Dawn over Vulkan, Metal or Direct3D 12).
 
+## Progress as of 2026-12-04
+
+The [published build manifest](https://sufficit.github.io/sufficit-game-ultima/build.json) reported `776837690168ae2b55ce2a478409912181c46f7f`. Its Git history includes both fixes reported during the Graphics migration.
+
+| Browser symptom | Fix and verification |
+| --- | --- |
+| Workshop menhir failed JS interop Boolean deserialization, or WebGPU startup found no adapter | [4a2c78f](https://github.com/sufficit/sufficit-game-ultima/commit/4a2c78f) fixed workshop registration and startup ordering. Chromium loaded the published menhir asset in a local AOT run. The fallback scenario simulated an unavailable adapter and checked Babylon/WebGL startup. |
+| WebGPU frame callback reported `Arg_IndexOutOfRangeException` after loading the shared map | [82ed96d](https://github.com/sufficit/sufficit-game-ultima/commit/82ed96d) preserved instance indices when terrain edits hid scattered objects. Local AOT playback applied 35 edits and 23 placements, hid 20 instances and continued rendering during movement. |
+
+The manifest confirms delivery. The replay evidence above comes from local Chromium. The migration remains open for stock hardware WebGPU measurements, sustained walking at 90 Hz or above, and the remaining renderer and desktop checkpoints below.
+
 ## Decision (2026-11-30)
 
 The maintainer decided that the game uses Sufficit.Graphics ("use o
