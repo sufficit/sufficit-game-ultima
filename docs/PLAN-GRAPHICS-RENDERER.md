@@ -113,10 +113,9 @@ until the maintainer says otherwise:
      solved hip and ankle rotations (`LegRotations`). The page sends the
      player's body profile (`profile` world kind), which the villager model
      already uses. `graphics-game` checks the player's rig has the anatomy.
-   - The player wears the dressed avatar (`GraphicsGameScene.PlayerSkin.cs`): the cast's Innerscene skeleton on the player's rig, outfit by identity, complexion and hair from the body; `models.status` reports `skinPreview`.
-   - The avatar follows the skinned gait (`GraphicsCharacterRig.Skin.cs`: pelvis twist and roll, chest, clavicles, elbows, wrists, sway) and its feet are aligned to the rig's foot targets with the engine's leg solve (`GraphicsPlayerFeet`, the port of `fitLegs`).
-   - Postures reach the avatar: the engine's posture frame blends into the rig (`BlendPosture`) and places the skeleton (`PlaceSkin`: drop, crawl and lying pitch); `graphics-host` crouches and lies down with C and Z and stands again.
-   - Authored poses blend into the avatar (`GraphicsPlayerPoses`): the skin's bind rotations go to the engine in the convention the clips use, and each joint turns toward the clip by the pose, arm or leg weight; `graphics-host` plays the dance. The pose was checked by eye only, not against a Babylon.js frame.
+   - Dressed avatar for the player, with the skinned gait, aligned feet,
+     postures, authored poses and actions: see
+     [the player avatar activity](activities/202612041945-graphics-player-avatar.md).
    - Not yet on the avatar: finger curls, arm clearance, the supine rest fit,
      garment variants and morphs, complexion images; also carry poses and the crowd.
 6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet

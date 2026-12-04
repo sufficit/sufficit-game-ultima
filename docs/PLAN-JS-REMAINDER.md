@@ -17,6 +17,10 @@ Those files shrink to thin calls; the decisions move.
 | Pure logic | `game-grass-model`, `game-lawn`, `game-shrub-contact`, `game-shrub-material`, `game-vegetation-view`, `room-presence`, `guardian-memory`, `local-storage-memory` | Move to C# |
 | Browser bridge | `game.js`, `net.js`, `voice.js`, `ai-cpu.js`, `mouse-look`, `gamepad-input`, `browser`, `startup`, `live`, `dialog-log`, `backpack`, `player-identity`, `assets`, `world-hud`, `game-worker`, `graphics-*` | Move the decisions, keep the browser calls |
 
+On 2026-12-04 the folder held 59 files and 11,983 lines. The office cast and Graphics hosts added files. The
+current grouping and the status of each Graphics scenario are in the
+[session handoff](activities/202612041950-ultima-session-handoff.md).
+
 ## Checkpoints
 
 1. Done. World edit journal: `WorldEditJournal` (with `WorldEditOp`) keeps the sculpts, paints, carves and tunnels,
@@ -41,7 +45,8 @@ Those files shrink to thin calls; the decisions move.
    those plans settle.
 5. In progress. Logic left inside the Babylon.js scene files. Done: lamp receivers (`WorldLampReceivers`, the 16 m
    lamp grid and the six/two closest lamps per mesh), canopy wind bend (`WorldCanopyBend`), boot prints and dust
-   (`WorldFootsteps`, `TerrainTrackMasks`) and the placement transform (`WorldPlacementTransform`). The node tests that
+   (`WorldFootsteps`, `TerrainTrackMasks`), the placement transform (`WorldPlacementTransform`) and the item names
+   of collected objects (`WorldResourceLabels`, 2026-12-02). The node tests that
    cover them keep a mirror of the engine rule in their stub, as `garden-light` already did, and RulesSmoke checks the
    C# side. Left with the renderer on purpose, because they are per-frame writes to Babylon.js objects with little
    arithmetic or need the Babylon.js frustum per decision: grass tile streaming, the chunk window, finger binding,
@@ -52,4 +57,5 @@ Those files shrink to thin calls; the decisions move.
    also passed `world-undo` (worker, loopback server).
 
 Next action: the Babylon.js scene files leave with the [renderer plan](PLAN-GRAPHICS-RENDERER.md) (checkpoints 3 to
-10 there); checkpoint 6 here once the live build is verified.
+10 there). The order is in the [session handoff](activities/202612041950-ultima-session-handoff.md#resume-here).
+Checkpoint 6 here comes once the live build is verified.
