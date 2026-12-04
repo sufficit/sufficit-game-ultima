@@ -11,6 +11,8 @@ internal sealed partial class GraphicsGameScene
     private bool _playerSkinTried;
     private GraphicsPlayerFeet? _playerFeet;
     private GraphicsPlayerPoses? _playerPoses;
+    private GraphicsPlayerFingers? _playerFingers;
+    private GraphicsPlayerRest? _playerRest;
     // The engine's posture frame of this frame (AdvancePlayerPosture) and the player's ground velocity.
     private readonly double[] _posture = new double[PlayerPosture.ChannelCount];
     private double _velocityX, _velocityZ;
@@ -27,7 +29,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     // A new rig (the villager model or another body profile) wears the avatar again.
-    private void ResetPlayerSkin() => (_playerSkin, _playerFeet, _playerPoses, _playerScarf, _playerSkinTried) = (null, null, null, null, false);
+    private void ResetPlayerSkin() => (_playerSkin, _playerFeet, _playerPoses, _playerScarf, _playerFingers, _playerRest, _playerSkinTried) = (null, null, null, null, null, null, false);
 
     // Each frame after the player's pose: attaches the avatar once the rig and the file are there, then follows the rig.
     private void PosePlayerSkin(double delta)
@@ -48,6 +50,8 @@ internal sealed partial class GraphicsGameScene
                     BrowserExports.UseNaturalGait();
                     _playerFeet = GraphicsPlayerFeet.Bind(rig.Root, _playerSkin.Visual, rig);
                     _playerPoses = new GraphicsPlayerPoses(_playerSkin);
+                    _playerFingers = GraphicsPlayerFingers.Bind(rig.Root, _playerSkin.Visual);
+                    _playerRest = GraphicsPlayerRest.Bind(rig.Root, _playerSkin.Visual);
                     DressPlayer(rig);
                 }
             }
@@ -67,14 +71,23 @@ internal sealed partial class GraphicsGameScene
         // The skeleton is retargeted upright (last frame's lying pitch would otherwise be cancelled joint by joint),
         // at the gait's sway and the authored pelvis travel; a low posture tilts the whole body afterwards.
         _playerSkin.Place(0, 0, 0, 0, 0);
+        _playerRest?.Reset();
         var posing = _playerPoses is { Weight: > 0 } or { LegWeight: > 0 } ? _playerPoses : null;
         _playerSkin.Update(default, placed[2], (float)(body.FloorOffset - placed[1]), (float)(rig.SkinSway + placed[0]), posing is null ? null : posing.Pose);
+        // Authored poses can swing an arm through the torso; the engine corrects it.
+        if (posing is { Weight: > 0 }) GraphicsPlayerArms.Clear(_playerSkin);
+        _playerFingers?.Curl(rig.FingerAngles);
         // The feet follow the rig's foot targets on the floor the player stands on, unless the posture lays the body down.
         if (placed[3] > 0) _playerFeet?.Align(PlayerRenderedHeight, support + posture[0] - posture[1], rig.Weight, delta, _yaw);
         // A clip that poses the legs does so after the ground solve, parents first.
         if (posing is { LegWeight: > 0 })
             foreach (var bone in GraphicsPlayerPoses.LegBones) _playerSkin.Turn(bone, posing.PoseLeg);
-        if (placed[4] > 0) _playerSkin.Place(rig.SkinSway + placed[0], placed[6], placed[2], placed[5], placed[7]);
+        if (placed[4] > 0)
+        {
+            _playerSkin.Place(rig.SkinSway + placed[0], placed[6], placed[2], placed[5], placed[7]);
+            // Lying on the back, the engine fits the spine, head and hands to the floor.
+            _playerRest?.Apply(placed[8], support + posture[0], placed[7], _yaw);
+        }
         WearGarments(placed, cloth, support);
     }
 

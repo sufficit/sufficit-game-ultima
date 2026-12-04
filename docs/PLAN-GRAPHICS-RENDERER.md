@@ -117,8 +117,8 @@ until the maintainer says otherwise:
      postures, authored poses and actions: see
      [the player avatar activity](activities/202612041945-graphics-player-avatar.md).
    - Garments done: variants, hood, complexion images, fabric morphs and scarf (same activity).
-   - Not yet on the avatar: finger curls, arm clearance, the supine rest fit, eye
-     colour; also carry poses and the crowd.
+   - Finger curls, arm clearance and the supine rest fit done (same activity).
+   - Not yet on the avatar: eye colour; also carry poses and the crowd.
 6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet
    ground, from `WorldLighting`; water and wind.
    - Weather done: each frame the engine's lighting frame sets the library's

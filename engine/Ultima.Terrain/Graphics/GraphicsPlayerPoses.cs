@@ -68,6 +68,6 @@ internal sealed class GraphicsPlayerPoses
     // Between this renderer's actor-space rotation and the one the authored clips use. Babylon.js keeps the glTF
     // skeleton mirrored on Z and decomposes a mirrored matrix with a negative Y scale, so its rotation is this one
     // mirrored on Z after a half turn about X; the same step converts back.
-    private static Quaternion Convert(Quaternion rotation) =>
+    internal static Quaternion Convert(Quaternion rotation) =>
         Quaternion.Normalize(Quaternion.Concatenate(HalfTurnX, new(-rotation.X, -rotation.Y, rotation.Z, rotation.W)));
 }

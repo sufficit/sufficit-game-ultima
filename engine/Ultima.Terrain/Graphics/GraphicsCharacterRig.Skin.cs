@@ -11,6 +11,9 @@ internal sealed partial class GraphicsCharacterRig
     private readonly Node?[] _clavicles = new Node?[2], _wrists = new Node?[2];
     private double _headX, _headZ;
 
+    /// <summary>The gait's finger angles: three segments of the left hand, then of the right.</summary>
+    internal double[] FingerAngles { get; } = new double[6];
+
     /// <summary>Sideways sway of the whole avatar, in metres.</summary>
     internal double SkinSway { get; private set; }
 
@@ -26,6 +29,7 @@ internal sealed partial class GraphicsCharacterRig
         // The engine already shares the pelvis twist between the lower spine and the chest.
         _chest.Rotation = Euler(0, frame[index + 3], frame[index + 4]);
         _head.Rotation = Euler(_headX, frame[index + 5], _headZ);
+        for (var joint = 0; joint < 6; joint++) FingerAngles[joint] = frame[index + 12 + joint];
         for (var side = 0; side < 2; side++)
         {
             if (_clavicles[side] is { } clavicle) clavicle.Rotation = Euler(0, frame[index + 6], frame[index + 7]);
