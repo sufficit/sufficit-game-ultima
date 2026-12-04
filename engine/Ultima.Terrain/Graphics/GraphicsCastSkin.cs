@@ -10,12 +10,18 @@ internal sealed partial class GraphicsCastSkin
     private readonly (Node Target, Node Driver, Matrix4x4 Basis)[] _bindings;
     private readonly (Node Node, Mesh Original)[] _meshes;
     private readonly int[] _colors;
-    private readonly Node _actor;
+    private readonly Node _actor, _head;
+    private readonly Matrix4x4 _bindToHead;
+    private Node? _glasses;
+    internal bool Glasses => _glasses?.Visible == true;
+    internal string? Haircut => _style?.Haircut;
     private GraphicsCastStyle? _style;
 
-    private GraphicsCastSkin(Node actor, Node visual, (Node Target, Node Driver, Matrix4x4 Basis)[] bindings, int[] colors)
+    private GraphicsCastSkin(Node actor, Node visual, (Node Target, Node Driver, Matrix4x4 Basis)[] bindings, int[] colors,
+        Node head, Matrix4x4 bindToHead)
     {
         (_actor, _visual, _bindings, _colors) = (actor, visual, bindings, colors);
+        (_head, _bindToHead) = (head, bindToHead);
         _meshes = visual.Traverse().Where(node => node.Mesh is not null).Select(node => (node, node.Mesh!)).ToArray();
     }
 
@@ -45,13 +51,15 @@ internal sealed partial class GraphicsCastSkin
                 !Matrix4x4.Invert(driver.Neutral, out var inverseRest)) continue;
             bindings.Add((joint, driver.Driver, joint.WorldMatrix * driver.Correction * inverseRest));
         }
-        if (bindings.Count != drivers.Count) return null;
+        var head = visual.Find("head");
+        if (bindings.Count != drivers.Count || head is null ||
+            !Matrix4x4.Invert(Relative(head, visual), out var bindToHead)) return null;
 
         var actor = rig.Root;
         foreach (var node in actor.Traverse())
             if (node.Mesh is not null) node.Visible = false;
         actor.AddChild(visual);
-        return new GraphicsCastSkin(actor, visual, bindings.ToArray(), colors);
+        return new GraphicsCastSkin(actor, visual, bindings.ToArray(), colors, head, bindToHead);
 
         Node Copy(Node source)
         {
@@ -66,7 +74,15 @@ internal sealed partial class GraphicsCastSkin
     {
         if (_style != style)
         {
-            foreach (var (node, original) in _meshes) node.Mesh = StyleMesh(original, style);
+            // A glasses-only update keeps the existing GPU body geometry.
+            if (_style is not { } previous || (previous with { Glasses = style.Glasses }) != style)
+                foreach (var (node, original) in _meshes) node.Mesh = StyleMesh(original, style);
+            if (style.Glasses && _glasses is null)
+            {
+                _glasses = new Node("cast-eyewear") { Mesh = GraphicsCastEyewear.Mesh, LocalMatrix = _bindToHead };
+                _head.AddChild(_glasses);
+            }
+            if (_glasses is not null) _glasses.Visible = style.Glasses;
             _style = style;
         }
         _visual.Translation = new(0, -drop, (float)-slide);

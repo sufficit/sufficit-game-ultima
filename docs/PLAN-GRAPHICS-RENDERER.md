@@ -356,7 +356,11 @@ until the maintainer says otherwise:
      shared PNG measurement supplies jaw width and lip fullness when omitted.
      Chromium verified the skinned bodies, portrait data with explicit overrides,
      and the procedural fallback when the GLB bytes failed SHA-256 verification.
-     Detailed hair and glasses, and exchange link visuals remain open.
+     Graphics also draws the short and bob hairstyles and head-bound acetate
+     glasses with convex lenses. The browser scenario verified explicit
+     eyewear, inferred style and tint, removal on profile updates, and the
+     fallback with rejected GLB bytes. Individual scalp strands and exchange
+     link visuals remain open.
      The `shared-environment` scenario passed on the Graphics worker with two
      independent Chromium clients and a disposable signaling API. Each client
      saw the other's rigged avatar, position and heading. Entering and leaving
@@ -380,5 +384,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, port office cast hair styling and eyewear to
-Graphics and validate the resulting portraits in the authored scene.
+Next action: checkpoint 9, port the close-range scalp strands to Graphics
+and measure their cost in the office.

@@ -21,10 +21,16 @@ export async function castPortraits(snapshot, analyze) {
         const face = checkedCrop(crop);
         if (!face || typeof analyze !== 'function') return { ...character, profile: appearance };
         try {
-            const { features = {} } = await analyze(face);
-            return { ...character, profile: { ...appearance, features: {
-                jawWidth: features.jawWidth, lipFullness: features.lipFullness, ...appearance.features
-            } } };
+            const { features = {}, longHair, hair, glasses } = await analyze(face);
+            const hairColor = hair ? (hair[0] << 16) | (hair[1] << 8) | hair[2] : undefined;
+            return { ...character, profile: {
+                ...appearance, hairColor,
+                hairStyle: ['short', 'bob'].includes(appearance.hairStyle) ? appearance.hairStyle
+                    : longHair ? 'bob' : hair ? 'short' : undefined,
+                eyewear: ['glasses', 'none'].includes(appearance.eyewear) ? appearance.eyewear
+                    : glasses ? 'glasses' : undefined,
+                features: { jawWidth: features.jawWidth, lipFullness: features.lipFullness, ...appearance.features }
+            } };
         } catch { return { ...character, profile: appearance }; }
     }));
     return { ...snapshot, characters };

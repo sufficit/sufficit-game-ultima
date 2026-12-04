@@ -202,7 +202,10 @@ internal sealed partial class GraphicsGameScene
                 .Append(",\"rigged\":").Append(_rigs.ContainsKey(node) ? "true" : "false")
                 .Append(",\"seated\":").Append(member.Drop > 0 ? "true" : "false")
                 .Append(",\"portrait\":").Append(member.Portrait ? "true" : "false")
-                .Append(",\"skinned\":").Append(member.Skin is not null ? "true" : "false").Append('}');
+                .Append(",\"skinned\":").Append(member.Skin is not null ? "true" : "false")
+                .Append(",\"glasses\":").Append(member.Skin?.Glasses == true ? "true" : "false")
+                .Append(",\"styledHair\":").Append(member.Skin?.Haircut is not null ? "true" : "false")
+                .Append(",\"hairStyle\":\"").Append(member.Skin?.Haircut).Append("\"}");
         }
         return json.Append(']').ToString();
     }

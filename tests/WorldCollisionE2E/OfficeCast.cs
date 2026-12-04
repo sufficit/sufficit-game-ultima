@@ -48,10 +48,23 @@ internal static class OfficeCast
                 ctx.fillStyle = '#a83d42';
                 ctx.fillRect(40, 68, 16, 5);
                 const face = canvas.toDataURL('image/png');
+                ctx.fillStyle = '#2c201b';
+                ctx.fillRect(29, 2, 40, 16);
+                ctx.fillRect(14, 61, 15, 20);
+                ctx.fillRect(67, 61, 15, 20);
+                for (const a of [17, 53]) {
+                    const b = a === 17 ? 47 : 81;
+                    ctx.fillRect(a, 31, b - a + 1, 3);
+                    ctx.fillRect(a, 51, b - a + 1, 3);
+                    ctx.fillRect(a, 32, 3, 21);
+                    ctx.fillRect(b - 2, 32, 3, 21);
+                }
+                ctx.fillRect(46, 32, 11, 4);
+                const styled = canvas.toDataURL('image/png');
                 globalThis.officeCast = {
                     characters: [
-                        { id: 'host', name: 'Ana', station: 'reception', state: 'waiting', task: { title: 'Receber' }, profile: { badge, face, skin: 0x98705c, features: { jawWidth: .4, noseProjection: .3 } } },
-                        { id: 'desk', name: 'Rui', desk: 0, state: 'working', task: { title: 'Revisar' }, profile: { badge, face } }
+                        { id: 'host', name: 'Ana', station: 'reception', state: 'waiting', task: { title: 'Receber' }, profile: { badge, face, hairStyle: "short", eyewear: "glasses", skin: 0x98705c, features: { jawWidth: .4, noseProjection: .3 } } },
+                        { id: 'desk', name: 'Rui', desk: 0, state: 'working', task: { title: 'Revisar' }, profile: { badge, face: styled } }
                     ],
                     exchanges: []
                 };
@@ -71,7 +84,8 @@ internal static class OfficeCast
                     const [host, desk] = cast;
                     const body = member => fallback ? member.rigged && !member.skinned : member.skinned;
                     const near = (member, x, z) => Math.hypot(member.x - x, member.z - z) < .13;
-                    return host.id === 'host' && body(host) && host.portrait && !host.seated && host.caption === 'waiting|Receber' &&
+                    return (fallback || (host.glasses && desk.glasses && desk.styledHair)) &&
+                        host.id === 'host' && body(host) && host.portrait && !host.seated && host.caption === 'waiting|Receber' &&
                         near(host, -4.21, 4.34) && Math.cos(host.yaw) > .98 &&
                         desk.id === 'desk' && body(desk) && desk.portrait && desk.seated && desk.caption === 'working|Revisar' &&
                         near(desk, -6.8, -3.52) && Math.cos(desk.yaw - Math.PI) > .98;
@@ -86,11 +100,16 @@ internal static class OfficeCast
         if (GraphicsRenderer)
         {
             Check(modelRequests == 1, "The cast shares one download of its anatomical asset.", modelRequests);
+            if (!fallback)
+                Check(await page.EvaluateAsync<bool>("async () => (await game.castStatus()).map(actor => actor.hairStyle).join(',') === 'short,bob'"),
+                    "Graphics renders the short and bob haircuts.");
             Check(await page.EvaluateAsync<bool>("""
                 () => {
                     const [host, desk] = globalThis.castToWorker.characters;
                     return !desk.profile.face && host.profile.features.jawWidth === .4 && host.profile.features.noseProjection === .3 &&
-                        desk.profile.features.jawWidth < 0 && desk.profile.features.lipFullness > 0;
+                        desk.profile.features.jawWidth < 0 && desk.profile.features.lipFullness > 0 &&
+                        desk.profile.eyewear === 'glasses' && desk.profile.hairStyle === 'bob' &&
+                        Number.isInteger(desk.profile.hairColor);
                 }
                 """), "Portrait measurements reach the worker and explicit face controls take precedence.");
         }
@@ -106,14 +125,19 @@ internal static class OfficeCast
             await page.ScreenshotAsync(new() { Path = capture });
         }
         await page.EvaluateAsync("""
-            () => game.setCast({characters: [{ ...officeCast.characters[0], task: { title: 'Atender' } }]})
+            () => {
+                const host = officeCast.characters[0];
+                game.setCast({characters: [{ ...host, profile: { ...host.profile, face: officeCast.characters[1].profile.face,
+                    hairStyle: 'short', eyewear: 'none' }, task: { title: 'Atender' } }]});
+            }
             """);
         await WaitAsync(async () => await page.EvaluateAsync<bool>("""
-            async () => {
+            async graphics => {
                 const cast = await game.castStatus();
-                return cast?.length === 1 && cast[0].id === 'host' && cast[0].caption === 'waiting|Atender';
+                return cast?.length === 1 && cast[0].id === 'host' && cast[0].caption === 'waiting|Atender' &&
+                    !cast[0].glasses && (!graphics || cast[0].hairStyle === 'short');
             }
-            """), "A new snapshot removes the missing character and updates the retained caption.");
+            """, GraphicsRenderer && !fallback), "A new snapshot removes the missing character and updates the retained caption and accessories.");
         Check(errors.IsEmpty, "The office cast produces no browser page errors.", errors);
         Log(new { build, graphics = GraphicsRenderer, reception = true, seated = true, portraits = true, skinned = !fallback, fallback, update = true });
     }

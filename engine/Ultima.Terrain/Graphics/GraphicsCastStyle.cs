@@ -2,20 +2,28 @@ using System.Text.Json;
 
 namespace Ultima.Terrain.Graphics;
 
-/// <summary>Optional complexion and signed facial shape controls from an office cast profile.</summary>
-internal readonly record struct GraphicsCastStyle(int? Complexion, float Jaw, float Nose, float Lips)
+/// <summary>Complexion, facial shape and accessories from an office cast profile.</summary>
+internal readonly record struct GraphicsCastStyle(int? Complexion, float Jaw, float Nose, float Lips,
+    string? Haircut, int? HairColor, bool Glasses)
 {
     internal static GraphicsCastStyle Read(JsonElement member)
     {
         if (!member.TryGetProperty("profile", out var profile) || profile.ValueKind != JsonValueKind.Object) return default;
-        int? skin = profile.TryGetProperty("skin", out var color) && color.ValueKind == JsonValueKind.Number &&
-            color.TryGetInt32(out var packed) && packed is >= 0 and <= 0xffffff ? packed : null;
-        if (!profile.TryGetProperty("features", out var features) || features.ValueKind != JsonValueKind.Object)
-            return new(skin, 0, 0, 0);
-        return new(skin, Amount(features, "jawWidth"), Amount(features, "noseProjection"), Amount(features, "lipFullness"));
+        profile.TryGetProperty("features", out var features);
+        var haircut = Text(profile, "hairStyle");
+        return new(Color(profile, "skin"), Amount(features, "jawWidth"), Amount(features, "noseProjection"),
+            Amount(features, "lipFullness"), haircut is "short" or "bob" ? haircut : null,
+            Color(profile, "hairColor"), Text(profile, "eyewear") == "glasses");
     }
 
+    private static string? Text(JsonElement profile, string key) =>
+        profile.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static int? Color(JsonElement profile, string key) =>
+        profile.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number &&
+        value.TryGetInt32(out var rgb) && rgb is >= 0 and <= 0xffffff ? rgb : null;
+
     private static float Amount(JsonElement features, string name) =>
-        features.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&
+        features.ValueKind == JsonValueKind.Object && features.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&
         value.TryGetSingle(out var amount) && float.IsFinite(amount) ? Math.Clamp(amount, -1, 1) : 0;
 }

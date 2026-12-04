@@ -118,10 +118,12 @@ the status dot and the inline JPEG badge (up to 512 pixels on either axis). Its
 cast uses the same C# seat and exchange navigation as Babylon. Graphics verifies
 the Innerscene GLB before binding it to each actor's office pose. It supports the
 explicit `skin`, `jawWidth`, `noseProjection`, and `lipFullness` controls.
-A compatible PNG crop (up to 512 pixels on either axis) can estimate jaw width
-and lip fullness when the profile omits those fields. The procedural body is the
-fallback if the anatomical model fails to load. Detailed hair and glasses, and
-visual exchange links are Babylon features.
+A compatible PNG crop (up to 512 pixels on either axis) can estimate jaw width,
+lip fullness, haircut, hair color and eyewear when the profile omits the related
+controls. Graphics draws the short and bob haircuts with the GLB's skinned hair
+mesh. The acetate frame and convex lenses follow the anatomical head joint.
+The procedural body is the fallback if the anatomical model fails to load.
+Babylon also draws individual scalp strands and visual exchange links.
 
 The Babylon renderer draws 100,000 rooted strands on up to four nearby cast members. Roots are
 sampled on the actual scalp mesh and anchored to the head joint. Set `profile.hairDiameter` in μm
