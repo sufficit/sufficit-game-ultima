@@ -369,9 +369,10 @@ until the maintainer says otherwise:
      the reception on Radeon RDNA 2 (RADV Raphael, 1280 × 800) measured median
      GPU time of 22.67 ms without strands and 22.96 ms with one detailed head.
      Draws rose from 157 to 161 and median FPS changed from 40.06 to 39.83.
-     The comparison measures steady-state rendering on one adapter.
-     See [the full-density strand migration](activities/202612040247-graphics-cast-strands.md) for the subsequent update.
-     Exchange link visuals remain open.
+     The [full-density strand migration](activities/202612040247-graphics-cast-strands.md) superseded this strand budget.
+     Graphics draws live exchange links with proximity captions. Release AOT Chromium verified movement, caption range,
+     removal, the Graphics model fallback and Babylon main-thread compatibility. At the fixed reception camera on Radeon RDNA 2, the link added two draws
+     and median GPU time changed from 40.75 to 40.85 ms in a short A/B sample.
      The `shared-environment` scenario passed on the Graphics worker with two
      independent Chromium clients and a disposable signaling API. Each client
      saw the other's rigged avatar, position and heading. Entering and leaving
@@ -395,5 +396,5 @@ until the maintainer says otherwise:
     browser.
 12. Pending. Validate, publish and convert this plan into an activity.
 
-Next action: checkpoint 9, render office exchange links in Graphics and verify
-their lifecycle against the shared cast snapshots in the browser.
+Next action: finish checkpoint 9 by running the consolidated Chromium parity scenarios on Graphics and Babylon,
+and recheck the Standard frame-rate target before considering a default renderer change.

@@ -129,7 +129,7 @@ The procedural body is the fallback if the anatomical model fails to load.
 Graphics draws 100,000 animated strands on the nearest cast member within 2.7 m of the
 camera, with hysteresis out to 3.1 m. In this view the individual strands provide all
 coverage. Beyond it Graphics uses the skinned haircut. Babylon draws 100,000 animated
-strands per head for up to four nearby cast members and also draws exchange links.
+strands per head for up to four nearby cast members.
 
 In both renderers, roots are
 sampled on the actual scalp mesh and anchored to the head joint. Set `profile.hairDiameter` in μm
@@ -164,6 +164,9 @@ anatomical eyes; both temples pass above the ear before bending behind it.
 Two characters with an exchange walk to a free meeting place and face each other. When none is free, or the
 second one is already in a meeting, the first walks to the second's side. They walk at 1.25 m/s around the
 scene's solid boxes and colliders, and return to their seats when the exchange is gone.
+Both renderers draw a teal line between the characters while the exchange is active.
+An optional `title` appears above the midpoint when the player is within 3 m of either
+character. In Graphics the link also works with explicitly assigned `spot` positions.
 
 A page that embeds the game in a frame sends the same object as a message, and the game answers
 `{ type: "ultima.ready" }` to its parent when it loads:

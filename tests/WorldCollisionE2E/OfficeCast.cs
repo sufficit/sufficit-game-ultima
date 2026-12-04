@@ -130,6 +130,7 @@ internal static partial class OfficeCast
         if (GraphicsRenderer && !fallback) await CheckStrandsAsync(page, exposed);
         else if (Environment.GetEnvironmentVariable("ULTIMA_CAST_CAPTURE") is { Length: > 0 } capture)
             await page.ScreenshotAsync(new() { Path = capture });
+        if (GraphicsRenderer) await CheckLinksAsync(page);
         if (GraphicsRenderer && !fallback)
         {
             var patternCapture = Environment.GetEnvironmentVariable("ULTIMA_CAST_HAIR_CAPTURES");

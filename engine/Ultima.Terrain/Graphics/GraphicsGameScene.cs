@@ -60,6 +60,7 @@ internal sealed partial class GraphicsGameScene
         AdvanceCastStrands(delta);
         if (_interior is null) PlaceSky();
         PlaceLabels();
+        PlaceCastLinks();
         UpdateLanterns();
         if (_interior is null) ApplyLighting(_now, delta);
     }

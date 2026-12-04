@@ -60,13 +60,19 @@ internal sealed partial class GraphicsGameScene
 
         if (roster.Count > 0) _castSkinAsset ??= LoadCastSkinAsync();
         var pairs = new List<int>();
-        if (!allAssigned)
+        var links = new Dictionary<(int From, int To), string>();
+        foreach (var exchange in CastArray(snapshot, "exchanges").Take(256))
         {
-            foreach (var exchange in CastArray(snapshot, "exchanges").Take(256))
-                if (exchange.ValueKind == JsonValueKind.Object && Text(exchange, "from") is { } from &&
-                    Text(exchange, "to") is { } to && indices.TryGetValue(from, out var a) && indices.TryGetValue(to, out var b))
-                    pairs.AddRange([a, b]);
+            if (exchange.ValueKind != JsonValueKind.Object || Text(exchange, "from") is not { } from ||
+                Text(exchange, "to") is not { } to || !indices.TryGetValue(from, out var a) || !indices.TryGetValue(to, out var b) || a == b) continue;
+            links[(serials[a], serials[b])] = CastText(exchange, "title", 40);
+            if (!allAssigned)
+            {
+                pairs.Add(a);
+                pairs.Add(b);
+            }
         }
+        SyncCastLinks(links);
         var meetings = (layout.Meetings ?? []).SelectMany(place =>
             new[] { place.A.X, place.A.Z, place.A.Yaw, place.B.X, place.B.Z, place.B.Yaw }).ToArray();
         BrowserExports.ConfigureSceneCast(homes, meetings);
