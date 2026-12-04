@@ -27,17 +27,17 @@ internal sealed partial class GraphicsGameScene
     }
 
     // A new rig (the villager model or another body profile) wears the avatar again.
-    private void ResetPlayerSkin() => (_playerSkin, _playerFeet, _playerPoses, _playerSkinTried) = (null, null, null, false);
+    private void ResetPlayerSkin() => (_playerSkin, _playerFeet, _playerPoses, _playerScarf, _playerSkinTried) = (null, null, null, null, false);
 
     // Each frame after the player's pose: attaches the avatar once the rig and the file are there, then follows the rig.
     private void PosePlayerSkin(double delta)
     {
         if (_player is null || !_rigs.TryGetValue(_player, out var rig)) return;
-        _castSkinAsset ??= LoadCastSkinAsync();
-        if (!_playerSkinTried && _castSkinAsset.IsCompleted)
+        var asset = PlayerSkinAsset();
+        if (!_playerSkinTried && asset.IsCompleted)
         {
             _playerSkinTried = true;
-            if (_castSkinAsset is { IsCompletedSuccessfully: true, Result: { } template })
+            if (asset is { IsCompletedSuccessfully: true, Result: { } template })
             {
                 var colors = PlayerOutfit.CastColors(_playerIdentity);
                 (colors[3], colors[4]) = (Rgb(_packet.Body.Skin), Rgb(_packet.Body.Hair));
@@ -48,6 +48,7 @@ internal sealed partial class GraphicsGameScene
                     BrowserExports.UseNaturalGait();
                     _playerFeet = GraphicsPlayerFeet.Bind(rig.Root, _playerSkin.Visual, rig);
                     _playerPoses = new GraphicsPlayerPoses(_playerSkin);
+                    DressPlayer(rig);
                 }
             }
         }
@@ -74,6 +75,7 @@ internal sealed partial class GraphicsGameScene
         if (posing is { LegWeight: > 0 })
             foreach (var bone in GraphicsPlayerPoses.LegBones) _playerSkin.Turn(bone, posing.PoseLeg);
         if (placed[4] > 0) _playerSkin.Place(rig.SkinSway + placed[0], placed[6], placed[2], placed[5], placed[7]);
+        WearGarments(placed, cloth, support);
     }
 
     private static int Rgb(BodyColor color) =>

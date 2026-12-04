@@ -26,6 +26,7 @@ gait, the feet, the postures and the authored clips.
 | `0735718` | Postures. `BlendPosture` mixes the engine's posture frame into the torso, shoulder, elbow, hip and knee pitches. `PlaceSkin` places the skeleton for crouching, crawling and lying. The skeleton is retargeted upright first and then tilted, so the previous frame's lying pitch is not cancelled joint by joint. | `GraphicsCharacterRig.Skin.cs`, `GraphicsGameScene.PlayerSkin.cs`, `GraphicsGameScene.Jump.cs` |
 | `fc51a13` | Authored poses (dance, gestures, crouched idle, getting up). The skin's bind rotations go to the engine (`SetSkinBindRotations`). Each joint turns toward `PlayerAuthoredLayers` by the pose, arm or leg weight. Legs are posed after the ground solve. | `GraphicsPlayerPoses.cs`, `GraphicsCastSkin.cs` |
 | `2594ef9` | Digging and gathering start through `BeginPlayerAction`. The dressed avatar plays the authored clip and uses its duration. | `GraphicsGameScene.Actions.cs` |
+| (next commit) | Garments. Adds the `?outfit=hoodie` and `?outfit=long-sleeve` variants from their verified file (`innerscene-long-sleeve.glb`, SHA-256 `49a6fb66…8b3c`). The hood shows only for the hoodie. The complexion image nearest the body's tone (light in the file, or the verified medium or dark JPEG) is tinted relative to its mean, as the cast already did for the light one. The garment morph weights from `PlaceSkin` apply to the shirt, trousers and hood: the cloned meshes now keep their morph targets. Some outfits wear a scarf (`PlayerOutfit.Select` flag, none with the hoodie): a collar on the chest bone and a loose end that hangs in gravity space and swings with the engine's scarf angle. | `GraphicsCastSkin.Garments.cs`, `GraphicsPlayerScarf.cs`, `GraphicsGameScene.PlayerGarments.cs`, `GraphicsCastSkin.Appearance.cs`, `GraphicsGameScene.CastSkin.cs` |
 | `0216090` | Documentation only. The plan had reached 411 lines on `main`, over the 400-line rule. The delivered terrain slices moved to [an activity](202612041900-graphics-renderer-terrain.md). | `docs/` |
 
 ### Decisions
@@ -50,7 +51,7 @@ The site was served locally with a loopback API server, Chromium ran with a real
 | Run | Babylon.js | Graphics |
 | --- | --- | --- |
 | `backpack` (worker) | passed | passed |
-| `graphics-host` | | passed: waits for `skinPreview == ready`, crouches with C, lies down with Z, stands up from both, dances with G, then walks to the Guardian, talks, edits, collects and cycles the camera views |
+| `graphics-host` (with `outfit=long-sleeve` since the garments) | | passed: waits for `skinPreview == ready`, crouches with C, lies down with Z, stands up from both, dances with G, then walks to the Guardian, talks, edits, collects and cycles the camera views |
 | `graphics-game` (worker) | | passed |
 | `input-devices`, `world-undo`, `tunnel` (worker, `ULTIMA_RENDERER=graphics`) | | passed. `input-devices` had failed before because it waited for `skinPreview` |
 | `camera-views` (worker, `ULTIMA_RENDERER=graphics`) | | failed with `ReferenceError: game is not defined` in the first batch of this session. The plan records a pass on both renderers through another session's selection path. The difference was not investigated. |
@@ -81,8 +82,10 @@ Published state: nothing from this record was checked on GitHub Pages. The Babyl
 
 - Finger curls (`bindFingers`), arm clearance (`character-arm-clearance.js`) and the supine rest fit
   (`character-rest-pose.js`) are not ported.
-- Garments are not ported (`character-appearance.js`): hood and long-sleeve variants, garment morph weights from
-  `PlaceSkin` (computed but not applied), complexion images, hiding covered skin, and the scarf.
+- Garments: the eye colour tint is not ported. It recolours the iris pixels of the eye image and needs image
+  decoding, which the scene does not have. Covered skin is hidden by the cast's shared `Prepare`. The cast still
+  shows the hood material in the shirt colour if a cast file ever carries one, because the `outfit-hood` slot now
+  maps to the shirt.
 - Carry poses and palm contact (`game-carry.js`, `game-palm-contact.js`) and the crowd (`game-crowd.js`) still exist
   only on Babylon.js.
 - Remote players and the companion keep the procedural body. Only the player and the office cast wear the skin.

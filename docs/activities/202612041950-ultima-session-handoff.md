@@ -59,10 +59,9 @@ The office cast and Graphics hosts added files in the meantime.
 
 ### Resume here
 
-1. **Avatar remainder** ([limitations](202612041945-graphics-player-avatar.md#limitations)): garments from
-   `character-appearance.js` (variants, morph weights already computed by `PlaceSkin`, complexion images, covered
-   skin, scarf), then finger curls, arm clearance and the supine rest fit. Then compare one gait, posture and dance
-   frame numerically with Babylon.js.
+1. **Avatar remainder** ([limitations](202612041945-graphics-player-avatar.md#limitations)): finger curls, arm
+   clearance, the supine rest fit and eye colour. Garments were done after this handoff was first written. Then
+   compare one gait, posture and dance frame numerically with Babylon.js.
 2. **Carrying and palm contact** (`game-carry.js`, `game-palm-contact.js`). Many engine rules already exist
    (`Carry`, `DragActive`, `PlaceSkin` drag branch). The JavaScript applies them to Babylon.js nodes.
 3. **Remaining scenarios on neutral probes.** Port `terrain-seams`, `browser-services` and `shared-environment` the

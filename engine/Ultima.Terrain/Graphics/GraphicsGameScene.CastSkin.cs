@@ -12,14 +12,17 @@ internal sealed partial class GraphicsGameScene
     private const string CastSkinHash = "112a8adc1eeb2198877268a7208e9885f7146d58816eb383105ada7cb1e09ce8";
     private Task<Scene?>? _castSkinAsset;
 
-    private async Task<Scene?> LoadCastSkinAsync()
+    private Task<Scene?> LoadCastSkinAsync() => LoadSkinFileAsync(CastSkinFile, CastSkinHash);
+
+    // A verified avatar file: refused when its bytes differ from the signed hash.
+    private async Task<Scene?> LoadSkinFileAsync(string file, string hash)
     {
         if (AssetBase is null) return null;
         _http ??= new HttpClient { BaseAddress = new Uri(AssetBase) };
         try
         {
-            var bytes = await _http.GetByteArrayAsync(CastSkinFile + "?h=" + CastSkinHash);
-            if (!Convert.ToHexStringLower(SHA256.HashData(bytes)).Equals(CastSkinHash, StringComparison.Ordinal))
+            var bytes = await _http.GetByteArrayAsync(file + "?h=" + hash);
+            if (!Convert.ToHexStringLower(SHA256.HashData(bytes)).Equals(hash, StringComparison.Ordinal))
                 return null;
             var template = GltfReader.Read(bytes);
             GraphicsCastSkin.Prepare(template);

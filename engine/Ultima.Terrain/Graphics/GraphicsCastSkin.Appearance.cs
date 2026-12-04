@@ -46,7 +46,7 @@ internal sealed partial class GraphicsCastSkin
             var material = source.Material;
             var slot = material?.Name switch
             {
-                "outfit-shirt" => 0, "outfit-trousers" => 1, "outfit-boots" => 2, "avatar-skin" => 3,
+                "outfit-shirt" or "outfit-hood" => 0, "outfit-trousers" => 1, "outfit-boots" => 2, "avatar-skin" => 3,
                 "avatar-hair" or "avatar-brows" => 4, _ => -1,
             };
             var shape = slot == 3 && (style.Jaw != 0 || style.Nose != 0 || style.Lips != 0);
@@ -56,7 +56,12 @@ internal sealed partial class GraphicsCastSkin
             {
                 material = material.Clone();
                 var color = LinearRgb(slot switch { 3 => style.Complexion ?? _colors[3], 4 => style.HairColor ?? _colors[4], _ => _colors[slot] });
-                if (slot == 3) color = Vector3.Min(new(1.35f), color / LinearRgb(0xd99d81));
+                if (slot == 3)
+                {
+                    color = Vector3.Min(new(1.35f), color / SkinImage.Reference);
+                    if (SkinImage.Image is { } image && material.BaseColorTexture is { } texture)
+                        material.BaseColorTexture = new TextureReference { Texture = image, TexCoord = texture.TexCoord, Transform = texture.Transform };
+                }
                 if (slot == 4) color *= style.HairColor is null ? 1.9f : 2.6f;
                 material.BaseColorFactor = new(color, material.BaseColorFactor.W);
                 if (hair)
@@ -73,6 +78,8 @@ internal sealed partial class GraphicsCastSkin
                 Weights = source.Weights, Indices = source.Indices, Material = material,
             };
             primitive.TexCoords.AddRange(source.TexCoords);
+            // The garment morph targets travel with the clone; the player's avatar weighs them every frame.
+            primitive.Targets.AddRange(source.Targets);
             if (shape || styledHair && (style.HairPattern is not null || style.HairOil != 0 || style.HairDryness != 0))
             {
                 primitive.ComputeNormals();

@@ -52,6 +52,9 @@ public partial class Index
         // The player's identity chooses the dressed avatar's outfit, as in the Babylon.js game.
         if (await JS.InvokeAsync<string?>("game.player.uuid") is { Length: > 0 } identity)
             await module.InvokeVoidAsync("world", "identity", identity);
+        // ?outfit=hoodie or long-sleeve dresses the avatar from the long-sleeve file, as in the Babylon.js game.
+        if (System.Web.HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query).Get("outfit") is { Length: > 0 } outfit)
+            await module.InvokeVoidAsync("world", "outfit", outfit);
         // The player's body profile shapes the rig; the villager model the loader builds uses the same profile.
         if (profile is not null)
             await module.InvokeVoidAsync("world", "profile", System.Text.Json.JsonSerializer.Serialize(profile, Ultima.Terrain.PlayerBodyJson.Default.HumanoidProfile));

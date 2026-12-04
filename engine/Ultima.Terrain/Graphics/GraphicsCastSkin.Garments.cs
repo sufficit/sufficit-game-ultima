@@ -1,0 +1,52 @@
+using System.Numerics;
+using Sufficit.Graphics;
+using Sufficit.Graphics.Assets;
+
+namespace Ultima.Terrain.Graphics;
+
+internal sealed partial class GraphicsCastSkin
+{
+    // What the player's dressed avatar adds to the cast's appearance (character-appearance.js): a complexion image
+    // other than the one in the avatar file, the hood of the hoodie variant and the garment morphs that the engine's
+    // skin placement weighs every frame.
+    private static readonly string[] FabricMaterials = ["outfit-shirt", "outfit-trousers", "outfit-hood"];
+    private Texture? _skinImage;
+    private int _skinImageTone = 0xd99d81;
+
+    /// <summary>
+    /// Draws the skin with another complexion image (JPEG bytes) whose mean colour is <paramref name="tone"/>; the
+    /// body's tone then tints the image relative to that mean, so the image keeps its detail.
+    /// </summary>
+    internal void UseSkinImage(byte[] jpeg, int tone, string name)
+    {
+        _skinImage = new Texture { Name = name, Image = new Image { Name = name, MimeType = "image/jpeg", Data = jpeg } };
+        _skinImageTone = tone;
+        _style = null;
+    }
+
+    /// <summary>Shows or hides the hood the long-sleeve file carries; only the hoodie variant wears it.</summary>
+    internal void ShowHood(bool visible)
+    {
+        foreach (var (node, original) in _meshes)
+            if (original.Primitives.Any(primitive => primitive.Material?.Name == "outfit-hood")) node.Visible = visible;
+    }
+
+    /// <summary>
+    /// Applies the garment morphs from the engine's skin placement (PlayerSkinPlacement): seven weights per fabric
+    /// slot (shirt, trousers, hood) from index <see cref="PlayerSkinPlacement.Fabric"/>.
+    /// </summary>
+    internal void Fabric(ReadOnlySpan<double> placed)
+    {
+        foreach (var (node, original) in _meshes)
+        {
+            var slot = original.Primitives.Select(primitive => Array.IndexOf(FabricMaterials, primitive.Material?.Name)).FirstOrDefault(index => index >= 0, -1);
+            if (slot < 0 || original.Primitives.All(primitive => primitive.Targets.Count == 0)) continue;
+            var weights = node.MorphWeights ??= new float[PlayerSkinPlacement.FabricTargets];
+            for (var i = 0; i < weights.Length && i < PlayerSkinPlacement.FabricTargets; i++)
+                weights[i] = (float)placed[PlayerSkinPlacement.Fabric + slot * PlayerSkinPlacement.FabricTargets + i];
+        }
+    }
+
+    // The skin material for a style: the complexion image when one was given, and the tint relative to its tone.
+    private (Texture? Image, Vector3 Reference) SkinImage => (_skinImage, LinearRgb(_skinImageTone));
+}

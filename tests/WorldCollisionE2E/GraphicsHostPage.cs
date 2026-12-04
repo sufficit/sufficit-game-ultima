@@ -16,7 +16,7 @@ internal static class GraphicsHostPage
         page.PageError += (_, error) => errors.Enqueue(error);
         var site = new Uri(Environment.GetEnvironmentVariable("ULTIMA_SITE") ?? "https://sufficit.github.io/sufficit-game-ultima/");
         var api = Environment.GetEnvironmentVariable("ULTIMA_API") ?? "http://127.0.0.1:19999";
-        await page.GotoAsync(new Uri(site, "?renderer=graphics&rede=0&api=" + Uri.EscapeDataString(api)).AbsoluteUri);
+        await page.GotoAsync(new Uri(site, "?renderer=graphics&outfit=long-sleeve&rede=0&api=" + Uri.EscapeDataString(api)).AbsoluteUri);
         await WaitAsync(() => page.EvaluateAsync<bool>("() => document.documentElement.dataset.graphicsGame === 'ready'"),
             "the Graphics scene starts in the game page", 120_000);
         static Task<JsonElement> Stats(IPage p) => p.EvaluateAsync<JsonElement>("() => globalThis.ultimaGraphicsStats()");
@@ -27,6 +27,7 @@ internal static class GraphicsHostPage
         // The posture keys reach the engine and the dressed avatar follows: C crouches, Z lies down, and each returns.
         await WaitAsync(async () => (await page.EvaluateAsync<JsonElement>("() => game.models.status()")).GetProperty("skinPreview").GetString() == "ready",
             "the player wears the dressed avatar", 60_000);
+        Check((await Stats(page)).GetProperty("outfit").GetString() == "long-sleeve", "the address dresses the avatar in the long-sleeve file", "");
         // The crouch channel is the body's drop in metres; the prone channel is a weight from 0 to 1.
         foreach (var (key, channel, name, reached) in new[] { ("KeyC", 0, "crouch", .1), ("KeyZ", 1, "prone", .9) })
         {
