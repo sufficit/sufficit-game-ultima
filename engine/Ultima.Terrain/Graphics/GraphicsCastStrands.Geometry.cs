@@ -14,6 +14,7 @@ internal sealed partial class GraphicsCastStrands
             "coily" => (21, .53f, .0048f, 3.3f, .023f, .14f),
             _ => (4, 1f, 0f, 0f, 0f, .20f)
         };
+        var coily = style.HairPattern == "coily";
         var radial = turns > 2 ? amplitude * .82f : 0;
         var bob = style.Haircut == "bob";
         var stations = steps == 4 ? [0, .06f, .39f, .70f, 1] : new float[steps + 1];
@@ -61,23 +62,29 @@ internal sealed partial class GraphicsCastStrands
             // The buried root and first exposed vertex straddle the exact source triangle along its normal.
             points[0] = root - rootNormal * .0007f;
             points[1] = root + rootNormal * .00125f;
-            var arclength = Vector3.Distance(points[0], points[1]);
-            for (var step = 2; step <= steps; step++)
+            if (coily)
+                GraphicsCastCoilyGuides.Shape(points, stations, root, rootNormal, angle, elevation, variation,
+                    lengthScale, style.HairOil, style.HairDryness, bob, newGrowth);
+            else
             {
-                var t = stations[step];
-                var direction = angle + comb * t + clusterX * t * t;
-                var spread = elevation + length * t + clusterY * t * t;
-                var envelope = Math.Min(1, t * 5);
-                envelope *= envelope * (3 - 2 * envelope);
-                var (wave, crest) = MathF.SinCos(phase + MathF.Tau * fiberTurns * t);
-                var (side, forward) = MathF.SinCos(direction);
-                var height = lift + radial * (1 - crest);
-                var sway = amplitude * (.84f + .32f * variation) * wave + flyaway * Cube(t) * MathF.Sin(phase + 12 * t);
-                var curl = new Vector3(side * height + forward * sway, height * (.93f - .50f * Math.Min(1, elevation)),
-                    forward * height - side * sway);
-                points[step] = Guide(direction, spread, layer, bob) + offset * Fourth(1 - t) + curl * envelope;
-                arclength += Vector3.Distance(points[step - 1], points[step]);
+                for (var step = 2; step <= steps; step++)
+                {
+                    var t = stations[step];
+                    var direction = angle + comb * t + clusterX * t * t;
+                    var spread = elevation + length * t + clusterY * t * t;
+                    var envelope = Math.Min(1, t * 5);
+                    envelope *= envelope * (3 - 2 * envelope);
+                    var (wave, crest) = MathF.SinCos(phase + MathF.Tau * fiberTurns * t);
+                    var (side, forward) = MathF.SinCos(direction);
+                    var height = lift + radial * (1 - crest);
+                    var sway = amplitude * (.84f + .32f * variation) * wave + flyaway * Cube(t) * MathF.Sin(phase + 12 * t);
+                    var curl = new Vector3(side * height + forward * sway, height * (.93f - .50f * Math.Min(1, elevation)),
+                        forward * height - side * sway);
+                    points[step] = Guide(direction, spread, layer, bob) + offset * Fourth(1 - t) + curl * envelope;
+                }
             }
+            float arclength = 0;
+            for (var step = 1; step <= steps; step++) arclength += Vector3.Distance(points[step - 1], points[step]);
 
             var flexibility = Math.Clamp(arclength / .12f * MathF.Pow(.000075f / diameter, 1.3f), .08f, 1.35f);
             var flow = MathF.Sin(angle);

@@ -23,7 +23,8 @@ internal static partial class OfficeCast
                 errors.Enqueue(message.Text);
         };
         var exposed = GraphicsRenderer && Environment.GetEnvironmentVariable("ULTIMA_CAST_EXPOSED") == "1";
-        if (exposed)
+        var groomCapture = GraphicsRenderer && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ULTIMA_CAST_HAIR_COMPARISON"));
+        if (exposed || groomCapture)
         {
             await context.RouteAsync("**/environments.json*", async route =>
             {
@@ -31,7 +32,10 @@ internal static partial class OfficeCast
                 var catalog = JsonNode.Parse(await response.TextAsync())!;
                 var rooms = catalog["environments"]!.AsArray();
                 var boxes = rooms.Single(room => (string?)room?["id"] == "office")!["scene"]!["boxes"]!.AsArray();
-                boxes.Remove(boxes.Single(box => (double?)box?["y"] == 3.18 && (double?)box?["width"] == 18));
+                if (exposed) boxes.Remove(boxes.Single(box => (double?)box?["y"] == 3.18 && (double?)box?["width"] == 18));
+                if (groomCapture)
+                    foreach (var monitor in boxes.Where(box => (double?)box?["x"] == -4.21 &&
+                        (double?)box?["z"] is 4.94 or 4.884).ToArray()) boxes.Remove(monitor);
                 await route.FulfillAsync(new() { Response = response, Json = catalog });
             });
         }

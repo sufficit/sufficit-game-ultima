@@ -34,6 +34,27 @@ internal static partial class OfficeCast
                 // Cast status is sampled before the worker submits the rendered frame.
                 await page.WaitForTimeoutAsync(500);
                 await page.ScreenshotAsync(new() { Path = capture });
+                if (GraphicsRenderer)
+                {
+                    var timings = await page.EvaluateAsync<double[]>("""
+                        async () => {
+                            const gpu = [];
+                            for (let i = 0; i < 12; i++) {
+                                const stats = await ultimaGraphicsStats();
+                                if (typeof stats?.gpuMs === 'number') gpu.push(stats.gpuMs);
+                                await new Promise(resolve => setTimeout(resolve, 120));
+                            }
+                            return gpu.sort((a, b) => a - b);
+                        }
+                        """);
+                    if (timings.Length > 0) Log(new { capture, medianGpuMs = timings[timings.Length / 2] });
+                    await page.EvaluateAsync("() => game.probe('setPlayerPose', -4.74, .14, 5.82)");
+                    await page.WaitForTimeoutAsync(500);
+                    var angle = Path.Combine(Path.GetDirectoryName(capture) ?? "",
+                        Path.GetFileNameWithoutExtension(capture) + "-oblique" + Path.GetExtension(capture));
+                    await page.ScreenshotAsync(new() { Path = angle });
+                    await page.EvaluateAsync("() => game.probe('setPlayerPose', -4.21, .14, 5.85)");
+                }
             }
         }
     }
