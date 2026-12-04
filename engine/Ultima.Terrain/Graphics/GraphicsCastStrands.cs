@@ -33,7 +33,10 @@ internal sealed partial class GraphicsCastStrands
             // Use the actual fibre tangents to shape the lobe and keep dry tips free of sharp pinpoints.
             _roughness = .62f - .27f * style.HairOil + .25f * style.HairDryness;
             _material.SpecularFactor = .55f + .30f * style.HairOil;
-            _material.AnisotropyStrength = .78f;
+            _material.AnisotropyStrength = .71f;
+            // A small coloured transmission term gives backlit coils a rim without lighting the whole surface.
+            _material.DiffuseTransmissionFactor = .09f;
+            _material.DiffuseTransmissionColorFactor = color;
         }
         Node = new Node("cast-hair-strands") { LocalMatrix = bindToHead, Mesh = new Mesh(), Skin = new Skin() };
         for (var i = 0; i < _joints.Length; i++)
@@ -54,7 +57,7 @@ internal sealed partial class GraphicsCastStrands
     internal static GraphicsCastStrands? Create(MeshPrimitive scalp, GraphicsCastStyle style, string id,
         Vector3 color, Matrix4x4 bindToHead)
     {
-        var faces = Scalp(scalp);
+        var faces = Scalp(scalp, style.HairPattern == "coily");
         if (faces.Length == 0) return null;
         var seed = 2166136261u;
         foreach (var character in id.EnumerateRunes()) seed = unchecked((seed ^ (uint)character.Value) * 16777619u);
@@ -91,7 +94,7 @@ internal sealed partial class GraphicsCastStrands
         _material.RoughnessFactor = Math.Clamp(_roughness - .23f * wet, .12f, .96f);
     }
 
-    private static (Vector3, Vector3, Vector3, Vector3, double)[] Scalp(MeshPrimitive skin)
+    private static (Vector3, Vector3, Vector3, Vector3, double)[] Scalp(MeshPrimitive skin, bool coily)
     {
         var indices = skin.GetTriangleIndices();
         var positions = skin.Positions;
@@ -105,7 +108,9 @@ internal sealed partial class GraphicsCastStrands
             if (!InScalp(a) || !InScalp(b) || !InScalp(c)) continue;
             var center = (a + b + c) / 3;
             var (angle, latitude) = Coordinates(center);
-            if (latitude > Hairline(angle) - .035f) continue;
+            var density = coily ? GraphicsCastCoilyScalp.Density(GraphicsCastCoilyScalp.Setback(angle, latitude))
+                : latitude <= Hairline(angle) - .035f ? 1 : 0;
+            if (density == 0) continue;
             var u = b - a;
             var v = c - a;
             var cross = Vector3.Cross(u, v);
@@ -113,7 +118,7 @@ internal sealed partial class GraphicsCastStrands
             if (area < 1e-9f) continue;
             var normal = cross / (2 * area);
             if (Vector3.Dot(normal, center - ScalpCenter) < 0) normal = -normal;
-            total += area;
+            total += area * density;
             faces.Add((a, u, v, normal, total));
         }
         return faces.ToArray();

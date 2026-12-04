@@ -6,6 +6,7 @@ internal static partial class OfficeCast
     private static async Task CheckHairColorAsync(IPage page)
     {
         var capture = Environment.GetEnvironmentVariable("ULTIMA_CAST_HAIR_COMPARISON");
+        var motion = GraphicsRenderer ? Environment.GetEnvironmentVariable("ULTIMA_CAST_HAIR_SWEEP") : null;
         if (!GraphicsRenderer || !string.IsNullOrEmpty(capture))
         {
             await page.EvaluateAsync("() => game.probe('setPlayerPose', -4.21, .14, 5.85)");
@@ -29,7 +30,7 @@ internal static partial class OfficeCast
                             castToWorker.characters[0].profile.hairColor === tint : host.hairColor === tint);
                 }
                 """, new { tint, oil, graphics = GraphicsRenderer }), "The explicit tint overrides the portrait on live groom updates.");
-            if (!string.IsNullOrEmpty(capture) && tint == 0x9e5130)
+            if (!string.IsNullOrEmpty(capture) && tint == (motion is null ? 0x9e5130 : 0x5b3924))
             {
                 // Cast status is sampled before the worker submits the rendered frame.
                 await page.WaitForTimeoutAsync(500);
@@ -54,6 +55,7 @@ internal static partial class OfficeCast
                         Path.GetFileNameWithoutExtension(capture) + "-oblique" + Path.GetExtension(capture));
                     await page.ScreenshotAsync(new() { Path = angle });
                     await page.EvaluateAsync("() => game.probe('setPlayerPose', -4.21, .14, 5.85)");
+                    if (motion is not null) await CaptureHairSweepAsync(page, motion);
                 }
             }
         }

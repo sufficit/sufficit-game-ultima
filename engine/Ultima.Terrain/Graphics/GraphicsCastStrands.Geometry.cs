@@ -38,7 +38,9 @@ internal sealed partial class GraphicsCastStrands
             var front = Math.Max(0, MathF.Cos(angle));
             var variation = (float)Fraction((i + .5) * .754877666);
             var lengthRank = (float)Fraction((i + .5) * .732050808);
-            var fringe = Math.Clamp(1 - (Hairline(angle) - elevation) / .30f, 0, 1);
+            var setback = coily ? GraphicsCastCoilyScalp.Setback(angle, elevation) : Hairline(angle) - elevation;
+            var fringe = Math.Clamp(1 - setback / .30f, 0, 1);
+            var grouping = coily ? Random(seed ^ unchecked((uint)(i + 1) * 0x27d4eb2du)) : 0;
             var newGrowth = lengthRank < .08f;
             var lengthScale = newGrowth ? .10f + 3.2f * lengthRank : .46f + .86f * lengthRank;
             var diameter = Diameter(seed, i, typical, fringe);
@@ -65,7 +67,7 @@ internal sealed partial class GraphicsCastStrands
             points[1] = root + rootNormal * .00125f;
             if (coily)
                 GraphicsCastCoilyGuides.Shape(points, stations, root, rootNormal, angle, elevation, variation,
-                    Random(seed ^ unchecked((uint)(i + 1) * 0x27d4eb2du)), lengthScale,
+                    grouping, lengthScale, setback,
                     style.HairOil, style.HairDryness, bob, newGrowth);
             else
             {
@@ -106,7 +108,12 @@ internal sealed partial class GraphicsCastStrands
                 var normal = Vector3.Normalize(Vector3.Cross(side, tangent) +
                     side * (dryTip * .38f * MathF.Sin(phase + t * 15)));
                 var shade = (.88f + variation * .21f) * (1 - .19f * style.HairOil * (1 - t) * (1 - t) + .10f * dryTip);
-                if (coily) shade *= .68f + .28f * MathF.Sqrt(t);
+                if (coily)
+                {
+                    // Keep the shorter coils in shadow under their neighbours. The visible outer fibres retain their tint.
+                    var core = grouping < .24f ? .73f : .94f;
+                    shade *= core * (.58f + .42f * t);
+                }
                 var width = diameter * .5f * (1 - (newGrowth ? .60f : .20f) * Fourth(t));
                 // Nonnegative weights sum to one. The first two stations stay pinned; tip flex grows quadratically.
                 var flex = step < 2 ? 0 : t * t;

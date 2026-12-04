@@ -38,7 +38,7 @@ internal static class GraphicsCastCoilyGuides
     private static readonly Vector3[] Directions = Array.ConvertAll(Guides, guide => ScalpDirection(guide.Azimuth, guide.Latitude));
 
     internal static void Shape(Span<Vector3> points, ReadOnlySpan<float> stations, Vector3 root, Vector3 normal,
-        float azimuth, float latitude, float variation, float grouping, float lengthScale, float oil, float dryness, bool bob, bool regrowth)
+        float azimuth, float latitude, float variation, float grouping, float lengthScale, float setback, float oil, float dryness, bool bob, bool regrowth)
     {
         var radial = ScalpDirection(azimuth, latitude);
         int selected = 0, runnerUp = 0;
@@ -64,9 +64,12 @@ internal static class GraphicsCastCoilyGuides
         var stray = grouping > .93f - .07f * dryness;
         var smallCoil = grouping < .24f;
         var lift = stray ? .91f + .29f * variation : smallCoil ? .78f : .94f;
-        reach *= elongation * lift * (regrowth ? lengthScale : .77f + .25f * lengthScale);
-        sweep *= .78f + .32f * lengthScale;
-        coil *= (smallCoil ? .66f : 1.08f) * (.92f + .16f * variation) * (1 - .15f * oil);
+        var border = GraphicsCastCoilyScalp.Density(setback * .72f);
+        var frontEdge = Math.Clamp((front - .34f) / .52f, 0, 1);
+        var taper = float.Lerp(.32f + .25f * frontEdge, 1, border);
+        reach *= elongation * lift * taper * (regrowth ? lengthScale : .77f + .25f * lengthScale);
+        sweep *= (.78f + .32f * lengthScale) * (.32f + .68f * taper);
+        coil *= (smallCoil ? .66f : 1.08f) * (.92f + .16f * variation) * (1 - .15f * oil) * (.48f + .52f * taper);
 
         // Smooth scalp directions keep neighbouring axes coherent even at triangle edges.
         var axis = Vector3.Normalize(radial * .80f + normal * .20f);
