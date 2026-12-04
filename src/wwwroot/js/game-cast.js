@@ -235,8 +235,8 @@
                 const member = members.get(key);
                 if (member.name !== character.name) renameRemote(key, member.name = character.name);
                 const entry = remotes.get(key);
-                entry.rig.refreshPortrait ??= () => scope.applyCastPortrait(B, member, entry, entry.rig.castProfile);
-                scope.applyCastPortrait(B, member, entry, character.profile);
+                entry.rig.refreshPortrait ??= () => scope.applyCastPortrait(B, member, entry, entry.rig.castProfile, key.slice(5));
+                scope.applyCastPortrait(B, member, entry, character.profile, key.slice(5));
                 write(member, character);
             }
             const host = assign(roster);
@@ -249,8 +249,12 @@
         }
 
         return { set, pose, drawLinks, count: () => members.size, status: () => Array.from(members.keys(), key => {
-            const { avatar } = remotes.get(key);
-            return { id: key.slice(5), skinned: !!remotes.get(key).rig.castSkin, glasses: !!remotes.get(key).rig.castSurface?.frame, styledHair: !!remotes.get(key).rig.castSurface?.sweep, portrait: !!members.get(key).badgeMesh, face: !!remotes.get(key).rig.castFace, x: avatar.position.x, z: avatar.position.z, yaw: avatar.rotation.y, seated: !!remotes.get(key).seated, caption: members.get(key).shown };
+            const { avatar, rig } = remotes.get(key);
+            const hair = rig.castSurface;
+            return { id: key.slice(5), skinned: !!rig.castSkin, glasses: !!hair?.frame, styledHair: !!hair?.sweep,
+                hairColor: hair?.resolvedHairColor, hairStrands: hair?.strands?.count ?? 0,
+                portrait: !!members.get(key).badgeMesh, face: !!rig.castFace, x: avatar.position.x, z: avatar.position.z,
+                yaw: avatar.rotation.y, seated: !!remotes.get(key).seated, caption: members.get(key).shown };
         }) };
     };
 })(globalThis);

@@ -131,8 +131,9 @@ camera, with hysteresis out to 3.1 m. In this view the individual strands provid
 coverage. Beyond it Graphics uses the skinned haircut. Babylon draws 100,000 animated
 strands per head for up to four nearby cast members.
 
-In both renderers, roots are
-sampled on the actual scalp mesh and anchored to the head joint. Set `profile.hairDiameter` in μm
+In both renderers, roots are sampled on the actual scalp mesh and anchored to the head joint.
+Set `profile.hairColor` to a packed sRGB integer such as `0x9e5130` in JavaScript or
+its decimal value `10375472` in JSON. The explicit color takes precedence over the portrait. Set `profile.hairDiameter` in μm
 to select a typical shaft diameter (35–115 μm). If absent, the cast ID determines a stable typical
 diameter. The strand distribution is also seeded by the ID and clusters around that value, with
 slightly finer strands near the hairline and absolute bounds of 25–125 μm in bind space. Lengths
@@ -150,8 +151,9 @@ the highlight. These visual
 controls are informed by studies of [hair curvature](https://pubmed.ncbi.nlm.nih.gov/17919196/),
 [sebum spreading](https://doi.org/10.1111/srt.12613) and [cuticle wear](https://doi.org/10.1111/bjd.13241).
 
-Cast scenes default to at least two render pixels per CSS pixel for subpixel strand coverage,
-with explicit resolution settings and the economy profile taking precedence.
+For subpixel strand coverage, Graphics uses four multisample coverage samples per render pixel.
+Babylon defaults to two render pixels per CSS pixel, with explicit resolution settings and the
+economy profile taking precedence.
 Farther away the renderer draws the existing low-cost groom. The tips bend with the
 world wind and the actor's movement. Rain gradually darkens and weighs down exposed strands, with
 slower drying after the weather clears. Overhead scene boxes shelter the actors beneath them.

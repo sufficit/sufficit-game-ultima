@@ -127,7 +127,7 @@
         part.nose=nose;
     }
 
-    scope.applyCastPortrait = function (B, member, entry, profile) {
+    scope.applyCastPortrait = function (B, member, entry, profile, identity) {
         const badge = image(profile?.badge,'jpeg');
         if (member.badge !== badge) {
             member.badgeMesh?.dispose();
@@ -152,7 +152,7 @@
         const surface=rig.castSurface;
         const feminine=profile?.faceStyle==='feminine';
         const style=['bob','short'].includes(profile?.hairStyle) ? profile.hairStyle : undefined;
-        scope.updateCastHeadwear(B,rig,face,profile?.eyewear,style,profile);
+        scope.updateCastHeadwear(B,rig,face,profile?.eyewear,style,profile,identity);
         rig.castFace = face;
         const parts = surface.parts ??= prepareFace(B,surface);
         const control = key => {

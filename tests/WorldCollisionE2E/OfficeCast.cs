@@ -113,6 +113,8 @@ internal static partial class OfficeCast
         }
         if (GraphicsRenderer)
         {
+            Check(await page.EvaluateAsync<bool>("async () => (await ultimaGraphicsStats())?.sampleCount === 4"),
+                "The Graphics cast draws with four coverage samples per render pixel.");
             Check(modelRequests == 1, "The cast shares one download of its anatomical asset.", modelRequests);
             if (!fallback)
                 Check(await page.EvaluateAsync<bool>("async () => (await game.castStatus()).map(actor => actor.hairStyle).join(',') === 'short,bob'"),
@@ -158,6 +160,7 @@ internal static partial class OfficeCast
                     await page.ScreenshotAsync(new() { Path = Path.Combine(patternCapture, pattern + ".png") });
             }
         }
+        if (!fallback) await CheckHairColorAsync(page);
         await page.EvaluateAsync("""
             () => {
                 const host = officeCast.characters[0];

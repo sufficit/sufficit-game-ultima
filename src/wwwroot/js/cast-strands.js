@@ -245,7 +245,7 @@
         mesh.onDisposeObservable.addOnce(() => material.dispose());
 
         let damp = 0, leanX = 0, leanZ = 0;
-        return { mesh, move(time, delta, windX, windZ, rain) {
+        return { mesh, count: COUNT, move(time, delta, windX, windZ, rain) {
             damp += (rain - damp) * (1 - Math.exp(-delta / (rain > damp ? 1.75 : 6)));
             const relax = 1 - Math.exp(-delta * (8 - damp * 3));
             leanX += (windX - leanX) * relax;

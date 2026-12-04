@@ -307,7 +307,7 @@
         return mesh;
     }
 
-    scope.updateCastHeadwear=function(B,rig,face,eyewear,hairStyle,profile) {
+    scope.updateCastHeadwear=function(B,rig,face,eyewear,hairStyle,profile,identity) {
         const surface=rig.castSurface;
         if (!surface) return;
         const bounded = (value, min, max) => Number.isFinite(value) ? Math.max(min,Math.min(max,value)) : undefined;
@@ -317,7 +317,10 @@
             oil: bounded(profile?.hairOil,0,1) ?? 0,
             dryness: bounded(profile?.hairDryness,0,1) ?? 0
         };
-        const sameHeadwear = surface.face===face && surface.eyewear===eyewear && surface.hairStyle===hairStyle;
+        const packed = profile?.hairColor;
+        const tint = Number.isInteger(packed) && packed >= 0 && packed <= 0xffffff ? packed : null;
+        const sameHeadwear = surface.face===face && surface.eyewear===eyewear &&
+            surface.hairStyle===hairStyle && surface.hairTint===tint;
         if (sameHeadwear && Object.keys(hair).every(key=>hair[key]===surface.hair?.[key])) return;
         surface.hair=hair;
         surface.strands?.mesh.dispose();
@@ -327,7 +330,7 @@
             return;
         }
         if (surface.face!==face) surface.portraitFeatures=null;
-        surface.face=face;surface.eyewear=eyewear;surface.hairStyle=hairStyle;
+        surface.face=face;surface.eyewear=eyewear;surface.hairStyle=hairStyle;surface.hairTint=tint;
         const revision=surface.revision=(surface.revision??0)+1;
         surface.frame?.dispose();surface.frame=null;
         surface.groom=null;
@@ -337,11 +340,13 @@
             if(surface.revision!==revision || rig.root.isDisposed()) return;
             if(eyewear==='glasses' || (eyewear!=='none' && fit.glasses)) surface.frame=glasses(B,surface.skin);
             const style=hairStyle ?? (fit.longHair ? 'bob' : 'short');
-            if((fit.hair || style==='bob') && rig.castHair) surface.sweep=sweep(B,rig.castHair,fit.hair,style);
+            const color = tint === null ? fit.hair : [tint >> 16, (tint >> 8) & 255, tint & 255];
+            surface.resolvedHairColor = color ? (color[0] << 16) | (color[1] << 8) | color[2] : null;
+            if((color || style==='bob') && rig.castHair) surface.sweep=sweep(B,rig.castHair,color,style);
             const source=surface.sweep ?? rig.castHair;
             if (source) {
                 surface.groom = { source, build: () => scope.createCastStrands(B,source,surface.skin,
-                    mesh=>bindToHead(B,mesh,surface.skin),style==='bob',rig.root.name,surface.hair) };
+                    mesh=>bindToHead(B,mesh,surface.skin),style==='bob',identity,surface.hair) };
             }
             if (fit.features) {
                 surface.portraitFeatures=fit.features;

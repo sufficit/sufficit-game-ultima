@@ -31,7 +31,7 @@ internal static partial class BrowserExports
             if (profile.Length > 0) scene.SetProfile(profile);
             await scene.BuildInteriorAsync(authored);
         }
-        var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.OptionsFor(gpuTiming), seconds =>
+        var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.OptionsFor(gpuTiming, castScene: authored?.Cast is not null), seconds =>
         {
             scene.Advance(seconds);
             return ValueTask.CompletedTask;

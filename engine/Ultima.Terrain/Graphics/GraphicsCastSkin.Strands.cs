@@ -28,12 +28,23 @@ internal sealed partial class GraphicsCastSkin
             var scalp = _meshes.SelectMany(item => item.Original.Primitives)
                 .FirstOrDefault(part => part.Material?.Name == "avatar-skin");
             if (scalp is null) return;
-            var color = Vector3.Min(Vector3.One, LinearRgb(style.HairColor ?? _colors[4]) * 1.45f);
+            var color = StrandPigment(style.HairColor ?? _colors[4], style.HairColor is not null);
             _strands = GraphicsCastStrands.Create(scalp, style, _identity, color, _bindToHead);
             if (_strands is null) return;
             _head.AddChild(_strands.Node);
             foreach (var (mesh, card) in _hairCards) mesh.Primitives.Remove(card);
         }
+    }
+
+    // Match the reference groom's lifted diffuse midtones under the office light.
+    // Keep this compensation on the PBR pigment so shading and wetness still respond to lighting.
+    private static Vector3 StrandPigment(int rgb, bool profileColor)
+    {
+        var pigment = Vector3.Min(Vector3.One, LinearRgb(rgb) * (.52f * (profileColor ? 2.6f : 1.9f)));
+        var lifted = new Vector3(Gamma(pigment.X), Gamma(pigment.Y), Gamma(pigment.Z));
+        return Vector3.Lerp(pigment, lifted, .55f);
+
+        static float Gamma(float linear) => linear <= .0031308f ? 12.92f * linear : 1.055f * MathF.Pow(linear, 1 / 2.4f) - .055f;
     }
 
     internal void AdvanceStrands(double time, double delta, bool sheltered, double strength)

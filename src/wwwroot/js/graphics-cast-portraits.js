@@ -24,7 +24,8 @@ export async function castPortraits(snapshot, analyze) {
             const { features = {}, longHair, hair, glasses } = await analyze(face);
             const hairColor = hair ? (hair[0] << 16) | (hair[1] << 8) | hair[2] : undefined;
             return { ...character, profile: {
-                ...appearance, hairColor,
+                ...appearance, hairColor: Number.isInteger(appearance.hairColor) &&
+                    appearance.hairColor >= 0 && appearance.hairColor <= 0xffffff ? appearance.hairColor : hairColor,
                 hairStyle: ['short', 'bob'].includes(appearance.hairStyle) ? appearance.hairStyle
                     : longHair ? 'bob' : hair ? 'short' : undefined,
                 eyewear: ['glasses', 'none'].includes(appearance.eyewear) ? appearance.eyewear
