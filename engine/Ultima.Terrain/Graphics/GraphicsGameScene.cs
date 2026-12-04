@@ -49,6 +49,7 @@ internal sealed partial class GraphicsGameScene
         _tickFrames++;
         MovePlayer(delta);
         MoveRemotes(delta);
+        PosePlayerSkin();
         MoveWanderer(delta);
         AnimateGuardian(delta);
         if (_interior is null)

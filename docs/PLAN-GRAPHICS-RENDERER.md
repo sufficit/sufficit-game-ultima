@@ -146,9 +146,9 @@ until the maintainer says otherwise:
      solved hip and ankle rotations (`LegRotations`). The page sends the
      player's body profile (`profile` world kind), which the villager model
      already uses. `graphics-game` checks the player's rig has the anatomy.
-   - Not yet: the chest and clavicle motion of the skinned gait, foot support on steps (`SolvePlayerSupport`), posture and
-     carry poses, actions, the player's body profile and skinned avatar,
-     garments, the crowd.
+   - The player wears the dressed avatar (`GraphicsGameScene.PlayerSkin.cs`): the cast's Innerscene skeleton on the player's rig, outfit by identity, complexion and hair from the body; `models.status` reports `skinPreview`.
+   - Not yet on the avatar: pelvis, chest, clavicle, hand and finger motion, foot alignment (`SolvePlayerSkinLegs`), postures (`PlaceSkin`), authored poses, arm clearance,
+     garment variants and morphs, complexion images; also carry poses and the crowd.
 6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet
    ground, from `WorldLighting`; water and wind.
    - Weather done: each frame the engine's lighting frame sets the library's
@@ -290,7 +290,7 @@ until the maintainer says otherwise:
      `game.cameraState`; `backpack` keeps its Babylon.js readings for the
      Babylon.js run, and all pass there too. `world-undo` failed once in
      twelve runs waiting for the server to confirm the edit. Still failing:
-     `input-devices` (waits for the skinned avatar), `garden` and
+     `garden` and
      `dialog-log` (the Guardian's provider message, where `garden` fails on
      Babylon.js too in the local setup), `camera-views` (gamepad camera,
      pointer lock, the office), `terrain-cache` (the OPFS chunk cache of the

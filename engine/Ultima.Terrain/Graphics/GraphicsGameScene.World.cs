@@ -24,6 +24,7 @@ internal sealed partial class GraphicsGameScene
             case "station": SelectInteriorStation(json); return Task.CompletedTask;
             case "view": CycleView(); return Task.CompletedTask;
             case "profile": SetProfile(json); return Task.CompletedTask;
+            case "identity": SetIdentity(json); return Task.CompletedTask;
             case "collected": SetCollected(json); return Task.CompletedTask;
             case "build": SetBuildMode(json); return Task.CompletedTask;
             case "time": SyncWorldTime(json); return Task.CompletedTask;

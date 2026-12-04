@@ -48,7 +48,7 @@ internal sealed partial class GraphicsGameScene
             case "heightAt":
                 return N(Math.Round(BrowserExports.Height(Argument(0), Argument(1)) * 100) / 100);
             case "models.status":
-                return $"{{\"loaded\":[{string.Join(',', _models.Select(id => '"' + id + '"'))}],\"placeholders\":[],\"errors\":[],\"log\":[],\"queue\":0,\"timings\":[]}}";
+                return $"{{\"loaded\":[{string.Join(',', _models.Select(id => '"' + id + '"'))}],\"placeholders\":[],\"errors\":[],\"log\":[],\"queue\":0,\"timings\":[],\"skinPreview\":\"{PlayerSkinState}\"}}";
             case "glb.scatter":
                 return ScatterWorkshopAsset(args) ? "true" : "false";
             case "glb.status":

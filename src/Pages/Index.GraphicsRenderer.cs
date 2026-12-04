@@ -49,6 +49,9 @@ public partial class Index
                 { ["renderer"] = "babylon", ["gpu"] = "0" }), forceLoad: true, replace: true);
             return false;
         }
+        // The player's identity chooses the dressed avatar's outfit, as in the Babylon.js game.
+        if (await JS.InvokeAsync<string?>("game.player.uuid") is { Length: > 0 } identity)
+            await module.InvokeVoidAsync("world", "identity", identity);
         // The player's body profile shapes the rig; the villager model the loader builds uses the same profile.
         if (profile is not null)
             await module.InvokeVoidAsync("world", "profile", System.Text.Json.JsonSerializer.Serialize(profile, Ultima.Terrain.PlayerBodyJson.Default.HumanoidProfile));
