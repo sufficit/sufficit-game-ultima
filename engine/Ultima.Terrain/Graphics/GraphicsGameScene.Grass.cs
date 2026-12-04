@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 using Ultima.Models.Core;
@@ -10,7 +9,7 @@ internal sealed partial class GraphicsGameScene
 {
     // Decorative grass near the player: 8 m tiles of the engine's blade ribbons (TerrainGrassModel), streamed one per
     // frame and released behind, as the near ring of the Babylon.js game (game-grass.js). It starts with the engine's
-    // constrained profile (compact ribbons); the renderer's wind bends the blades. The distant ring, the planted lawn,
+    // constrained profile (compact ribbons); wind bends each blade above its own root. The distant ring, the planted lawn,
     // the range fade and the footprints are not drawn yet.
     private const int GrassTile = 8;
     private const double WorldHalf = 400;
@@ -18,7 +17,7 @@ internal sealed partial class GraphicsGameScene
     private readonly Material _grassMaterial = new()
     {
         Name = "garden-grass", BaseColorFactor = new(.86f, .93f, .82f, 1), EmissiveFactor = new(.06f, .10f, .03f), MetallicFactor = 0,
-        RoughnessFactor = .85f, DoubleSided = true, WindResponse = 1,
+        RoughnessFactor = .85f, DoubleSided = true,
     };
     private double[]? _grassQuality;
     private int _grassDensity = 50, _grassNear = 100;
@@ -67,7 +66,11 @@ internal sealed partial class GraphicsGameScene
         }
         if (next is not { } tile) return;
         var samples = BrowserExports.BuildGrassTile(tile.X, tile.Z, (int)quality[2], WorldHalf, GrassTile);
-        _grass[tile] = samples.Length == 0 ? null : Scene.Add(new Node($"grass-tile:{tile.X}:{tile.Z}") { Mesh = GrassMesh(samples, tile) });
+        var name = $"grass-tile:{tile.X}:{tile.Z}";
+        _grass[tile] = samples.Length == 0 ? null : Scene.Add(new Node(name)
+        {
+            Mesh = GraphicsGrassTile.Build(name, samples, _grassMaterial, GrassGround)
+        });
     }
 
     // Drops the tiles a surface edit touches (x, z, radius, geometry flag per brush); the stream rebuilds them.
@@ -85,30 +88,28 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    // The engine's buffer: vertex and index counts (uint32), positions, normals, colours and roots (float32), then
-    // uint16 indices. The ribbons are in engine space; mirroring Z for the renderer flips the winding.
-    private Mesh GrassMesh(double[] samples, (int X, int Z) tile)
+    private static double GrassGround(double x, double z) => BrowserExports.VisibleGroundHeight(x, z, true, double.NaN);
+
+    // The outer row covers blades whose roots cross the chunk edge from a neighbouring tile.
+    private void RefreshGrassForChunk(int chunkX, int chunkZ)
     {
-        var bytes = TerrainGrassModel.Build(samples, TerrainGrassModel.Tier.Compact, null).AsSpan();
-        var counts = MemoryMarshal.Cast<byte, uint>(bytes[..8]);
-        int vertices = (int)counts[0], indexCount = (int)counts[1];
-        var floats = MemoryMarshal.Cast<byte, float>(bytes.Slice(8, vertices * 13 * 4));
-        var positions = new Vector3[vertices];
-        var normals = new Vector3[vertices];
-        var colors = new Vector4[vertices];
-        for (var i = 0; i < vertices; i++)
+        if (_grass.Count == 0) return;
+        const int tilesPerChunk = TerrainSurface.Chunk / GrassTile;
+        var firstX = chunkX * tilesPerChunk - tilesPerChunk / 2;
+        var firstZ = chunkZ * tilesPerChunk - tilesPerChunk / 2;
+        for (var z = firstZ - 1; z <= firstZ + tilesPerChunk; z++)
+        for (var x = firstX - 1; x <= firstX + tilesPerChunk; x++)
+            if (_grass.Remove((x, z), out var node) && node is not null) Scene.Nodes.Remove(node);
+    }
+
+    private void ApplyGrassWind()
+    {
+        var weather = Scene.Weather;
+        foreach (var (tile, node) in _grass)
         {
-            positions[i] = new(floats[i * 3], floats[i * 3 + 1], -floats[i * 3 + 2]);
-            var n = vertices * 3 + i * 3;
-            normals[i] = new(floats[n], floats[n + 1], -floats[n + 2]);
-            var c = vertices * 6 + i * 4;
-            colors[i] = new(floats[c], floats[c + 1], floats[c + 2], floats[c + 3]);
+            if (node?.Mesh is not { } mesh) continue;
+            var center = ToGraphics((tile.X + .5) * GrassTile, 0, (tile.Z + .5) * GrassTile);
+            GraphicsGrassTile.SetWind(mesh, weather.Wind.Velocity(center, weather.Time));
         }
-        var source = MemoryMarshal.Cast<byte, ushort>(bytes.Slice(8 + vertices * 13 * 4, indexCount * 2));
-        var indices = new uint[indexCount];
-        for (var i = 0; i + 2 < indexCount; i += 3) (indices[i], indices[i + 1], indices[i + 2]) = (source[i], source[i + 2], source[i + 1]);
-        var mesh = new Mesh { Name = $"grass-tile:{tile.X}:{tile.Z}" };
-        mesh.Primitives.Add(new MeshPrimitive { Positions = positions, Normals = normals, Colors = colors, Indices = indices, Material = _grassMaterial });
-        return mesh;
     }
 }

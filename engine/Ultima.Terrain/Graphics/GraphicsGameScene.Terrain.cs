@@ -129,6 +129,7 @@ internal sealed partial class GraphicsGameScene
             if (BrowserExports.HasVolume(stale.X, stale.Z)) _volumeChunks.Add(stale);
             Scene.Nodes.Remove(old);
             Scene.Meshes.Remove(old.Mesh!);
+            RefreshGrassForChunk(stale.X, stale.Z);
             return true;
         }
 
@@ -150,6 +151,7 @@ internal sealed partial class GraphicsGameScene
         Scene.Meshes.Add(mesh);
         _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });
         if (BrowserExports.HasVolume(chunk.X, chunk.Z)) _volumeChunks.Add(chunk);
+        RefreshGrassForChunk(chunk.X, chunk.Z);
         return true;
     }
 

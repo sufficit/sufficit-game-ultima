@@ -11,6 +11,7 @@
     <Compile Include="../../src/Rules/*.cs" Link="Rules/%(Filename)%(Extension)" />
     <Compile Include="../../src/Npc/*.cs" Link="Npc/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsScatterSet.cs" Link="Graphics/GraphicsScatterSet.cs" />
+    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsGrassTile.cs" Link="Graphics/GraphicsGrassTile.cs" />
     <Compile Include="../../engine/Ultima.Terrain/AnimationTimeline.cs" Link="Terrain/AnimationTimeline.cs" />
     <Compile Include="../../engine/Ultima.Terrain/Terrain*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../../app/Terrain/*.cs" Link="Terrain/%(Filename)%(Extension)" />

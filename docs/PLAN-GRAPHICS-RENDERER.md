@@ -205,7 +205,7 @@ until the maintainer says otherwise:
    - Near grass done (`GraphicsGameScene.Grass.cs`): 8 m tiles of the
      engine's blade ribbons (`BuildGrassTile`, `TerrainGrassModel`), streamed
      one per frame around the player and released behind, dropped where a
-     surface edit touches them, bent by the renderer's wind. It uses the
+     surface edit touches them. Each blade is rooted on the drawn terrain and bends above its own base. It uses the
      engine's constrained profile (compact ribbons, 15 clumps per tile edge),
      so the blades are sparse without the planted lawn. `graphics-game`
      waits for the tiles in both modes; the worker read 38 fps on the test

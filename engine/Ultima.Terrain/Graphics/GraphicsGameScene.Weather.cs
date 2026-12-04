@@ -36,6 +36,7 @@ internal sealed partial class GraphicsGameScene
         var direction = ToGraphics(_light[WorldLighting.RainDirectionLow], 0, _light[WorldLighting.RainDirectionLow + 2]);
         if (direction.LengthSquared() > 1e-6f) weather.Wind.Direction = Vector3.Normalize(direction);
         weather.Advance(delta);
+        ApplyGrassWind();
     }
 
     // {rain, wetness, fog, wind} for the measurement probe.
