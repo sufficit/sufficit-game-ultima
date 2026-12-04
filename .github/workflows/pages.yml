@@ -44,9 +44,6 @@ jobs:
   build:
     needs: file-size
     if: github.event_name != 'pull_request'
-    permissions:
-      contents: read
-      pages: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,11 +67,52 @@ jobs:
       - name: Publicar Blazor WebAssembly
         run: dotnet publish src/Ultima.csproj -c Release -o publish -p:UltimaAot=true
 
-      - name: Replay mirrored and centred log impacts against the release catalogs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-wwwroot
+          path: publish/wwwroot
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 2
+
+  release-check:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [contact-main, contact-worker, guardian]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-wwwroot
+          path: publish/wwwroot
+
+      - name: Replay mirrored and centred log impacts
+        if: matrix.check != 'guardian'
+        env:
+          ULTIMA_PIVOT_MODE: ${{ matrix.check == 'contact-main' && 'main' || 'worker' }}
         run: bash scripts/test-contact-pivot.sh publish/wwwroot
 
       - name: Verify Guardian tool acceptance against an isolated world
+        if: matrix.check == 'guardian'
         run: bash scripts/test-guardian-turn-acceptance.sh publish/wwwroot
+
+  package-pages:
+    needs: [build, release-check]
+    permissions:
+      pages: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-wwwroot
+          path: publish/wwwroot
 
       - name: Ajustar base href para o caminho do Pages
         run: |
@@ -97,7 +135,7 @@ jobs:
           path: publish/wwwroot
 
   deploy:
-    needs: build
+    needs: package-pages
     permissions:
       pages: write
       id-token: write

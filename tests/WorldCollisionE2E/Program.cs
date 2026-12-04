@@ -115,6 +115,9 @@ try
                 case "graphics-game":
             await GraphicsGameStreaming.RunAsync(browser);
             break;
+        case "desktop-benchmark":
+            await DesktopBenchmark.RunAsync(browser, browserArgs);
+            break;
         case "graphics-timing":
             await GraphicsTiming.RunAsync(browser);
             break;
@@ -191,7 +194,7 @@ try
             await DialogLogLive.RunAsync(browser);
             break;
         default:
-            throw new ArgumentException("Cenários disponíveis: collision, light-parity, lantern-parity, placement-parity, graphics-game, graphics-timing, step, clock, backpack, camera-streaming, camera-performance, terrain-cache, terrain-seams, garden, tunnel, world-undo, graphics, model-preview, crowd, remote-performance, declarative-windows, hud-status, browser-services, local-preferences, mobile-layout, input-devices, dialog-log, office, office-cast, camera-views, humanoid-body, character-profile, real-guardian, hosted-guardian, guardian-turn-acceptance, guardian-cpu-tools, shared-environment.");
+            throw new ArgumentException("Cenários disponíveis: collision, light-parity, lantern-parity, placement-parity, graphics-game, graphics-timing, desktop-benchmark, step, clock, backpack, camera-streaming, camera-performance, terrain-cache, terrain-seams, garden, tunnel, world-undo, graphics, model-preview, crowd, remote-performance, declarative-windows, hud-status, browser-services, local-preferences, mobile-layout, input-devices, dialog-log, office, office-cast, camera-views, humanoid-body, character-profile, real-guardian, hosted-guardian, guardian-turn-acceptance, guardian-cpu-tools, shared-environment.");
     }
     return 0;
 }

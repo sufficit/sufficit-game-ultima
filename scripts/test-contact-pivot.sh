@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # With no arguments, regenerate the release catalogs and publish an isolated replay site.
 # CI passes its existing published wwwroot so the replay exercises the deployable artifact.
+# Set ULTIMA_PIVOT_MODE to main or worker to replay a single renderer mode.
 # Set ULTIMA_PIVOT_SCENARIO=contact-pivot-timing for three paired GPU timing runs per mode.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+case "${ULTIMA_PIVOT_MODE:-both}" in
+    both) modes=(main worker) ;;
+    main|worker) modes=("$ULTIMA_PIVOT_MODE") ;;
+    *) echo "ULTIMA_PIVOT_MODE must be both, main, or worker" >&2; exit 2 ;;
+esac
 work=$(mktemp -d)
 web_pid=
 cleanup() {
@@ -37,6 +43,6 @@ export ULTIMA_SITE="http://127.0.0.1:$port/" ULTIMA_RENDERER=babylon
 export ULTIMA_CHROMIUM="${ULTIMA_CHROMIUM:-$(command -v google-chrome || command -v chromium)}"
 export ULTIMA_CHROMIUM_ARGS="${ULTIMA_CHROMIUM_ARGS:---no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader}"
 dotnet build tests/WorldCollisionE2E -c Release
-for mode in main worker; do
+for mode in "${modes[@]}"; do
     ULTIMA_MODE="$mode" dotnet run --no-build --project tests/WorldCollisionE2E -c Release -- "${ULTIMA_PIVOT_SCENARIO:-contact-pivot}"
 done
