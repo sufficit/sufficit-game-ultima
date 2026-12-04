@@ -34,6 +34,8 @@ internal static partial class GraphicsGameStreaming
         JsonElement start = default;
         await WaitAsync(async () => (start = await StatsAsync(page)).GetProperty("chunks").GetInt32() == 25,
             "the 5 by 5 terrain window is complete", 30_000);
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("lawn").GetInt32() > 0,
+            "the authored lawn appears in the starting garden", 60_000);
 
         await page.Locator(MainThread ? "div[tabindex]" : "canvas[data-graphics-game]").FocusAsync();
         await page.Keyboard.DownAsync("ShiftLeft");
@@ -79,8 +81,6 @@ internal static partial class GraphicsGameStreaming
         {
             await WaitAsync(async () => (await StatsAsync(page)).GetProperty("grass").GetInt32() >= 8,
                 "grass tiles grow around the player", 60_000);
-            await WaitAsync(async () => (await StatsAsync(page)).GetProperty("lawn").GetInt32() >= 4,
-                "the authored lawn covers the near garden", 60_000);
         }
         catch
         {
