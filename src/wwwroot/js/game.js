@@ -161,24 +161,23 @@
     }
 
     // ---------- Modo main: Babylon injetado com SRI, core direto ----------
-    function loadBabylon() {
-        if (window.BABYLON) { return Promise.resolve(); }
-        return new Promise(function (resolve, reject) {
-            const s = document.createElement('script');
-            s.src = BABYLON_CDN;
-            s.integrity = BABYLON_SRI;
-            s.crossOrigin = 'anonymous';
-            s.onload = resolve;
-            s.onerror = function () { reject(new Error('Babylon.js não carregou do CDN')); };
-            document.head.appendChild(s);
+    function loadLegacyScript(src, integrity) {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            if (integrity) Object.assign(script, { integrity, crossOrigin: 'anonymous' });
+            script.src = src;
+            script.onload = resolve;
+            script.onerror = () => reject(new Error('Falha ao carregar ' + src));
+            document.head.appendChild(script);
         });
     }
-
+    const loadBabylon = () => window.BABYLON ? Promise.resolve() : loadLegacyScript(BABYLON_CDN, BABYLON_SRI);
     let mouseLook;
     const onCameraView = (view, capture) => mouseLook?.setActive(view === 2, capture);
 
     function startMain(canvas, spawn, terrainSettings, authoredScene, bodyProfile, liveGraphics) {
-        return loadBabylon().then(function () {
+        const legacy = window.UltimaCore || loadLegacyScript('js/game-core.js?v=' + encodeURIComponent(buildStamp()));
+        return Promise.all([loadBabylon(), legacy]).then(function () {
             return new Promise(function (resolve, reject) {
                 mode = 'main';
                 core = window.UltimaCore.create({

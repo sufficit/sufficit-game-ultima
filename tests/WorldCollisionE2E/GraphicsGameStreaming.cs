@@ -14,6 +14,12 @@ internal static partial class GraphicsGameStreaming
         var site = new Uri(Environment.GetEnvironmentVariable("ULTIMA_SITE") ?? "https://sufficit.github.io/sufficit-game-ultima/");
         var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1100, Height = 700 } });
         var errors = TrackErrors(page);
+        page.Context.Request += (_, request) =>
+        {
+            if (Uri.TryCreate(request.Url, UriKind.Absolute, out var uri) &&
+                Path.GetFileName(uri.AbsolutePath) is "game-core.js" or "game-worker.js" or "babylon.js")
+                errors.Enqueue($"Graphics requested a legacy scene dependency: {uri.AbsolutePath}");
+        };
         // The WebGPU executor reports failed frames to the console and continues with a full packet.
         page.Console += (_, message) =>
         {
