@@ -105,6 +105,8 @@ body[data-input="touch"] .hint-touch { display: inline; }
    e os filhos mantêm exatamente as posições de sempre; o fab/backdrop só existem
    no celular. Sem IDs duplicados — o JS continua achando os mesmos elementos. */
 .ultima-menu { display: contents; }
+/* Leave navigation above the graphics shade, not above the settings themselves. */
+.viewport:has(.graphics-popup) :is(.ultima-panel-toggle, .ultima-status, .ultima-menu-fab) { z-index: 32; }
 .ultima-menu__head { display: none; }
 .ultima-menu-fab, .ultima-menu-backdrop { display: none; }
 

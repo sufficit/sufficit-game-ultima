@@ -19,10 +19,12 @@ public partial class Index
 
     private async Task OpenGraphicsAsync()
     {
-        _panelOpen = _menuOpen = false;
+        _statusExpanded = _panelOpen = _menuOpen = false;
         _graphicsOpen = true;
         await SetFrozen(true);
     }
+
+    private Task DismissGraphicsAsync() => _graphicsOpen ? CloseGraphicsAsync() : Task.CompletedTask;
 
     private async Task CloseGraphicsAsync()
     {

@@ -72,11 +72,11 @@
                     @onclick="ToggleMenu"></button>
         }
         <button type="button" id="ultima-menu-fab" class="ultima-menu-fab" aria-label="@(_menuOpen ? "Fechar menu" : "Abrir menu")"
-                aria-expanded="@_menuOpen.ToString().ToLower()" inert="@WindowOpen" @onclick="ToggleMenu">☰</button>
+                aria-expanded="@_menuOpen.ToString().ToLower()" inert="@ModalOpen" @onclick="ToggleMenu">☰</button>
 
         @* Screen stack: with a window open (conversation or journal), everything behind it is inert —
         no touch, click or focus. On desktop this container holds the status card, the toggle and the panel. *@
-        <div class="ultima-menu" inert="@WindowOpen">
+        <div class="ultima-menu" inert="@ModalOpen">
             <div class="ultima-menu__head">
                 <strong>Menu</strong>
                 <button type="button" class="ultima-menu__close" aria-label="Fechar menu" @onclick="ToggleMenu">✕</button>
@@ -748,9 +748,9 @@
         : _netStatus.Contains("Conectando", StringComparison.OrdinalIgnoreCase) ? Sufficit.Blazor.UI.Components.SUITone.Info
         : _netStatus.Contains("falha", StringComparison.OrdinalIgnoreCase) || _netStatus.Contains("erro", StringComparison.OrdinalIgnoreCase) ? Sufficit.Blazor.UI.Components.SUITone.Danger
         : Sufficit.Blazor.UI.Components.SUITone.Neutral;
-    private void ToggleStatus() => _statusExpanded = !_statusExpanded;
-    private void TogglePanel() => _panelOpen = !_panelOpen;
-    private void ToggleMenu() => _menuOpen = !_menuOpen;
+    private Task ToggleStatus() { _statusExpanded = !_statusExpanded; return DismissGraphicsAsync(); }
+    private Task TogglePanel() { _panelOpen = !_panelOpen; return DismissGraphicsAsync(); }
+    private Task ToggleMenu() { _menuOpen = !_menuOpen; return DismissGraphicsAsync(); }
     private Task OnDevToggled(bool value)
     {
         _devHud = value;

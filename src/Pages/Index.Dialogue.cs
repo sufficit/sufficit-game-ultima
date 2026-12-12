@@ -122,7 +122,8 @@ public partial class Index
     private ElementReference _canvas;
     private bool _windowWasOpen;
     // Window on top of the screen stack: a conversation with a character, or the journal.
-    private bool WindowOpen => _view is not null || _journalOpen || _graphicsOpen;
+    private bool ModalOpen => _view is not null || _journalOpen;
+    private bool WindowOpen => ModalOpen || _graphicsOpen;
 
     // On close, the focused element left the DOM: the focus returns to the canvas (keyboard and gamepad stay in the game).
     private async Task FocusCanvasAsync()

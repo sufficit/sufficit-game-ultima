@@ -1,7 +1,8 @@
 @using Sufficit.Blazor.UI.Components
 @inject IJSRuntime JS
 
-<dialog @ref="_dialog" class="graphics-popup" aria-labelledby="graphics-popup-title">
+<button type="button" class="graphics-shade" tabindex="-1" aria-label="Voltar ao jogo" @onclick="Close"></button>
+<dialog closedby="closerequest" @ref="_dialog" class="graphics-popup" aria-labelledby="graphics-popup-title">
     <SUIContainer MaxWidth="false" Class="graphics-popup__surface">
         <SUIStack Spacing="3">
             <header class="graphics-popup__header">
@@ -109,7 +110,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) await JS.InvokeVoidAsync("game.browser.openGraphicsModal", _dialog);
+        if (firstRender) await JS.InvokeVoidAsync("game.browser.openGraphicsWindow", _dialog);
     }
 
     private RenderFragment RenderLevel(GraphicsLevel option) => @<GraphicsLevelSlider

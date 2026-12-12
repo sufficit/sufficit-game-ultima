@@ -11,7 +11,20 @@
     box-shadow: 0 14px 50px #0008;
 }
 
-.graphics-popup::backdrop { background: #06100c40; }
+.graphics-shade {
+    position: fixed; inset: 0; z-index: 31;
+    background: #06100c40; border: none; padding: 0;
+}
+.graphics-popup {
+    position: fixed; inset: 0; z-index: 33;
+    box-sizing: border-box; overscroll-behavior: contain;
+}
+@media (max-width: 72rem), (max-height: 42rem) {
+    .graphics-popup {
+        top: calc(4rem + env(safe-area-inset-top));
+        max-height: calc(100dvh - 5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    }
+}
 .graphics-popup ::deep .graphics-popup__surface { padding: 1rem; }
 .graphics-popup h2 { margin: 0; font-size: 1.25rem; }
 .graphics-popup__status { font-size: .8rem; color: var(--sui-text-secondary, #c6d7cb); }

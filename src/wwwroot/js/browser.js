@@ -9,12 +9,12 @@ window.game.browser = {
     // Focus requested by Blazor: the window on open, the canvas on close. Without scrolling —
     // on screens with a virtual keyboard the default focus shifts the whole document.
     focus(element) { try { element.focus({ preventScroll: true }); } catch { /* focus is optional */ } },
-    openGraphicsModal(element) {
+    openGraphicsWindow(element) {
         element.addEventListener('cancel', event => {
             event.preventDefault();
             element.querySelector('[data-close-graphics]')?.click();
         });
-        element.showModal();
+        element.show();
     },
     savePreference(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } },
     read(key) { try { return localStorage.getItem(key); } catch { return null; } },
