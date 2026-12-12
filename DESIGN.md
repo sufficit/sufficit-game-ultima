@@ -5,6 +5,8 @@ Painel do jogo concentra Mochila, Oficina do mundo e configurações, com seçõ
 recolhíveis. A interface mantém a clareira visível durante a exploração e reserva
 espaço para leitura no diálogo e no diário.
 
+A abertura mostra “Carregando o jogo…” antes do Blazor e “Preparando o mundo…” até a inicialização do motor terminar. A faixa indica atividade, não porcentagem, e fica estática com movimento reduzido.
+
 ## Tema e componentes
 
 A Sufficit.Blazor.UI fornece componentes, estados de interação e tokens. O

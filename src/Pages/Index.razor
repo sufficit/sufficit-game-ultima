@@ -21,7 +21,11 @@
    Painéis flutuam sobre o canvas 3D; nada de barras fixas de texto.
    Os elementos com id (game-canvas, sticks, botões A/B) são lidos pelo JS
    do jogo e nunca podem ser renderizados condicionalmente. *@
-<div class="game-shell ultima-theme@((_menuOpen ? " ultima-menu-open" : "") + (_view is not null ? " ultima-dialog-open" : "") + (WindowOpen ? " ultima-window-open" : ""))">
+@if (_startingWorld)
+{
+    <div class="ultima-boot" role="status">Preparando o mundo…</div>
+}
+<div inert="@_startingWorld" class="game-shell ultima-theme@((_menuOpen ? " ultima-menu-open" : "") + (_view is not null ? " ultima-dialog-open" : "") + (WindowOpen ? " ultima-window-open" : ""))">
     <main class="viewport">
         <canvas @ref="_canvas" id="game-canvas" tabindex="@(WindowOpen ? -1 : 0)" aria-label="Mundo 3D. WASD anda, setas controlam a câmera, Shift corre, Espaço salta, C agacha, X rasteja, Z deita, F senta, G dança, H faz um gesto, R pega ou solta, e E conversa."></canvas>
         <GameWorldHud />
@@ -485,6 +489,7 @@
 @code {
     private DotNetObjectReference<GameInterop>? _bridge;
     private DotNetObjectReference<Ultima.Models.ModelsInterop>? _modelsRef;
+    private bool _startingWorld = true;
     private string _renderer = string.Empty;
     private bool _near;
     private bool _nearWanderer;
@@ -834,6 +839,11 @@
         catch (Exception ex) when (ex is JSException or HttpRequestException or System.Text.Json.JsonException or InvalidDataException)
         {
             _workshopStatus = "Motor 3D indisponível: " + ex.Message;   // UI viva; o shell mostra detalhes
+        }
+        finally
+        {
+            _startingWorld = false;
+            StateHasChanged();
         }
         if (!motorOk)
         {
