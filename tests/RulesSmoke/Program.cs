@@ -14,7 +14,7 @@ RepositoryFileSizeChecks.Run(Check);
 RepositoryLanguageChecks.Run(Check);
 CSharpFileLayoutChecks.Run(Check);
 
-RulesAndNpcChecks.Run(Check);
+RulesAndNpcChecks.Run(Check); IrisChecks.Run(Check);
 WorldCarryChecks.Run(Check); SceneCastChecks.Run(Check);
 var surface = new TerrainSurface();
 Check("terreno mantém a altura da clareira inicial", surface.Height(0, 0) == 0.05);
