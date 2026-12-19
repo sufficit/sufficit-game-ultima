@@ -11,7 +11,7 @@ internal static class CharacterProfileBrowser
             "A disposable loopback API is required for the character profile test.");
         var garden = new UriBuilder(GameUrl(forceWebGl: true))
         {
-            Query = "rede=0&gpu=0&api=" + Uri.EscapeDataString(api!) + (MainThread ? "&render=main" : "")
+            Query = "rede=0&gpu=0&api=" + Uri.EscapeDataString(api!) + (MainThread ? "&render=main" : "") + RendererQuery
         };
         var page = await browser.NewPageAsync();
         var errors = TrackErrors(page);

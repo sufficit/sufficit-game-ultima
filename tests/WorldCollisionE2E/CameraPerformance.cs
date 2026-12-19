@@ -16,7 +16,7 @@ internal static partial class CameraPerformance
                 await page.RouteAsync("**/js/game-core.js*", InstrumentAsync);
                 var target = new UriBuilder(url)
                 {
-                    Query = "live=0&rede=0&render=main&gpu=0&api=http%3A%2F%2F127.0.0.1%3A19999"
+                    Query = "live=0&rede=0&render=main&gpu=0&api=http%3A%2F%2F127.0.0.1%3A19999" + RendererQuery
                 };
                 await page.GotoAsync(target.Uri.AbsoluteUri);
                 await WaitAsync(() => page.EvaluateAsync<bool>("""

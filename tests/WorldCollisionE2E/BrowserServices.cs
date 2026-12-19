@@ -25,7 +25,7 @@ internal static class BrowserServices
             var url = new UriBuilder(root)
             {
                 Query = "api=" + Uri.EscapeDataString(fixture.Api) + "&rede=0&sala=jardim&migrationTest=1" +
-                    (MainThread ? "&render=main&gpu=0" : "")
+                    (MainThread ? "&render=main&gpu=0" : "") + RendererQuery
             };
             await page.GotoAsync(url.Uri.AbsoluteUri, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 90_000 });
             var expected = Environment.GetEnvironmentVariable("ULTIMA_BUILD");

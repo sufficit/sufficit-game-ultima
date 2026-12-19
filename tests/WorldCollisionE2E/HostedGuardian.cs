@@ -31,7 +31,7 @@ internal static class HostedGuardian
             """);
         var url = new UriBuilder(GameUrl(forceWebGl: true))
         {
-            Query = MainThread ? "rede=0&gpu=0&render=main" : "rede=0&gpu=0"
+            Query = (MainThread ? "rede=0&gpu=0&render=main" : "rede=0&gpu=0") + RendererQuery
         };
         if (Environment.GetEnvironmentVariable("ULTIMA_GARDEN_API") is { Length: > 0 } api)
             url.Query = url.Query.TrimStart('?') + "&api=" + Uri.EscapeDataString(api);

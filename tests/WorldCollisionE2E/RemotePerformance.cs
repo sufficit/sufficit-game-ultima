@@ -34,7 +34,7 @@ internal static partial class RemotePerformance
         await page.RouteAsync("**/js/game-core.js*", InstrumentAsync);
         var root = new UriBuilder(url)
         {
-            Query = "live=0&rede=0&gpu=0&api=http%3A%2F%2F127.0.0.1%3A19999"
+            Query = "live=0&rede=0&gpu=0&api=http%3A%2F%2F127.0.0.1%3A19999" + RendererQuery
         };
         await page.GotoAsync(root.Uri.AbsoluteUri, new() { WaitUntil = WaitUntilState.DOMContentLoaded });
         if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ULTIMA_BUILD"))) await CheckBuildAsync(page);

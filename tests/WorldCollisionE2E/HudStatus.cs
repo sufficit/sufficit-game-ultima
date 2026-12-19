@@ -30,7 +30,7 @@ internal static class HudStatus
         };
         var pending = new TaskCompletionSource<IRoute>(TaskCreationOptions.RunContinuationsAsynchronously);
         await page.RouteAsync(Import, route => { pending.TrySetResult(route); }, new() { Times = 1 });
-        var url = new UriBuilder(GameUrl()) { Query = "render=main&live=0&rede=0" };
+        var url = new UriBuilder(GameUrl()) { Query = "render=main&live=0&rede=0" + RendererQuery };
         await page.GotoAsync(url.Uri.AbsoluteUri, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 45_000 });
         var build = await CheckBuildAsync(page);
         var status = page.Locator(".ultima-status");

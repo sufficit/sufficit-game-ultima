@@ -20,10 +20,17 @@ internal static class BrowserTest
             Query = "live=0&rede=0&api=http%3A%2F%2F127.0.0.1%3A19999" +
                 (MainThread ? "&render=main" : "") + (forceWebGl || MainThread ? "&gpu=0" : "") +
                 // ULTIMA_RENDERER=graphics runs the scenario on the Sufficit.Graphics path of the game page.
-                (Environment.GetEnvironmentVariable("ULTIMA_RENDERER") is { Length: > 0 } renderer ? "&renderer=" + renderer : "")
+                (Environment.GetEnvironmentVariable("ULTIMA_RENDERER") is { Length: > 0 } renderer ? "&renderer=" + renderer : BabylonRenderer)
         };
         return url.Uri.AbsoluteUri;
     }
+
+    /// <summary>Names Babylon.js in an address: the exit ?renderer=babylon, and what a scenario that reads the
+    /// Babylon.js scene asks for, since the deployment's default became Sufficit.Graphics.</summary>
+    internal const string BabylonRenderer = "&renderer=babylon";
+
+    /// <summary>The renderer of a scenario that runs on both: the one under test (ULTIMA_RENDERER), else Babylon.js.</summary>
+    internal static string RendererQuery => GraphicsRenderer ? "&renderer=graphics" : BabylonRenderer;
 
     internal static async Task<string?> CheckBuildAsync(IPage page)
     {

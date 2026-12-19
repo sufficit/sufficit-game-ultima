@@ -4,6 +4,10 @@ Abra o [Ultima](https://sufficit.github.io/sufficit-game-ultima/) no navegador.
 Explore a clareira e siga as dicas de interação que aparecem quando você se
 aproxima de um personagem ou objeto.
 
+O jogo usa WebGPU. Em navegadores sem WebGPU (ou sem aceleração de hardware),
+ele reabre sozinho com o renderizador anterior, em WebGL. Para usar esse
+renderizador de propósito, abra o jogo com `?renderer=babylon` no endereço.
+
 ## Controles
 
 | Ação | Teclado e mouse | Controle | Toque |

@@ -140,9 +140,25 @@ export function defaultRenderer() {
     return document.querySelector('meta[name="ultima-renderer"]')?.content || 'babylon';
 }
 
+// Whether this browser cannot start the scene at all. A missing WebGPU fails here, at once: the worker reaches the
+// same answer only after booting its .NET runtime, and the game page waits all that time.
+async function webgpuMissing() {
+    const gpu = globalThis.navigator?.gpu;
+    if (!gpu) return true;
+    // No answer in a few seconds counts as present: the worker's own start timeout still guards the page.
+    let timer;
+    const adapter = await Promise.race([
+        gpu.requestAdapter().catch(() => null),
+        new Promise((resolve) => { timer = setTimeout(() => resolve('slow'), 4000); })
+    ]);
+    clearTimeout(timer);
+    return adapter === null;
+}
+
 // The game page by its canvas id (Index with the Graphics renderer); bridge is the page's own callback reference,
 // which its input bridge calls for Escape and the touch buttons.
 export async function startHost(canvasId, page, bridge, environment, scale, levels, authoredScene = '', profile = '') {
+    if (await webgpuMissing()) throw new Error('WebGPU não está disponível neste navegador.');
     await start(document.getElementById(canvasId), page, true, bridge, scale, authoredScene, profile);
     if (levels && !await applyGraphicsOptions(scale, levels)) throw new Error('Falha ao aplicar os ajustes gráficos.');
     // The player returns where the last visit left it, by the rules of the engine (PlayerPoseRecord).

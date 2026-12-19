@@ -12,7 +12,7 @@ void Check(string name, bool ok)
 
 RepositoryFileSizeChecks.Run(Check);
 RepositoryLanguageChecks.Run(Check);
-CSharpFileLayoutChecks.Run(Check);
+CSharpFileLayoutChecks.Run(Check); RendererChoiceChecks.Run(Check);
 
 RulesAndNpcChecks.Run(Check); IrisChecks.Run(Check);
 WorldCarryChecks.Run(Check); SceneCastChecks.Run(Check);

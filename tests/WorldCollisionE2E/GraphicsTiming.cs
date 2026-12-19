@@ -17,7 +17,7 @@ internal static partial class GraphicsTiming
         var site = new Uri(Environment.GetEnvironmentVariable("ULTIMA_SITE") ?? "https://sufficit.github.io/sufficit-game-ultima/");
         var worker = await GraphicsAsync(browser, new Uri(site, "graphics-game?gpuTiming=1"));
         var main = await GraphicsAsync(browser, new Uri(site, "graphics-game?gpuTiming=1&render=main"));
-        var babylon = await BabylonAsync(browser, new Uri(site, "?live=0&rede=0&api=http%3A%2F%2F127.0.0.1%3A19999&render=main&gfx=padrao"));
+        var babylon = await BabylonAsync(browser, new Uri(site, "?live=0&rede=0&api=http%3A%2F%2F127.0.0.1%3A19999&render=main&gfx=padrao" + BabylonRenderer));
         Check(worker.Fps > 0 && main.Fps > 0 && babylon.Fps > 0, "the three paths draw frames", new { worker, main, babylon });
         Log(new { scenario = "graphics-timing", viewport = new[] { Width, Height }, worker, main, babylon });
     }

@@ -37,7 +37,8 @@ compartilhado, a API valida e grava as edições para os outros jogadores.
 ## Premissas e arquitetura
 
 - O cliente usa C# e Blazor WebAssembly. Regras, terreno, simulação e câmera
-  usam C#. O Babylon.js desenha a cena e acessa a geometria do renderizador.
+  usam C#. O Sufficit.Graphics (WebGPU) desenha a cena por padrão; o Babylon.js
+  fica em `?renderer=babylon` e onde falta WebGPU.
 - A interface usa Sufficit.Blazor.UI. A cena pode rodar em um worker, com
   fallback para a thread principal conforme o suporte do navegador.
 - A API ASP.NET Core é opcional para iniciar o jogo. Quando conectada, é a

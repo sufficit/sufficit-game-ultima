@@ -82,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [contact-main, contact-worker, guardian]
+        check: [contact-main, contact-worker, guardian, renderer-default]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -94,7 +94,7 @@ jobs:
           path: publish/wwwroot
 
       - name: Replay mirrored and centred log impacts
-        if: matrix.check != 'guardian'
+        if: matrix.check == 'contact-main' || matrix.check == 'contact-worker'
         env:
           ULTIMA_PIVOT_MODE: ${{ matrix.check == 'contact-main' && 'main' || 'worker' }}
         run: bash scripts/test-contact-pivot.sh publish/wwwroot
@@ -102,6 +102,10 @@ jobs:
       - name: Verify Guardian tool acceptance against an isolated world
         if: matrix.check == 'guardian'
         run: bash scripts/test-guardian-turn-acceptance.sh publish/wwwroot
+
+      - name: Verify the default renderer, its fallback and its exits
+        if: matrix.check == 'renderer-default'
+        run: bash scripts/test-renderer-default.sh publish/wwwroot
 
   package-pages:
     needs: [build, release-check]

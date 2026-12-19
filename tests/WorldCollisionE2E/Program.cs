@@ -112,6 +112,9 @@ try
         case "graphics-host":
             await GraphicsHostPage.RunAsync(browser);
             break;
+        case "renderer-default":
+            await RendererDefault.RunAsync(browser);
+            break;
                 case "graphics-game":
             await GraphicsGameStreaming.RunAsync(browser);
             break;

@@ -21,7 +21,7 @@ internal static partial class GuardianCpuTools
         var url = new UriBuilder(GameUrl(forceWebGl: true))
         {
             Query = $"rede=0&gpu=0&guardian=local&api={Uri.EscapeDataString(endpoint!.GetLeftPart(UriPartial.Authority))}" +
-                (MainThread ? "&render=main" : "")
+                (MainThread ? "&render=main" : "") + RendererQuery
         };
         var page = await browser.NewPageAsync();
         var errors = TrackErrors(page);

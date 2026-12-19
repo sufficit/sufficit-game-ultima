@@ -8,6 +8,8 @@
   <ItemGroup>
     <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
     <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
+    <!-- The address rule that picks the renderer on the game page and on the environment page. -->
+    <Compile Include="../../src/Browser/RendererChoice.cs" Link="Browser/RendererChoice.cs" />
     <Compile Include="../../src/Rules/*.cs" Link="Rules/%(Filename)%(Extension)" />
     <Compile Include="../../src/Npc/*.cs" Link="Npc/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsIris.cs" Link="Graphics/GraphicsIris.cs" />

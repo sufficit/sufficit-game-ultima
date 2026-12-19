@@ -1,7 +1,8 @@
 # Ultima
 
 Jogo de exploração 3D de código aberto. O cliente executa C# no navegador
-com **Blazor WebAssembly** e renderiza o mundo com **Babylon.js**. A API
+com **Blazor WebAssembly** e renderiza o mundo com **Sufficit.Graphics** (WebGPU),
+com saída para **Babylon.js** onde falta WebGPU. A API
 em **ASP.NET Core** oferece sessões e persistência no mundo compartilhado.
 
 - [Jogar no GitHub Pages](https://sufficit.github.io/sufficit-game-ultima/)
@@ -58,8 +59,10 @@ dotnet run --project tools/Ultima.Tools -c Release -- serve publish/wwwroot --po
 # abra http://localhost:8080
 ```
 
-O Babylon.js é carregado de CDN com versão fixada. O fallback na thread
-principal verifica a integridade do script com SRI.
+O Sufficit.Graphics desenha a cena em um worker de renderização (WebGPU).
+Quando o Babylon.js é o renderizador escolhido, ele é carregado de CDN com
+versão fixada; o fallback na thread principal verifica a integridade do
+script com SRI.
 [Inicialização do cliente](src/wwwroot/js/game.js)
 
 Set `ULTIMA_CHROMIUM` to an installed Chromium executable for the voice
@@ -87,7 +90,7 @@ multidões esqueléticas para medir animação, LOD e culling.
 
 | Diretório | Conteúdo |
 | --- | --- |
-| [src/](src) | Cliente Blazor WebAssembly, interface e integração com Babylon.js |
+| [src/](src) | Cliente Blazor WebAssembly, interface e integração com Sufficit.Graphics e Babylon.js |
 | [engine/Ultima.Terrain/](engine/Ultima.Terrain) | Geração de terreno em C# para WebAssembly |
 | [models/](models) | Pacotes de modelos 3D em C# |
 | [app/](app) | API em ASP.NET Core e conteúdo remoto |

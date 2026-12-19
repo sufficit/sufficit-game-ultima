@@ -9,13 +9,19 @@ namespace Ultima.Pages;
 
 public partial class EnvironmentBrowser
 {
+    private IJSObjectReference? _rendererModule;
     private IJSObjectReference? _interiorGraphics;
     private DotNetObjectReference<GraphicsHost>? _interiorHost;
 
     private async Task<bool> StartEnvironmentAsync(SceneSettings definition, HumanoidProfile? profile)
     {
-        var renderer = System.Web.HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query).Get("renderer");
-        if (renderer != "graphics")
+        // The address chooses as on the game page (RendererChoice): ?renderer=..., then the render=main and gpu=0
+        // switches of Babylon.js, then the deployment's default (the ultima-renderer meta tag of index.html). Only
+        // the Graphics scene fills _interiorGraphics: RegisterEnvironmentModelAsync tells the two renderers apart by
+        // that field.
+        _rendererModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
+        if (!RendererChoice.IsGraphics(new Uri(Navigation.Uri),
+                await _rendererModule.InvokeAsync<string>("defaultRenderer")))
             return await JS.InvokeAsync<bool>("game.init", "game-canvas", _bridge, _modelsRef,
                 _environment!.Id, _environment.Terrain, definition, profile);
 

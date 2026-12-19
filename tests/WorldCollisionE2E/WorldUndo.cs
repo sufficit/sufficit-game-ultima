@@ -12,7 +12,7 @@ internal static partial class WorldUndo
         Check(Uri.TryCreate(site, UriKind.Absolute, out var pageUrl) && api is not null &&
             Regex.IsMatch(api, @"^http://127\.0\.0\.1:[0-9]+$"), "o teste precisa de um backend descartável local");
         var proxy = pageUrl!.Scheme == "https" ? new Uri(pageUrl, "__world-test-api__/") : null;
-        var url = new UriBuilder(pageUrl) { Query = "rede=0&api=" + Uri.EscapeDataString(proxy?.AbsoluteUri ?? api!) };
+        var url = new UriBuilder(pageUrl) { Query = "rede=0&api=" + Uri.EscapeDataString(proxy?.AbsoluteUri ?? api!) + RendererQuery };
 
         var owner = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1200, Height = 720 } });
         var witness = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1200, Height = 720 } });

@@ -12,7 +12,7 @@ internal static partial class SharedEnvironmentPresence
         var garden = new UriBuilder(GameUrl(forceWebGl: true))
         {
             Query = $"live=0&gpu=0&sala={room}&api={Uri.EscapeDataString(api!)}" +
-                (MainThread ? "&render=main" : "") + (GraphicsRenderer ? "&renderer=graphics" : "")
+                (MainThread ? "&render=main" : "") + RendererQuery
         };
         var first = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1100, Height = 720 } });
         var second = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1100, Height = 720 } });

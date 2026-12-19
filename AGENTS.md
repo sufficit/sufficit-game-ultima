@@ -1,7 +1,8 @@
 # Agent instructions for Ultima
 
-Ultima is an open-source C# and Blazor WebAssembly game. Babylon.js renders its
-3D world through WebGL or WebGPU. See [PROJECT.md](PROJECT.md) for the game
+Ultima is an open-source C# and Blazor WebAssembly game. Sufficit.Graphics
+renders its 3D world through WebGPU. Babylon.js stays behind `?renderer=babylon`
+and as the exit where WebGPU is missing. See [PROJECT.md](PROJECT.md) for the game
 overview and [README.md](README.md) for the repository map.
 
 ## Build and validation

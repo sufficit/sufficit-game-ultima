@@ -2,15 +2,16 @@
 
 O cliente usa Blazor WebAssembly no .NET 10. C# executa na máquina do jogador e
 já responde pela interface, pelas regras, pelos modelos, pelo terreno e pela
-simulação de movimento do jogador. Babylon.js desenha a cena, consulta as
-malhas e aplica a posição da câmera calculada pelo C#. O backend ASP.NET Core é opcional para iniciar o jogo e atua
+simulação de movimento do jogador. O Sufficit.Graphics desenha a cena por
+padrão (WebGPU); o Babylon.js (`?renderer=babylon`, e a saída onde falta WebGPU)
+também a desenha, consulta as malhas e aplica a posição da câmera calculada pelo C#. O backend ASP.NET Core é opcional para iniciar o jogo e atua
 como autoridade do mundo compartilhado quando conectado.
 
 ```mermaid
 flowchart LR
     UI["Blazor WASM · C# e Sufficit.Blazor.UI"]
     DOM["JavaScript · entrada e APIs do navegador"]
-    Scene["Babylon.js · cena e renderização"]
+    Scene["Sufficit.Graphics · cena e renderização (Babylon.js em ?renderer=babylon)"]
     Terrain["WebAssembly · terreno e simulação em C#"]
     API["ASP.NET Core · mundo compartilhado"]
     UI <-->|JS interop| DOM
@@ -22,8 +23,9 @@ flowchart LR
 ## One engine and a continuous world
 
 The garden and office open through the same engine and render loop. C#
-handles input, movement, animation, camera behavior and collision. Babylon.js
-draws the scene and resolves geometry queries. The environment catalog
+handles input, movement, animation, camera behavior and collision. Sufficit.Graphics
+draws the scene by default; Babylon.js (`?renderer=babylon`) still draws it and
+resolves geometry queries. The environment catalog
 supplies the content.
 
 The garden uses a procedural heightfield. The office supplies geometry,

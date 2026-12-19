@@ -138,7 +138,7 @@ static partial class MobileLayout
         var site = Environment.GetEnvironmentVariable("ULTIMA_SITE") ?? "https://sufficit.github.io/sufficit-game-ultima/";
         var url = new UriBuilder(new Uri(site))
         {
-            Query = $"live=0&rede=0&api={Uri.EscapeDataString(IsolatedApi)}&render=main&gpu=0"
+            Query = $"live=0&rede=0&api={Uri.EscapeDataString(IsolatedApi)}&render=main&gpu=0" + RendererQuery
         };
         await page.GotoAsync(url.Uri.AbsoluteUri, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 45_000 });
         // Boot por sondagem, em até três rodadas com recarga: o runtime WASM pode estagnar por

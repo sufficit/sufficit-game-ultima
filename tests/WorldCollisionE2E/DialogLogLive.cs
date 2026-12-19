@@ -32,7 +32,7 @@ internal static partial class DialogLogLive
         var apiBase = (proxy?.AbsoluteUri ?? api!).TrimEnd('/');
         var url = new UriBuilder(siteUrl)
         {
-            Query = "rede=0&api=" + Uri.EscapeDataString(apiBase) + (MainThread ? "&render=main&gpu=0" : "")
+            Query = "rede=0&api=" + Uri.EscapeDataString(apiBase) + (MainThread ? "&render=main&gpu=0" : "") + RendererQuery
         }.Uri.AbsoluteUri;
 
         await using var context = await browser.NewContextAsync(new()

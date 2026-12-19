@@ -1,5 +1,5 @@
 # Documentação do Ultima
-[Graphics migration checkpoint — 12 December](activities/202612121005-ultima-session-handoff.md)
+[Default renderer switched — 18 December](activities/202612182019-graphics-default-renderer.md) · [Graphics migration checkpoint — 12 December](activities/202612121005-ultima-session-handoff.md)
 ## Jogar
 
 - [Guia do jogador](USAGE-JOGO.md) — controles, coleta, Guardiã e multiplayer. [Touch action wheel](activities/202612012200-touch-action-wheel.md). [Scene cast](activities/202612020330-scene-cast.md). [Skinned cast](activities/202612022036-skinned-scene-cast.md). [Cast hair and eyewear](activities/202612022248-cast-hair-and-eyewear.md). [Handoff 2026-12-02](activities/202612021900-handoff-avatar-carry-wheel-cast.md).

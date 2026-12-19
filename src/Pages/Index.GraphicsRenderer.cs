@@ -6,19 +6,20 @@ namespace Ultima.Pages;
 
 public partial class Index
 {
-    // ?renderer=graphics draws the game with Sufficit.Graphics instead of Babylon.js (docs/PLAN-GRAPHICS-RENDERER.md,
-    // checkpoint 9): the same page, interface and live session over the scene of js/graphics-game.js. What the scene
-    // does not draw yet is simply absent; calls to window.game it does not understand are ignored.
+    // The game page draws with Sufficit.Graphics (docs/PLAN-GRAPHICS-RENDERER.md, checkpoint 10;
+    // decisions/default-renderer-graphics.md): the same page, interface and live session over the scene of
+    // js/graphics-game.js. ?renderer=babylon keeps Babylon.js through window.game. What the scene does not draw
+    // yet is simply absent; calls to window.game it does not understand are ignored.
     private IJSObjectReference? _graphicsModule;
     private DotNetObjectReference<GraphicsHost>? _graphicsHost;
 
-    // The address chooses with ?renderer=graphics or ?renderer=babylon; otherwise the deployment's default applies
-    // (the ultima-renderer meta tag of index.html).
+    // The address chooses with ?renderer=graphics or ?renderer=babylon; render=main and gpu=0 keep Babylon.js;
+    // otherwise the deployment's default applies (the ultima-renderer meta tag of index.html). See RendererChoice.
     private async Task<bool> UseGraphicsRendererAsync()
     {
-        var query = System.Web.HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query).Get("renderer");
         _graphicsModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/graphics-game.js");
-        return (query ?? await _graphicsModule.InvokeAsync<string>("defaultRenderer")) == "graphics";
+        return RendererChoice.IsGraphics(new Uri(Navigation.Uri),
+            await _graphicsModule.InvokeAsync<string>("defaultRenderer"));
     }
 
     // Starts the renderer chosen: Babylon.js through window.game, or the Graphics scene.

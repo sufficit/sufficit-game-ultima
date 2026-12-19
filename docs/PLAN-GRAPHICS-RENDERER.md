@@ -23,10 +23,11 @@ graphics"). This revises the 2026-11-29 scope, which treated the library as
 a visualisation component and Ultima only as a test bench. Working rules
 until the maintainer says otherwise:
 
-- Babylon.js stays as the default renderer while the Graphics path is built
+- Babylon.js stayed as the default renderer while the Graphics path was built
   behind `?renderer=graphics`. The switch of the default, and the removal of
   Babylon.js with it (the library shows a message where WebGPU is missing),
-  needs scene parity and the maintainer's approval.
+  needed scene parity and the maintainer's approval. The 2026-12-18 decision
+  below switched the default; the removal is still pending.
 - Capabilities a viewer would also use (skinning, instancing, streamed
   height-field terrain, picking, shadows, weather) go into Sufficit.Graphics
   through its own repository and review. Game rules stay in Ultima.
@@ -362,7 +363,16 @@ until the maintainer says otherwise:
      sustained contact blocks interpolation to an already clear peer position.
      RulesSmoke covers the delayed correction and ordinary contact. The same
      browser scenario passed on Babylon WebGL in worker and main-thread modes.
-10. Pending. Default switch and Babylon.js removal, with the maintainer.
+10. In progress. Default switch and Babylon.js removal, with the maintainer.
+   - Done on 2026-12-18, at the maintainer's request ("migre para o Sufficit.Graphics"):
+     the default is Sufficit.Graphics ([decision](../decisions/default-renderer-graphics.md),
+     [activity](activities/202612182019-graphics-default-renderer.md)). Babylon.js stays behind
+     `?renderer=babylon`, behind `render=main` and `gpu=0`, and as the exit where WebGPU is
+     missing; its scene core loads only when it starts. The Pages workflow runs the `renderer-default`
+     scenario on the published artifact before each deployment.
+   - Not yet: the removal of the Babylon.js scene files. It waits for the scenarios that read
+     Babylon.js state to pass on Graphics (`terrain-cache`, `terrain-seams`, `browser-services`,
+     `shared-environment`, `camera-views`) and for the maintainer's decision.
 10b. Pending. Multitasking, requested by the maintainer on 2026-11-30 ("e multi task também se possível").
    Two routes, measured before choosing:
    - Several workers (available now): keep the scene and renderer in the rendering worker and move heavy, separable

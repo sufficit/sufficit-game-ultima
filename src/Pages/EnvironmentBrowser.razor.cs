@@ -108,6 +108,9 @@ public partial class EnvironmentBrowser : IAsyncDisposable
     {
         _disposed = true;
         await DisposeInteriorGraphicsAsync();
+        // The module asked for the deployment's default renderer outlives the scene changes; it goes with the page.
+        try { await (_rendererModule?.DisposeAsync() ?? ValueTask.CompletedTask); }
+        catch (Microsoft.JSInterop.JSDisconnectedException) { }
         _bridge?.Dispose();
         _modelsRef?.Dispose();
     }
