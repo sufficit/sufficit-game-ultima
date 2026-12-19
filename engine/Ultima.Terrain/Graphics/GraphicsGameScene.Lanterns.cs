@@ -17,8 +17,16 @@ internal sealed partial class GraphicsGameScene
     // Babylon.js point lights on standard materials fade linearly to their range, while this renderer's fall with the
     // square of the distance, so no factor matches at every distance. Measured with the lantern-parity scenario after
     // the light-parity fit: a lit lantern adds 0.043 to the night frame in Babylon.js and 0.012, 0.024 and 0.033 here
-    // at 10, 25 and 40; 40 gives a comparable pool without clipping near the post. ?lampScale= overrides it.
+    // at 10, 25 and 40; 40 gives a comparable pool without clipping near the post. ?lampScale= overrides it (the night
+    // figure; LampDayRatio below scales it by day).
     internal float LampScale { get; set; } = 40;
+
+    // By day the light is LampScale times this: by the formulas above, 40 made a 2000 lm lantern's pool 3.5 to 6.3
+    // times the sun at its zenith on ground facing the light within 2 m of the post; 0.2 (8) puts 1.3 times that sun
+    // at the post's foot and 0.7 of it at 2 m, against 0.9 and 0.7 in Babylon.js under the linear falloff assumed
+    // above, and blends in between. A shorter post gets less, in proportion to the square of its height
+    // (WorldLanterns.Scale).
+    internal float LampDayRatio { get; set; } = .2f;
 
     /// <summary>Lanterns shining, for the measurement probe.</summary>
     internal int LitLanterns => _lanterns.Count(lantern => lantern.Light.Light!.Intensity > 0);
@@ -76,13 +84,15 @@ internal sealed partial class GraphicsGameScene
     {
         if (_lanterns.Count == 0) return;
         var avatars = AvatarPositions();
+        var daylight = _light[WorldLighting.Daylight];
         foreach (var lantern in _lanterns)
         {
             var s = lantern.Settings;
             var active = WorldLanterns.Active(s[5], s[3], s[2], s[4], lantern.X, lantern.Z, avatars);
+            var scale = (float)WorldLanterns.Scale(LampScale, LampScale * LampDayRatio, daylight, s[0] + .17);
             lantern.Lit.Visible = active;
             lantern.Unlit.Visible = !active;
-            lantern.Light.Light!.Intensity = active ? (float)WorldLanterns.Intensity(s[3], s[2]) * LampScale : 0;
+            lantern.Light.Light!.Intensity = active ? (float)WorldLanterns.Intensity(s[3], s[2]) * scale : 0;
         }
     }
 }

@@ -39,6 +39,9 @@ internal sealed partial class GraphicsGameScene
     {
         _renderer = renderer;
         if (_interior is { } interior) ApplyInteriorLighting(renderer.Lighting, interior.Background);
+        // Babylon.js casts shadows from the sun only; the renderer's default cube shadows from the two strongest garden
+        // lanterns darkened everything within their reach (the capture of 2026-12-19).
+        else renderer.Lighting.PointShadows = 0;
     }
 
     /// <summary>Advances movement, camera and light by <paramref name="delta"/> seconds before a frame.</summary>

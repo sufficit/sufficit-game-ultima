@@ -47,6 +47,20 @@ internal static class WorldLanterns
         return nominal + (MaximumIntensity - nominal) * fraction;
     }
 
+    /// <summary>Height above the ground of the lantern light the day figure was derived for (a 3 m pole).</summary>
+    internal const double DayLightHeight = 3.17;
+
+    /// <summary>
+    /// Candela scale of a lantern light at a daylight level (0 at night, 1 by day): the night figure, the day one times
+    /// the square of its height ratio when the light hangs lower than <see cref="DayLightHeight"/>, or between, with the
+    /// level kept to its range.
+    /// </summary>
+    internal static double Scale(double night, double day, double daylight, double height)
+    {
+        var ratio = Math.Min(1, Math.Max(0, height) / DayLightHeight);
+        return night + (day * ratio * ratio - night) * Math.Clamp(daylight, 0, 1);
+    }
+
     /// <summary>
     /// Whether a lantern shines: enabled, with some output, and either without a sensor or with an avatar within the
     /// activation distance on the horizontal plane. <paramref name="avatars"/> holds (x, z) pairs.

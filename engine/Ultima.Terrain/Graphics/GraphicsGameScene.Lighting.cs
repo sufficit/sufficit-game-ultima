@@ -1,3 +1,7 @@
+using System.Numerics;
+using Sufficit.Graphics;
+using Sufficit.Graphics.WebGpu;
+
 namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
@@ -49,5 +53,21 @@ internal sealed partial class GraphicsGameScene
         lighting.AmbientOcclusion = _occlusionPercent / 100f;
         lighting.Background = new((float)_light[WorldLighting.FogColor], (float)_light[WorldLighting.FogColor + 1],
             (float)_light[WorldLighting.FogColor + 2]);
+        // The renderer draws its default sun only while the scene has no light at all, and the lanterns are lights: with
+        // the garden's lanterns placed, day lost its sun and its shadows. The sun also travels as a light of the scene,
+        // with the same direction, colour and intensity, so the shader receives the record it was calibrated with.
+        PlaceSun(lighting.SunDirection, lighting.SunColor, lighting.SunIntensity);
+    }
+
+    private Node? _sun;
+
+    // The sun as a directional light node of the scene: the renderer reads its travel direction from the node's local -Z.
+    private void PlaceSun(Vector3 travel, Vector3 color, float intensity)
+    {
+        if (_sun is null) Scene.Add(_sun = new Node("sun") { Light = new Light { Name = "sun", Kind = LightKind.Directional } });
+        _sun.Rotation = WorldSun.Rotation(travel);
+        _sun.Light!.Color = color;
+        _sun.Light.Intensity = intensity;
+        _sun.Visible = intensity > 0;
     }
 }

@@ -36,6 +36,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"grassRange\":").Append(Number(GrassQuality[0]));
         json.Append(",\"grassDivisions\":").Append(GrassQuality[2]);
         json.Append(",\"shadowPassEnabled\":").Append(_renderer?.Lighting.Shadows == true ? "true" : "false");
+        json.Append(",\"sceneSun\":").Append(Number(_sun?.Light?.Intensity ?? 0));
         json.Append(",\"environmentIntensity\":").Append(Number(_renderer?.Lighting.EnvironmentIntensity));
         json.Append(",\"hemisphereIntensity\":").Append(Number(_renderer?.Lighting.HemisphereIntensity));
         json.Append(",\"ambientOcclusion\":").Append(Number(_renderer?.Lighting.AmbientOcclusion));
