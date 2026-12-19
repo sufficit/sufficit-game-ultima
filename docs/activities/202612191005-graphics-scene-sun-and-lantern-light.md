@@ -65,14 +65,31 @@ The lantern colour was not changed: it is the players' data.
 
 ## Validation and delivery
 
-- `RulesSmoke`: 653 checks pass, none fails (13:15 and 13:23 UTC, on the final rules).
-- JavaScript suite (`node --test tests/*.test.mjs`): 44 of 44.
-- The engine, the client and `dotnet publish` (no trimming) built with no error on the tree before
-  the interior file was restored to the published version; that file is byte for byte the one of
-  `6b3ae3c`. The published build is the Pages workflow's.
+- `RulesSmoke`: 653 checks pass, none fails (13:15, 13:23 and 14:10 UTC, the last on the final tree).
+- JavaScript suite (`node --test tests/*.test.mjs`): 44 of 44 (13:39 UTC), and it passes again on the
+  final tree (14:10 UTC).
+- On the final tree (`57cb25c`, the interior file byte for byte the one of `6b3ae3c`): the engine
+  built with no error (13:54 UTC), then the client and `dotnet publish` without rebuilding (14:09 and 14:10 UTC).
+  Earlier local build attempts ended without a build (the compiler ran out of memory, or the container's
+  memory guard killed it); they are not results of the change. The published build is the Pages workflow's.
 - Limits: the drawn scene was not seen. This container has no WebGPU adapter, so the figures above
   come from the shader's formulas and the scene's constants, not from pixels. `light-parity` and
   `lantern-parity` were not run again. The Babylon.js falloff is the linear one recorded by the
   first calibration; its bundle was not re-read. The Babylon.js comparison for the day figure
   assumes that falloff.
 - The maintainer confirms the look on a real GPU.
+
+Delivery: published to `main` on 2026-12-19 in America/Sao_Paulo, at 11:11, as commit `28c721d` on top of
+`6b3ae3c`. The Pages workflow (run 50497395294) built the client, passed its four `release-check` jobs
+(`guardian`, `contact-main`, `contact-worker`, `renderer-default`) and deployed at 11:27.
+
+Check of the published build, between 11:29 and 11:30 on the same day, from this machine without a browser, against
+<https://sufficit.github.io/sufficit-game-ultima/>:
+
+- `build.json` and the `ultima-build` meta tag name `28c721d`, and the `ultima-renderer` meta tag reads `graphics`.
+- Every file the page and its loader declare (4 in the page's integrity table, 65 in the loader's resource table)
+  answers HTTP 200 with its declared SHA-256. The site serves the build the workflow's scenarios ran on.
+- Not run: a browser scenario on the production site from this machine. In every reading during this check its
+  anonymous memory was above the 1000 MB from which the scenario starts, the scenario harness is not built in this
+  workspace, and this container draws no WebGPU frame (software rendering fails at the pixel readback). `sceneSun`
+  was not read on the live site, and nothing of the look was seen.
