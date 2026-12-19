@@ -84,5 +84,21 @@ Limitations:
 - Five earlier attempts of the same run ended without a verdict (a bench site left incomplete by an interrupted
   publish, and the container's memory guard). They are not results of the change.
 
-Delivery: `main`, in the commit that carries this record. The check of the published build follows in this
-section.
+Delivery: published to `main` on 2026-12-18 in America/Sao_Paulo, at 23:11, as commit `eb933aa` on top of `04bb9f1`. The
+Pages workflow (run 50430055763) built with ahead-of-time compilation, passed its four `release-check` jobs and
+deployed at 23:24. Its `renderer-default` job ran the scenario on the built artifact in 53 s.
+
+Check of the published build, at 23:41 on the same day, from this machine's Chromium with software rendering against
+<https://sufficit.github.io/sufficit-game-ultima/>:
+
+- `build.json` and the `ultima-build` meta tag name `eb933aa`, and the `ultima-renderer` meta tag reads `graphics`.
+- `js/graphics-worker.js`, `js/graphics-game.js` and `js/game-core.js` are byte-identical (SHA-256) to the locally
+  validated bench. The .NET payloads were not compared: the workflow builds them ahead of time.
+- Scenario `renderer-default` on the production site: passed in 34 s. Opened without a renderer, the page asked for
+  `js/graphics-worker.js` and for none of `game-core.js`, `game-worker.js` and `babylon.js`, then reloaded onto
+  `?renderer=babylon&gpu=0` keeping `live=0` and `rede=0`. The reload came 15.8 s after the page was opened when only
+  the rendering worker's adapter was refused, and 4.8 s when the page's own adapter was refused. `?renderer=babylon`,
+  `gpu=0` and `render=main` started Babylon.js on the production site without a Graphics scene. The scenario checks
+  the requests each page makes and where it navigates; it does not read the console, so page errors were not checked.
+- Two earlier runs of this check from this machine did not reach the scenario (the site still served `40182a1`; the
+  container's memory stayed above the scenario's start threshold). They are not results.
