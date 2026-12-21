@@ -14,10 +14,12 @@ internal static partial class BrowserExports
     /// <summary>
     /// Starts the Sufficit.Graphics scene on <paramref name="canvas"/> (an OffscreenCanvas in the rendering worker).
     /// <paramref name="hostModuleUrl"/> is the absolute URL of the library's worker host module.
+    /// <paramref name="lampScale"/> and <paramref name="lampDayRatio"/> override the garden lanterns' light while
+    /// calibrating; NaN keeps the scene's defaults.
     /// </summary>
     [JSExport]
     internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio,
-        bool gpuTiming, string assetBase, double epochMs, string authoredScene, string profile)
+        bool gpuTiming, string assetBase, double epochMs, string authoredScene, string profile, double lampScale, double lampDayRatio)
     {
         var authored = authoredScene.Length == 0 ? null :
             JsonSerializer.Deserialize(authoredScene, EnvironmentJson.Default.SceneSettings);
@@ -25,6 +27,8 @@ internal static partial class BrowserExports
             throw new InvalidDataException("Invalid authored environment.");
         var scene = new GraphicsGameScene(authored) { AssetBase = assetBase };
         if (double.IsFinite(epochMs)) scene.WorldEpochMs = epochMs;
+        if (double.IsFinite(lampScale)) scene.LampScale = (float)lampScale;
+        if (double.IsFinite(lampDayRatio)) scene.LampDayRatio = (float)lampDayRatio;
         if (authored is null) _ = scene.ScatterSceneryAsync();
         else
         {

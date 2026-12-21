@@ -47,19 +47,36 @@ internal static class WorldLanterns
         return nominal + (MaximumIntensity - nominal) * fraction;
     }
 
-    /// <summary>Height above the ground of the lantern light the day figure was derived for (a 3 m pole).</summary>
-    internal const double DayLightHeight = 3.17;
+    /// <summary>Height above the ground of the lantern light the candela figures were derived for (a 3 m pole).</summary>
+    internal const double ReferenceHeight = 3.17;
 
     /// <summary>
-    /// Candela scale of a lantern light at a daylight level (0 at night, 1 by day): the night figure, the day one times
-    /// the square of its height ratio when the light hangs lower than <see cref="DayLightHeight"/>, or between, with the
-    /// level kept to its range.
+    /// Candela scale of a lantern light at a daylight level (0 at night, 1 by day) and at a light height: the night and
+    /// day figures blended by the level, times the square of the height ratio when the light hangs lower than
+    /// <see cref="ReferenceHeight"/>, so that every post gives the same light at its foot. The light falls with the
+    /// square of the distance, so a shorter post would otherwise burn the ground under it.
     /// </summary>
     internal static double Scale(double night, double day, double daylight, double height)
     {
-        var ratio = Math.Min(1, Math.Max(0, height) / DayLightHeight);
-        return night + (day * ratio * ratio - night) * Math.Clamp(daylight, 0, 1);
+        var ratio = Math.Min(1, Math.Max(0, height) / ReferenceHeight);
+        return (night + (day - night) * Math.Clamp(daylight, 0, 1)) * ratio * ratio;
     }
+
+    /// <summary>
+    /// Candela per unit of intensity of the garden scene's lantern lights (<c>GraphicsGameScene.Lanterns.cs</c>). The
+    /// renderer falls with the square of the distance inside the range window, so the figure is set by the peak of the
+    /// pool, not by the mean of the frame: at 10 the strongest lantern the model allows lights the foot of any post to
+    /// 3 units of irradiance (<see cref="FootIrradiance"/>), 0.43 on ground of albedo 0.45, under the 0.76 from which
+    /// the renderer's tone mapper starts turning a colour towards white.
+    /// </summary>
+    internal const double SceneCandela = 10;
+
+    /// <summary>
+    /// Irradiance the garden scene's lantern light gives the ground at the foot of its post, on ground facing the
+    /// light: its candela at night after <see cref="Scale"/>, over the square of its height in metres.
+    /// </summary>
+    internal static double FootIrradiance(double intensity, double height) =>
+        intensity * SceneCandela * Scale(1, 1, 0, height) / Math.Max(height * height, 1e-6);
 
     /// <summary>
     /// Whether a lantern shines: enabled, with some output, and either without a sensor or with an avatar within the

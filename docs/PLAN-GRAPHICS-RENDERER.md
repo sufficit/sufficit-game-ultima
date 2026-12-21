@@ -143,14 +143,14 @@ until the maintainer says otherwise:
      75 m from the camera along the engine's sky directions, shown by the
      engine's levels; `light-parity` checks the sun shows by day only. The
      renderer fogs them and the moon has no phase yet.
-   - Sun as a light of the scene done (2026-12-19): the renderer draws its
-     default sun only while the scene has no light, and the lanterns are
-     lights, so the garden's day had lost its sun, its hemisphere and its
-     shadows. The sun now also travels as a directional light node
-     (`GraphicsGameScene.Lighting.cs`, rotation from `WorldSun`), the
-     garden's lanterns cast no cube shadows (Babylon.js casts none) and by
-     day their light drops to a fifth of its night candela. See
-     [the activity](activities/202612191005-graphics-scene-sun-and-lantern-light.md).
+   - Sun as a light of the scene done (2026-12-19): the renderer draws its default sun only while the scene has no
+     light, so with the lanterns placed the day had lost its sun and shadows. The sun also travels as a directional
+     light node (`GraphicsGameScene.Lighting.cs`, rotation from `WorldSun`) and the garden's lanterns cast no cube
+     shadows (Babylon.js casts none). See [the activity](activities/202612191005-graphics-scene-sun-and-lantern-light.md).
+   - Lantern light by the peak of its pool done (2026-12-21): the candela scale fitted to the mean luminance of the
+     frame had saturated the garden's lanterns; it is now `WorldLanterns.SceneCandela` (10), a shorter post gives less
+     light by day and by night, and by day the light is three tenths of the night figure (`?lampScale=` and
+     `?lampDayRatio=` override both). See [the decision](../decisions/lantern-light-calibration.md) and [the activity](activities/202612210400-lantern-light-peak-and-short-posts.md).
    - Not yet: the sky dome, the moon's phase, the current scrolling the
      ripples, wind on catalog shrubs, and the GPU cost of the fog (not
      measured).

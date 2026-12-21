@@ -4,6 +4,10 @@ Recorded on 2026-12-19 in America/Sao_Paulo, at `main` `6b3ae3c` plus the change
 [the renderer plan](../PLAN-GRAPHICS-RENDERER.md), checkpoint 6 (lighting), and follows
 [the default renderer switch](202612182019-graphics-default-renderer.md).
 
+Revised on 2026-12-21: the sun and the cube shadows stay as recorded here; the lantern scale of 40
+and the fifth by day saturated the garden's lanterns and were replaced. See
+[the later activity](202612210400-lantern-light-peak-and-short-posts.md).
+
 ## Investigation
 
 ### Request

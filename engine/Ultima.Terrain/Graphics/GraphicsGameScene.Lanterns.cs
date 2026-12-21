@@ -14,19 +14,22 @@ internal sealed partial class GraphicsGameScene
     private readonly Material _lanternMetal = new() { Name = "lantern-metal", BaseColorFactor = new(.16f, .13f, .09f, 1), MetallicFactor = .2f, RoughnessFactor = .7f };
     private readonly Material _unlitGlass = new() { Name = "lantern-glass-unlit", BaseColorFactor = new(.30f, .27f, .21f, 1), MetallicFactor = 0, RoughnessFactor = .4f };
 
-    // Babylon.js point lights on standard materials fade linearly to their range, while this renderer's fall with the
-    // square of the distance, so no factor matches at every distance. Measured with the lantern-parity scenario after
-    // the light-parity fit: a lit lantern adds 0.043 to the night frame in Babylon.js and 0.012, 0.024 and 0.033 here
-    // at 10, 25 and 40; 40 gives a comparable pool without clipping near the post. ?lampScale= overrides it (the night
-    // figure; LampDayRatio below scales it by day).
-    internal float LampScale { get; set; } = 40;
+    // The garden's lantern lights carry WorldLanterns.SceneCandela per unit of the engine's intensity: 10 puts a
+    // 2000 lm lantern (2.7) on a 3 m post at 27 cd. Sufficit.Graphics 1.0.132 falls with the square of the distance
+    // inside the 7 m range window, so on ground of albedo 0.45 that light adds about 0.35 to the green channel at the
+    // post's foot, 0.20 at 2 m and 0.014 at 5 m, under the 0.76 from which the renderer's tone mapper starts turning a
+    // colour towards white, and the fog scatters a quarter of the haze it did from the former figure. That figure,
+    // 40, was fitted to the mean luminance of the night frame with the default 13 lm lantern (lantern-parity): the
+    // mean hid the peak, and the garden's 500 to 2000 lm lanterns saturated every surface within 2 to 3 m of their
+    // posts, burned white at the foot of the short ones and washed the whole night green through the fog (2026-12-19
+    // and 2026-12-21). ?lampScale= overrides it.
+    internal float LampScale { get; set; } = (float)WorldLanterns.SceneCandela;
 
-    // By day the light is LampScale times this: by the formulas above, 40 made a 2000 lm lantern's pool 3.5 to 6.3
-    // times the sun at its zenith on ground facing the light within 2 m of the post; 0.2 (8) puts 1.3 times that sun
-    // at the post's foot and 0.7 of it at 2 m, against 0.9 and 0.7 in Babylon.js under the linear falloff assumed
-    // above, and blends in between. A shorter post gets less, in proportion to the square of its height
-    // (WorldLanterns.Scale).
-    internal float LampDayRatio { get; set; } = .2f;
+    // By day the light is LampScale times this: 3 cd per unit of intensity keeps the 2000 lm lantern's pool (0.11 at
+    // the foot of its post, 0.06 at 2 m) near the ground's share of the low winter sun (0.06) and under the summer
+    // sun's (0.20), so by day the lanterns read as path lights and never outshine the sun. The night keeps the full
+    // figure; the engine's daylight level blends the two. ?lampDayRatio= overrides it.
+    internal float LampDayRatio { get; set; } = .3f;
 
     /// <summary>Lanterns shining, for the measurement probe.</summary>
     internal int LitLanterns => _lanterns.Count(lantern => lantern.Light.Light!.Intensity > 0);

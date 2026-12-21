@@ -11,6 +11,10 @@ const pendingStats = new Map();
 const gpuTiming = new URLSearchParams(location.search).get('gpuTiming') === '1';
 // ?at=<epoch ms> fixes the world instant the scene lights (captures and calibration).
 const epoch = Number(new URLSearchParams(location.search).get('at')) || NaN;
+// ?lampScale=<candela per intensity unit> and ?lampDayRatio=<day share> override the garden lanterns' light
+// (NaN keeps the scene's defaults).
+const lampScale = Number(new URLSearchParams(location.search).get('lampScale')) || NaN;
+const lampDayRatio = Number(new URLSearchParams(location.search).get('lampDayRatio')) || NaN;
 
 // Main-thread mode: the Blazor page answers through its .NET reference and receives the decoded ground tiles.
 import { tileSize } from './graphics-ground-tiles.js';
@@ -95,7 +99,7 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
         }
         else if (msg.type === 'fatal') document.documentElement.dataset.graphicsGame = 'error: ' + msg.message;
     });
-    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming, epoch, authoredScene, profile }, [off]);
+    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming, epoch, lampScale, lampDayRatio, authoredScene, profile }, [off]);
     // Test hook: the same world updates the live session sends (kind: edits, placements, remotes).
     globalThis.ultimaGraphicsWorld = (kind, json) => worker?.postMessage({ type: 'world', kind, json });
     if (!authoredScene && weatherPreference() !== 'clear') globalThis.ultimaGraphicsWorld('weather', weatherPreference());
