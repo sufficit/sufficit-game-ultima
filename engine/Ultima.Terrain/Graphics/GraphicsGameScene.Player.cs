@@ -44,7 +44,7 @@ internal sealed partial class GraphicsGameScene
         var moving = !_frozen && (_input[0] != 0 || _input[1] != 0 || _input[2] != 0 || _input[3] != 0);
         var (forwardX, forwardZ) = moving ? CameraForward() : (0, 0);
         // With tunnels in the world the engine needs the body's own height to tell the gallery from the roof above it.
-        var tunnels = BrowserExports.WorldEditState()[1] != 0;
+        var tunnels = BrowserExports.WorldHasTunnels();
         var bodyY = PlayerHeightOnGround;
         var result = BrowserExports.MovePlayer(_x, bodyY, _z, _yaw, forwardX, forwardZ, _frozen ? 0 : _input[0],
             _frozen ? 0 : _input[1], _frozen ? 0 : _input[2], _frozen ? 0 : _input[3], _input[6] != 0, delta, tunnels);

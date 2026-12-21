@@ -41,6 +41,9 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] WorldEditState() => [_worldEdits.HasGeometry ? 1 : 0, _worldEdits.HasTunnels ? 1 : 0];
 
+    // The tunnel flag alone, for the movement and camera traces that read it every frame.
+    internal static bool WorldHasTunnels() => _worldEdits.HasTunnels;
+
     [JSExport]
     internal static bool WorldCutsScenery(double x, double z) => _worldEdits.CutsScenery(x, z);
 

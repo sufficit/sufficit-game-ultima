@@ -92,3 +92,15 @@ The lantern colour was not changed: it is the players' data.
   come from the shader's formulas and the scene's constants, not from pixels. `lantern-parity` and
   `light-parity` were not run. The edge of the ground cover is a hypothesis. The maintainer confirms
   the look on a real GPU.
+
+Delivery: published to `main` on 2026-12-21 in America/Sao_Paulo, at 04:32, as commit `effe823` on top of
+`4043b71`. The Pages workflow (run 50752091175) built the client, passed its checks and deployed at 04:45.
+
+Check of the published build, about 06:00 on the same day, from this machine without a browser, against
+<https://sufficit.github.io/sufficit-game-ultima/>:
+
+- `build.json` names `effe823`, and the `ultima-renderer` meta tag reads `graphics`.
+- Every file the page and its loader declare (4 in the page's integrity table, 65 in the loader's resource
+  table) answers HTTP 200 with its declared SHA-256.
+- Not run: a browser scenario on the production site, and the night look on a real GPU. The maintainer
+  confirms the look.

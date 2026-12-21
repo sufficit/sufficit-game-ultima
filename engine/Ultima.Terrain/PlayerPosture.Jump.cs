@@ -6,6 +6,8 @@ internal sealed partial class PlayerPosture
 {
     // Seconds of grounded preparation for a tap or a fully held jump.
     internal const double TakeoffDelay = 0.10, MaxChargeTime = 0.28;
+    // Seconds a press made in the air waits for the touchdown.
+    internal const double JumpBufferTime = 0.12;
     // Metres per second at takeoff. The apex is about 0.62 m.
     internal const double TakeoffSpeed = 3.5;
     // Crouch fractions, on the same scale as the crouching posture.
@@ -61,6 +63,7 @@ internal sealed partial class PlayerPosture
     internal void CancelJumpInput()
     {
         _jumpRequested = _jumpHeld = _jumpReleased = false;
+        _jumpBuffer = 0;
         _takeoff = -1;
         _heldTime = 0;
     }

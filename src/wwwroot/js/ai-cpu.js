@@ -29,6 +29,12 @@
     let stallTimer = null, thinkTimer = null, dlPrev = null;
     const debug = { lastError: null, events: [] };
 
+    // The browser can refuse its storage on every call (private modes, embedded frames). The engine then keeps its
+    // preferences for this tab only, instead of failing a model load or a model switch over a saved flag.
+    function readPref(key) { try { return localStorage.getItem(key); } catch { return null; } }
+    function writePref(key, value) { try { localStorage.setItem(key, value); } catch { /* storage optional */ } }
+    function removePref(key) { try { localStorage.removeItem(key); } catch { /* storage optional */ } }
+
     function log(kind, data) {
         debug.events.push({ t: new Date().toISOString(), kind, data: String(data == null ? '' : data).slice(0, 200) });
         if (debug.events.length > 80) debug.events.shift();
@@ -39,7 +45,7 @@
     function modelKeyDefault() {
         const q = new URLSearchParams(location.search).get('iacpu');
         if (Object.hasOwn(MODELS, q)) return q;
-        const saved = localStorage.getItem(PREF + '-modelo');
+        const saved = readPref(PREF + '-modelo');
         return Object.hasOwn(MODELS, saved) ? saved : 'qwen05tools';
     }
     function emit(s, p, d) {
@@ -106,7 +112,7 @@
                 });
                 stopWatchdog();
                 emit('loading', 1, 'Preparando ' + m.label + ' na memória…');
-                localStorage.setItem(PREF, '1');
+                writePref(PREF, '1');
                 emit('ready', 1, m.label + ' pronta na sua CPU (WASM, 1 thread)');
                 log('modelo pronto', m.label);
                 return true;
@@ -171,7 +177,7 @@
     // Troca de modelo pelo painel: grava a escolha e descarrega o modelo anterior.
     async function setModel(key) {
         if (!Object.hasOwn(MODELS, key) || loading || state === "thinking") return false;
-        localStorage.setItem(PREF + '-modelo', key);
+        writePref(PREF + '-modelo', key);
         modelKey = key;
         if (inst) { try { await inst.exit(); } catch { } inst = null; }
         const m = MODELS[key];
@@ -182,18 +188,18 @@
     async function init(dotnetRef) {
         dotnet = dotnetRef;
         modelKey = modelKeyDefault();
-        if (localStorage.getItem(PREF + '-modelo') !== null) localStorage.setItem(PREF + '-modelo', modelKey);
+        if (readPref(PREF + '-modelo') !== null) writePref(PREF + '-modelo', modelKey);
         const m = MODELS[modelKey];
         emit('off', 0, 'Modelo sugerido: ' + m.label + ' (~' + humanMB(m.mb) + ' — ' + m.why + ').');
     }
     // Restore an enabled preference only when the player requests a dialogue turn.
     function resume() {
-        return state === 'off' && localStorage.getItem(PREF) === '1' ? load() : false;
+        return state === 'off' && readPref(PREF) === '1' ? load() : false;
     }
 
     function disable() {
         stopWatchdog();
-        localStorage.removeItem(PREF);
+        removePref(PREF);
         try { if (inst) inst.exit(); } catch { }
         inst = null; loadedMB = 0; speed = ''; tokensPerSec = null;
         emit('off', 0, 'IA na CPU desligada.');

@@ -170,3 +170,8 @@ follow-up remains open. Poses continue in
 Note (2026-11-30): the head range limits quoted above were replaced. The walking
 hips now vault over the stance leg and `skin-feet` requires a head range between
 3.0 and 9.5 cm. [Walking hips vault](activities/202611302330-walking-hip-vault.md)
+
+Note (2026-12-21): a jump press made in the air now waits up to 0.12 s for the
+touchdown ([decision](../decisions/jump-buffer-and-frame-budget.md)), so a press
+just before landing does not have to be repeated. Evidence: RulesSmoke
+`PlayerJumpBufferChecks`. The feel is still the maintainer's to judge.

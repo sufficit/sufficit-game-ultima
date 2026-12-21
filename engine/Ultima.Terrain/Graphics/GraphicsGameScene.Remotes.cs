@@ -87,10 +87,15 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    // Avatar positions on the horizontal plane (x, z pairs): the player first, then the remote players.
-    private double[] AvatarPositions()
+    // Avatar positions on the horizontal plane (x, z pairs): the player first, then the remote players. The array is
+    // reused between frames and resized only when a player joins or leaves, so the lantern rule reserves no memory
+    // per frame.
+    private double[] _avatarPositions = [];
+
+    private ReadOnlySpan<double> AvatarPositions()
     {
-        var positions = new double[2 + _remotes.Count * 2];
+        if (_avatarPositions.Length != 2 + _remotes.Count * 2) _avatarPositions = new double[2 + _remotes.Count * 2];
+        var positions = _avatarPositions;
         (positions[0], positions[1]) = (_x, _z);
         var i = 2;
         foreach (var (_, node) in _remotes.Values)

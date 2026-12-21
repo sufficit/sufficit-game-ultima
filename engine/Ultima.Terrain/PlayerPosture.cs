@@ -16,6 +16,8 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
     // Metres the pelvis drops for a full takeoff or landing flexion.
     internal const double JumpFlexDepth = .28;
     private bool _jumpRequested, _airborne, _elevated, _recovering;
+    // Seconds a press made in the air still has to wait for the touchdown; 0 when there is none.
+    private double _jumpBuffer;
     private double _feet, _verticalSpeed, _cameraSupport = double.NaN;
     // Smaller support changes stay within normal stepping. Larger drops need gravity.
     private const double UnsupportedDrop = .18;
@@ -57,7 +59,14 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
 
     private void Jump()
     {
-        if (_airborne || PreparingJump || _jumpRequested) return;
+        if (PreparingJump || _jumpRequested) return;
+        // The feet are committed in flight: a press in the air waits for the touchdown for JumpBufferTime instead
+        // of being dropped, so a press just before landing jumps on landing.
+        if (_airborne)
+        {
+            _jumpBuffer = JumpBufferTime;
+            return;
+        }
         if (Target == Kind.Standing)
         {
             _jumpRequested = true;
@@ -121,6 +130,8 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
     private void AdvanceHeight(double support, double ceiling, double landingSurface, double step, PlayerJumpApproach approach)
     {
         var contactedHeight = Math.Max(support, landingSurface);
+        // The buffer counts the posture's own time, so it holds at any frame rate and through a pause.
+        if (_airborne) _jumpBuffer -= step;
         if (!_airborne && (_elevated ? contactedHeight < _feet - .001 : _cameraSupport - support > UnsupportedDrop))
         {
             // Retain the last absolute height when support ends at a ledge.
@@ -163,6 +174,9 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
         _cameraSupport = contactedHeight;
         _elevated = contactedHeight > support;
         _airborne = false;
+        // A press buffered in the air becomes a request; the next step applies the standing jump's rules to it.
+        if (_jumpBuffer > 0) (_jumpRequested, _jumpReleased) = (true, false);
+        _jumpBuffer = 0;
     }
 
     private static double Blend(double value, bool active, double response)

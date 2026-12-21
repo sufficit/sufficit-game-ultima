@@ -17,7 +17,8 @@ internal sealed partial class PlayerAuthoredLayers
         Span<double> last = stackalloc double[PlayerAuthoredPoses.Stride];
         PlayerAuthoredPoses.Sample(clip, 0, first, loop: false);
         PlayerAuthoredPoses.Sample(clip, clip.Duration, last, loop: false);
-        foreach (var axis in new[] { 3, 1 })
+        // The same two axes as before, without an array for each frame of the get-up.
+        for (var axis = 3; axis >= 1; axis -= 2)
         {
             var i = PlayerAuthoredPoses.Stride - axis;
             frame[i] -= first[i] + (last[i] - first[i]) * progress;

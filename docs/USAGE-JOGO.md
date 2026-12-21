@@ -36,7 +36,8 @@ tronco. O tronco fica parado durante a troca. Use **R** ou **Pegar** para soltar
 
 O pulo tem preparação: o personagem flexiona as pernas por um décimo de
 segundo, sobe com os braços à frente e dobra os joelhos ao pousar. Espaço
-também levanta o personagem deitado, sentado ou caído.
+também levanta o personagem deitado, sentado ou caído. Apertar Espaço um
+instante antes de tocar o chão também vale: o pulo sai na aterrissagem.
 
 Agachado, o personagem inclina o tronco e solta os braços como numa
 animação capturada, também ao andar agachado. G liga e desliga a dança.

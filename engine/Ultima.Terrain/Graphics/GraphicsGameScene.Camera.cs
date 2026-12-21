@@ -23,7 +23,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (_renderer is null) return;
         // The floor under the player: the feet once the character frame solved them (a tunnel gallery), else the ground.
-        var tunnels = BrowserExports.WorldEditState()[1] != 0;
+        var tunnels = BrowserExports.WorldHasTunnels();
         var floor = double.IsFinite(_feet) ? _feet - StandGap : BrowserExports.Height(_x, _z);
         var zoomLimit = _interior is null ? MaxZoom : Math.Max(3.8, _interior.Camera.Radius * 1.5);
         var frame = BrowserExports.AdvanceCamera(_alpha, _beta, _radius, zoomLimit, delta, _frozen, _frozen ? 0 : _input[4], _frozen ? 0 : _input[5],
