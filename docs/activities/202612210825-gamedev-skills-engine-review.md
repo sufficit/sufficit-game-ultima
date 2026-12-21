@@ -62,3 +62,17 @@ the repository asks for, and the jump height already follows the exact kinematic
   runs both suites and the build before deploying.
 - Not verified: the feel of the buffered jump and the frame time on a real GPU. This container has
   none, and the count says nothing about GPU time. The maintainer judges both.
+
+Delivery: published to `main` on 2026-12-21 in America/Sao_Paulo, at 09:36, as commit `dadc0cf` on top of
+`effe823`. The Pages workflow (run 50802364264) ran the C# unit checks, the JavaScript suite, the build and
+its four release checks (the mirrored impacts on the main thread and in the worker, the Guardian's tool
+acceptance and the default renderer with its exits), and deployed at 09:52.
+
+Check of the published build, about 09:55 on the same day, from this machine without a browser, against
+<https://sufficit.github.io/sufficit-game-ultima/>:
+
+- `build.json` names `dadc0cf`, and the `ultima-renderer` meta tag reads `graphics`.
+- Every file the page and its loader declare (4 in the page's integrity table, 65 in the loader's resource
+  table) answers HTTP 200 with its declared SHA-256.
+- Not run: a browser scenario on the production site. The maintainer plays the buffered jump and judges
+  the feel.
