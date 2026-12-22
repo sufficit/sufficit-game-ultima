@@ -51,7 +51,10 @@ internal static class GraphicsResolution
         Check(await slider.InputValueAsync() == "45", "Reset selects automatic resolution");
         if (GraphicsRenderer)
         {
+            // Automatic is the native ratio while the view fits the Standard pixel budget, which this viewport does.
             await CheckScale(1);
+            await page.SetViewportSizeAsync(1920, 1080);
+            await CheckBudget();
             await WaitAsync(async () => await SceneHasOptionsAsync(page, customized: false), "Reset restores scene defaults in Graphics");
             Check(await page.EvaluateAsync<string>("() => localStorage.getItem('ultima.graphics-live.v1')") ==
                 """0|normal|0|1|{"bloom":25}""", "Reset preserves settings used by Babylon");
@@ -64,6 +67,16 @@ internal static class GraphicsResolution
             await page.GetByRole(AriaRole.Button, new() { Name = "Abrir painel do jogo" }).ClickAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "Gráficos", Exact = true }).ClickAsync();
         }
+
+        // Automatic keeps the Standard pixel budget: a 1920 × 1080 view at device pixel ratio 1 draws at 1280 × 720.
+        Task CheckBudget() => WaitAsync(() => page.EvaluateAsync<bool>("""
+            () => {
+                const c = document.querySelector('#game-canvas');
+                const pixels = 1280 * 720;
+                return c?.clientWidth > 0 && Math.abs(c.width * c.height - pixels) <= pixels * 0.01
+                    && Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < 0.02;
+            }
+            """), "Canvas keeps the Standard pixel budget at 1920 × 1080");
 
         Task CheckScale(double scale) => WaitAsync(() => page.EvaluateAsync<bool>("""
             s => {

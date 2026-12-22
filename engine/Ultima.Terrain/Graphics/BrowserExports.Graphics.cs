@@ -109,6 +109,14 @@ internal static partial class BrowserExports
         _graphicsRenderer?.ResizeAsync(width, height, pixelRatio);
     }
 
+    /// <summary>
+    /// The device pixel ratio the scene draws at for a CSS viewport: the engine's rule for the native ratio and the
+    /// scene's scale (0: automatic, the Standard pixel budget), see WorldSceneResolution.
+    /// </summary>
+    [JSExport]
+    internal static double GraphicsPixelRatio(double width, double height, double dpr, double scale) =>
+        WorldSceneResolution.Ratio(width, height, dpr, scale);
+
     [JSExport]
     internal static void GraphicsKey(string code, bool down) => _graphicsScene?.Key(code, down);
 

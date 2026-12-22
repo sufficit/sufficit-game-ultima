@@ -56,7 +56,8 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
         worker.addEventListener('error', onError);
     }) : null;
     let viewportScale = initialScale;
-    const size = () => ({ width: Math.max(1, canvas.clientWidth), height: Math.max(1, canvas.clientHeight), ratio: (globalThis.devicePixelRatio || 1) * viewportScale });
+    // The worker asks the engine for the ratio to draw at from the native ratio and the scene's scale (0: automatic).
+    const size = () => ({ width: Math.max(1, canvas.clientWidth), height: Math.max(1, canvas.clientHeight), ratio: (globalThis.devicePixelRatio || 1), scale: viewportScale });
     worker.addEventListener('message', (e) => {
         const msg = e.data || {};
         if (msg.type === 'ready') {

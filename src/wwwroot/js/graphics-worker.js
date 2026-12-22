@@ -7,13 +7,19 @@ let exports = null;
 // World updates that arrive before the engine starts are applied right after it, in order.
 const pendingWorld = [];
 
+// The device pixel ratio the scene draws at, by the engine's rule for the page's CSS size, its native ratio and the
+// scene's scale (0: automatic). A page without the scale sends the final ratio alone, and an engine cached from the
+// previous build has no rule: both keep the ratio the page sent.
+const sceneRatio = (runtime, size) => typeof size.scale !== 'number' ? size.ratio : runtime.GraphicsPixelRatio
+    ? runtime.GraphicsPixelRatio(size.width, size.height, size.ratio, size.scale) : size.ratio * (size.scale || 1);
+
 // The .NET bootstrap uses self.onmessage for its own helper worker, so this listener uses addEventListener.
 self.addEventListener('message', async (e) => {
     const msg = e.data || {};
     if (msg.type === 'init') {
         try {
             const ready = await engine;
-            await ready.StartGraphics(msg.canvas, hostModule, msg.size.width, msg.size.height, msg.size.ratio, !!msg.gpuTiming,
+            await ready.StartGraphics(msg.canvas, hostModule, msg.size.width, msg.size.height, sceneRatio(ready, msg.size), !!msg.gpuTiming,
                 new URL('../', self.location.href).href, msg.epoch ?? NaN, msg.authoredScene ?? '', msg.profile ?? '',
                 msg.lampScale ?? NaN, msg.lampDayRatio ?? NaN);
             exports = ready;
@@ -53,7 +59,7 @@ self.addEventListener('message', async (e) => {
         const applied = exports.ApplyGraphicsOptions(...msg.levels);
         self.postMessage({ type: 'answer', id: msg.id, json: JSON.stringify(applied) });
     }
-    else if (msg.type === 'size') exports.ResizeGraphics(msg.width, msg.height, msg.ratio);
+    else if (msg.type === 'size') exports.ResizeGraphics(msg.width, msg.height, sceneRatio(exports, msg));
     else if (msg.type === 'key') exports.GraphicsKey(msg.code, msg.down);
     else if (msg.type === 'drag') exports.GraphicsDrag(msg.dx, msg.dy);
     else if (msg.type === 'wheel') exports.GraphicsWheel(msg.delta);

@@ -81,6 +81,11 @@ Open **Painel → Gráficos**. On small screens, use the ☰ menu to find the
 panel. The sliders apply when released and the browser saves their values.
 Select **Restaurar ajustes** to restore the defaults.
 
+**Resolução da cena** in automatic mode keeps the native sharpness while the view fits
+the Standard budget of 1280 × 720 device pixels, and lowers it above that, as the
+Babylon.js scene does. A chosen percentage is a share of the native resolution on every
+screen.
+
 - **Terreno e vegetação** sets grass density, the two grass viewing ranges,
   and the detail distance of vegetation.
 - **Sombras e oclusão** separates projected shadow strength, map resolution,

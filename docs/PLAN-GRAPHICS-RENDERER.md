@@ -284,7 +284,8 @@ until the maintainer says otherwise:
      collection across two tabs. The mouse run also checked hover previews.
    - Scene resolution is available in the Graphics panel. Its manual scale follows
      the native device pixel ratio on resize, while the view and input coordinates
-     remain in CSS pixels. Automatic restores the original ratio. Reset preserves
+     remain in CSS pixels. Automatic keeps the native ratio within the Standard pixel
+     budget ([decision](../decisions/scene-pixel-budget.md)). Reset preserves
      preferences for the other renderer. The local Release AOT scenario
      `graphics-resolution` passed in both workers at 50%, after resizing and
      reloading, and after restoring the default. RulesSmoke and 36 JS tests passed.

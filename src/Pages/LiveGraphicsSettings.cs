@@ -63,8 +63,9 @@ public sealed record LiveGraphicsSettings(int Resolution, string Density, bool S
 
     private static string NormalizeDensity(string? density) => density is "normal" or "very-dense" ? density : "dense";
 
-    // Zero selects the renderer default. Graphics uses the native viewport ratio by default.
-    internal double ViewportScale => Resolution == 0 ? 1 : Resolution / 100d;
+    // Zero selects the renderer default. Graphics then keeps the native viewport ratio inside the Standard pixel budget
+    // (WorldSceneResolution); otherwise it draws at this share of the native ratio.
+    internal double ViewportScale => Resolution == 0 ? 0 : Resolution / 100d;
 
     internal string[] ToInterop() =>
         [Resolution.ToString(CultureInfo.InvariantCulture), Density, Shadows ? "1" : "0", Fxaa ? "1" : "0", JsonSerializer.Serialize(Levels, LocalPreferencesJson.Default.DictionaryStringInt32)];

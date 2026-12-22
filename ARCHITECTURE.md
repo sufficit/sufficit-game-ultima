@@ -300,6 +300,10 @@ the main-thread fallback after startup assets finish loading. Record average
 FPS, p95 time between rendered frames, and the actual render resolution.
 The p95 captures missed frames that average FPS can hide.
 
+The Sufficit.Graphics scene draws within the same budget: with its resolution set to
+automatic, the engine returns the native device pixel ratio while the view fits 1280 × 720
+device pixels and a lower one above it ([decision](decisions/scene-pixel-budget.md)).
+
 Use normal display synchronization to verify sustained gameplay targets.
 Record software-renderer runs and tests with display pacing disabled as
 separate measurements. When reducing render cost, check visible terrain and

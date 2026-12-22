@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { pathToFileURL } from 'node:url';
+
+const scripts = new URL('../src/wwwroot/js/', import.meta.url);
+
+// js/graphics-game.js is the page side of the Sufficit.Graphics scene: it hands the canvas to a worker and reports
+// the view's size. It loads its companions by relative address, so it runs unchanged from a folder with the same
+// layout, with a worker that only records what it is asked and answers the settings. The scene itself is covered by
+// the browser scenarios (graphics-resolution).
+async function openPage(t) {
+    const root = mkdtempSync(path.join(tmpdir(), 'ultima-graphics-game-'));
+    mkdirSync(path.join(root, 'js'));
+    for (const file of ['graphics-game.js', 'graphics-ground-tiles.js', 'graphics-cast-portraits.js'])
+        copyFileSync(new URL(file, scripts), path.join(root, 'js', file));
+    const sent = [], listeners = new Map();
+    let resized;
+    globalThis.location = { search: '' };
+    globalThis.devicePixelRatio = 2;
+    globalThis.document = { documentElement: { dataset: {} } };
+    globalThis.window = { addEventListener() {}, removeEventListener() {} };
+    globalThis.ResizeObserver = class {
+        constructor(action) { resized = action; }
+        observe() {}
+        disconnect() {}
+    };
+    globalThis.Worker = class {
+        constructor() {
+            this.addEventListener = (type, action) =>
+                listeners.set(type, new Set([...(listeners.get(type) ?? []), action]));
+            this.removeEventListener = (type, action) => listeners.get(type)?.delete(action);
+        }
+        postMessage(message) {
+            sent.push(message);
+            if (message.type === 'settings') queueMicrotask(() => this.answer({ type: 'answer', id: message.id, json: 'true' }));
+        }
+        answer = (data) => { for (const action of listeners.get('message') ?? []) action({ data }); };
+        terminate() {}
+    };
+    const scene = await import(pathToFileURL(path.join(root, 'js', 'graphics-game.js')).href);
+    t.after(() => {
+        scene.stop();
+        for (const name of ['location', 'devicePixelRatio', 'document', 'window', 'ResizeObserver', 'Worker'])
+            delete globalThis[name];
+        rmSync(root, { recursive: true, force: true });
+    });
+    return { scene, sent, answer: (data) => workerAnswer(data), resized: () => resized() };
+
+    function workerAnswer(data) {
+        for (const action of [...(listeners.get('message') ?? [])]) action({ data });
+    }
+}
+
+const canvas = () => ({
+    clientWidth: 1920, clientHeight: 1080, transferControlToOffscreen: () => ({}),
+    addEventListener() {}, removeEventListener() {},
+});
+
+test('the game page reports the CSS size, the native ratio and the scene scale for the engine to decide', async (t) => {
+    const page = await openPage(t);
+    const called = [];
+    page.scene.start(canvas(), { invokeMethodAsync: (name) => called.push(name) }, true, {}, 0);
+    assert.deepEqual(page.sent[0].size, { width: 1920, height: 1080, ratio: 2, scale: 0 },
+        'automatic is scale 0 with the native ratio, not a ratio of its own');
+    page.answer({ type: 'ready' });
+    assert.deepEqual(page.sent[1], { type: 'size', width: 1920, height: 1080, ratio: 2, scale: 0 });
+    assert.deepEqual(called, ['Ready']);
+    assert.equal(await page.scene.applyGraphicsOptions(.5, []), true);
+    assert.deepEqual(page.sent.slice(2).map((message) => [message.type, message.scale]), [['settings', undefined], ['size', .5]]);
+    page.resized();
+    assert.deepEqual(page.sent.at(-1), { type: 'size', width: 1920, height: 1080, ratio: 2, scale: .5 },
+        'a resize of the view keeps the scale the player chose');
+    await page.scene.applyGraphicsOptions(.5, []);
+    assert.deepEqual(page.sent.slice(5).map((message) => message.type), ['settings'], 'an unchanged scale resizes nothing');
+});
+
+test('the standalone scene page starts at the native ratio', async (t) => {
+    const page = await openPage(t);
+    page.scene.start(canvas(), { invokeMethodAsync() {} });
+    assert.deepEqual(page.sent[0].size, { width: 1920, height: 1080, ratio: 2, scale: 1 });
+});
