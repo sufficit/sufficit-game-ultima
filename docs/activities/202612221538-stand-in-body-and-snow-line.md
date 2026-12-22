@@ -47,5 +47,19 @@ decision](../../decisions/snow-line.md).
   package replaces the body (21 meshes); a remote player joins before the wanderer package and is
   drawn; the wanderer and the Guardian arrive (four characters); a body profile rebuilds the
   player; the remote player leaves. The ten new checks pass in the same run.
+- The snow checks were also run against the previous rule: three of the five fail there (the
+  line's variation, the rim at 9.5 m, the alternating edge).
 - Not verified: the look in a browser with a real GPU, where this container has no WebGPU adapter.
   The maintainer plays and judges.
+- The change was then validated by the repository's workflow on the validation branch
+  `game/avatar-snow` and its pull request (#3), which runs the checks and deploys nothing:
+  run 51139387949 (18:42 to 18:43 UTC on 2026-12-22) passed its `file-size` job: the C# unit
+  checks, the build and validation of the repository tools, and the JavaScript suite (50 of 50).
+  The C# output was cut in the middle of the log read here, so the check count is not recorded.
+- Published on `main` on 2026-12-22 (18:49 UTC); the pull request shows as merged. The Pages
+  run 51140798329 (18:49 to 19:04 UTC) passed its eight steps: the file-size check, the build,
+  the four release checks (`renderer-default`, `guardian`, `contact-main`, `contact-worker`),
+  `package-pages` and `deploy`.
+- Checked on the published site at 19:06 UTC: `build.json` is `7c02966`, the page answers HTTP 200
+  with the `graphics` renderer, and `ultima-live-verify.py` reports `VERIFIED` (the page's 4 files
+  and the loader's 65 files served with their declared SHA-256).
