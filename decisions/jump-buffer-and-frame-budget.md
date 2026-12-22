@@ -44,9 +44,10 @@ stable ids (`dialogue-systems`).
   expires, so it does not fire a jump the player no longer wants.
 - A buffered press jumps from the ground, not from the air: it takes the 0.10 s leg load of any
   standing jump.
-- Not added: coyote time (a jump still allowed for a few frames after walking off a ledge). There
-  the character walks into a fall, and allowing the jump would change how ledges behave. That is a
-  play decision for the maintainer, not an audit finding.
+- Not added here: coyote time (a jump still allowed for a few frames after walking off a ledge). There
+  the character walks into a fall, and allowing the jump would change how ledges behave. That was a
+  play decision for the maintainer, not an audit finding. Taken the same day in
+  [the ledge jump decision](ledge-jump.md), which leaves this buffer unchanged.
 - The count covers the engine's step as `RulesSmoke` drives it. The scene's own step
   (`GraphicsGameScene`) is not part of that project and is not counted: its two per-frame arrays
   were found by reading the code. The check says nothing about GPU time.

@@ -25,6 +25,14 @@ internal sealed partial class PlayerMovement
             hasTunnels ? volumes.Floor(px, pz, support, kneeHeight) : surface.Height(px, pz);
     }
 
+    // Approach of the jump that leaves a ledge: the ground travel the flight kept, on level ground. The slope
+    // probe would now sample the floor below the edge the feet have just left.
+    internal PlayerJumpApproach LedgeJumpApproach()
+    {
+        var speed = double.Hypot(_travelX, _travelZ);
+        return speed < .05 ? default : new(speed, 0);
+    }
+
     internal void SetAirborne(bool airborne)
     {
         if (_airborne == airborne) return;

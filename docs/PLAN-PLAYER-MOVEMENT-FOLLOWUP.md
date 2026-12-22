@@ -174,4 +174,6 @@ hips now vault over the stance leg and `skin-feet` requires a head range between
 Note (2026-12-21): a jump press made in the air now waits up to 0.12 s for the
 touchdown ([decision](../decisions/jump-buffer-and-frame-budget.md)), so a press
 just before landing does not have to be repeated. Evidence: RulesSmoke
-`PlayerJumpBufferChecks`. The feel is still the maintainer's to judge.
+`PlayerJumpBufferChecks`. The feel is still the maintainer's to judge. The same day a press
+made up to 0.10 s after walking off a ledge became a jump from the falling feet
+([decision](../decisions/ledge-jump.md)); evidence: RulesSmoke `PlayerLedgeJumpChecks`.

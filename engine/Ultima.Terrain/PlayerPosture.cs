@@ -18,6 +18,8 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
     private bool _jumpRequested, _airborne, _elevated, _recovering;
     // Seconds a press made in the air still has to wait for the touchdown; 0 when there is none.
     private double _jumpBuffer;
+    // Seconds left in the ledge window (CoyoteTime), counted down in flight; negative once it is closed.
+    private double _coyote = -1;
     private double _feet, _verticalSpeed, _cameraSupport = double.NaN;
     // Smaller support changes stay within normal stepping. Larger drops need gravity.
     private const double UnsupportedDrop = .18;
@@ -61,8 +63,10 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
     {
         if (PreparingJump || _jumpRequested) return;
         // The feet are committed in flight: a press in the air waits for the touchdown for JumpBufferTime instead
-        // of being dropped, so a press just before landing jumps on landing.
-        if (_airborne)
+        // of being dropped, so a press just before landing jumps on landing. For a standing character inside the
+        // ledge window the press is a request like one made on the ground, and AdvanceHeight launches it from the
+        // falling feet.
+        if (_airborne && !(LedgeJumpOpen && Target == Kind.Standing))
         {
             _jumpBuffer = JumpBufferTime;
             return;
@@ -130,8 +134,12 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
     private void AdvanceHeight(double support, double ceiling, double landingSurface, double step, PlayerJumpApproach approach)
     {
         var contactedHeight = Math.Max(support, landingSurface);
-        // The buffer counts the posture's own time, so it holds at any frame rate and through a pause.
-        if (_airborne) _jumpBuffer -= step;
+        // The buffer and the ledge window count the posture's own time, so they hold at any frame rate and through a pause.
+        if (_airborne)
+        {
+            _jumpBuffer -= step;
+            _coyote -= step;
+        }
         if (!_airborne && (_elevated ? contactedHeight < _feet - .001 : _cameraSupport - support > UnsupportedDrop))
         {
             // Retain the last absolute height when support ends at a ledge.
@@ -141,21 +149,31 @@ internal sealed partial class PlayerPosture(Random? jumpRandom = null)
             _airborne = true;
             _verticalSpeed = 0;
             _cameraSupport = support;
+            _coyote = CoyoteTime;
         }
 
         if (!_airborne) _cameraSupport = _elevated ? _feet : support;
         var canJump = Target == Kind.Standing && !_airborne && ceiling - _cameraSupport > .035;
         if (_jumpRequested && canJump && !PreparingJump && _prone + _sit + _crouch < .1) (_takeoff, _heldTime) = (0, 0);
+        // The standing jump's rules, with the headroom measured from the falling feet.
+        var ledgeTakeoff = LedgeJumpOpen && Target == Kind.Standing && ceiling - _feet > .035 && _prone + _sit + _crouch < .1;
+        // In the ledge window a request launches at once from the falling feet, without the leg load: there is
+        // nothing left to load against, and waiting would spend the window falling.
+        if (_jumpRequested && ledgeTakeoff) LaunchJump(approach, _feet);
+        // A press that arrived after the window's last frame is an air press like any other: it waits for the touchdown.
+        else if (_jumpRequested && _airborne) _jumpBuffer = JumpBufferTime;
         _jumpRequested = false;
         if (PreparingJump)
         {
-            if (!canJump) _takeoff = -1;
+            // Legs still loading when the support left take off from the edge: the edge does not cancel the jump.
+            if (ledgeTakeoff) LaunchJump(approach, _feet);
+            else if (!canJump) _takeoff = -1;
             else
             {
                 _takeoff += step;
                 if (_jumpHeld && !_jumpReleased) _heldTime += step;
                 if (_takeoff >= TakeoffDelay && (_jumpReleased || !_jumpHeld || _takeoff >= MaxChargeTime))
-                    LaunchJump(approach);
+                    LaunchJump(approach, _cameraSupport);
             }
         }
         if (!_airborne) return;

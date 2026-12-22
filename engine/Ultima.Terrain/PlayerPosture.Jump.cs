@@ -8,6 +8,8 @@ internal sealed partial class PlayerPosture
     internal const double TakeoffDelay = 0.10, MaxChargeTime = 0.28;
     // Seconds a press made in the air waits for the touchdown.
     internal const double JumpBufferTime = 0.12;
+    // Seconds after the support leaves the feet, other than by a jump, in which a press still starts a jump.
+    internal const double CoyoteTime = 0.10;
     // Metres per second at takeoff. The apex is about 0.62 m.
     internal const double TakeoffSpeed = 3.5;
     // Crouch fractions, on the same scale as the crouching posture.
@@ -48,6 +50,10 @@ internal sealed partial class PlayerPosture
     private bool _jumpHeld, _jumpReleased;
 
     internal bool PoweredFlight => _airborne && !_dropStartHeight.HasValue;
+    // True while a press still jumps from the fall that began when the support left the feet. A frame that starts
+    // inside the window counts: the tolerance keeps rounding from dropping the last frame of a window that holds a
+    // whole number of frames (0.10 s is 5 frames at 50 Hz).
+    internal bool LedgeJumpOpen => _airborne && _coyote > -1e-9;
     internal bool PreparingJump => _takeoff >= 0;
     internal double JumpVigor { get; private set; } = 1;
     internal double JumpLoadScale { get; set; } = 1;
@@ -64,6 +70,7 @@ internal sealed partial class PlayerPosture
     {
         _jumpRequested = _jumpHeld = _jumpReleased = false;
         _jumpBuffer = 0;
+        _coyote = -1;
         _takeoff = -1;
         _heldTime = 0;
     }
@@ -73,17 +80,19 @@ internal sealed partial class PlayerPosture
         => (TakeoffSpeed + .65 * charge + approach.VerticalBoost) * (.72 + .28 * vigor)
             * (1 + (sample * 2 - 1) * (.018 + .052 * (1 - vigor)));
 
-    private void LaunchJump(PlayerJumpApproach approach)
+    // A grounded jump leaves from the support; the ledge jump from wherever the fall has taken the feet.
+    private void LaunchJump(PlayerJumpApproach approach, double launchHeight)
     {
         var charge = Math.Clamp((_heldTime - TakeoffDelay) / (MaxChargeTime - TakeoffDelay), 0, 1);
         _verticalSpeed = _launchSpeed = LaunchSpeed(charge, JumpVigor, (jumpRandom ?? Random.Shared).NextDouble(), approach) * JumpLoadScale;
         JumpVigor = Math.Max(0, JumpVigor - (.11 + .07 * charge));
         _takeoff = -1;
         _heldTime = 0;
+        _coyote = -1;
         _dropStartHeight = null;
         _airborne = true;
         _elevated = false;
-        _feet = _launchHeight = _cameraSupport;
+        _feet = _launchHeight = launchHeight;
         _runTakeoff = PlayerPose.SmoothStep(PlayerMovement.NaturalWalkSpeed, 4.15, approach.Speed);
         _jumpWidening = .46 * (1 - PlayerPose.SmoothStep(.05, .45, approach.Speed));
     }

@@ -29,6 +29,9 @@ and radians. +Z is forward, +Y is up, and yaw 0 faces +Z.
 - Jump and postures: `PlayerPosture.cs` and `PlayerPosture.Jump.cs`.
   Takeoff loads for `TakeoffDelay` (0.10 s) and leaves at `TakeoffSpeed`
   (3.5 m/s, apex about 0.62 m). Landing flexion scales with impact speed.
+  A press made in the air waits `JumpBufferTime` (0.12 s) for the touchdown. A press
+  made up to `CoyoteTime` (0.10 s) after the support leaves the feet jumps at once
+  from the falling feet (`PlayerLedgeJumpChecks`).
   Posture channels: 1 height above support, 2 crouch depth (includes takeoff
   and landing flexion), 3 prone, 4 sit, 6 leg tuck, 7 crawl, 10 arm swing.
   `src/wwwroot/js/character-rig.js` (`applyPosture`) and
