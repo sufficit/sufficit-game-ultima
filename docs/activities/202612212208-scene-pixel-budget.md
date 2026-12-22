@@ -68,3 +68,17 @@ the fix stays fixed; say what was not played or measured (`game-loop`, `game-dev
   see, and no syntax error.
 - Not verified: the frame rate on a real GPU, and the look of a view larger than the
   budget, which the browser scales up. The maintainer plays and judges.
+- The change was then validated by the repository's workflow on the validation branch
+  `game/scene-pixel-budget` and its pull request (#2), which runs the checks and deploys nothing:
+  run 50980111809 (05:20 to 05:21 UTC on 2026-12-22) passed its three steps, the C# unit checks,
+  the build and validation of the repository tools, and the JavaScript suite (50 of 50).
+- Published on `main` on 2026-12-22 (05:26 UTC) with the pull request closed as merged. The Pages
+  run 50980932420 (05:26 to 05:40 UTC) passed its eight steps: the file-size check, the build, the
+  four release checks (`contact-main`, `contact-worker`, `guardian`, `renderer-default`),
+  `package-pages` and `deploy`. Its file-size job ran `RulesSmoke` again: 673 checks and none fails
+  (`TODOS OS TESTES PASSARAM`), the four new ones among them; the JavaScript suite is 50 of 50.
+  The two compiler warnings are in older files (`PlayerMovement.cs` CS9124 and
+  `PlayerJumpBufferChecks.cs` CA2014), none in this change.
+- Checked on the published site at 05:42 UTC: `build.json` is `807d308`, the page answers HTTP 200,
+  and `ultima-live-verify.py` reports `VERIFIED` (the page's 4 files and the loader's 65 files served
+  with their declared SHA-256).
