@@ -7,7 +7,7 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // MeshBuilder.Capsule has its pivot at the base, so a body stands on the ground with the game's 3 cm foot gap.
+    // A body's origin is at the feet, so it stands on the ground with the game's 3 cm foot gap.
     private const double StandGap = .03;
     private Node? _player;
     private double _x, _z, _yaw, _feet = double.NaN;
@@ -17,14 +17,14 @@ internal sealed partial class GraphicsGameScene
     private double PlayerHeightOnGround => double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
     private double PlayerRenderedHeight => PlayerHeightOnGround + _jumpHeight;
 
-    // A capsule stands for the player until the villager model arrives (GraphicsGameScene.Characters).
+    // A stand-in humanoid stands for the player from the first frame, on the player's own measurements and in the
+    // villager's colours (GraphicsStandIn); the verified villager package gives it a new body when it arrives
+    // (GraphicsGameScene.Characters).
     private void AddPlayer(Scene scene)
     {
-        var material = new Material { Name = "player", BaseColorFactor = new Vector4(.78f, .46f, .22f, 1), MetallicFactor = 0, RoughnessFactor = .6f };
-        scene.Materials.Add(material);
-        var mesh = MeshBuilder.ToMesh("player", MeshBuilder.Capsule(.28f, 1.7f, material: material));
-        scene.Meshes.Add(mesh);
-        _player = scene.Add(new Node("player") { Mesh = mesh });
+        var rig = new GraphicsCharacterRig("player", StandInModel(GraphicsStandIn.Villager(_packet.Body)), _packet.Body, _packet.Anatomy);
+        _rigs[rig.Root] = rig;
+        _player = scene.Add(rig.Root);
         PlacePlayer();
     }
 

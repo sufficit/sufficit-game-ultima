@@ -9,11 +9,10 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // Other players from the live session. The engine (PlayerRemoteAvatars) eases each avatar toward its last pose;
-    // the wanderer model is the body, a capsule until it arrives (GraphicsGameScene.Characters).
+    // the wanderer model is the body, a stand-in body until it arrives (GraphicsGameScene.Characters).
     private const int RemoteStride = 18;
     private readonly Dictionary<string, (int Serial, Node Node)> _remotes = new(StringComparer.Ordinal);
     private readonly Dictionary<int, Node> _remoteNodes = [];
-    private readonly Material _remoteMaterial = new() { Name = "remote", BaseColorFactor = new(.66f, .30f, .82f, 1), MetallicFactor = 0, RoughnessFactor = .6f };
     private int _remoteSerial;
 
     /// <summary>The player's pose in engine coordinates, reported to the live session.</summary>

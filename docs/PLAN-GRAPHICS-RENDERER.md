@@ -80,7 +80,7 @@ until the maintainer says otherwise:
    - Not yet: uploaded assets and collectible highlights.
 5. In progress. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.
-   - Remote players done as capsules: the live session's joins, leaves and
+   - Remote players done, stand-in bodies until the wanderer model: the live session's joins, leaves and
      snapshots reach the scene through one (kind, JSON) channel shared with
      edits and placements (`GraphicsWorldView`, `ApplyWorldAsync`, a single
      `world` worker message). The engine's `PlayerRemoteAvatars` eases each
@@ -96,7 +96,7 @@ until the maintainer says otherwise:
      and arm groups; ink brows, mouth and the Guardian's eyes), and
      `GraphicsCharacterModel` holds the meshes a model shares. The player
      wears the villager, remote players and the companion the wanderer (a
-     capsule until the model arrives), and the Guardian stands at the guide
+     stand-in body until the model arrives), and the Guardian stands at the guide
      point with her marker ring. The engine's frames pose them:
      `AnimateCharacter` (player gait, arm swing, torso twist, feet height;
      the Guardian's idle), `AnimateCompanion` (patrol) and

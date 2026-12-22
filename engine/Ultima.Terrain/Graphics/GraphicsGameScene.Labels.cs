@@ -27,7 +27,7 @@ internal sealed partial class GraphicsGameScene
         if (_labels.Remove(body, out var label)) Scene.Nodes.Remove(label);
     }
 
-    // A body replaced by another (the capsule giving way to the model) keeps its label.
+    // A body replaced by another (the stand-in giving way to the model) keeps its label.
     private void MoveLabel(Node from, Node to)
     {
         if (_labels.Remove(from, out var label)) _labels[to] = label;

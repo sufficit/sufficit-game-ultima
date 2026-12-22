@@ -73,12 +73,20 @@ internal sealed partial class GraphicsGameScene
         return Scene.Add(rig.Root);
     }
 
-    // The body a remote player shows: the wanderer model once it arrived, a capsule until then.
+    // The body a remote player shows: the wanderer model once it arrived, a stand-in in the wanderer's colours until then.
     private Node RemoteBody(string id) => _bodies.TryGetValue("character.wanderer", out var model)
         ? Body("remote-" + id, model)
-        : Scene.Add(new Node("remote-" + id) { Mesh = MeshBuilder.ToMesh("remote-" + id, MeshBuilder.Capsule(.28f, 1.7f, material: _remoteMaterial)) });
+        : Body("remote-" + id, StandInModel(GraphicsStandIn.Wanderer(Humanoid.ResolveBody(null))));
 
-    // The placeholder node gives way to a rigged body at the same place.
+    // The model of a stand-in body (GraphicsStandIn), with the materials and face marks the rig reads.
+    private GraphicsCharacterModel StandInModel(GraphicsStandIn standIn)
+    {
+        var descriptor = standIn.Build(ModelParams.Default);
+        var materials = descriptor.Materials.ToDictionary(m => m.Id, GraphicsModelBuilder.Material, StringComparer.Ordinal);
+        return new GraphicsCharacterModel(descriptor, materials, _faceInk);
+    }
+
+    // The stand-in node gives way to a rigged body at the same place.
     private Node Rebody(Node old, GraphicsCharacterModel model, GraphicsCharacterRig? rig = null)
     {
         Scene.Nodes.Remove(old);
@@ -109,8 +117,12 @@ internal sealed partial class GraphicsGameScene
     internal void SetProfile(string json)
     {
         _packet = System.Text.Json.JsonSerializer.Deserialize(BrowserExports.ConfigurePlayer(json), PlayerBodyJson.Default.PlayerBodyFrame)!;
-        if (_player is not null && _bodies.TryGetValue("character.villager", out var model))
+        if (_player is not null)
+        {
+            // The villager when its package is already here, otherwise the stand-in rebuilt for the new body.
+            var model = _bodies.TryGetValue("character.villager", out var villager) ? villager : StandInModel(GraphicsStandIn.Villager(_packet.Body));
             _player = Rebody(_player, model, new GraphicsCharacterRig(_player.Name, model, _packet.Body, _packet.Anatomy));
+        }
         if (_guardian is not null || _wanderer is not null) PlaceCharacters();
     }
 

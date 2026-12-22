@@ -142,11 +142,17 @@ internal sealed partial class TerrainPalette(TerrainSurface surface)
             g = Lerp(g, Lerp(0.41, 0.54, fine) * shade, mineralCover);
             b = Lerp(b, Lerp(0.40, 0.52, fine) * shade, mineralCover);
         }
+        // The snow line follows the land: a broad drift (about 32 m between crests), the ground's own patches and
+        // fringe, and a ragged edge, with patches of snow below it where the fringe is strong. Bare rock lifts it.
+        // The rule alone covers everything by 13.5 m, under the full-snow shortcut at 14 m.
         var snowy = 0.0;
         if (y > 4)
         {
-            var snowLine = 8.5 + noise.Sample(x * 0.18 + 7.7, z * 0.18 - 3.3) * 1.6 - rocky * 1.2;
-            snowy = Smooth(snowLine, snowLine + 1.6, y);
+            var drift = Math.Clamp(noise.Sample(x * 0.031 + 7.7, z * 0.031 - 3.3) * 2.4 + patch * 1.3 + fringe * 0.6, -2.8, 2.8);
+            var snowLine = 8.5 + drift - rocky * 1.2;
+            var ragged = Math.Clamp((fine - 0.5) * 2.4, -0.6, 0.6);
+            snowy = Math.Max(Smooth(snowLine, snowLine + 1.6, y + ragged),
+                Smooth(snowLine - 2.5, snowLine - 0.3, y) * Smooth(0.2, 0.45, fringe) * (1 - rocky));
         }
         r = Lerp(r, 0.93, snowy);
         g = Lerp(g, 0.95, snowy);
