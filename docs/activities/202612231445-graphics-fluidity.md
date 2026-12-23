@@ -26,3 +26,10 @@ full resolution. The simulation uses an assumed cost model, not GPU measurements
 
 - JavaScript unit tests: 51 passed, including the new software adapter test.
 - Not verified: frame rate and appearance on a real GPU.
+- Branch run 51360528706 passed. Commit `d6d155f` reached `main` on 2026-12-23 and Pages run
+  51363567728 passed every job: unit checks, build, the five release checks, packaging and
+  deploy.
+- Published site at 15:16 UTC: `build.json` reports `d6d155f` with the `graphics` renderer;
+  the 4 page files and 65 loader files were served with their declared SHA-256.
+- The cause of the reported frame rate remains unconfirmed until it is measured on that
+  machine.
