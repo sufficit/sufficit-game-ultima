@@ -30,7 +30,9 @@ internal sealed partial class GraphicsGameScene
             case "remotePose":
                 {
                     var id = args.GetArrayLength() > 0 ? args[0].GetString() : null;
-                    if (id is null || !_remotes.TryGetValue("p2p-" + id, out var remote) || !remote.Node.Visible) return "null";
+                    // A peer-to-peer player, or one of the live session (whose id has no prefix).
+                    if (id is null || (!_remotes.TryGetValue("p2p-" + id, out var remote) && !_remotes.TryGetValue(id, out remote)) ||
+                        !remote.Node.Visible) return "null";
                     var node = remote.Node;
                     var yaw = -2 * Math.Atan2(node.Rotation.Y, node.Rotation.W);
                     return $"{{\"x\":{N(node.Translation.X)},\"z\":{N(-node.Translation.Z)},\"ry\":{N(yaw)},\"rigged\":{(_rigs.ContainsKey(node) ? "true" : "false")}}}";
@@ -52,8 +54,10 @@ internal sealed partial class GraphicsGameScene
             case "glb.scatter":
                 return ScatterWorkshopAsset(args) ? "true" : "false";
             case "glb.status":
-                var assets = _assets.Where(asset => asset.Value.IsCompletedSuccessfully && asset.Value.Result is not null).Select(asset => '"' + JsonEncodedText.Encode(asset.Key).ToString() + '"');
-                return $"{{\"loaded\":[{string.Join(',', assets)}],\"errors\":[],\"queued\":{_assets.Count(asset => !asset.Value.IsCompleted)},\"loaders\":\"done\",\"instances\":{{}}}}";
+                return AssetStatus();
+            case "glb.get":
+                return args.GetArrayLength() > 0 && args[0].GetString() is { } wanted && AssetLoaded(wanted)
+                    ? $"{{\"id\":\"{JsonEncodedText.Encode(wanted)}\"}}" : "null";
             case "skyStatus":
                 return "[" + string.Join(',', _light.AsSpan(WorldLighting.Sky, WorldLighting.SkySize).ToArray().Select(N)) + "]";
             case "lightingStatus":

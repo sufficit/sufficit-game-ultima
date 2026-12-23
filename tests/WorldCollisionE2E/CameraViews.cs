@@ -26,7 +26,9 @@ internal static partial class CameraViews
 
         var canvas = page.Locator("#game-canvas");
         await canvas.FocusAsync();
+        await LogGraphicsStatsAsync(page, "garden ready");
         await VerifyLookKeysAsync(office: false);
+        await LogGraphicsStatsAsync(page, "after the look keys");
         await MiddleAsync(canvas);
         await VerifyAsync(office: false, view: 1);
         await VerifyLookKeysAsync(office: false);

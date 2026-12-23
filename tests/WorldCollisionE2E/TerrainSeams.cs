@@ -39,6 +39,7 @@ internal static partial class TerrainSeams
         async Task SettleAsync(int delayMs)
         {
             await Task.Delay(delayMs);
+            await LogGraphicsStatsAsync(page, "after an edit");
             if (GraphicsRenderer)
                 await WaitAsync(() => page.EvaluateAsync<bool>("() => game.probe('terrainSettled')"), "the edited chunks were not rebuilt");
         }
