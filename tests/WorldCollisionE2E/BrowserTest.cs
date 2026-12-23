@@ -89,7 +89,7 @@ internal static class BrowserTest
         250 * (int.TryParse(Environment.GetEnvironmentVariable("ULTIMA_WAIT_TRIES"), out var tries) && tries > 0 ? tries : defaultTries);
 
     // Software WebGPU draws a few frames per second at best, so its runs stretch every wait (ULTIMA_WAIT_SCALE).
-    private static readonly int WaitScale =
+    internal static readonly int WaitScale =
         int.TryParse(Environment.GetEnvironmentVariable("ULTIMA_WAIT_SCALE"), out var scale) && scale > 0 ? scale : 1;
 
     /// <summary>Logs the Graphics scene's statistics, to tell a slow run from a wrong one.</summary>

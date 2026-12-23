@@ -14,7 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { scenario: camera-views }
           - { scenario: garden-mission }
     name: ${{ matrix.scenario }}
     steps:

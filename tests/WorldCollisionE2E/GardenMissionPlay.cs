@@ -17,16 +17,17 @@ internal static class GardenMissionPlay
         await using var context = await browser.NewContextAsync(new() { ViewportSize = new() { Width = 900, Height = 560 } });
         var page = await context.NewPageAsync();
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         var url = new UriBuilder(Environment.GetEnvironmentVariable("ULTIMA_SITE")!)
         {
-            Query = "render=main&gpu=0&rede=0&api=" + Uri.EscapeDataString(api.AbsoluteUri.TrimEnd('/')) + BabylonRenderer
+            Query = (GraphicsRenderer ? "" : "render=main&gpu=0&") + "rede=0&api=" + Uri.EscapeDataString(api.AbsoluteUri.TrimEnd('/')) + RendererQuery
         }.Uri.AbsoluteUri;
         var card = page.Locator(".ultima-mission");
         ILocator Choice(string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
-        Task ShowsAsync(string text) => card.GetByText(text).WaitForAsync(new() { Timeout = 60_000 });
+        Task ShowsAsync(string text) => card.GetByText(text).WaitForAsync(new() { Timeout = 60_000 * WaitScale });
 
         await page.GotoAsync(url, new() { WaitUntil = WaitUntilState.DOMContentLoaded });
-        await card.WaitForAsync(new() { Timeout = 120_000 });
+        await card.WaitForAsync(new() { Timeout = 120_000 * WaitScale });
         await ShowsAsync("Procure a Guardiã");
         await TalkAsync(page);
         await Choice("Posso ajudar no jardim?").ClickAsync();
@@ -48,7 +49,7 @@ internal static class GardenMissionPlay
         Check(await FlowersAsync(client) == before + 1, "One click plants exactly one flower bed in the shared world.");
 
         await page.ReloadAsync(new() { WaitUntil = WaitUntilState.DOMContentLoaded });
-        await card.WaitForAsync(new() { Timeout = 120_000 });
+        await card.WaitForAsync(new() { Timeout = 120_000 * WaitScale });
         await ShowsAsync("Volte e conte à Guardiã.");
         await TalkAsync(page);
         await Choice("Plantei as flores.").ClickAsync();
@@ -56,7 +57,7 @@ internal static class GardenMissionPlay
         await page.Keyboard.PressAsync("Escape");
         await ShowsAsync("Missão concluída!");
         if (Environment.GetEnvironmentVariable("ULTIMA_SHOT") is { Length: > 0 } shot)
-            await page.ScreenshotAsync(new() { Path = shot, Timeout = 60_000 });
+            await page.ScreenshotAsync(new() { Path = shot, Timeout = 60_000 * WaitScale });
         await card.GetByRole(AriaRole.Button, new() { Name = "Fechar" }).ClickAsync();
         await card.WaitForAsync(new() { State = WaitForSelectorState.Detached });
 
@@ -86,7 +87,7 @@ internal static class GardenMissionPlay
         {
             var response = await page.RunAndWaitForResponseAsync(() => page.Mouse.ClickAsync(x, y),
                 answer => answer.Url.EndsWith("/v1/game/command", StringComparison.Ordinal) &&
-                    answer.Request.PostData?.Contains("flora.flowers", StringComparison.Ordinal) == true, new() { Timeout = 60_000 });
+                    answer.Request.PostData?.Contains("flora.flowers", StringComparison.Ordinal) == true, new() { Timeout = 60_000 * WaitScale });
             Check(response.Status == 200, "The server accepts the flowers.", await response.TextAsync());
             Log(new { plantingClick = await page.EvaluateAsync<string>("() => JSON.stringify(window.missionClicks)") });
         }
@@ -97,7 +98,7 @@ internal static class GardenMissionPlay
                     notices: [...document.querySelectorAll('.sui-snackbar-host')].map(e => e.innerText) })
                 """);
             if (Environment.GetEnvironmentVariable("ULTIMA_SHOT") is { Length: > 0 } shot)
-                await page.ScreenshotAsync(new() { Path = shot, Timeout = 60_000 });
+                await page.ScreenshotAsync(new() { Path = shot, Timeout = 60_000 * WaitScale });
             throw new InvalidOperationException("The click on the ground sent no planting command: " + evidence);
         }
     }
@@ -106,7 +107,7 @@ internal static class GardenMissionPlay
     {
         await WaitAsync(() => page.EvaluateAsync<bool>("() => game.teleportToGuardian()"), "The Guardian is reachable.");
         await page.Locator("#game-canvas").FocusAsync();
-        await page.Locator(".ultima-hint").GetByText("para conversar").WaitForAsync(new() { Timeout = 60_000 });
+        await page.Locator(".ultima-hint").GetByText("para conversar").WaitForAsync(new() { Timeout = 60_000 * WaitScale });
         await page.Keyboard.PressAsync("e");
     }
 

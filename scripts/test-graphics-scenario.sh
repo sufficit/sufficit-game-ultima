@@ -140,7 +140,7 @@ for attempt in {1..50}; do
 done
 test -n "$port"
 export ULTIMA_SITE="http://127.0.0.1:$port/" ULTIMA_MODE=worker ULTIMA_RENDERER=graphics
-if [[ "$scenario" == shared-environment ]]; then
+if [[ "$scenario" == shared-environment || "$scenario" == garden-mission ]]; then
     dotnet build app/UltimaServer.csproj -c Release --nologo
     ASPNETCORE_URLS=http://127.0.0.1:0 ULTIMA_DATA_DIR="$work/data" MESHY_API_KEY= NPC_LLM_KEY= \
         dotnet app/bin/Release/net10.0/UltimaServer.dll >"$work/api.log" 2>&1 &
@@ -151,7 +151,7 @@ if [[ "$scenario" == shared-environment ]]; then
         sleep .5
     done
     test -n "$ULTIMA_API"
-    export ULTIMA_API
+    export ULTIMA_API ULTIMA_GARDEN_API="$ULTIMA_API"
 fi
 export ULTIMA_LIGHT_SCENE="${ULTIMA_LIGHT_SCENE:-1}"
 export ULTIMA_WAIT_SCALE="${ULTIMA_WAIT_SCALE:-5}"
