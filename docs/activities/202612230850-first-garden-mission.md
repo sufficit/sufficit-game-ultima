@@ -35,3 +35,14 @@
   the same checks without deploying.
 - The browser check uses the Babylon.js scene and adds gathered objects through
   the bag's bridge. The default WebGPU scene needs a check on a real GPU.
+
+### Delivery
+
+- Published to `main` as `6b6c7d1` (three commits on top of `778ac87`) on
+  2026-12-23. Pages run 51331569102 passed every job, including the
+  `garden-mission` release check, and deployed the site.
+- The live site was checked after the deployment: `build.json` reports
+  `6b6c7d1`, the default renderer is `graphics`, and the 4 page files and 65
+  loader files are served with their declared SHA-256.
+- Not checked: the mission played on the live site, and the mission in the
+  default WebGPU scene.
