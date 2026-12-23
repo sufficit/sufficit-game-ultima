@@ -70,7 +70,7 @@ internal static class GardenMissionPlay
     }
 
     /// <summary>Clicks the ground once planting is on and nothing covers the point; a failure reports what the click met.</summary>
-    private static async Task PlantAsync(IPage page, float x, float y)
+    private static async Task PlantAsync(IPage page, int x, int y)
     {
         await WaitAsync(() => page.EvaluateAsync<bool>("async () => (await game.build.state()).mode === 'place'"), "Planting mode turns on.");
         await WaitAsync(() => page.EvaluateAsync<bool>("([x, y]) => document.elementFromPoint(x, y)?.id === 'game-canvas'", new[] { x, y }),
