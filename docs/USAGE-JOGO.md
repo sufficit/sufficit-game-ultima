@@ -49,6 +49,19 @@ normal. Andar ou pular encerra a dança e o gesto.
 Na coleta, o personagem se curva para colher e se ajoelha para cavar.
 Deitado, Z ou Espaço o fazem sentar e levantar antes de voltar a andar.
 
+## Primeira missão
+
+O cartão **Um canteiro para a clareira** mostra o próximo passo:
+
+1. Converse com a Guardiã e escolha **Posso ajudar no jardim?**.
+2. Use **Coletar** no cartão e recolha 3 objetos. Solo e água não contam.
+3. Use **Plantar flores** e clique ou toque no chão. Este passo precisa do
+   servidor do jogo, porque as flores ficam no mundo de todos.
+4. Volte à Guardiã e escolha **Plantei as flores.** para receber o
+   **Broche da Guardiã**, que fica na mochila.
+
+O progresso fica salvo neste navegador.
+
 ## Camera views
 
 Press **V**, click the mouse wheel, press the controller's right stick

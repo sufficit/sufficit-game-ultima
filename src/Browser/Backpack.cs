@@ -9,6 +9,8 @@ public sealed class Backpack(IJSRuntime js)
 
     public event Action<Dictionary<string, int>>? Changed;
     public event Action<string>? Status;
+    /// <summary>A resource entered the bag for the first time.</summary>
+    public event Action<CollectedResource>? Collected;
 
     public async Task SynchronizeAsync()
     {
@@ -48,5 +50,18 @@ public sealed class Backpack(IJSRuntime js)
 
         await SynchronizeAsync();
         Status?.Invoke(result == "added" ? $"+1 {resource.Item}" : "Esse recurso já foi coletado.");
+        if (result == "added") Collected?.Invoke(entry);
+    }
+
+    /// <summary>Puts a reward in the bag once; its id must be stable.</summary>
+    public async Task GrantAsync(CollectedResource reward)
+    {
+        try { await js.InvokeAsync<string>("game.backpack.add", reward); }
+        catch (JSException)
+        {
+            Status?.Invoke("A recompensa não pôde ser salva. Recarregue a página para tentar de novo.");
+            return;
+        }
+        await SynchronizeAsync();
     }
 }

@@ -82,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [contact-main, contact-worker, guardian, renderer-default]
+        check: [contact-main, contact-worker, guardian, garden-mission, renderer-default]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -102,6 +102,21 @@ jobs:
       - name: Verify Guardian tool acceptance against an isolated world
         if: matrix.check == 'guardian'
         run: bash scripts/test-guardian-turn-acceptance.sh publish/wwwroot
+
+      - name: Play the first mission against an isolated world
+        if: matrix.check == 'garden-mission'
+        env:
+          ULTIMA_SHOT: ${{ runner.temp }}/garden-mission.png
+        run: bash scripts/test-guardian-turn-acceptance.sh publish/wwwroot garden-mission
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.check == 'garden-mission' && !cancelled()
+        with:
+          name: garden-mission-shot
+          path: ${{ runner.temp }}/garden-mission.png
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
 
       - name: Verify the default renderer, its fallback and its exits
         if: matrix.check == 'renderer-default'
@@ -140,6 +155,8 @@ jobs:
 
   deploy:
     needs: package-pages
+    # A manual run on another branch validates the release without publishing it.
+    if: github.ref == 'refs/heads/main'
     permissions:
       pages: write
       id-token: write

@@ -112,6 +112,9 @@ try
         case "graphics-host":
             await GraphicsHostPage.RunAsync(browser);
             break;
+        case "garden-mission":
+            await GardenMissionPlay.RunAsync(browser);
+            break;
         case "renderer-default":
             await RendererDefault.RunAsync(browser);
             break;

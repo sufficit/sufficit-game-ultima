@@ -1,0 +1,35 @@
+# First garden mission
+
+## Investigation
+
+- The content API lists the quest "Primeiros passos" and the server has a mission
+  board, but no game client code used either.
+- The mission board accepts events only with an agent key, which a public
+  browser client cannot hold. It serves the office environment.
+- Collected resources already live in the browser's IndexedDB bag. Placements
+  are confirmed by the shared game server.
+
+## Changes
+
+- `GardenMission` (`src/Missions/`) holds the rules: accept the Guardian's
+  request, gather 3 objects, plant flowers, return for the reward.
+- Gathering advances only when the bag stores a new object. Planting advances
+  only when the server confirms this player's flower placement.
+- `GuardianTopicsChanged` supplies the Guardian's topics for each step, so the
+  mission needs no language model.
+- `MissionCard` shows the objective and the tool for the current step.
+- The reward has a stable id, so the bag stores it once. A completed mission
+  grants it again on load if the first save was lost.
+- Progress is saved in `localStorage` (`ultima.missao.v1`). It is local to the
+  browser and a player can edit it, so it must not grant anything of shared value.
+- The server was not changed.
+
+## Validation and delivery
+
+- The C# unit checks (696) and the JavaScript tests (50) passed locally.
+- The development container ran out of memory while playing the mission in a
+  browser. The `garden-mission` release check now plays it against an isolated
+  world before every deployment. A manual workflow run on another branch runs
+  the same checks without deploying.
+- The browser check uses the Babylon.js scene and adds gathered objects through
+  the bag's bridge. The default WebGPU scene needs a check on a real GPU.

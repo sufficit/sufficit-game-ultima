@@ -256,8 +256,11 @@ public partial class Index
                 Dispatch(new DialogTopicSelected(NowMs(), action[topicPrefix.Length..]));
                 if (_view is { } after && !ReferenceEquals(before, after) &&
                     after.Lines.ElementAtOrDefault(after.CurrentLine - 1) is { Speaker: "Você" } question)
+                {
+                    await AdvanceMissionAsync(mission => mission.Choose(action[topicPrefix.Length..]));
                     await GeniusConversations.RememberTurnAsync(after.NpcId, Guid.NewGuid(), question.Text, after.Lines[after.CurrentLine].Text,
                         _browserLifetime.Token);
+                }
             }
             return;
         }

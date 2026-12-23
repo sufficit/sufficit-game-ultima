@@ -21,6 +21,8 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
     private string[] _buildAssets = [];
     public event Action<string[]>? BuildAssetsChanged;
     public event Action<string>? Status;
+    /// <summary>The server confirmed a placement by this player; carries the asset id.</summary>
+    public event Action<string>? Placed;
 
     public async Task WatchAsync(CancellationToken token)
     {
@@ -115,6 +117,10 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
                 Status?.Invoke($"Edição recusada: {error}.");
                 return;
             }
+            if (result?.Ok == true && operation is { ValueKind: JsonValueKind.Object } done &&
+                done.TryGetProperty("action", out var kind) && kind.ValueKind == JsonValueKind.String && kind.ValueEquals("place") &&
+                done.TryGetProperty("asset", out var asset) && asset.ValueKind == JsonValueKind.String)
+                Placed?.Invoke(asset.GetString()!);
             if (undo && result?.Ok == true)
             {
                 _surfaceEdits.Pop();

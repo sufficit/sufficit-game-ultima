@@ -1,0 +1,28 @@
+/* Mission card: middle left on desktop, under the menu button on touch screens. */
+.ultima-mission {
+    position: absolute; left: .75rem; top: 50%; transform: translateY(-50%);
+    z-index: 3;
+    width: min(15rem, calc(100% - 10.5rem));
+    box-sizing: border-box;
+    padding: .55rem .75rem;
+    border: 1px solid #506153;
+    border-radius: 12px;
+    background: rgb(20 31 25 / 90%);
+    color: #eff6ed;
+    font-size: .84rem;
+    line-height: 1.35;
+    pointer-events: none;
+}
+.ultima-mission strong { color: var(--ultima-gold, #d9c37a); }
+.ultima-mission p { margin: .2rem 0 0; }
+.ultima-mission button { margin-top: .45rem; pointer-events: auto; }
+.ultima-window-open .ultima-mission, .ultima-menu-open .ultima-mission { display: none; }
+@media (pointer: coarse), (max-width: 760px) {
+    .ultima-mission {
+        top: calc(env(safe-area-inset-top, 0px) + 4.2rem);
+        left: calc(env(safe-area-inset-left, 0px) + .75rem);
+        transform: none;
+    }
+    .ultima-mission button { min-height: 44px; }
+    .viewport:has(.ultima-panel) > .ultima-mission { display: none; }
+}

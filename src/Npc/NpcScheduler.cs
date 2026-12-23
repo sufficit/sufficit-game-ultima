@@ -92,7 +92,7 @@ public sealed class NpcScheduler
                     return Decide(target, snapshot, e);
                 }
                 return [];
-            case IntroLinesChanged:
+            case IntroLinesChanged or GuardianTopicsChanged:
                 // Conteúdo remoto da API do jogo é da Guardiã.
                 return Decide(GuardianId, snapshot, e);
             case DialogClosedByPlayer:

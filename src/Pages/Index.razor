@@ -29,6 +29,11 @@
     <main class="viewport">
         <canvas @ref="_canvas" id="game-canvas" tabindex="@(WindowOpen ? -1 : 0)" aria-label="Mundo 3D. WASD anda, setas controlam a câmera, Shift corre, Espaço salta, C agacha, X rasteja, Z deita, F senta, G dança, H faz um gesto, R pega ou solta, e E conversa."></canvas>
         <GameWorldHud />
+        @if (_mission is { Dismissed: false } mission)
+        {
+            <MissionCard Mission="mission" Gathering="_collecting" Planting="_placing" ToggleGathering="ToggleCollectionAsync"
+                         TogglePlanting="ToggleMissionPlantingAsync" Dismiss="DismissMissionAsync" />
+        }
 
         @if (_newBuild is not null)
         {
@@ -572,6 +577,7 @@
     {
         await JS.InvokeVoidAsync("game.build.mode", mode, options);
         _collecting = mode == "collect";
+        _placing = mode == "place";
     }
 
     private async Task ToggleCollectionAsync()
@@ -852,6 +858,7 @@
         await BuildModeAsync(null, new { r = _brushRadius, mat = _paintMaterial });
         await JS.InvokeVoidAsync("game.backpack.init", _bridge);
         await BackpackState.SynchronizeAsync();
+        await StartMissionAsync();
         _ = Models.LoadAllAsync(_browserLifetime.Token);   // modelos 3D (DLLs C#) chegam em paralelo e entram na cena
         try { await JS.InvokeVoidAsync("game.net.init", _bridge, sceneId); }
         catch (JSException) { _netStatus = "Multiplayer indisponível"; }
@@ -964,6 +971,7 @@
         Live.VolumeTunnelsChanged -= ShowVolumeTunnels;
         BackpackState.Changed -= ShowBackpack;
         BackpackState.Status -= ShowBackpackStatus;
+        StopMission();
         WorkshopService.Status -= ShowWorkshopStatus;
         WorkshopService.BuildAssetsChanged -= ShowBuildAssets;
         _bridge?.Dispose();

@@ -3,6 +3,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 site=$(realpath "${1:?Pass the published wwwroot directory}")
+scenario=${2:-guardian-turn-acceptance}
 test -s "$site/index.html"
 cd "$root"
 
@@ -38,4 +39,4 @@ if [[ -z "${ULTIMA_CHROMIUM:-}" ]]; then
 fi
 ULTIMA_SITE="$web" ULTIMA_GARDEN_API="$api" ULTIMA_MODE=main ULTIMA_CHROMIUM="$ULTIMA_CHROMIUM" \
     ULTIMA_CHROMIUM_ARGS="${ULTIMA_CHROMIUM_ARGS:---no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader}" \
-    dotnet run --project tests/WorldCollisionE2E -c Release -- guardian-turn-acceptance
+    dotnet run --project tests/WorldCollisionE2E -c Release -- "$scenario"

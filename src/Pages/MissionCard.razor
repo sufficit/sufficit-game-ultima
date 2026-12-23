@@ -1,0 +1,29 @@
+@using Sufficit.Blazor.UI.Components
+@using Ultima.Missions
+
+@* Only the buttons take the pointer: clicks elsewhere on the card reach the world. *@
+<aside class="ultima-mission" aria-label="Missão">
+    <strong>Um canteiro para a clareira</strong>
+    <p role="status">@Mission.Objective()</p>
+    @if (Mission.Stage == MissionStage.Gathering)
+    {
+        <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Soft" OnClick="ToggleGathering">@(Gathering ? "Parar coleta" : "Coletar")</SUIButton>
+    }
+    else if (Mission.Stage == MissionStage.Planting)
+    {
+        <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Soft" OnClick="TogglePlanting">@(Planting ? "Cancelar plantio" : "Plantar flores")</SUIButton>
+    }
+    else if (Mission.Stage == MissionStage.Done)
+    {
+        <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Soft" OnClick="Dismiss">Fechar</SUIButton>
+    }
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public GardenMission Mission { get; set; } = GardenMission.Start;
+    [Parameter] public bool Gathering { get; set; }
+    [Parameter] public bool Planting { get; set; }
+    [Parameter, EditorRequired] public EventCallback ToggleGathering { get; set; }
+    [Parameter, EditorRequired] public EventCallback TogglePlanting { get; set; }
+    [Parameter, EditorRequired] public EventCallback Dismiss { get; set; }
+}

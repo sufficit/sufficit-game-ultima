@@ -143,11 +143,12 @@ internal static partial class DeclarativeWindows
         var draft = conversation.GetByRole(AriaRole.Textbox, new() { Name = "Escreva para a Guardiã" });
         var testAi = Button(conversation, "Testar IA");
         Check(!await testAi.IsEnabledAsync(), "teste indisponível antes de ativar um modelo");
-        Check(await conversation.GetByRole(AriaRole.Group, new() { Name = "Assuntos da conversa" }).CountAsync() == 0 &&
+        Check(await conversation.GetByRole(AriaRole.Group, new() { Name = "Assuntos da conversa" }).GetByRole(AriaRole.Button).CountAsync() == 1 &&
+            await Button(conversation, "Posso ajudar no jardim?").CountAsync() == 1 &&
             await Button(conversation, "Iluminar o jardim").CountAsync() == 0 &&
             await Button(conversation, "Sugerir trilha").CountAsync() == 0 &&
             await Button(conversation, "Sugerir flores").CountAsync() == 0,
-            "The Guardian conversation offers free text without scripted topics or actions.");
+            "The Guardian conversation offers free text and only the mission as an authored topic.");
         await Button(conversation, "Ativar IA na CPU").ClickAsync();
         await AiTextAsync(conversation, "IA local pronta na CPU.");
         await testAi.ClickAsync();

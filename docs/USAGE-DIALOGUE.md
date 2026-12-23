@@ -7,6 +7,10 @@ nearby placed objects, or propose changes. The pending preview comes from the
 model's tool call and requires your confirmation before editing the world.
 The Wanderer still offers authored directions.
 
+The Guardian's only authored topics belong to the first mission. They work
+without a model: `GardenMission.Topics()` supplies them for the current step and
+`GuardianTopicsChanged` replaces them, also while the conversation is open.
+
 ## Conversation identity and storage
 
 The embedded Genius runtime owns one conversation per browser player's UUID and

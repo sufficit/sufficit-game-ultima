@@ -4,7 +4,7 @@
 
 - [Guia do jogador](USAGE-JOGO.md) — controles, coleta, Guardiã e multiplayer. [Touch action wheel](activities/202612012200-touch-action-wheel.md). [Scene cast](activities/202612020330-scene-cast.md). [Skinned cast](activities/202612022036-skinned-scene-cast.md). [Cast hair and eyewear](activities/202612022248-cast-hair-and-eyewear.md). [Handoff 2026-12-02](activities/202612021900-handoff-avatar-carry-wheel-cast.md).
 - [Desktop packages for Linux and Windows](USAGE-DESKTOP.md) · [Desktop presentation benchmark](USAGE-DESKTOP-BENCHMARK.md).
-- [NPC dialogue guide](USAGE-DIALOGUE.md) — conversation topics and how to extend them.
+- [NPC dialogue guide](USAGE-DIALOGUE.md) — conversation topics and how to extend them. [First garden mission](activities/202612230850-first-garden-mission.md).
 - [Environments and mission API guide](USAGE-ENVIRONMENTS.md).
 - [Edições, relógio e clima](USAGE-MUNDO.md) — Oficina do mundo e tempo local. [Garden excavation geology](activities/202612022347-garden-excavation.md).
 

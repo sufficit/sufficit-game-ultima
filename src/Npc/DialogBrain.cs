@@ -9,8 +9,8 @@ public abstract class DialogBrain
     private readonly string _speaker;
     private IReadOnlyList<DialogLine> _opening;
     private readonly List<DialogLine> _lines;
-    private readonly IReadOnlyList<DialogTopic> _topics;
-    private readonly IReadOnlyList<DialogChoice> _choices;
+    private IReadOnlyList<DialogTopic> _topics;
+    private IReadOnlyList<DialogChoice> _choices;
     private int _line = -1;          // -1 means the dialogue is closed.
     private bool _thinking;
     private string _replySource = string.Empty;
@@ -21,8 +21,11 @@ public abstract class DialogBrain
         _opening = openingLines;
         _lines = [.. openingLines];
         _topics = topics;
-        _choices = Array.AsReadOnly(topics.Select(topic => new DialogChoice(topic.Id, topic.Prompt)).ToArray());
+        _choices = Choices(topics);
     }
+
+    private static IReadOnlyList<DialogChoice> Choices(IReadOnlyList<DialogTopic> topics) =>
+        Array.AsReadOnly(topics.Select(topic => new DialogChoice(topic.Id, topic.Prompt)).ToArray());
 
     public string Speaker => _speaker;
 
@@ -34,6 +37,7 @@ public abstract class DialogBrain
         PlayerSpoke spoke => OnPlayerSpoke(spoke),
         ReplyArrived reply => OnReply(reply),
         IntroLinesChanged changed => OnIntroChanged(changed),
+        GuardianTopicsChanged changed => OnTopicsChanged(changed.Topics),
         _ => NpcDecision.Empty
     };
 
@@ -116,6 +120,14 @@ public abstract class DialogBrain
         _lines.Clear();
         _lines.AddRange(_opening);
         return NpcDecision.Empty;
+    }
+
+    // An open dialogue shows the new topics at once, on the line the player is reading.
+    private NpcDecision OnTopicsChanged(IReadOnlyList<DialogTopic> topics)
+    {
+        _topics = topics;
+        _choices = Choices(topics);
+        return _line < 0 ? NpcDecision.Empty : View([]);
     }
 
     private NpcDecision View(IReadOnlyList<NpcCommand> commands) =>
