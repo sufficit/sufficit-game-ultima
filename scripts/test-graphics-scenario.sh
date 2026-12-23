@@ -44,6 +44,7 @@ if [[ "$scenario" == shared-environment ]]; then
     test -n "$ULTIMA_API"
     export ULTIMA_API
 fi
+export ULTIMA_LIGHT_SCENE="${ULTIMA_LIGHT_SCENE:-1}"
 export ULTIMA_WAIT_SCALE="${ULTIMA_WAIT_SCALE:-5}"
 export ULTIMA_WAIT_TRIES="${ULTIMA_WAIT_TRIES:-960}"
 export ULTIMA_CHROMIUM="${ULTIMA_CHROMIUM:-$(command -v google-chrome || command -v chromium)}"

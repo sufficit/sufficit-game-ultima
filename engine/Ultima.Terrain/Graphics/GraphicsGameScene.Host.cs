@@ -9,6 +9,8 @@ internal sealed partial class GraphicsGameScene
     // tick with the player's position, the frame rate and who is within talking distance (WorldInteraction).
     private readonly Stopwatch _tickClock = Stopwatch.StartNew();
     private int _tickFrames;
+    // Frames since the scene started: it tells a slow scene from a stopped one.
+    private long _advancedFrames;
     private bool _frozen;
     private double _epochAnchor = double.NaN;
 

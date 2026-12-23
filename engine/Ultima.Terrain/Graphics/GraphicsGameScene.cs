@@ -57,6 +57,7 @@ internal sealed partial class GraphicsGameScene
         delta = Math.Clamp(delta, 0, .05);
         _now += delta * 1000;
         _tickFrames++;
+        _advancedFrames++;
         MovePlayer(delta);
         MoveRemotes(delta);
         PosePlayerSkin(delta);

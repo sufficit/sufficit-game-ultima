@@ -18,6 +18,8 @@ internal static partial class SharedEnvironmentPresence
         var second = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1100, Height = 720 } });
         var firstErrors = TrackErrors(first);
         var secondErrors = TrackErrors(second);
+        await LightenSceneAsync(first);
+        await LightenSceneAsync(second);
         await Task.WhenAll(first.GotoAsync(garden.Uri.AbsoluteUri), second.GotoAsync(garden.Uri.AbsoluteUri));
         var build = await CheckBuildAsync(first);
         var firstId = await IdentityAsync(first);

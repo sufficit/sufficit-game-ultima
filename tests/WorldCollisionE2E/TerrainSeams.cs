@@ -14,6 +14,7 @@ internal static partial class TerrainSeams
         var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1200, Height = 720 } });
         if (procedural) await page.RouteAsync("**/terrain/*.webp*", route => route.AbortAsync());
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         await page.GotoAsync(GameUrl());
         var build = await CheckBuildAsync(page);
         await WaitAsync(async () =>
@@ -40,8 +41,9 @@ internal static partial class TerrainSeams
         {
             await Task.Delay(delayMs);
             await LogGraphicsStatsAsync(page, "after an edit");
-            if (GraphicsRenderer)
-                await WaitAsync(() => page.EvaluateAsync<bool>("() => game.probe('terrainSettled')"), "the edited chunks were not rebuilt");
+            if (!GraphicsRenderer) return;
+            try { await WaitAsync(() => page.EvaluateAsync<bool>("() => game.probe('terrainSettled')"), "the edited chunks were not rebuilt"); }
+            finally { await LogGraphicsStatsAsync(page, "after the rebuild wait"); }
         }
 
         async Task<Measurement> MeasureAsync()
