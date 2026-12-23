@@ -31,3 +31,7 @@ and opaque passes is unchanged.
 ## Validation and delivery
 
 The figures in the table are simulated. The real gain needs a new measurement on the player's machine.
+
+Delivered in `4351852`. Pages run 51457192021 completed with success in every job. On 2026-12-23 23:04 UTC the live site
+served build `4351852` with the graphics renderer, and the 4 page files and 65 loader files matched their declared hashes.
+The frame rate on the player's GPU with this build is still to be measured.
