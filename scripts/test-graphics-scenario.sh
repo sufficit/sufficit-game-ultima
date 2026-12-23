@@ -18,8 +18,10 @@ cleanup() {
     fi
     # The browser's own log says whether its GPU process went away, which the page only sees as a lost device.
     if [[ -s "$work/chrome.log" ]]; then
-        echo "== browser log (GPU lines)"
-        grep -iE 'gpu|vulkan|dawn|webgpu|swiftshader|out of memory|crash' "$work/chrome.log" | cut -c1-400 | head -80 || true
+        echo "== browser log (GPU trace and the browser's own lines)"
+        grep -E 'gpu-trace|\[graphics\]|WebGPU' "$work/chrome.log" | cut -c1-300 | head -40 || true
+        echo "== browser log (without the page console)"
+        grep -v 'INFO:CONSOLE' "$work/chrome.log" | cut -c1-300 | head -150 || true
     fi
     rm -rf "$work"
 }
@@ -27,27 +29,32 @@ trap cleanup EXIT
 site=$(realpath "$1")
 scenario=$2
 test -f "$site/index.html"
-# Diagnosis of the lost device: trace every WebGPU device request and destroy call in the scene's worker. Two scenarios
-# also keep the WebGPU objects reachable, to tell an explicit destroy from garbage collection.
-keep=false
-case "$scenario" in camera-views|shared-environment) keep=true ;; esac
-cat >"$work/trace.js" <<JS
+# Diagnosis of the lost device: trace every WebGPU adapter and device request, and every destroy call, in the worker.
+cat >"$work/trace.js" <<'JS'
 {
-    const keep = $keep, held = globalThis.__heldGpu = [];
     const log = (text) => console.error('[gpu-trace] ' + Math.round(performance.now()) + ' ' + text);
-    log('worker start keep=' + keep);
-    if (keep && navigator.gpu) held.push(navigator.gpu);
+    log('worker start');
     if (globalThis.GPUDevice) {
         const destroy = GPUDevice.prototype.destroy;
         GPUDevice.prototype.destroy = function () { log('destroy ' + new Error().stack); return destroy.call(this); };
+        const adapter = GPU.prototype.requestAdapter;
+        GPU.prototype.requestAdapter = async function (...args) {
+            log('requestAdapter');
+            try {
+                const found = await adapter.apply(this, args);
+                log('adapter ' + (found ? 'ready' : 'null'));
+                return found;
+            } catch (e) { log('adapter failed ' + e); throw e; }
+        };
         const request = GPUAdapter.prototype.requestDevice;
         GPUAdapter.prototype.requestDevice = async function (...args) {
             log('requestDevice');
-            const device = await request.apply(this, args);
-            if (keep) held.push(this, device);
-            device.lost.then((info) => log('lost ' + info.reason + ' ' + info.message));
-            log('device ready');
-            return device;
+            try {
+                const device = await request.apply(this, args);
+                device.lost.then((info) => log('lost ' + info.reason + ' ' + info.message));
+                log('device ready');
+                return device;
+            } catch (e) { log('device failed ' + e); throw e; }
         };
     }
 }
@@ -81,5 +88,6 @@ export ULTIMA_WAIT_SCALE="${ULTIMA_WAIT_SCALE:-5}"
 export ULTIMA_WAIT_TRIES="${ULTIMA_WAIT_TRIES:-960}"
 export ULTIMA_CHROMIUM="${ULTIMA_CHROMIUM:-$(command -v google-chrome || command -v chromium)}"
 export ULTIMA_CHROMIUM_ARGS="${ULTIMA_CHROMIUM_ARGS:---no-sandbox --enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader}"
-ULTIMA_CHROMIUM_ARGS+=" --enable-logging --v=0 --log-file=$work/chrome.log"
+ULTIMA_CHROMIUM_ARGS+=" ${ULTIMA_CHROMIUM_EXTRA:-} --enable-logging --vmodule=*gpu*=1,*webgpu*=1,*context_provider*=1 --log-file=$work/chrome.log"
+echo "browser arguments: $ULTIMA_CHROMIUM_ARGS"
 dotnet run --project tests/WorldCollisionE2E -c Release -- "$scenario"

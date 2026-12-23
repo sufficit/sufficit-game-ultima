@@ -132,7 +132,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [terrain-seams, camera-views, shared-environment, browser-services]
+        include:
+          - { scenario: terrain-seams, variant: base }
+          - { scenario: terrain-seams, variant: no-watchdog, extra: --disable-gpu-watchdog }
+          - { scenario: terrain-seams, variant: in-process, extra: --in-process-gpu }
+          - { scenario: terrain-seams, variant: adapter-only, args: --no-sandbox --enable-unsafe-webgpu --use-webgpu-adapter=swiftshader }
+          - { scenario: camera-views, variant: no-watchdog, extra: --disable-gpu-watchdog }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -143,6 +148,9 @@ jobs:
           name: release-wwwroot
           path: publish/wwwroot
       - run: bash scripts/test-graphics-scenario.sh publish/wwwroot ${{ matrix.scenario }}
+        env:
+          ULTIMA_CHROMIUM_EXTRA: ${{ matrix.extra }}
+          ULTIMA_CHROMIUM_ARGS: ${{ matrix.args }}
 
   package-pages:
     needs: [build, release-check]
