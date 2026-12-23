@@ -80,6 +80,29 @@ cat >"$work/trace.js" <<'JS'
             }
             return target.texture;
         };
+        // A canvas holds the next frame back until the screen takes the last one; a plain texture does not, so frames
+        // could pile up in the emulated GPU and starve the next page. Wait for the submitted work before each frame.
+        const queues = new Set();
+        const submit = GPUQueue.prototype.submit;
+        GPUQueue.prototype.submit = function (...args) { queues.add(this); return submit.apply(this, args); };
+        const nextFrame = globalThis.requestAnimationFrame.bind(globalThis);
+        const cancelFrame = globalThis.cancelAnimationFrame.bind(globalThis);
+        const waiting = new Set();
+        let slowest = 1000;
+        globalThis.requestAnimationFrame = (callback) => {
+            const id = nextFrame(async () => {
+                const from = performance.now();
+                const work = [...queues].map((queue) => queue.onSubmittedWorkDone().catch(() => {}));
+                queues.clear();
+                await Promise.all(work);
+                const took = performance.now() - from;
+                if (took > slowest * 1.5) { slowest = took; log('waited ' + Math.round(took) + ' ms for the GPU'); }
+                if (waiting.delete(id)) callback(performance.now());
+            });
+            waiting.add(id);
+            return id;
+        };
+        globalThis.cancelAnimationFrame = (id) => { waiting.delete(id); cancelFrame(id); };
     }
 }
 JS

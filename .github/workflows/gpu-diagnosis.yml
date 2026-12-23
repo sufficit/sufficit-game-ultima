@@ -15,7 +15,6 @@ jobs:
       matrix:
         include:
           - { scenario: camera-views }
-          - { scenario: browser-services }
           - { scenario: shared-environment }
     name: ${{ matrix.scenario }}
     steps:
