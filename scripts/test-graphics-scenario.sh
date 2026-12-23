@@ -27,6 +27,33 @@ trap cleanup EXIT
 site=$(realpath "$1")
 scenario=$2
 test -f "$site/index.html"
+# Diagnosis of the lost device: trace every WebGPU device request and destroy call in the scene's worker. Two scenarios
+# also keep the WebGPU objects reachable, to tell an explicit destroy from garbage collection.
+keep=false
+case "$scenario" in camera-views|shared-environment) keep=true ;; esac
+cat >"$work/trace.js" <<JS
+{
+    const keep = $keep, held = globalThis.__heldGpu = [];
+    const log = (text) => console.error('[gpu-trace] ' + Math.round(performance.now()) + ' ' + text);
+    log('worker start keep=' + keep);
+    if (keep && navigator.gpu) held.push(navigator.gpu);
+    if (globalThis.GPUDevice) {
+        const destroy = GPUDevice.prototype.destroy;
+        GPUDevice.prototype.destroy = function () { log('destroy ' + new Error().stack); return destroy.call(this); };
+        const request = GPUAdapter.prototype.requestDevice;
+        GPUAdapter.prototype.requestDevice = async function (...args) {
+            log('requestDevice');
+            const device = await request.apply(this, args);
+            if (keep) held.push(this, device);
+            device.lost.then((info) => log('lost ' + info.reason + ' ' + info.message));
+            log('device ready');
+            return device;
+        };
+    }
+}
+JS
+cat "$work/trace.js" "$site/js/graphics-worker.js" >"$work/worker.js"
+cp "$work/worker.js" "$site/js/graphics-worker.js"
 python3 -u -m http.server 0 --bind 127.0.0.1 --directory "$site" >"$work/http.log" 2>&1 &
 web_pid=$!
 for attempt in {1..50}; do

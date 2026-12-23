@@ -29,6 +29,9 @@ internal sealed partial class GraphicsGameScene
         {
             double x = point[0].GetDouble(), z = point[1].GetDouble();
             var hit = Scene.Raycast(new Ray(ToGraphics(x, 100, z), -Vector3.UnitY), 200, ground.Contains);
+            // Deposits and water sheets share the chunk's mesh; only its first primitive is the ground.
+            for (var skipped = 0; hit is not null && hit.Primitive != hit.Node.Mesh!.Primitives[0] && skipped < 16; skipped++)
+                hit = Scene.Raycast(new Ray(ToGraphics(x, hit.Point.Y - .001, z), -Vector3.UnitY), 200, ground.Contains);
             if (hit is null) return "null";
             if (!first) json.Append(',');
             first = false;
