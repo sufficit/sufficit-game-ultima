@@ -19,7 +19,10 @@ internal sealed partial class GraphicsGameScene
             // Under sustained frame pressure the scene and its canvas shrink down to half per axis, so the output pass
             // gets cheaper too; far shadow cascades take turns and distant animated casters drop out.
             DynamicResolution = new() { TargetFrameTime = 1000.0 / 30, MinScale = .5f, MinPixelRatio = .4f },
-            ShadowCascadeInterval = 2, ShadowLightStep = .1f, DynamicShadowDistance = 30, LocalShadowTaps = 4
+            ShadowCascadeInterval = 2, ShadowLightStep = .1f, DynamicShadowDistance = 30, LocalShadowTaps = 4,
+            // The fog is marched per pixel in the output pass, which took 26 of 34 ms on an Intel gen-9 GPU. The game's
+            // fog is nearly uniform with height, so the fewest steps the library accepts are enough.
+            FogSteps = 8
         };
 
     private WebGpuRenderer? _renderer;
