@@ -29,3 +29,8 @@ source; the panel does not split the pass.
 
 No WebGPU device is available in the development container: the gain and the look need a new measurement on the
 player's machine.
+
+Delivery: commit 88cdde8 on `main`. Pages run 51448057334 completed with success in every job (file-size, build, the
+five release checks, package-pages and deploy). The published site was checked on 2026-12-23 22:16 UTC: `build.json`
+reports 88cdde8, and the 4 page files and 65 loader files were served with their declared hashes. The effect on the
+frame time is still unmeasured.
