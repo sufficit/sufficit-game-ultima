@@ -73,8 +73,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour, with
-    // the material tiles once they are loaded. Babylon.js uploads its canvas flipped (invertY), so V is mirrored here to
-    // sample the same texels.
+    // the material tiles once they are loaded. The first image row is the chunk's smallest Z, where V is 0, so V is not mirrored.
     private Material ChunkMaterial(int cx, int cz)
     {
         var detailed = _groundTiles is not null;
@@ -103,7 +102,7 @@ internal sealed partial class GraphicsGameScene
             BaseColorTexture = new TextureReference
             {
                 Texture = texture,
-                Transform = new TextureTransform(new Vector2(offset, 1 - offset), 0, new Vector2(scale, -scale)),
+                Transform = new TextureTransform(new Vector2(offset, offset), 0, new Vector2(scale, scale)),
             },
             MetallicFactor = 0,
             RoughnessFactor = .92f,
