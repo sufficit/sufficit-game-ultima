@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - { scenario: camera-views }
-          - { scenario: shared-environment }
+          - { scenario: garden-mission }
     name: ${{ matrix.scenario }}
     steps:
       - uses: actions/checkout@v4

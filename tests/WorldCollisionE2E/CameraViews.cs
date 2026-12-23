@@ -176,8 +176,29 @@ internal static partial class CameraViews
                     new { office, distance = await DistanceAsync(), look = await ReadLookAsync() });
             }
             if (office)
-                await Task.Delay(250);
+                await WaitForRestAsync();
         }
+
+        // The released walk ends in simulated time: compare drawn frames, not wall time.
+        async Task WaitForRestAsync()
+        {
+            await Task.Delay(250);
+            if (!GraphicsRenderer) return;
+
+            var still = await ReadLookAsync();
+            var since = await FramesAsync();
+            await WaitAsync(async () =>
+            {
+                var look = await ReadLookAsync();
+                var frames = await FramesAsync();
+                if (double.Hypot(look.X - still.X, look.Z - still.Z) > .001)
+                    (still, since) = (look, frames);
+                return frames - since >= 3;
+            }, "The player comes to rest after the walk key is released.", 15_000, 25);
+        }
+
+        Task<int> FramesAsync() =>
+            page.EvaluateAsync<int>("async () => (await globalThis.ultimaGraphicsStats?.())?.frames ?? 0");
 
         async Task VerifyCloseMouseLookAsync(bool office, bool captured = false)
         {
