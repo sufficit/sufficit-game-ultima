@@ -25,3 +25,7 @@ The JavaScript suite passed (55 tests), as did the `performance`, `diagnostics` 
 The cost of GPU timestamp queries on the player's machine is not measured.
 
 The server route needs its own release on Sufficit Run. Until then the game stops reporting at the first refusal.
+
+Delivery: commit e71c21e reached main on 2026-12-23; in Pages run 51453208680 the build, the five release checks and
+the packaging passed. The published site was checked at 22:38 UTC: build.json is e71c21e, the renderer is graphics, and
+the 4 page files and 65 loader files match their declared hashes. No report has been received from a real player yet.
