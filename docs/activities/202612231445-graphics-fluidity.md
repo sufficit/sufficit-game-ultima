@@ -33,3 +33,13 @@ full resolution. The simulation uses an assumed cost model, not GPU measurements
   the 4 page files and 65 loader files were served with their declared SHA-256.
 - The cause of the reported frame rate remains unconfirmed until it is measured on that
   machine.
+
+## On-screen measurement
+
+On 2026-12-23 at 19:26 UTC the maintainer reported that the game is still unplayable on a real
+machine, even with the image settings at the minimum. That suggests a cost that does not depend
+on the resolution, but no timing from that machine exists yet.
+
+- `?gpuTiming=1` now shows a panel over the scene (`js/graphics-timing.js`): adapter, frame rate,
+  C#, encoding and GPU milliseconds, GPU passes and scene counts, with a button that copies them.
+- JavaScript unit tests: 52 passed. The panel was not opened in a browser before publishing.

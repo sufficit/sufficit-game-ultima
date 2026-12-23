@@ -4,6 +4,7 @@
 // globalThis.ultimaGraphicsStats() resolves the renderer statistics (fps, C# and encode time, GPU time with ?gpuTiming=1).
 let worker = null;
 let detach = null;
+let hideTiming = null;
 let hostPage = null;
 let resizeHost = null;
 let statsId = 0, castRevision = 0;
@@ -19,6 +20,7 @@ const lampDayRatio = Number(new URLSearchParams(location.search).get('lampDayRat
 // Main-thread mode: the Blazor page answers through its .NET reference and receives the decoded ground tiles.
 import { tileSize } from './graphics-ground-tiles.js';
 import { castPortraits } from './graphics-cast-portraits.js';
+import { showTiming } from './graphics-timing.js';
 export { loadGroundTiles } from './graphics-ground-tiles.js';
 export const groundTileSize = () => tileSize;
 
@@ -109,6 +111,7 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
         pendingStats.set(id, resolve);
         worker?.postMessage({ type: 'stats', id });
     });
+    if (gpuTiming) hideTiming = showTiming(canvas, globalThis.ultimaGraphicsStats);
     const observer = new ResizeObserver(() => worker?.postMessage({ type: 'size', ...size() }));
     observer.observe(canvas);
     if (host && globalThis.game) {
@@ -287,6 +290,8 @@ export function world(kind, json) {
 
 export function stop() {
     resizeHost = null;
+    hideTiming?.();
+    hideTiming = null;
     detach?.();
     worker?.terminate();
     worker = null;

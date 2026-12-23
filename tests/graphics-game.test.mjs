@@ -14,7 +14,7 @@ const scripts = new URL('../src/wwwroot/js/', import.meta.url);
 async function openPage(t) {
     const root = mkdtempSync(path.join(tmpdir(), 'ultima-graphics-game-'));
     mkdirSync(path.join(root, 'js'));
-    for (const file of ['graphics-game.js', 'graphics-ground-tiles.js', 'graphics-cast-portraits.js'])
+    for (const file of ['graphics-game.js', 'graphics-ground-tiles.js', 'graphics-cast-portraits.js', 'graphics-timing.js'])
         copyFileSync(new URL(file, scripts), path.join(root, 'js', file));
     const sent = [], listeners = new Map();
     let resized;
@@ -99,4 +99,14 @@ test('a WebGPU adapter emulated on the processor does not start the scene unless
     globalThis.location.search = '?renderer=graphics';
     assert.equal(await missing({ info: { vendor: 'google', architecture: 'swiftshader' } }), false);
     assert.equal(await missing(null), true);
+});
+
+test('the on-screen measurement reports each side of a frame, slowest GPU pass first', async () => {
+    const { timingReport } = await import(new URL('graphics-timing.js', scripts).href);
+    assert.match(timingReport(null), /Aguardando/);
+    const report = timingReport({ adapter: 'amd rdna-2', fps: 7.25, csharpMs: 90, encodeMs: 3, gpuMs: null,
+        pixelRatio: .5, draws: 361, passes: { output: 2, opaque: 9 } }, { fps: 60, width: 1920, height: 1080, ratio: 1 });
+    assert.match(report, /amd rdna-2/);
+    assert.match(report, /C# 90\.0 \| envio 3\.0 \| placa n\/d/);
+    assert.match(report, /opaque 9\.0, output 2\.0/);
 });
