@@ -88,7 +88,9 @@ internal static class BrowserServices
         await UntilAsync(async () => await page.EvaluateAsync<string?>("() => game.live.token()") == Token, "sessão da API iniciada");
         Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "modo do renderizador", Mode);
         await page.GetByText("Olá do servidor fictício").WaitForAsync();
-        await UntilAsync(() => RenderAsync<bool>(page, """
+        await UntilAsync(() => GraphicsRenderer ? page.EvaluateAsync<bool>("""
+            async () => await game.probe('nodeEnabled', 'place-migration-map') === true && !!(await game.probe('remotePose', 'other'))
+            """) : RenderAsync<bool>(page, """
             () => {
                 const scene = BABYLON.EngineStore.LastCreatedScene;
                 return !!scene.getMeshByName('place-migration-map') && !!scene.getTransformNodeByName('remote-other');
@@ -99,7 +101,9 @@ internal static class BrowserServices
         await UntilAsync(() => Task.FromResult(fixture.Commands.Any(command => command is { Action: "say", Token: Token })),
             "comando de chat autenticado");
         Check(fixture.Commands.Any(command => command is { Action: "pose", Yaw: not null }), "pose inclui a rotação");
-        await UntilAsync(() => RenderAsync<bool>(page, """
+        await UntilAsync(() => GraphicsRenderer ? page.EvaluateAsync<bool>("""
+            async () => (await game.build.state()).chunks >= 25 && await game.probe('terrainSettled')
+            """) : RenderAsync<bool>(page, """
             () => {
                 const scene = BABYLON.EngineStore.LastCreatedScene;
                 return !!scene?.pick(650, 380, mesh => mesh.name.startsWith('ground-'))?.hit;

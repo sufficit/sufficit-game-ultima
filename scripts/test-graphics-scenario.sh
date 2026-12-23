@@ -6,7 +6,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 web_pid=
+api_pid=
 cleanup() {
+    if [[ -n "$api_pid" ]]; then
+        kill "$api_pid" 2>/dev/null || true
+        wait "$api_pid" 2>/dev/null || true
+    fi
     if [[ -n "$web_pid" ]]; then
         kill "$web_pid" 2>/dev/null || true
         wait "$web_pid" 2>/dev/null || true
@@ -26,6 +31,20 @@ for attempt in {1..50}; do
 done
 test -n "$port"
 export ULTIMA_SITE="http://127.0.0.1:$port/" ULTIMA_MODE=worker ULTIMA_RENDERER=graphics
+if [[ "$scenario" == shared-environment ]]; then
+    dotnet build app/UltimaServer.csproj -c Release --nologo
+    ASPNETCORE_URLS=http://127.0.0.1:0 ULTIMA_DATA_DIR="$work/data" MESHY_API_KEY= NPC_LLM_KEY= \
+        dotnet app/bin/Release/net10.0/UltimaServer.dll >"$work/api.log" 2>&1 &
+    api_pid=$!
+    for attempt in {1..60}; do
+        ULTIMA_API=$(sed -n 's/.*Now listening on: \(http:[^ ]*\).*/\1/p' "$work/api.log")
+        [[ -n "$ULTIMA_API" ]] && break
+        sleep .5
+    done
+    test -n "$ULTIMA_API"
+    export ULTIMA_API
+fi
+export ULTIMA_WAIT_SCALE="${ULTIMA_WAIT_SCALE:-5}"
 export ULTIMA_WAIT_TRIES="${ULTIMA_WAIT_TRIES:-960}"
 export ULTIMA_CHROMIUM="${ULTIMA_CHROMIUM:-$(command -v google-chrome || command -v chromium)}"
 export ULTIMA_CHROMIUM_ARGS="${ULTIMA_CHROMIUM_ARGS:---no-sandbox --enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader}"
