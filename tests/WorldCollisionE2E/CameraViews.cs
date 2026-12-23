@@ -233,6 +233,13 @@ internal static partial class CameraViews
                 await WaitAsync(async () => Math.Abs(Math.IEEERemainder((await ReadLookAsync()).Yaw - before.Yaw, Math.Tau)) > .08,
                     "The right arrow turns the camera.", 4_000, 25);
             }
+            catch (InvalidOperationException)
+            {
+                await LogGraphicsStatsAsync(page, "right arrow failed");
+                await Task.Delay(30_000);
+                await LogGraphicsStatsAsync(page, "30 s later");
+                throw;
+            }
             finally { await page.Keyboard.UpAsync("ArrowRight"); }
 
             var horizontal = await ReadLookAsync();

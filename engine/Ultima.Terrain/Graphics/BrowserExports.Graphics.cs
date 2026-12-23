@@ -40,6 +40,13 @@ internal static partial class BrowserExports
             scene.Advance(seconds);
             return ValueTask.CompletedTask;
         });
+        // Device recovery and rendering problems reach the browser console, where a stopped picture can be explained.
+        renderer.Diagnostic += diagnostic =>
+        {
+            if (diagnostic.Severity != WebGpuDiagnosticSeverity.Info ||
+                diagnostic.Code is WebGpuDiagnosticCode.DeviceRecovering or WebGpuDiagnosticCode.DeviceRestored)
+                Console.Error.WriteLine($"[graphics] {diagnostic}");
+        };
         await renderer.ResizeAsync(width, height, pixelRatio);
         scene.Attach(renderer);
         await renderer.LoadAsync(scene.Scene, frameCamera: false);
