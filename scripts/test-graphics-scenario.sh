@@ -16,6 +16,11 @@ cleanup() {
         kill "$web_pid" 2>/dev/null || true
         wait "$web_pid" 2>/dev/null || true
     fi
+    # The browser's own log says whether its GPU process went away, which the page only sees as a lost device.
+    if [[ -s "$work/chrome.log" ]]; then
+        echo "== browser log (GPU lines)"
+        grep -iE 'gpu|vulkan|dawn|webgpu|swiftshader|out of memory|crash' "$work/chrome.log" | cut -c1-400 | head -80 || true
+    fi
     rm -rf "$work"
 }
 trap cleanup EXIT
@@ -49,4 +54,5 @@ export ULTIMA_WAIT_SCALE="${ULTIMA_WAIT_SCALE:-5}"
 export ULTIMA_WAIT_TRIES="${ULTIMA_WAIT_TRIES:-960}"
 export ULTIMA_CHROMIUM="${ULTIMA_CHROMIUM:-$(command -v google-chrome || command -v chromium)}"
 export ULTIMA_CHROMIUM_ARGS="${ULTIMA_CHROMIUM_ARGS:---no-sandbox --enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader}"
+ULTIMA_CHROMIUM_ARGS+=" --enable-logging --v=0 --log-file=$work/chrome.log"
 dotnet run --project tests/WorldCollisionE2E -c Release -- "$scenario"
