@@ -477,14 +477,14 @@
                 pinched = true;
             } else {
                 lastX = e.clientX; lastY = e.clientY;
-                downAt = Date.now(); downX = e.clientX; downY = e.clientY; pinched = false;
+                downAt = e.timeStamp; downX = e.clientX; downY = e.clientY; pinched = false;
             }
         });
         function solta(e) {
             if (!pointers.delete(e.pointerId)) { return; }
             if (pointers.size < 2) { pinchDist = 0; }
-            // Clique curto sem arrasto: candidata a edição do mundo (o core ignora fora do modo).
-            if (e.type === 'pointerup' && pointers.size === 0 && !pinched && Date.now() - downAt < 500 && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
+            // Clique curto sem arrasto: candidata a edição do mundo (o core ignora fora do modo). timeStamp: um quadro lento não alonga o clique.
+            if (e.type === 'pointerup' && pointers.size === 0 && !pinched && e.timeStamp - downAt < 500 && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
                 deliver('terrainClick', pointOnCanvas(e));
             }
         }

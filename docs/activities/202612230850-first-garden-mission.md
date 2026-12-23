@@ -22,6 +22,8 @@
   grants it again on load if the first save was lost.
 - Progress is saved in `localStorage` (`ultima.missao.v1`). It is local to the
   browser and a player can edit it, so it must not grant anything of shared value.
+- A short click is now measured by the input events' own time. It was measured when
+  the page handled them, so a slow frame could turn a quick click into a long one.
 - The server was not changed.
 
 ## Validation and delivery

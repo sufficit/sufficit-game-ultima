@@ -43,7 +43,7 @@ internal static class GardenMissionPlay
         await WaitAsync(() => page.EvaluateAsync<bool>("() => !!game.live.token()"), "The page joins the game server.");
         var before = await FlowersAsync(client);
         await card.GetByRole(AriaRole.Button, new() { Name = "Plantar flores" }).ClickAsync();
-        await page.Mouse.ClickAsync(560, 430);
+        await PlantAsync(page, 560, 430);
         await ShowsAsync("Volte e conte à Guardiã.");
         Check(await FlowersAsync(client) == before + 1, "One click plants exactly one flower bed in the shared world.");
 
@@ -67,6 +67,39 @@ internal static class GardenMissionPlay
             "The reward is in the bag exactly once.");
         Check(errors.IsEmpty, "The page raised no errors.", errors);
         Log(new { scenario = "garden-mission", passed = true });
+    }
+
+    /// <summary>Clicks the ground once planting is on and nothing covers the point; a failure reports what the click met.</summary>
+    private static async Task PlantAsync(IPage page, float x, float y)
+    {
+        await WaitAsync(() => page.EvaluateAsync<bool>("async () => (await game.build.state()).mode === 'place'"), "Planting mode turns on.");
+        await WaitAsync(() => page.EvaluateAsync<bool>("([x, y]) => document.elementFromPoint(x, y)?.id === 'game-canvas'", new[] { x, y }),
+            "The ground under the click is not covered.");
+        await page.EvaluateAsync("""
+            () => {
+                window.missionClicks = [];
+                for (const type of ['pointerdown', 'pointerup']) window.addEventListener(type, e => window.missionClicks.push(
+                    { type, target: e.target?.id || e.target?.className, prevented: e.defaultPrevented, input: e.timeStamp, handled: performance.now() }), true);
+            }
+            """);
+        try
+        {
+            var response = await page.RunAndWaitForResponseAsync(() => page.Mouse.ClickAsync(x, y),
+                answer => answer.Url.EndsWith("/v1/game/command", StringComparison.Ordinal) &&
+                    answer.Request.PostData?.Contains("flora.flowers", StringComparison.Ordinal) == true, new() { Timeout = 60_000 });
+            Check(response.Status == 200, "The server accepts the flowers.", await response.TextAsync());
+            Log(new { plantingClick = await page.EvaluateAsync<string>("() => JSON.stringify(window.missionClicks)") });
+        }
+        catch (TimeoutException)
+        {
+            var evidence = await page.EvaluateAsync<string>("""
+                async () => JSON.stringify({ clicks: window.missionClicks, build: await game.build.state(),
+                    notices: [...document.querySelectorAll('.sui-snackbar-host')].map(e => e.innerText) })
+                """);
+            if (Environment.GetEnvironmentVariable("ULTIMA_SHOT") is { Length: > 0 } shot)
+                await page.ScreenshotAsync(new() { Path = shot, Timeout = 60_000 });
+            throw new InvalidOperationException("The click on the ground sent no planting command: " + evidence);
+        }
     }
 
     private static async Task TalkAsync(IPage page)
