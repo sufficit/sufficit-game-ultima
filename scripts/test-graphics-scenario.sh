@@ -88,6 +88,15 @@ export ULTIMA_WAIT_SCALE="${ULTIMA_WAIT_SCALE:-5}"
 export ULTIMA_WAIT_TRIES="${ULTIMA_WAIT_TRIES:-960}"
 export ULTIMA_CHROMIUM="${ULTIMA_CHROMIUM:-$(command -v google-chrome || command -v chromium)}"
 export ULTIMA_CHROMIUM_ARGS="${ULTIMA_CHROMIUM_ARGS:---no-sandbox --enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader}"
-ULTIMA_CHROMIUM_ARGS+=" ${ULTIMA_CHROMIUM_EXTRA:-} --enable-logging --vmodule=*gpu*=1,*webgpu*=1,*context_provider*=1 --log-file=$work/chrome.log"
+ULTIMA_CHROMIUM_ARGS+=" ${ULTIMA_CHROMIUM_EXTRA:-} --enable-logging=stderr --vmodule=*gpu*=1,*webgpu*=1,*context_provider*=1,*dawn*=1,*shared_image*=1"
 echo "browser arguments: $ULTIMA_CHROMIUM_ARGS"
-dotnet run --project tests/WorldCollisionE2E -c Release -- "$scenario"
+"$ULTIMA_CHROMIUM" --version
+# The GPU process writes to the browser's stderr, which Playwright only forwards with this debug channel.
+export DEBUG=pw:browser
+run=(dotnet run --project tests/WorldCollisionE2E -c Release -- "$scenario")
+[[ "${ULTIMA_HEADED:-}" == 1 ]] && run=(xvfb-run -a "${run[@]}")
+status=0
+"${run[@]}" >"$work/run.log" 2>&1 || status=$?
+grep -vE 'dbus|INFO:CONSOLE|ERR_CONNECTION_REFUSED' "$work/run.log" | cut -c1-600 | head -400
+free -m; df -h /dev/shm
+exit "$status"

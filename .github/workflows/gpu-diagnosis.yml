@@ -1,0 +1,36 @@
+name: GPU diagnosis
+# Test branch only: reuses the site built by an earlier run to find what loses the emulated WebGPU device.
+on:
+  push:
+    branches: [game/graphics-scenarios-r8]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  scenario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { variant: base }
+          - { variant: headed, headed: 1 }
+          - { variant: adapter-only-headed, headed: 1, args: --no-sandbox --enable-unsafe-webgpu --use-webgpu-adapter=swiftshader }
+          - { variant: angle-swiftshader, args: --no-sandbox --enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-unsafe-swiftshader }
+    name: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-wwwroot
+          path: publish/wwwroot
+          run-id: 51405633095
+          github-token: ${{ github.token }}
+      - run: bash scripts/test-graphics-scenario.sh publish/wwwroot terrain-seams
+        env:
+          ULTIMA_CHROMIUM_ARGS: ${{ matrix.args }}
+          ULTIMA_HEADED: ${{ matrix.headed }}
