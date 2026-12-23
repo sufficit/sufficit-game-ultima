@@ -72,9 +72,8 @@ internal sealed partial class GraphicsGameScene
         while (StreamTerrain()) { }
     }
 
-    // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour, with
-    // the material tiles once they are loaded. The first image row is the chunk's smallest Z, where V is 0, so V is not mirrored.
-    private Material ChunkMaterial(int cx, int cz)
+    // The RGBA texels of one chunk's ground, gutter included, and their size per side.
+    private (byte[] Pixels, int Size) ChunkPixels(int cx, int cz)
     {
         var detailed = _groundTiles is not null;
         var (texels, gutter) = detailed ? (DetailTexels, DetailGutter) : (PaletteTexels, PaletteGutter);
@@ -88,6 +87,15 @@ internal sealed partial class GraphicsGameScene
             pixels = TerrainGroundComposer.Compose(pixels, PaletteTexels + 2 * PaletteGutter, _groundTiles, _tileSize,
                 GroundMaterials, size, origin, metresPerTexel);
         }
+        return (pixels, size);
+    }
+
+    // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour, with
+    // the material tiles once they are loaded. The first image row is the chunk's smallest Z, where V is 0, so V is not mirrored.
+    private Material ChunkMaterial(int cx, int cz)
+    {
+        var (pixels, size) = ChunkPixels(cx, cz);
+        var (texels, gutter) = _groundTiles is not null ? (DetailTexels, DetailGutter) : (PaletteTexels, PaletteGutter);
         var image = new Image { Name = $"palette-{cx}-{cz}", MimeType = "image/png", Data = TerrainPng.Encode(pixels, size, size) };
         var texture = new Texture
         {

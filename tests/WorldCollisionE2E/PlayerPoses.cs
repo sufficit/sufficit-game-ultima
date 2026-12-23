@@ -5,43 +5,59 @@ using static BrowserTest;
 internal static partial class PlayerPoses
 {
     // Head and hands are actor-space positions in metres. headWorldY and foot heights are world heights.
-    private const string Sample = """
+    // Both scenes answer joints as [x, y, z, worldY], so one set of measurements serves the two renderers.
+    private const string Joints = """
+        ['head', 'hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r', 'middle_01_l', 'middle_01_r', 'middle_03_l', 'middle_03_r',
+            'foot_l', 'foot_r', 'calf_l', 'calf_r']
+        """;
+
+    private const string Measure = """
+        joints => {
+            const pair = name => ['l', 'r'].map(side => joints[name + '_' + side]);
+            const lerp = (p, q, t) => [0, 1, 2].map(k => p[k] + (q[k] - p[k]) * t);
+            const [a, b] = ['l', 'r'].map(side => ['lowerarm_', 'hand_', 'middle_01_'].map(name => joints[name + side]));
+            let armGap = Infinity;
+            for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+                for (let u = 0; u <= 12; u++) for (let v = 0; v <= 12; v++) {
+                    const p = lerp(a[i], a[i + 1], u / 12), q = lerp(b[j], b[j + 1], v / 12);
+                    armGap = Math.min(armGap, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+                }
+            }
+            const [left, right] = pair('hand');
+            return { headY: joints.head[1], headZ: joints.head[2], headWorldY: joints.head[3],
+                kneeY: Math.min(...pair('calf').map(knee => knee[3])), leftHand: left.slice(0, 3), rightHand: right.slice(0, 3),
+                footY: pair('foot').map(foot => foot[3]), armGap, kneeX: pair('calf').map(knee => knee[0]),
+                fingerY: pair('middle_03').map(finger => finger[1]), ankleY: pair('foot').map(foot => foot[1]) };
+        }
+        """;
+
+    private const string BabylonSample = $$"""
         () => {
             const scene = BABYLON.EngineStore.LastCreatedScene;
             const player = scene.getTransformNodeByName('player');
             const rig = scene.skeletons.find(skeleton => skeleton.bones.length === 53);
             const inverse = player.computeWorldMatrix(true).clone().invert();
-            const local = name => BABYLON.Vector3.TransformCoordinates(rig.bones.find(bone => bone.name === name)
-                .getTransformNode().computeWorldMatrix(true).getTranslation(), inverse);
-            const head = local('head'), left = local('hand_l'), right = local('hand_r');
-            const points = side => ['lowerarm_', 'hand_', 'middle_01_'].map(name => local(name + side));
-            const [a, b] = ['l', 'r'].map(points);
-            let armGap = Infinity;
-            for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-                for (let u = 0; u <= 12; u++) for (let v = 0; v <= 12; v++) {
-                    const p = BABYLON.Vector3.Lerp(a[i], a[i + 1], u / 12);
-                    const q = BABYLON.Vector3.Lerp(b[j], b[j + 1], v / 12);
-                    armGap = Math.min(armGap, BABYLON.Vector3.Distance(p, q));
-                }
-            }
-            const feet = ['foot_l', 'foot_r'].map(name => rig.bones.find(bone => bone.name === name)
-                .getTransformNode().computeWorldMatrix(true).getTranslation());
-            const headWorld = rig.bones.find(bone => bone.name === 'head').getTransformNode().computeWorldMatrix(true).getTranslation();
-            const knees = ['calf_l', 'calf_r'].map(name => rig.bones.find(bone => bone.name === name)
-                .getTransformNode().computeWorldMatrix(true).getTranslation().y);
-            return { headY: head.y, headZ: head.z, headWorldY: headWorld.y, kneeY: Math.min(...knees), leftHand: [left.x, left.y, left.z], rightHand: [right.x, right.y, right.z],
-                footY: feet.map(foot => foot.y), armGap,
-                kneeX: ['l', 'r'].map(side => local('calf_' + side).x),
-                fingerY: ['l', 'r'].map(side => local('middle_03_' + side).y),
-                ankleY: ['l', 'r'].map(side => local('foot_' + side).y) };
+            const joints = Object.fromEntries({{Joints}}.map(name => {
+                const world = rig.bones.find(bone => bone.name === name).getTransformNode().computeWorldMatrix(true).getTranslation();
+                const local = BABYLON.Vector3.TransformCoordinates(world, inverse);
+                return [name, [local.x, local.y, local.z, world.y]];
+            }));
+            return ({{Measure}})(joints);
         }
         """;
+
+    private const string GraphicsSample = $$"""
+        async () => ({{Measure}})(await game.probe('skeleton', ...{{Joints}}))
+        """;
+
+    private static Task<Pose> SampleAsync(IPage page) =>
+        GraphicsRenderer ? ReadAsync<Pose>(page, GraphicsSample) : RenderAsync<Pose>(page, BabylonSample);
 
     internal static async Task RunAsync(IBrowser browser)
     {
         var page = await browser.NewPageAsync();
         var errors = TrackErrors(page);
-        await page.GotoAsync(GameUrl(forceWebGl: true));
+        await page.GotoAsync(GameUrl(forceWebGl: !GraphicsRenderer));
         var build = await CheckBuildAsync(page);
         await WaitAsync(async () => await ReadAsync<string?>(page,
             "async () => (await globalThis.game?.models?.status())?.skinPreview") == "ready", "The dressed avatar did not load.");
@@ -70,13 +86,13 @@ internal static partial class PlayerPoses
         await wheel.DispatchEventAsync("pointerup", new { pointerId = 7, pointerType = "touch", bubbles = true, clientX = 378, clientY = 238 });
         Check(await page.Locator("#touch-wheel-menu").IsHiddenAsync(), "The action wheel closes when the finger lifts.");
         await page.WaitForTimeoutAsync(1200);
-        var first = await RenderAsync<Pose>(page, Sample);
+        var first = await SampleAsync(page);
         var handTravel = 0d;
         var danceClearance = first.ArmGap;
         for (var i = 0; i < 8; i++)
         {
             await page.WaitForTimeoutAsync(120);
-            var pose = await RenderAsync<Pose>(page, Sample);
+            var pose = await SampleAsync(page);
             danceClearance = Math.Min(danceClearance, pose.ArmGap);
             handTravel = Math.Max(handTravel, Distance(pose.LeftHand, first.LeftHand) + Distance(pose.RightHand, first.RightHand));
         }
@@ -99,7 +115,7 @@ internal static partial class PlayerPoses
             "The folded arms stay in front of the chest with space between them.", folded);
         await page.Keyboard.PressAsync("h");
         await page.WaitForTimeoutAsync(950);
-        var talking = await RenderAsync<Pose>(page, Sample);
+        var talking = await SampleAsync(page);
         Check(talking.ArmGap > .045, "Talking gestures keep the forearms and hands apart.", talking);
         await page.Keyboard.DownAsync("w");
         await page.WaitForTimeoutAsync(500);
@@ -115,7 +131,7 @@ internal static partial class PlayerPoses
         for (var i = 0; i < 30; i++)
         {
             await page.WaitForTimeoutAsync(100);
-            var pose = await RenderAsync<Pose>(page, Sample);
+            var pose = await SampleAsync(page);
             rising.Add(pose.HeadWorldY);
             lowest = Math.Min(lowest, pose.HeadWorldY);
         }
@@ -130,7 +146,7 @@ internal static partial class PlayerPoses
         for (var i = 0; i < 25; i++)
         {
             await page.WaitForTimeoutAsync(100);
-            var pose = await RenderAsync<Pose>(page, Sample);
+            var pose = await SampleAsync(page);
             lowestKnee = Math.Min(lowestKnee, pose.KneeY - pose.FootY.Min());
             lowestHead = Math.Min(lowestHead, pose.HeadWorldY);
         }
@@ -145,7 +161,7 @@ internal static partial class PlayerPoses
         for (var i = 0; i < swing.Length; i++)
         {
             await page.WaitForTimeoutAsync(130);
-            var step = await RenderAsync<Pose>(page, Sample);
+            var step = await SampleAsync(page);
             Check(HandsDown(step), "The arms stay down and apart while walking crouched.", step);
             swing[i] = step.LeftHand[2] - step.RightHand[2];
         }
@@ -160,12 +176,12 @@ internal static partial class PlayerPoses
         // Waits until the head stops moving between two samples.
         async Task<Pose> SettledAsync()
         {
-            Pose pose = await RenderAsync<Pose>(page, Sample);
+            Pose pose = await SampleAsync(page);
             await WaitAsync(async () =>
             {
                 var before = pose;
                 await page.WaitForTimeoutAsync(200);
-                pose = await RenderAsync<Pose>(page, Sample);
+                pose = await SampleAsync(page);
                 return Math.Abs(pose.HeadY - before.HeadY) < .004;
             }, "The avatar did not settle.", 15_000, 50);
             return pose;

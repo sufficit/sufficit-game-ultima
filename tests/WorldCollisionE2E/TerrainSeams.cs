@@ -14,6 +14,7 @@ internal static partial class TerrainSeams
         var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1200, Height = 720 } });
         if (procedural) await page.RouteAsync("**/terrain/*.webp*", route => route.AbortAsync());
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         await page.GotoAsync(GameUrl());
         var build = await CheckBuildAsync(page);
         await WaitAsync(async () =>
@@ -35,9 +36,21 @@ internal static partial class TerrainSeams
                     from i in Enumerable.Range(0, 48)
                     let angle = i * Math.PI / 24
                     select new[] { DigX + Math.Cos(angle) * radius, DigZ + Math.Sin(angle) * radius }).ToArray();
+        // Babylon.js rebuilds edited chunks at once; the Graphics scene rebuilds one per frame.
+        async Task SettleAsync(int delayMs)
+        {
+            await Task.Delay(delayMs);
+            await LogGraphicsStatsAsync(page, "after an edit");
+            if (!GraphicsRenderer) return;
+            try { await WaitAsync(() => page.EvaluateAsync<bool>("() => game.probe('terrainSettled')"), "the edited chunks were not rebuilt"); }
+            finally { await LogGraphicsStatsAsync(page, "after the rebuild wait"); }
+        }
+
         async Task<Measurement> MeasureAsync()
         {
-            var scan = await RenderAsync<Scan>(page, probe, rays);
+            var scan = GraphicsRenderer
+                ? await ReadAsync<Scan>(page, "points => game.probe('terrainSeams', points)", rays)
+                : await RenderAsync<Scan>(page, probe, rays);
             return new(ColorGap(scan.East, true), ColorGap(scan.North, false), scan.Vertices,
                 Math.Max(GeometryGap(scan.East), GeometryGap(scan.North)),
                 scan.Wall.Max(sample => Math.Abs(sample.Visible - sample.Simulated)));
@@ -51,7 +64,7 @@ internal static partial class TerrainSeams
                 game.applyWorldOp({ kind: 'paint', mat: 'dirt', x: 16, z: 14, r: 4 });
             }
             """, cuts);
-        await Task.Delay(350);
+        await SettleAsync(350);
         var edited = await MeasureAsync();
         Log(new { build, mode = Mode, procedural, initial, edited });
         foreach (var sample in new[] { initial, edited })
@@ -63,14 +76,13 @@ internal static partial class TerrainSeams
         Check(initial.Vertices == BaseVertices, "mantém a malha estável fora das edições", initial);
         Check(edited.WallError < .16, "a malha deve seguir a curvatura da parede escavada", edited);
 
-        Task<int> OtherVerticesAsync() => RenderAsync<int>(page, """
-            () => BABYLON.EngineStore.LastCreatedScene.getMeshByName('ground--1,0').getTotalVertices()
-            """);
+        async Task<int> OtherVerticesAsync() =>
+            (await ReadAsync<ChunkSnapshot>(page, "() => game.debugChunk(-16, 0)")).TotalVertices;
         await page.EvaluateAsync("() => game.setWorldEdits([{ kind: 'sculpt', x: -24, z: 4, r: 2, dh: -2 }], 1)");
-        await Task.Delay(250);
+        await SettleAsync(250);
         Check(await OtherVerticesAsync() > BaseVertices, "refina a escultura compartilhada");
         await page.EvaluateAsync("() => game.setWorldEdits([], 2)");
-        await Task.Delay(250);
+        await SettleAsync(250);
         Check(await OtherVerticesAsync() == BaseVertices, "volta à malha base ao remover a escultura");
         Check(errors.IsEmpty, "erros no navegador", errors);
     }

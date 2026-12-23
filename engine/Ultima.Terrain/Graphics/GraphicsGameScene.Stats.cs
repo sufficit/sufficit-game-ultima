@@ -25,6 +25,8 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"pixelRatio\":").Append(Number(stats.PixelRatio));
         json.Append(",\"chunks\":").Append(ChunkCount);
         json.Append(",\"edits\":").Append(EditRevision);
+        json.Append(",\"frames\":").Append(_advancedFrames);
+        json.Append(",\"staleChunks\":").Append(_staleChunks.Count);
         json.Append(",\"placements\":").Append(PlacementCount);
         json.Append(",\"litLanterns\":").Append(LitLanterns);
         json.Append(",\"remotes\":").Append(RemoteCount);

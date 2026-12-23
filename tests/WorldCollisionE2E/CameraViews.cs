@@ -7,6 +7,7 @@ internal static partial class CameraViews
     {
         var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1200, Height = 800 } });
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         await page.AddInitScriptAsync("""
             (() => {
                 const pad = { id: 'Camera test pad', index: 0, connected: true, mapping: 'standard',
@@ -26,7 +27,9 @@ internal static partial class CameraViews
 
         var canvas = page.Locator("#game-canvas");
         await canvas.FocusAsync();
+        await LogGraphicsStatsAsync(page, "garden ready");
         await VerifyLookKeysAsync(office: false);
+        await LogGraphicsStatsAsync(page, "after the look keys");
         await MiddleAsync(canvas);
         await VerifyAsync(office: false, view: 1);
         await VerifyLookKeysAsync(office: false);
@@ -173,8 +176,29 @@ internal static partial class CameraViews
                     new { office, distance = await DistanceAsync(), look = await ReadLookAsync() });
             }
             if (office)
-                await Task.Delay(250);
+                await WaitForRestAsync();
         }
+
+        // The released walk ends in simulated time: compare drawn frames, not wall time.
+        async Task WaitForRestAsync()
+        {
+            await Task.Delay(250);
+            if (!GraphicsRenderer) return;
+
+            var still = await ReadLookAsync();
+            var since = await FramesAsync();
+            await WaitAsync(async () =>
+            {
+                var look = await ReadLookAsync();
+                var frames = await FramesAsync();
+                if (double.Hypot(look.X - still.X, look.Z - still.Z) > .001)
+                    (still, since) = (look, frames);
+                return frames - since >= 3;
+            }, "The player comes to rest after the walk key is released.", 15_000, 25);
+        }
+
+        Task<int> FramesAsync() =>
+            page.EvaluateAsync<int>("async () => (await globalThis.ultimaGraphicsStats?.())?.frames ?? 0");
 
         async Task VerifyCloseMouseLookAsync(bool office, bool captured = false)
         {
@@ -229,6 +253,13 @@ internal static partial class CameraViews
             {
                 await WaitAsync(async () => Math.Abs(Math.IEEERemainder((await ReadLookAsync()).Yaw - before.Yaw, Math.Tau)) > .08,
                     "The right arrow turns the camera.", 4_000, 25);
+            }
+            catch (InvalidOperationException)
+            {
+                await LogGraphicsStatsAsync(page, "right arrow failed");
+                await Task.Delay(30_000);
+                await LogGraphicsStatsAsync(page, "30 s later");
+                throw;
             }
             finally { await page.Keyboard.UpAsync("ArrowRight"); }
 
