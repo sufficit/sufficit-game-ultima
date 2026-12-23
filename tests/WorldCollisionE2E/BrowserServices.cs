@@ -88,6 +88,9 @@ internal static class BrowserServices
     {
         await UntilAsync(async () => await page.EvaluateAsync<string?>("() => game.live.token()") == Token, "sessão da API iniciada");
         Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "modo do renderizador", Mode);
+        // The chat starts collapsed and only shows its messages when open.
+        var openChat = Button(page, "Chat");
+        if (await openChat.IsVisibleAsync()) await openChat.ClickAsync();
         await page.GetByText("Olá do servidor fictício").WaitForAsync();
         await UntilAsync(() => GraphicsRenderer ? page.EvaluateAsync<bool>("""
             async () => await game.probe('nodeEnabled', 'place-migration-map') === true && !!(await game.probe('remotePose', 'other'))

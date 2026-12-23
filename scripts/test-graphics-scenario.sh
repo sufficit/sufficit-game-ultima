@@ -85,7 +85,22 @@ cat >"$work/trace.js" <<'JS'
 JS
 cat "$work/trace.js" "$site/js/graphics-worker.js" >"$work/worker.js"
 cp "$work/worker.js" "$site/js/graphics-worker.js"
-python3 -u -m http.server 0 --bind 127.0.0.1 --directory "$site" >"$work/http.log" 2>&1 &
+# Like the 404.html of GitHub Pages, a route without a file (/environments) answers with the game page.
+cat >"$work/serve.py" <<'PY'
+import functools, http.server, os, sys
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def send_head(self):
+        route = self.path.split('?')[0].split('#')[0]
+        if '.' not in route.rsplit('/', 1)[-1] and not os.path.exists(self.translate_path(self.path)):
+            self.path = '/index.html'
+        return super().send_head()
+
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=sys.argv[1]))
+print(f'Serving HTTP on 127.0.0.1 port {server.server_port}', flush=True)
+server.serve_forever()
+PY
+python3 -u "$work/serve.py" "$site" >"$work/http.log" 2>&1 &
 web_pid=$!
 for attempt in {1..50}; do
     port=$(sed -n 's/^Serving HTTP on 127.0.0.1 port \([0-9]*\).*/\1/p' "$work/http.log")

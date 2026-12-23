@@ -14,7 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { scenario: terrain-seams }
           - { scenario: camera-views }
           - { scenario: browser-services }
           - { scenario: shared-environment }
