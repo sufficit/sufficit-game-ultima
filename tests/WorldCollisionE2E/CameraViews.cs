@@ -7,6 +7,7 @@ internal static partial class CameraViews
     {
         var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1200, Height = 800 } });
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         await page.AddInitScriptAsync("""
             (() => {
                 const pad = { id: 'Camera test pad', index: 0, connected: true, mapping: 'standard',

@@ -44,7 +44,31 @@ internal static class BrowserTest
     {
         var errors = new ConcurrentQueue<string>();
         page.PageError += (_, error) => errors.Enqueue(error);
+        if (WaitScale > 1) page.SetDefaultTimeout(30_000 * WaitScale);
+        if (GraphicsRenderer)
+        {
+            page.PageError += (_, error) => Console.WriteLine($"page error: {error}");
+            page.Console += (_, message) =>
+            {
+                if (message.Type is "error" or "warning") Console.WriteLine($"console {message.Type}: {message.Text}");
+            };
+        }
         return errors;
+    }
+
+    /// <summary>
+    /// Starts the Graphics scene at its lightest saved settings (ULTIMA_LIGHT_SCENE=1): half resolution, sparse near
+    /// grass and no projected shadows. Software WebGPU needs seconds per frame at the defaults. Call before navigating.
+    /// </summary>
+    internal static async Task LightenSceneAsync(IPage page)
+    {
+        if (!GraphicsRenderer || Environment.GetEnvironmentVariable("ULTIMA_LIGHT_SCENE") != "1") return;
+        await page.AddInitScriptAsync("""
+            try {
+                localStorage.setItem('ultima.graphics-live.v1',
+                    '50|normal|0|0|' + JSON.stringify({ graphicsGrassDensity: 0, graphicsGrassNear: 20, graphicsShadows: 0 }));
+            } catch { /* A document without storage keeps the defaults. */ }
+            """);
     }
 
     internal static async Task<T> ReadAsync<T>(IPage page, string expression, object? arg = null, IWorker? worker = null)

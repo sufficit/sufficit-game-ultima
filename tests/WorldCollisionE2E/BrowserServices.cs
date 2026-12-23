@@ -15,6 +15,7 @@ internal static class BrowserServices
         });
         var page = await context.NewPageAsync();
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         var model = await context.APIRequest.GetAsync(new Uri(root, "assets/prop.stump.glb").AbsoluteUri);
         var glb = await model.BodyAsync();
         Check(model.Ok && glb.AsSpan().StartsWith("glTF"u8), "arquivo GLB disponível", model.Status);
