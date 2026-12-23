@@ -18,9 +18,11 @@ that cost. On 2026-12-21 the maintainer reported that the game is still very slo
    at a lower ratio above it, keeping the view's aspect ratio. The rule lives in the
    engine (`WorldSceneResolution.Ratio`) and serves the worker and both pages.
 2. A manual resolution stays a share of the native ratio on every screen, as before.
-3. The rule is static. The renderer library's dynamic resolution stays off on desktop
-   GPUs, which is its default. It is the next lever if the budget is not enough, to be
-   decided from a frame-time measurement on the maintainer's hardware.
+3. Since 2026-12-23 the renderer library's dynamic resolution is also on for desktop GPUs:
+   when frames stay above 33.3 ms, the scene and its canvas shrink in steps down to half
+   per axis, and grow back when frames get fast. The maintainer reported a near-zero frame
+   rate with the static budget already published. See the
+   [activity record](../docs/activities/202612231445-graphics-fluidity.md).
 
 ## Consequences
 

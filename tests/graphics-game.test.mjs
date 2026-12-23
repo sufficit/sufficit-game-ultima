@@ -82,3 +82,21 @@ test('the standalone scene page starts at the native ratio', async (t) => {
     page.scene.start(canvas(), { invokeMethodAsync() {} });
     assert.deepEqual(page.sent[0].size, { width: 1920, height: 1080, ratio: 2, scale: 1 });
 });
+
+test('a WebGPU adapter emulated on the processor does not start the scene unless the address insists', async (t) => {
+    const page = await openPage(t);
+    const native = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    t.after(() => Object.defineProperty(globalThis, 'navigator', native));
+    const missing = (adapter) => {
+        Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { gpu: { requestAdapter: async () => adapter } } });
+        return page.scene.webgpuMissing();
+    };
+    assert.equal(await missing(null), true);
+    assert.equal(await missing({}), false, 'an adapter that says nothing about itself is accepted');
+    assert.equal(await missing({ info: { vendor: 'nvidia', architecture: 'pascal', isFallbackAdapter: false } }), false);
+    assert.equal(await missing({ info: { vendor: 'google', architecture: 'swiftshader' } }), true);
+    assert.equal(await missing({ info: { vendor: 'x', isFallbackAdapter: true } }), true);
+    globalThis.location.search = '?renderer=graphics';
+    assert.equal(await missing({ info: { vendor: 'google', architecture: 'swiftshader' } }), false);
+    assert.equal(await missing(null), true);
+});

@@ -145,19 +145,30 @@ export function defaultRenderer() {
     return document.querySelector('meta[name="ultima-renderer"]')?.content || 'babylon';
 }
 
+// A WebGPU adapter that runs on the processor (no usable graphics card, or a blocked driver) draws this scene at about
+// one frame per second.
+export function softwareAdapter(adapter) {
+    const info = adapter?.info;
+    return !!(info?.isFallbackAdapter ?? adapter?.isFallbackAdapter)
+        || /swiftshader|llvmpipe|softpipe|software|lavapipe|basic render/i.test([info?.vendor, info?.architecture, info?.device, info?.description].join(' '));
+}
+
 // Whether this browser cannot start the scene at all. A missing WebGPU fails here, at once: the worker reaches the
 // same answer only after booting its .NET runtime, and the game page waits all that time.
-async function webgpuMissing() {
+export async function webgpuMissing() {
     const gpu = globalThis.navigator?.gpu;
     if (!gpu) return true;
     // No answer in a few seconds counts as present: the worker's own start timeout still guards the page.
     let timer;
     const adapter = await Promise.race([
-        gpu.requestAdapter().catch(() => null),
+        // The same preference the renderer asks with, so the answer describes the adapter it will use.
+        gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null),
         new Promise((resolve) => { timer = setTimeout(() => resolve('slow'), 4000); })
     ]);
     clearTimeout(timer);
-    return adapter === null;
+    // ?renderer=graphics insists on the scene even on a software adapter (browser scenarios without a graphics card).
+    const insists = new URLSearchParams(globalThis.location?.search ?? '').get('renderer') === 'graphics';
+    return adapter === null || (!insists && softwareAdapter(adapter));
 }
 
 // The game page by its canvas id (Index with the Graphics renderer); bridge is the page's own callback reference,
