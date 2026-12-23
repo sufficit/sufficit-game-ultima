@@ -56,6 +56,30 @@ cat >"$work/trace.js" <<'JS'
                 return device;
             } catch (e) { log('device failed ' + e); throw e; }
         };
+        // The emulated browser cannot allocate the shared image behind a WebGPU canvas ("could not create backing"),
+        // and loses the device with it. The scenarios read the scene, not the screen: draw into a plain texture.
+        const targets = new WeakMap();
+        GPUCanvasContext.prototype.configure = function (options) {
+            targets.get(this)?.texture?.destroy();
+            targets.set(this, { options, texture: null });
+            log('canvas replaced by a texture');
+        };
+        GPUCanvasContext.prototype.unconfigure = function () {
+            targets.get(this)?.texture?.destroy();
+            targets.delete(this);
+        };
+        GPUCanvasContext.prototype.getCurrentTexture = function () {
+            const target = targets.get(this);
+            if (!target) throw new DOMException('The canvas is not configured.', 'InvalidStateError');
+            const { width, height } = this.canvas;
+            if (target.texture?.width !== width || target.texture?.height !== height) {
+                target.texture?.destroy();
+                const { device, format, usage, viewFormats } = target.options;
+                target.texture = device.createTexture({ size: [width, height], format,
+                    usage: usage ?? GPUTextureUsage.RENDER_ATTACHMENT, viewFormats: viewFormats ?? [] });
+            }
+            return target.texture;
+        };
     }
 }
 JS

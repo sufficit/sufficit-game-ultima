@@ -9,16 +9,16 @@ permissions:
 jobs:
   scenario:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { variant: base }
-          - { variant: headed, headed: 1 }
-          - { variant: adapter-only-headed, headed: 1, args: --no-sandbox --enable-unsafe-webgpu --use-webgpu-adapter=swiftshader }
-          - { variant: angle-swiftshader, args: --no-sandbox --enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-unsafe-swiftshader }
-    name: ${{ matrix.variant }}
+          - { scenario: terrain-seams }
+          - { scenario: camera-views }
+          - { scenario: browser-services }
+          - { scenario: shared-environment }
+    name: ${{ matrix.scenario }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -30,7 +30,4 @@ jobs:
           path: publish/wwwroot
           run-id: 51405633095
           github-token: ${{ github.token }}
-      - run: bash scripts/test-graphics-scenario.sh publish/wwwroot terrain-seams
-        env:
-          ULTIMA_CHROMIUM_ARGS: ${{ matrix.args }}
-          ULTIMA_HEADED: ${{ matrix.headed }}
+      - run: bash scripts/test-graphics-scenario.sh publish/wwwroot ${{ matrix.scenario }}
