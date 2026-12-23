@@ -2,11 +2,17 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
+    // Standing height under both soles (SolvePlayerSupport), foot gap included and free of the gait's own dip.
+    private double _standing = double.NaN;
+
+    private double PlayerStandingHeight => double.IsFinite(_feet) && double.IsFinite(_standing) ? _standing : PlayerHeightOnGround;
+
     // Ground support stays separate from jump displacement so the movement solver and
     // the ground-following camera avoid feeding the rendered height back into the jump.
     private void AdvancePlayerJump(double[] frame, double previousGroundHeight, double delta, bool tunnels)
     {
         var support = BrowserExports.SolvePlayerSupport(frame, _yaw, StandGap);
+        _standing = support[2];
         var posture = BrowserExports.AdvancePlayerPosture(_x, _z, support[2], delta, frame[0], frame[1], tunnels);
         posture.CopyTo(_posture, 0);
         _jumpHeight = posture[1];

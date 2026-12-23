@@ -19,7 +19,7 @@ internal sealed class GraphicsPlayerFeet
         (_actor, _visual, _legs) = (actor, visual, legs);
 
     /// <summary>Binds the legs while the skin is still in its bind pose; null when the skeleton lacks a leg joint.</summary>
-    internal static GraphicsPlayerFeet? Bind(Node actor, Node visual, GraphicsCharacterRig rig)
+    internal static GraphicsPlayerFeet? Bind(Node actor, Node visual, GraphicsCharacterRig rig, double floorOffset)
     {
         var legs = new (Node, Node, Node, Node, float)[2];
         for (var i = 0; i < 2; i++)
@@ -28,7 +28,8 @@ internal sealed class GraphicsPlayerFeet
             if (visual.Find("thigh" + side) is not { } hip || visual.Find("calf" + side) is not { } knee ||
                 visual.Find("foot" + side) is not { } ankle) return null;
             // The baked boot sole rests 20 mm below the upright reference floor, in the skin's own scale.
-            var rise = Relative(ankle, actor).Translation.Y - rig.AnkleRestHeight(i) + .020f * visual.Scale.Y;
+            // The skin stands floorOffset below the actor, but is still at the actor's origin when the legs are bound.
+            var rise = Relative(ankle, actor).Translation.Y - (float)floorOffset - rig.AnkleRestHeight(i) + .020f * visual.Scale.Y;
             legs[i] = (hip, knee, ankle, rig.Ankle(i), rise);
         }
         return new(actor, visual, legs);

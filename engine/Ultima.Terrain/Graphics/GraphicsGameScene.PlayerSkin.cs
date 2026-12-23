@@ -48,7 +48,7 @@ internal sealed partial class GraphicsGameScene
                 if (_playerSkin is not null)
                 {
                     BrowserExports.UseNaturalGait();
-                    _playerFeet = GraphicsPlayerFeet.Bind(rig.Root, _playerSkin.Visual, rig);
+                    _playerFeet = GraphicsPlayerFeet.Bind(rig.Root, _playerSkin.Visual, rig, _packet.Body.FloorOffset);
                     _playerPoses = new GraphicsPlayerPoses(_playerSkin);
                     _playerFingers = GraphicsPlayerFingers.Bind(rig.Root, _playerSkin.Visual);
                     _playerRest = GraphicsPlayerRest.Bind(rig.Root, _playerSkin.Visual);
@@ -61,7 +61,9 @@ internal sealed partial class GraphicsGameScene
         var body = _packet.Body;
         // The engine places the avatar for the posture (PlayerSkinPlacement): [elevation, crouch, prone, sit, tuck,
         // crawl, fall yaw] in, offsets, the foot-alignment flag and the lying pitch and yaw out.
-        var support = PlayerHeightOnGround - body.FloorOffset;
+        // The hips hang from the standing height, foot gap included, as in the Babylon.js game: measured from the bare
+        // floor they sat 3 cm low and the knees stayed bent.
+        var support = PlayerStandingHeight;
         double[] posture = [_posture[1], _posture[2], _posture[3], _posture[4], _posture[6], _posture[7], _posture[8]];
         var cloth = BrowserExports.AdvancePlayerOutfit(_velocityX, _velocityZ, _light[WorldLighting.Wind], _yaw, rig.Phase, delta, 0);
         // Authored poses (dance, gestures, actions) advance with the player's action, if one is playing.
@@ -86,7 +88,7 @@ internal sealed partial class GraphicsGameScene
         {
             _playerSkin.Place(rig.SkinSway + placed[0], placed[6], placed[2], placed[5], placed[7]);
             // Lying on the back, the engine fits the spine, head and hands to the floor.
-            _playerRest?.Apply(placed[8], support + posture[0], placed[7], _yaw);
+            _playerRest?.Apply(placed[8], support - StandGap + posture[0], placed[7], _yaw);
         }
         WearGarments(placed, cloth, support);
     }
