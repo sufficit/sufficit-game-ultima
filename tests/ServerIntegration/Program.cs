@@ -16,7 +16,7 @@ using static Kit;
 using static IntegrationScenarios;
 
 var wanted = args.ToHashSet(StringComparer.OrdinalIgnoreCase);
-string[] scenarios = ["world", "assets", "garden", "diagnostics", "office", "character-profile", "guardian-telemetry"];
+string[] scenarios = ["world", "assets", "garden", "diagnostics", "office", "character-profile", "guardian-telemetry", "performance"];
 if (wanted.Any(name => !scenarios.Contains(name)))
 {
     Console.Error.WriteLine($"Cenários disponíveis: {string.Join(", ", scenarios)}.");
@@ -47,6 +47,7 @@ try
             case "character-profile": await CharacterProfileIntegration.RunAsync(harness); break;
             case "office": await OfficeIntegration.RunAsync(harness); break;
             case "guardian-telemetry": await GuardianTelemetryIntegration.RunAsync(harness); break;
+            case "performance": await PerformanceIntegration.RunAsync(harness); break;
             default: await Diagnostics(harness, root!); break;
         }
         Console.WriteLine($"OK {scenario} ({clock.ElapsedMilliseconds} ms)");

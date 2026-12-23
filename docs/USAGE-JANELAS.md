@@ -36,3 +36,9 @@ A API grava registros JSONL em `diagnostic-reports.jsonl` sob
 `ULTIMA_DATA_DIR`, com uma geração anterior na rotação. A operação pode
 localizar o relato pelo ID nos arquivos do volume. A rota limita o corpo
 a 4 KiB e devolve `429` ao atingir o limite de frequência.
+
+## Automatic performance reports
+
+The Sufficit.Graphics scene posts its frame timing to `POST /v1/analytics/performance` once a minute, without player
+identification. `?telemetry=0` turns it off. `GET /v1/analytics/performance?build=<prefix>&limit=50` lists the newest
+reports. [Fields and limits](activities/202612231926-automatic-performance-reports.md)

@@ -32,7 +32,7 @@ sealed class Api(ContentStore content, GameWorld game, Signaling net, NpcChat ch
         "POST /v1/assets/generate", "POST /v1/assets/upload",
         "GET " + GameWorld.GardenRoute + "/tools", "POST " + GameWorld.GardenRoute + "/tools",
         GuardianQuality.Route, "POST " + GuardianQuality.Route,
-        "/v1/analytics/dialogs", "POST /v1/analytics/dialogs", "POST /v1/diagnostics/reports",
+        "/v1/analytics/dialogs", "POST /v1/analytics/dialogs", "POST /v1/diagnostics/reports", PerformanceReports.Route, "POST " + PerformanceReports.Route,
     ];
 
     public async Task HandleAsync(HttpContext ctx)

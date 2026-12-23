@@ -5,6 +5,7 @@
 let worker = null;
 let detach = null;
 let hideTiming = null;
+let stopTelemetry = null;
 let hostPage = null;
 let resizeHost = null;
 let statsId = 0, castRevision = 0;
@@ -21,6 +22,7 @@ const lampDayRatio = Number(new URLSearchParams(location.search).get('lampDayRat
 import { tileSize } from './graphics-ground-tiles.js';
 import { castPortraits } from './graphics-cast-portraits.js';
 import { showTiming } from './graphics-timing.js';
+import { reportPerformance, telemetryEnabled } from './graphics-telemetry.js';
 export { loadGroundTiles } from './graphics-ground-tiles.js';
 export const groundTileSize = () => tileSize;
 
@@ -102,7 +104,10 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
         }
         else if (msg.type === 'fatal') document.documentElement.dataset.graphicsGame = 'error: ' + msg.message;
     });
-    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming, epoch, lampScale, lampDayRatio, authoredScene, profile }, [off]);
+    // The game page reports its frame timing by itself, with the time of each pass where the card can measure it.
+    const build = globalThis.game?.browser?.build?.(), api = globalThis.game?.net?.info?.()?.api;
+    const telemetry = host && !!api && telemetryEnabled(build);
+    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming: gpuTiming || telemetry, epoch, lampScale, lampDayRatio, authoredScene, profile }, [off]);
     // Test hook: the same world updates the live session sends (kind: edits, placements, remotes).
     globalThis.ultimaGraphicsWorld = (kind, json) => worker?.postMessage({ type: 'world', kind, json });
     if (!authoredScene && weatherPreference() !== 'clear') globalThis.ultimaGraphicsWorld('weather', weatherPreference());
@@ -112,6 +117,7 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
         worker?.postMessage({ type: 'stats', id });
     });
     if (gpuTiming) hideTiming = showTiming(canvas, globalThis.ultimaGraphicsStats);
+    if (telemetry) stopTelemetry = reportPerformance(canvas, globalThis.ultimaGraphicsStats, { api, build });
     const observer = new ResizeObserver(() => worker?.postMessage({ type: 'size', ...size() }));
     observer.observe(canvas);
     if (host && globalThis.game) {
@@ -292,6 +298,8 @@ export function stop() {
     resizeHost = null;
     hideTiming?.();
     hideTiming = null;
+    stopTelemetry?.();
+    stopTelemetry = null;
     detach?.();
     worker?.terminate();
     worker = null;
