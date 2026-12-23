@@ -62,7 +62,7 @@ internal sealed partial class GraphicsGameScene
                 return $"{{\"direct\":{N(_light[WorldLighting.SunIntensity])},\"ambient\":{N(_light[WorldLighting.Hemisphere])},\"directionY\":{N(-_light[WorldLighting.Sky + 1])},\"moon\":{N(_light[WorldLighting.Moon])},\"fog\":{N(_light[WorldLighting.Fog] / FogSpan)}}}";
             case "weatherStatus":
                 // drops is 1 while the renderer draws rain: it has no particle count to report.
-                return $"{{\"mode\":\"{_weatherMode}\",\"rain\":{N(_interior?.Cast is null ? _light[WorldLighting.Rain] : _castRain)},\"drops\":{(Scene.Weather.Rain > 0 ? 1 : 0)},\"materials\":0,\"vegetation\":0}}";
+                return $"{{\"mode\":\"{_weatherMode}\",\"rain\":{N(_interior?.Cast is null ? _light[WorldLighting.Rain] : _castRain)},\"drops\":{(Scene.Weather.Rain > 0 ? 1 : 0)},\"materials\":{(_groundTiles is null ? 0 : GroundMaterials)},\"vegetation\":0}}";
             case "project":
                 // A world point on the view in CSS pixels: on the ground at (x, z), or at the given height above it.
                 {
@@ -73,6 +73,11 @@ internal sealed partial class GraphicsGameScene
                     if (clip.W <= 0) return "null";
                     return $"{{\"x\":{N((clip.X / clip.W * .5 + .5) * _viewWidth)},\"y\":{N((.5 - clip.Y / clip.W * .5) * _viewHeight)},\"height\":{N(ground)},\"alt\":{N(ground)}}}";
                 }
+            case "terrainSeams":
+                return TerrainSeamProbe(args[0]);
+            case "terrainSettled":
+                // No edited chunk still waits for its new mesh.
+                return _staleChunks.Count == 0 ? "true" : "false";
             case "debugChunk":
                 {
                     int cx = (int)Math.Floor(Argument(0) / TerrainSurface.Chunk), cz = (int)Math.Floor(Argument(1) / TerrainSurface.Chunk);

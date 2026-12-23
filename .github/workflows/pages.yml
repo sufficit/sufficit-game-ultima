@@ -122,6 +122,28 @@ jobs:
         if: matrix.check == 'renderer-default'
         run: bash scripts/test-renderer-default.sh publish/wwwroot
 
+  # Scenarios on the Sufficit.Graphics scene over software WebGPU. Manual runs only, and never a release gate, until
+  # every one of them passes there.
+  graphics-scenario:
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [terrain-seams, camera-views, shared-environment, browser-services]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-wwwroot
+          path: publish/wwwroot
+      - run: bash scripts/test-graphics-scenario.sh publish/wwwroot ${{ matrix.scenario }}
+
   package-pages:
     needs: [build, release-check]
     permissions:
