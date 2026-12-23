@@ -22,4 +22,7 @@ knees in the Sufficit.Graphics scene and upright in the Babylon.js scene. Compar
 - The engine project compiles with 0 errors.
 - Calculated from the skin's leg lengths, the standing knee bend goes from about 51 to 26
   degrees, the value of the Babylon.js path.
+- Commit `fdc3d7e`: the branch run 51393640500 and the Pages run 51397115191 completed with success.
+- On 2026-12-23 at about 17:55 UTC the published site served build `fdc3d7e`, and its 4 page files and
+  65 loader files matched their declared SHA-256.
 - Not verified: the rendered pose on a real GPU.
