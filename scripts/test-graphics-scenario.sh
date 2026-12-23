@@ -80,6 +80,14 @@ cat >"$work/trace.js" <<'JS'
             }
             return target.texture;
         };
+        // Shading every pixel takes the emulated GPU seconds per frame. These scenarios read the scene state, not pixels:
+        // every pass keeps its draws, but only fills one pixel.
+        const begin = GPUCommandEncoder.prototype.beginRenderPass;
+        GPUCommandEncoder.prototype.beginRenderPass = function (...args) {
+            const pass = begin.apply(this, args);
+            pass.setScissorRect(0, 0, 1, 1);
+            return pass;
+        };
         // A canvas holds the next frame back until the screen takes the last one; a plain texture does not, so frames
         // could pile up in the emulated GPU and starve the next page. Wait for the submitted work before each frame.
         const queues = new Set();
