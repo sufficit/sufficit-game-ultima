@@ -18,7 +18,9 @@ internal sealed partial class GraphicsGameScene
             SampleCount = castScene ? 4 : 1, ShadowMapSize = 1024, Ground = false, GpuTiming = gpuTiming,
             // Under sustained frame pressure the scene and its canvas shrink down to half per axis, so the output pass
             // gets cheaper too; far shadow cascades take turns and distant animated casters drop out.
-            DynamicResolution = new() { TargetFrameTime = 1000.0 / 30, MinScale = .5f, MinPixelRatio = .4f },
+            // The library stops shrinking within 15% of the target, so a 30 fps target held a slow GPU at about 32 fps;
+            // half-size steps let the scale settle near 40 fps and still recover when the GPU has room.
+            DynamicResolution = new() { TargetFrameTime = 1000.0 / 40, Step = .0625f, MinScale = .5f, MinPixelRatio = .4f },
             ShadowCascadeInterval = 2, ShadowLightStep = .1f, DynamicShadowDistance = 30, LocalShadowTaps = 4,
             // The fog is marched per pixel in the output pass, which took 26 of 34 ms on an Intel gen-9 GPU. The game's
             // fog is nearly uniform with height, so the fewest steps the library accepts are enough.
