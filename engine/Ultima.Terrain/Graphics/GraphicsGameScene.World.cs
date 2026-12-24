@@ -4,7 +4,7 @@ internal sealed partial class GraphicsGameScene
 {
     /// <summary>
     /// One entry point for the live world (GraphicsWorldView): "edits" (surface edit list), "placements" (placement list), "op" (one world op)
-    /// or "remotes" (remote player updates), each as server JSON, "models" (one C# model descriptor) "weather" (an engine weather id) and the game page's calls: "frozen" ([frozen, speaker]), "speech" ([speaker, length]), "reset", "spawn" ({x, z, ry}), "view" (next camera view), "profile" (the player's body profile), "collected" (resources already given), "build" ({mode, asset, r, dh, mat}) and "time" (Unix ms).
+    /// or "remotes" (remote player updates), each as server JSON, "models" (one C# model descriptor) "weather" (an engine weather id), "dust" (the step dust settings) and the game page's calls: "frozen" ([frozen, speaker]), "speech" ([speaker, length]), "reset", "spawn" ({x, z, ry}), "view" (next camera view), "profile" (the player's body profile), "collected" (resources already given), "build" ({mode, asset, r, dh, mat}) and "time" (Unix ms).
     /// </summary>
     internal Task ApplyWorldAsync(string kind, string json)
     {
@@ -16,6 +16,7 @@ internal sealed partial class GraphicsGameScene
             case "op": return ApplyOpAsync(json);
             case "models": AddModel(json); return Task.CompletedTask;
             case "weather": SetWeather(json); return Task.CompletedTask;
+            case "dust": SetDust(json); return Task.CompletedTask;
             case "frozen": SetFrozen(json); return Task.CompletedTask;
             case "speech": Speak(json); return Task.CompletedTask;
             case "reset": ResetPlayer(); return Task.CompletedTask;

@@ -15,7 +15,7 @@ internal sealed partial class GraphicsGameScene
     private void AdvanceFootprints(double delta)
     {
         _footprints ??= new(Scene);
-        _dust ??= new(Scene);
+        _dust ??= NewDust();
         var rain = _light[WorldLighting.Rain];
         _footprints.Advance(delta, rain);
         if (_renderer is { } renderer) _dust.Advance(delta, renderer.Camera.Alpha, renderer.Camera.Beta);

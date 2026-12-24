@@ -41,5 +41,25 @@ internal static class GraphicsStepDustChecks
         check("Dust never edits a node list, mesh or material", built.SequenceEqual(Costly()));
         dust.Clear();
         check("Clearing the dust hides it all", dust.Visible == 0 && !scene.Nodes.Any(n => n.Visible));
+
+        // The opacity of a fresh puff without variation: .36 of the intensity, less its short age.
+        float Opacity(double intensity)
+        {
+            dust.Clear();
+            dust.Configure(intensity, 0);
+            dust.Kick([0, 0, 0, 0, .2, 0]);
+            dust.Advance(.001, alpha, beta);
+            return scene.Nodes.Single(n => n.Visible).Mesh!.Primitives[0].Material!.BaseColorFactor.W;
+        }
+        check("The dust intensity sets how opaque a puff is",
+            Math.Abs(Opacity(1) - .36f) < 1e-4f && Math.Abs(Opacity(.5) - .18f) < 1e-4f);
+        for (var i = 0; i < 13; i++) dust.Advance(.05, alpha, beta);
+        var before = dust.Visible;
+        dust.Advance(.06, alpha, beta);
+        check("Without variation every puff lives .7 seconds", before == 1 && dust.Visible == 0);
+        dust.Kick([0, 0, 0, 0, .2, 0]);
+        dust.Configure(0, .65);
+        dust.Advance(.05, alpha, beta);
+        check("Turning the dust off lets the puffs in the air fade", dust.Visible == 1);
     }
 }

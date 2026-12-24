@@ -8,7 +8,8 @@ internal sealed class WorldFootsteps(Random? random = null)
     private const double TrackHalfWidth = .075, TrackHalfLength = .155, TrackLift = .014;
     private readonly Random _random = random ?? Random.Shared;
     private readonly Dictionary<int, (double X, double Z, bool Lifted)> _planted = [];
-    private double _intensity = .42, _spread = .38, _variation = .65;
+    internal const double DefaultIntensity = .42, DefaultSpread = .38, DefaultVariation = .65;
+    private double _intensity = DefaultIntensity, _spread = DefaultSpread, _variation = DefaultVariation;
 
     // Settings already clamped by the browser controls (dustSettings).
     internal void ConfigureDust(double intensity, double spread, double variation) =>

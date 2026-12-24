@@ -112,6 +112,8 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
     // Test hook: the same world updates the live session sends (kind: edits, placements, remotes).
     globalThis.ultimaGraphicsWorld = (kind, json) => worker?.postMessage({ type: 'world', kind, json });
     if (!authoredScene && weatherPreference() !== 'clear') globalThis.ultimaGraphicsWorld('weather', weatherPreference());
+    // The dust settings this browser saved (game.dust); later changes arrive through hostCall.
+    if (!authoredScene && globalThis.game?.dust) globalThis.ultimaGraphicsWorld('dust', JSON.stringify(globalThis.game.dust.get()));
     globalThis.ultimaGraphicsStats = () => new Promise((resolve) => {
         const id = ++statsId;
         pendingStats.set(id, resolve);
@@ -246,6 +248,7 @@ function hostQuery(method, args) {
 function hostCall(method, args) {
     if (method === 'setFrozen') world('frozen', JSON.stringify([!!args[0], args[1] ?? null]));
     else if (method === 'setWeather') world('weather', String(args[0]));
+    else if (method === 'setDustSettings') world('dust', JSON.stringify(args[0]));
     else if (method === 'characterDialogueLine') world('speech', JSON.stringify(args));
     else if (method === 'setCast') {
         const revision = ++castRevision;

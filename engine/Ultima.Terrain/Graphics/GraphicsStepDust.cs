@@ -12,16 +12,16 @@ namespace Ultima.Terrain.Graphics;
 internal sealed class GraphicsStepDust
 {
     internal const int Capacity = 36, Levels = 5;
-    // The Babylon.js game's look at its default dust settings (intensity .42, variation .65).
-    private const float FaintestAlpha = .112f, StrongestAlpha = .191f;
-    private const float ShortestLife = .525f, LongestLife = .973f, Gravity = .10f;
+    private const float Gravity = .10f;
     private const int TextureSize = 32;
     private readonly Node[] _nodes = new Node[Capacity * Levels];
     private readonly int[] _shown = new int[Capacity];
     private readonly Vector3[] _position = new Vector3[Capacity], _velocity = new Vector3[Capacity];
     private readonly float[] _age = new float[Capacity], _life = new float[Capacity], _alpha = new float[Capacity];
     private readonly float[] _startSize = new float[Capacity], _endSize = new float[Capacity];
+    private readonly Material[] _materials = new Material[Levels];
     private readonly Random _random;
+    private float _faintest, _strongest, _shortestLife, _longestLife;
     private int _cursor;
 
     // Built with the scene, so the first puff does not rebuild anything during play.
@@ -29,8 +29,30 @@ internal sealed class GraphicsStepDust
     {
         _random = random ?? Random.Shared;
         Array.Fill(_shown, -1);
+        Configure(WorldFootsteps.DefaultIntensity, WorldFootsteps.DefaultVariation);
         Build(scene);
     }
+
+    /// <summary>
+    /// Sets how opaque and how varied the next puffs are, as the Babylon.js game does. Only this call, which follows a
+    /// player's choice, edits the shared materials; playing never does.
+    /// </summary>
+    internal void Configure(double intensity, double variation)
+    {
+        var alpha = .36f * (float)intensity;
+        var varied = (float)variation;
+        (_shortestLife, _longestLife) = (.70f - .27f * varied, .70f + .42f * varied);
+        // Without dust nothing new rises; the puffs in the air keep their shades until they fade.
+        if (alpha <= 0) return;
+        _faintest = alpha * (1 - .40f * varied);
+        var strongest = alpha * (1 + .40f * varied);
+        if (strongest == _strongest) return;
+        _strongest = strongest;
+        for (var level = 0; level < Levels; level++)
+            if (_materials[level] is { } material) material.BaseColorFactor = Shade(level);
+    }
+
+    private Vector4 Shade(int level) => new(.68f, .565f, .42f, _strongest * (level + 1) / Levels);
 
     internal int Visible => _life.Count(life => life > 0);
 
@@ -43,8 +65,8 @@ internal sealed class GraphicsStepDust
             _position[slot] = new((float)particles[i], (float)particles[i + 1], -(float)particles[i + 2]);
             _velocity[slot] = new((float)particles[i + 3], (float)particles[i + 4], -(float)particles[i + 5]);
             _age[slot] = 0;
-            _life[slot] = Between(ShortestLife, LongestLife);
-            _alpha[slot] = Between(FaintestAlpha, StrongestAlpha);
+            _life[slot] = Between(_shortestLife, _longestLife);
+            _alpha[slot] = Between(_faintest, _strongest);
             _startSize[slot] = Between(.15f, .22f);
             _endSize[slot] = Between(.30f, .48f);
         }
@@ -88,7 +110,7 @@ internal sealed class GraphicsStepDust
 
     private float Between(float low, float high) => float.Lerp(low, high, _random.NextSingle());
 
-    private static int Level(float alpha) => Math.Clamp((int)MathF.Ceiling(alpha / StrongestAlpha * Levels) - 1, 0, Levels - 1);
+    private int Level(float alpha) => Math.Clamp((int)MathF.Ceiling(alpha / _strongest * Levels) - 1, 0, Levels - 1);
 
     private void Show(int slot, int level)
     {
@@ -121,9 +143,10 @@ internal sealed class GraphicsStepDust
             var material = new Material
             {
                 Name = "step-dust", BaseColorTexture = new TextureReference { Texture = texture },
-                BaseColorFactor = new(.68f, .565f, .42f, StrongestAlpha * (level + 1) / Levels),
+                BaseColorFactor = Shade(level),
                 MetallicFactor = 0, RoughnessFactor = 1, AlphaMode = AlphaMode.Blend,
             };
+            _materials[level] = material;
             var mesh = Quad(material);
             for (var i = 0; i < Capacity; i++)
                 _nodes[i * Levels + level] = scene.Add(new Node($"step-dust-{i}-{level}") { Mesh = mesh, Visible = false });
