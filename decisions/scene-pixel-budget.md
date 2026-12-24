@@ -23,8 +23,9 @@ that cost. On 2026-12-21 the maintainer reported that the game is still very slo
    per axis, and grow back when frames get fast. The maintainer reported a near-zero frame
    rate with the static budget already published. See the
    [activity record](../docs/activities/202612231445-graphics-fluidity.md).
-   The target is 25 ms (40 fps) in steps of 0.0625; the first one, 33.3 ms, held a slow GPU at
-   about 32 fps ([record](../docs/activities/202612232250-dynamic-resolution-target.md)).
+   Since 2026-12-24 the target is 16.7 ms (60 fps) in steps of 0.0625, with the library's
+   `HoldRefresh` rule ([record](../docs/activities/202612240328-hold-60-fps.md)). Earlier targets
+   were 33.3 ms and 25 ms ([record](../docs/activities/202612232250-dynamic-resolution-target.md)).
 
 ## Consequences
 
