@@ -6,7 +6,7 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // Scattered objects the players carried elsewhere (the server's "relocate" records, one per resource id with the
-    // latest place), as game-carry.js applies them. The bare soil and the root ball of an uprooted plant are not drawn.
+    // latest place), as game-carry.js applies them. GraphicsGameScene.RootSoil draws their earth.
     private readonly Dictionary<string, (Vector3 Translation, Quaternion Rotation)> _relocations = new(StringComparer.Ordinal);
 
     // The records of a full edit list. A map without any costs one text search.
@@ -35,6 +35,9 @@ internal sealed partial class GraphicsGameScene
         if (!double.IsFinite(yaw)) yaw = 0;
         var place = (Translation: ToGraphics(x, y, z), Rotation: Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-yaw));
         _relocations[id] = place;
+        ReadHollow(id, edit);
+        // The copy in the player's hands stays there until it is put down.
+        if (_held?.Item.Id == id) return true;
         foreach (var set in _scatters)
             if (set.Relocate(id, place.Translation, place.Rotation)) break;
         return true;

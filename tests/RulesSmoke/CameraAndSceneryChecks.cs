@@ -26,6 +26,10 @@ internal static class CameraAndSceneryChecks
             treeSet.Relocate("pine:1", spot, turned) && ReferenceEquals(frameInstances, treeSet.Current) &&
             frameInstances.Count == 2 && frameInstances.Translation(1) == spot && frameInstances.Rotation(1) == turned &&
             frameInstances.Translation(0) == System.Numerics.Vector3.Zero && treeSet.Moved == 1);
+        treeSet.Place(1, spot + System.Numerics.Vector3.UnitY, turned, false);
+        Check("A copy put back where it grew is no longer a moved one, and foreign ids have no copy",
+            !treeSet.IsMoved(1) && treeSet.IndexOf("pine:1") == 1 && treeSet.IndexOf("pine:2") == -1 && treeSet.IndexOf("rock:1") == -1);
+        treeSet.Place(1, spot, turned, true);
         var version = frameInstances.Version;
         Check("The same relocation again does not touch the instance buffer",
             treeSet.Relocate("pine:1", spot, turned) && frameInstances.Version == version && treeSet.Moved == 1);

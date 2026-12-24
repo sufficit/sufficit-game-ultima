@@ -116,6 +116,7 @@ internal sealed partial class GraphicsGameScene
     /// </summary>
     internal void SetProfile(string json)
     {
+        InterruptCarry();
         _packet = System.Text.Json.JsonSerializer.Deserialize(BrowserExports.ConfigurePlayer(json), PlayerBodyJson.Default.PlayerBodyFrame)!;
         // The engine starts a new movement state for the new body, without the garden's blockers.
         _obstaclesDirty = true;

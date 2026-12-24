@@ -12,6 +12,11 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Key state by <c>KeyboardEvent.code</c>; a frozen player ignores new presses.</summary>
     internal void Key(string code, bool down)
     {
+        if (code == "KeyR")
+        {
+            if (down) ToggleCarry();
+            return;
+        }
         if (!_frozen || !down) BrowserExports.ApplyPlayerInputKey(code, down, PlayerCanJump);
     }
 
@@ -39,12 +44,13 @@ internal sealed partial class GraphicsGameScene
                     _events.Enqueue("{\"inputMode\":\"gamepad\"}");
                 break;
             case "padButtons":
-                // Flags from PlayerGamepadButtons.Events: 1 interact, 2 close, 4 camera, 8 pressed.
+                // Flags from PlayerGamepadButtons.Events: 1 interact, 2 close, 4 camera, 8 pressed, 32 carry.
                 var events = BrowserExports.ApplyPlayerInputButtons((int)Value(0), PlayerCanJump && !_frozen);
                 if ((events & 8) != 0) _events.Enqueue("{\"inputMode\":\"gamepad\"}");
                 if ((events & 1) != 0) _events.Enqueue("{\"interact\":true}");
                 if ((events & 2) != 0) _events.Enqueue("{\"close\":true}");
                 if ((events & 4) != 0) CycleView(capture: false);
+                if ((events & 32) != 0) ToggleCarry();
                 break;
             case "clear":
                 BrowserExports.ClearPlayerInput(false);

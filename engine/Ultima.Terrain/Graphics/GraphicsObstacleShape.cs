@@ -71,6 +71,19 @@ internal sealed class GraphicsObstacleShape
         return true;
     }
 
+    /// <summary>Axis-aligned bounds of the turned box of one copy, in renderer axes.</summary>
+    internal (Vector3 Min, Vector3 Max) WorldBounds(Vector3 translation, Quaternion rotation, Vector3 scale)
+    {
+        Vector3 min = new(float.PositiveInfinity), max = new(float.NegativeInfinity);
+        for (var corner = 0; corner < 8; corner++)
+        {
+            var local = new Vector3((corner & 1) == 0 ? _min.X : _max.X, (corner & 2) == 0 ? _min.Y : _max.Y, (corner & 4) == 0 ? _min.Z : _max.Z);
+            var world = Vector3.Transform(local * scale, rotation) + translation;
+            (min, max) = (Vector3.Min(min, world), Vector3.Max(max, world));
+        }
+        return (min, max);
+    }
+
     private void AppendSteps(List<double> steps, Vector3 translation, Quaternion rotation, Vector3 scale, double minY, double maxY)
     {
         var start = steps.Count;

@@ -9,6 +9,7 @@ internal sealed partial class GraphicsCharacterRig
     // twists and rolls, the chest sharing that twist, clavicles, bent elbows and wrists, and a sideways sway.
     private Node? _chest, _pelvis;
     private readonly Node?[] _clavicles = new Node?[2], _wrists = new Node?[2];
+    private readonly double[] _wristPitches = new double[2];
     private double _headX, _headZ;
 
     /// <summary>The gait's finger angles: three segments of the left hand, then of the right.</summary>
@@ -35,6 +36,7 @@ internal sealed partial class GraphicsCharacterRig
             if (_clavicles[side] is { } clavicle) clavicle.Rotation = Euler(0, frame[index + 6], frame[index + 7]);
             _elbows[side].Rotation = Euler(frame[index + 8 + side], 0, 0);
             _pitches[2 + side * 4] = frame[index + 8 + side];
+            _wristPitches[side] = frame[index + 10 + side];
             if (_wrists[side] is { } wrist) wrist.Rotation = Euler(frame[index + 10 + side], 0, 0);
         }
     }
@@ -52,12 +54,15 @@ internal sealed partial class GraphicsCharacterRig
         if (!HasAnatomy) return;
         var result = BrowserExports.BlendPosture(pose, _pitches);
         _upper.Rotation = Euler(result[0], _torsoY, _torsoZ);
+        // The carrying pose blends from these.
+        _pitches[0] = result[0];
         var legs = result[9] > 0;
         for (var side = 0; side < 2; side++)
         {
             var j = 1 + side * 4;
             _shoulders[side].Rotation = Euler(result[j], 0, side == 0 ? -.055 : .055);
             _elbows[side].Rotation = Euler(result[j + 1], 0, 0);
+            (_pitches[j], _pitches[j + 1]) = (result[j], result[j + 1]);
             if (!legs) continue;
             _hips[side].Rotation = Euler(result[j + 2], 0, 0);
             _knees[side].Rotation = Euler(result[j + 3], 0, 0);

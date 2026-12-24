@@ -48,6 +48,7 @@ internal sealed partial class GraphicsGameScene
         double x = Number(document.RootElement, "x"), z = Number(document.RootElement, "z"), yaw = Number(document.RootElement, "ry");
         if (!double.IsFinite(x + z + yaw) || _interior is { Walk: null } ||
             _interior is not null && !BrowserExports.CanOccupyAuthoredSpawn(x, z)) return;
+        InterruptCarry();
         (_x, _z, _yaw, _feet) = (x, z, yaw, double.NaN);
         ResetPlayerJump();
         BrowserExports.StopPlayer();
@@ -65,6 +66,7 @@ internal sealed partial class GraphicsGameScene
             PlacePlayer();
             return;
         }
+        InterruptCarry();
         (_x, _z, _yaw, _feet) = (0, 0, 0, double.NaN);
         ResetPlayerJump();
         BrowserExports.StopPlayer();

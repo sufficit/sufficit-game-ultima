@@ -71,6 +71,7 @@ internal sealed partial class GraphicsGameScene
         MovePlayer(delta);
         MoveRemotes(delta);
         PosePlayerSkin(delta);
+        HoldCarry();
         MoveWanderer(delta);
         AnimateGuardian(delta);
         if (_interior is null)

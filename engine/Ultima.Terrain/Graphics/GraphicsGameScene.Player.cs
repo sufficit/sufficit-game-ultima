@@ -63,6 +63,7 @@ internal sealed partial class GraphicsGameScene
             _feet = PoseBody(rig, frame, true, _playerSkin is not null);
             // Crouching, lying, sitting and the other postures blend into the rig after the gait.
             if (_playerSkin is not null) rig.Posture(_posture);
+            PoseCarry(rig, delta);
             AdvanceAction(frame);
         }
         PlacePlayer();

@@ -94,6 +94,7 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
                 else if (event.cameraView) globalThis.game.onCameraView(event.cameraView.view, event.cameraView.capture);
                 else if (event.interact) page?.invokeMethodAsync('Interact');
                 else if (event.close) page?.invokeMethodAsync('Close');
+                else if (event.worldOp) page?.invokeMethodAsync('WorldCommand', event.worldOp);
                 else if (event.marker) page?.invokeMethodAsync('AnimationMarker', event.marker.name, event.marker.payload, event.marker.target);
             }
         }

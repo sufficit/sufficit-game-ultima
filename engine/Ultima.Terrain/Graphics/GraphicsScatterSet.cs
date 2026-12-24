@@ -19,6 +19,22 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
 
     internal string ResourceId(int index) => idPrefix + index;
 
+    /// <summary>The copy with this resource id, or -1 when the id belongs to another set.</summary>
+    internal int IndexOf(string id) => id.StartsWith(idPrefix, StringComparison.Ordinal) &&
+        int.TryParse(id.AsSpan(idPrefix.Length), System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out var index) && index < Current.Count ? index : -1;
+
+    internal bool IsMoved(int index) => _moved.Contains(index);
+
+    /// <summary>Stands a copy at a place; <paramref name="moved"/> tells whether a player put it there.</summary>
+    internal void Place(int index, Vector3 translation, Quaternion rotation, bool moved)
+    {
+        if (moved) _moved.Add(index);
+        else _moved.Remove(index);
+        if (Current.Translation(index) != translation || Current.Rotation(index) != rotation)
+            Current.Set(index, translation, rotation, Current.Scale(index));
+    }
+
     // Copies a player put down elsewhere. They no longer stand where the scatter planted them.
     private readonly HashSet<int> _moved = [];
 
@@ -31,13 +47,9 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
     /// </summary>
     internal bool Relocate(string id, Vector3 translation, Quaternion rotation)
     {
-        if (!id.StartsWith(idPrefix, StringComparison.Ordinal) ||
-            !int.TryParse(id.AsSpan(idPrefix.Length), System.Globalization.NumberStyles.None,
-                System.Globalization.CultureInfo.InvariantCulture, out var index) ||
-            index >= Current.Count) return false;
-        _moved.Add(index);
-        if (Current.Translation(index) != translation || Current.Rotation(index) != rotation)
-            Current.Set(index, translation, rotation, Current.Scale(index));
+        var index = IndexOf(id);
+        if (index < 0) return false;
+        Place(index, translation, rotation, true);
         return true;
     }
 

@@ -36,8 +36,13 @@ internal sealed partial class GraphicsGameScene
     internal string Click(double x, double y, double aspect)
     {
         var mode = BrowserExports.BuildMode();
-        if (_renderer is null || mode == "off") return "";
+        if (_renderer is null) return "";
         var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
+        if (mode == "off")
+        {
+            PointCarry(ray);
+            return "";
+        }
         var cid = "c" + (++_clicks).ToString(CultureInfo.InvariantCulture) + Random.Shared.Next(0x10000).ToString("x4", CultureInfo.InvariantCulture);
         if (mode == "remove")
         {
