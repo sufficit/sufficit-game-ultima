@@ -75,14 +75,18 @@ internal sealed partial class GraphicsGameScene
         }
         SceneryCount += translations.Count;
         var set = new GraphicsScatterSet(idPrefix, asset, translations.ToArray(), rotations.ToArray(), scales.ToArray(), shape, radius);
+        // The map may have arrived before this asset: its moved copies start where the players left them.
+        foreach (var (id, place) in _relocations) set.Relocate(id, place.Translation, place.Rotation);
         set.Refresh(HidesCopy);
         _scatters.Add(set);
         _obstaclesDirty = true;
         return set.Current;
     }
 
-    // A copy is not drawn inside an excavation or once collected, as the Babylon.js game hides it.
-    private bool HidesCopy(double x, double z, string id) => _collected.Contains(id) || BrowserExports.WorldCutsScenery(x, z);
+    // A copy is not drawn inside an excavation or once collected, as the Babylon.js game hides it. A copy a player
+    // put down stays drawn there, even over an excavation.
+    private bool HidesCopy(double x, double z, string id, bool moved) =>
+        _collected.Contains(id) || !moved && BrowserExports.WorldCutsScenery(x, z);
 
     private void CutScenery()
     {

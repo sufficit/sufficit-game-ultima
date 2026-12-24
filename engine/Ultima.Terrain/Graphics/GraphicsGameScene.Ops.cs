@@ -28,6 +28,9 @@ internal sealed partial class GraphicsGameScene
                 break;
             case "place" or "remove" or "customize":
                 return;
+            case "relocate":
+                RelocateOne(json);
+                return;
             default:
                 var brushes = BrowserExports.ApplyWorldEdit(json);
                 if (brushes.Length > 0) RefreshEdited(brushes);

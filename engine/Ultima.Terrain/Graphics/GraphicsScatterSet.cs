@@ -19,15 +19,38 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
 
     internal string ResourceId(int index) => idPrefix + index;
 
+    // Copies a player put down elsewhere. They no longer stand where the scatter planted them.
+    private readonly HashSet<int> _moved = [];
+
+    /// <summary>Copies standing where a player put them, for the measurement probe.</summary>
+    internal int Moved => _moved.Count;
+
+    /// <summary>
+    /// Stands the copy with this resource id at a new place, keeping its index, id and scale. Returns false when the
+    /// id belongs to another set.
+    /// </summary>
+    internal bool Relocate(string id, Vector3 translation, Quaternion rotation)
+    {
+        if (!id.StartsWith(idPrefix, StringComparison.Ordinal) ||
+            !int.TryParse(id.AsSpan(idPrefix.Length), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var index) ||
+            index >= Current.Count) return false;
+        _moved.Add(index);
+        if (Current.Translation(index) != translation || Current.Rotation(index) != rotation)
+            Current.Set(index, translation, rotation, Current.Scale(index));
+        return true;
+    }
+
     // The renderer may already be encoding these indices when the shared map arrives.
     // Visibility applies to drawing, shadows and picking without replacing the instance buffer.
-    internal void Refresh(Func<double, double, string, bool> hidden)
+    // hidden receives the copy's engine x and z, its resource id and whether a player moved it.
+    internal void Refresh(Func<double, double, string, bool, bool> hidden)
     {
         var count = 0;
         for (var i = 0; i < Current.Count; i++)
         {
             var position = Current.Translation(i);
-            var hide = hidden(position.X, -position.Z, ResourceId(i));
+            var hide = hidden(position.X, -position.Z, ResourceId(i), _moved.Contains(i));
             Current.SetVisible(i, !hide);
             if (hide) count++;
         }

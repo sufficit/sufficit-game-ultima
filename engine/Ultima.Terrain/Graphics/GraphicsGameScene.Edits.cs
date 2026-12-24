@@ -8,7 +8,10 @@ internal sealed partial class GraphicsGameScene
     /// </summary>
     internal void ApplyEdits(string json)
     {
-        RefreshEdited(BrowserExports.ReplaceWorldEdits(json));
+        var brushes = BrowserExports.ReplaceWorldEdits(json);
+        // Before the refresh, which decides what the excavations hide and marks the obstacles.
+        RelocateScenery(json);
+        RefreshEdited(brushes);
     }
 
     // After the journal changed under these brushes ([x, z, radius, geometry flag] each): the chunks they touch are
