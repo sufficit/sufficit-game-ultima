@@ -89,9 +89,10 @@ internal sealed partial class GraphicsCastStrands
             _joints[FlutterJoint + phase].Translation = 3 * flutter * new Vector3(1, 0, .34f);
         }
         Motion = _joints[1].Translation.Length() / 4.05f;
-        var brightness = 1 - .22f * wet;
+        var shown = GraphicsCastSkin.MaterialWetness(wet);
+        var brightness = 1 - .22f * shown;
         _material.BaseColorFactor = _color * new Vector4(brightness, brightness, brightness, 1);
-        _material.RoughnessFactor = Math.Clamp(_roughness - .23f * wet, .12f, .96f);
+        _material.RoughnessFactor = Math.Clamp(_roughness - .23f * shown, .12f, .96f);
     }
 
     private static (Vector3, Vector3, Vector3, Vector3, double)[] Scalp(MeshPrimitive skin, bool coily)

@@ -20,8 +20,13 @@ internal static class GraphicsFootprintChecks
         var print = Touch(.6);
         var scene = new Scene();
         var prints = new GraphicsFootprints(scene);
+        // What makes the renderer rebuild its part table: the nodes, their meshes and the material values.
+        (Node, object?, object?, Vector4)[] Costly() => [.. scene.Nodes.Select(n =>
+            (n, (object?)n.Mesh, (object?)n.Mesh!.Primitives[0].Material, n.Mesh.Primitives[0].Material!.BaseColorFactor))];
+        Node Shown() => scene.Nodes.Single(n => n.Visible);
+        var built = Costly();
         prints.Stamp(print);
-        var node = scene.Nodes[0];
+        var node = Shown();
         var quad = node.Mesh!.Primitives[0];
         // Every drawn corner lands on the corner the engine computed, slope included.
         check("A print is drawn on the engine's four corners and faces up",
@@ -30,12 +35,18 @@ internal static class GraphicsFootprintChecks
             Vector3.TransformNormal(Vector3.UnitY, node.WorldMatrix).Y > .9f);
 
         var fresh = quad.Material!.BaseColorFactor.W;
-        prints.Advance(1, 0);
-        var older = quad.Material.BaseColorFactor.W;
+        for (var i = 0; i < 8; i++) prints.Advance(1, 0);
+        var older = Shown().Mesh!.Primitives[0].Material!.BaseColorFactor.W;
         for (var i = 0; i < 30; i++) prints.Advance(1, 0);
-        check("A dry print fades and then leaves the scene", fresh > .5f && older < fresh && !node.Visible && prints.Visible == 0);
+        check("A dry print fades and then leaves the scene",
+            fresh > .5f && older < fresh && !scene.Nodes.Any(n => n.Visible) && prints.Visible == 0);
         for (var i = 0; i < GraphicsFootprints.Capacity + 5; i++) prints.Stamp(print);
-        check("Old prints are reused instead of adding nodes", scene.Nodes.Count == GraphicsFootprints.Capacity && prints.Visible == GraphicsFootprints.Capacity);
+        check("Old prints are reused and each shows one node",
+            scene.Nodes.Count(n => n.Visible) == GraphicsFootprints.Capacity && prints.Visible == GraphicsFootprints.Capacity);
+        prints.Advance(5, 0);
+        check("Printing and fading never edit a node list, mesh or material, which would rebuild the whole frame", built.SequenceEqual(Costly()));
+        prints.Show(false);
+        check("Switching the prints off hides them all", !scene.Nodes.Any(n => n.Visible) && prints.Visible == 0);
     }
 
     private static bool Near(double a, double b) => Math.Abs(a - b) < 1e-5;
