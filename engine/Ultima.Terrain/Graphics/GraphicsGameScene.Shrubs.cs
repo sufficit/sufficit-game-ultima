@@ -15,20 +15,29 @@ internal sealed partial class GraphicsGameScene
     private Node? _shrubNode;
     private readonly List<double> _shrubActors = [];
 
+    // Share of its own colour a shrub keeps in the shade, as the PBR shrub of game-canopy.js.
+    private const float ShrubFill = .14f;
+
     // Without the veined atlas the shrub keeps the texture of its model.
-    private async Task DrawShrubVeinsAsync(Scene source)
+    private async Task DressShrubAsync(Scene source)
     {
-        if (await VerifiedBytesAsync(ShrubVeins, ShrubVeinsHash) is not { } bytes) return;
-        var image = new Image { Name = "bilberry-veins", MimeType = "image/webp", Data = bytes };
+        var bytes = await VerifiedBytesAsync(ShrubVeins, ShrubVeinsHash);
+        var image = bytes is null ? null : new Image { Name = "bilberry-veins", MimeType = "image/webp", Data = bytes };
         var materials = source.Traverse().SelectMany(node => node.Mesh?.Primitives ?? [])
             .Select(primitive => primitive.Material).OfType<Material>().Distinct();
         foreach (var material in materials)
-            if (material.BaseColorTexture is { } atlas)
-                material.BaseColorTexture = new TextureReference
+        {
+            if (material.BaseColorTexture is not { } atlas) continue;
+            if (image is not null)
+                material.BaseColorTexture = atlas = new TextureReference
                 {
                     Texture = new Texture { Name = image.Name, Image = image, Sampler = atlas.Texture.Sampler },
                     TexCoord = atlas.TexCoord, Transform = atlas.Transform,
                 };
+            // The fill follows the atlas, so leaves and stems keep their separate colours.
+            material.EmissiveTexture = atlas;
+            material.EmissiveFactor = new(ShrubFill);
+        }
     }
 
     private void PrepareShrubs(string id, Node node, Mesh mesh)
