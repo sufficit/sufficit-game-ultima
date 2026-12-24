@@ -50,6 +50,9 @@ internal static partial class BrowserExports
     [JSExport]
     internal static string WorldCarves() => _worldEdits.CarvesJson();
 
+    // The same excavations for the C# scene, without the JSON round trip.
+    internal static IReadOnlyList<WorldEditOp> WorldCarveOps() => _worldEdits.Carves;
+
     [JSExport]
     internal static string WorldWaterPaints() => _worldEdits.WaterPaintsJson();
 

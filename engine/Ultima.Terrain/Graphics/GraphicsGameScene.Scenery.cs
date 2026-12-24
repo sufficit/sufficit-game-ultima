@@ -112,6 +112,7 @@ internal sealed partial class GraphicsGameScene
     private void CutScenery()
     {
         foreach (var set in _scatters) set.Refresh(HidesCopy);
+        HideCollectedRoofs();
         _obstaclesDirty = true;
     }
 

@@ -29,6 +29,12 @@ internal sealed partial class GraphicsGameScene
         }
         InvalidateGrass(brushes);
         SyncWater();
+        for (var i = 3; i < brushes.Length; i += 4)
+        {
+            if (brushes[i] == 0) continue;
+            SyncCarveRoofs();
+            break;
+        }
         CutScenery();
         EditRevision++;
     }

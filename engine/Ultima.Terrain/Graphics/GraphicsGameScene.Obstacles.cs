@@ -43,6 +43,7 @@ internal sealed partial class GraphicsGameScene
                 count++;
             }
         }
+        AddCarveRoofBlockers();
         BrowserExports.SetColliders([.. colliders]);
         BrowserExports.SetStepSurfaces([.. steps]);
         ObstacleCount = count;

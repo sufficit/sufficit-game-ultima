@@ -35,6 +35,17 @@ internal static partial class GraphicsGameStreaming
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("sceneryCut").GetInt32() >= 1, "a carve hides the scenery inside it", 15_000);
         await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('edits', '[]')");
         await WaitAsync(async () => (await StatsAsync(page)).GetProperty("sceneryCut").GetInt32() == 0, "the scenery returns without the carve", 15_000);
+
+        // Only an excavation below all the ground around it gains a rock roof, which leaves with it.
+        var deep = System.Text.Json.JsonSerializer.Serialize(new[]
+        {
+            new { kind = "carve", x = first[0].GetDouble(), z = first[2].GetDouble(), r = 2, y0 = first[1].GetDouble() - 8, y1 = first[1].GetDouble() - 5, rev = "roof-check" },
+            new { kind = "carve", x = first[0].GetDouble() + 12, z = first[2].GetDouble(), r = 2, y0 = first[1].GetDouble() - 2, y1 = first[1].GetDouble() + 20, rev = "open-check" },
+        });
+        await page.EvaluateAsync("json => globalThis.ultimaGraphicsWorld('edits', json)", deep);
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("carveRoofs").GetInt32() == 1, "only the closed excavation gains a rock roof", 15_000);
+        await page.EvaluateAsync("() => globalThis.ultimaGraphicsWorld('edits', '[]')");
+        await WaitAsync(async () => (await StatsAsync(page)).GetProperty("carveRoofs").GetInt32() == 0, "the rock roof leaves with its excavation", 15_000);
     }
 
     // A placement with a tint parameter draws with a tinted copy of the asset's materials.
