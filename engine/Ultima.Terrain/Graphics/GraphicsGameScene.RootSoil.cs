@@ -16,8 +16,6 @@ internal sealed partial class GraphicsGameScene
         Name = "garden-root-soil", BaseColorFactor = new(.133f, .060f, .025f, 1), MetallicFactor = 0, RoughnessFactor = .96f,
     };
 
-    private sealed record Hollow(double X, double Y, double Z, double Radius, double SinceMs, Node Node);
-
     private readonly Dictionary<string, Hollow> _hollows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Node> _rootBalls = new(StringComparer.Ordinal);
     private Mesh? _clod;

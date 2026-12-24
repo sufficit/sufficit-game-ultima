@@ -10,21 +10,6 @@ internal sealed partial class GraphicsGameScene
 {
     // Lifting, carrying and putting down one garden object, the port of game-carry.js: the engine (WorldCarry) decides
     // effort, pose and footing, the hands of the drawn body hold the object, and the server shares where it was put.
-    private sealed class Held(CarryItem item, double grip)
-    {
-        internal CarryItem Item { get; } = item;
-        internal double Grip { get; } = grip;
-        internal double[] Closure { get; } = new double[2];
-        internal double[]? SettledPose { get; set; }
-        internal bool Attached { get; set; }
-        internal bool Uprooted { get; set; }
-        internal bool WasMoved { get; set; }
-        internal double Lift { get; set; }
-        internal Vector3 From { get; set; }
-        internal Quaternion FromRotation { get; set; }
-        internal double FromYaw { get; set; }
-    }
-
     private Held? _held;
 
     /// <summary>The resource id in the player's hands, or null, for the measurement probe.</summary>

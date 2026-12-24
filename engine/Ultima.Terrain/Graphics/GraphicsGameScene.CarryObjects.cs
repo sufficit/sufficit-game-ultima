@@ -10,15 +10,6 @@ internal sealed partial class GraphicsGameScene
     // The rules are the engine's (WorldCarry, WorldAssetPhysics); this scene supplies the geometry.
     private readonly Dictionary<GraphicsScatterSet, CarryShape> _carryShapes = [];
 
-    // Local bounds of a prototype and its widest horizontal reach where the hands close.
-    private sealed record CarryShape(Vector3 Min, Vector3 Max, double Reach);
-
-    private sealed record CarryItem(GraphicsScatterSet Set, int Index, int Kind, double HalfX, double HalfZ, double Height, double Bottom,
-        double Reach, (double Radius, double Depth)? Root, double Mass)
-    {
-        internal string Id => Set.ResourceId(Index);
-    }
-
     // Only the garden's own scatters have ids the server accepts; workshop objects follow the world journal.
     private static bool Carriable(GraphicsScatterSet set) => WorldAssetPhysics.Kind(set.Asset) > 0 &&
         (set.ResourceId(0).StartsWith("catalog:", StringComparison.Ordinal) || set.ResourceId(0).StartsWith("scenery:", StringComparison.Ordinal));
