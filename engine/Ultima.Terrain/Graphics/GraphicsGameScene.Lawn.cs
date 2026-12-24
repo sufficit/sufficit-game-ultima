@@ -28,7 +28,7 @@ internal sealed partial class GraphicsGameScene
             Name = "garden-lawn", BaseColorTexture = atlas, BaseColorFactor = new(.82f, .92f, .72f, 1),
             EmissiveFactor = new(.05f, .08f, .025f), MetallicFactor = 0, RoughnessFactor = .82f,
             DoubleSided = true, AlphaMode = AlphaMode.Mask, AlphaCutoff = primitive.Material.AlphaCutoff,
-            PressResponse = GraphicsGrassPress.Response,
+            PressResponse = GraphicsGrassPress.Response, GroundCoverDepth = .12f,
         };
     }
 }

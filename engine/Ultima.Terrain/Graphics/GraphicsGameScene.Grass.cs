@@ -13,7 +13,7 @@ internal sealed partial class GraphicsGameScene
     {
         Name = "garden-grass", BaseColorFactor = new(.86f, .93f, .82f, 1), EmissiveFactor = new(.06f, .10f, .03f),
         MetallicFactor = 0, RoughnessFactor = .85f, DoubleSided = true,
-        PressResponse = GraphicsGrassPress.Response,
+        PressResponse = GraphicsGrassPress.Response, GroundCoverDepth = .5f,
     };
     private double[]? _grassQuality;
     private int _grassDensity = 50, _grassNear = 100;
@@ -45,6 +45,10 @@ internal sealed partial class GraphicsGameScene
     {
         var quality = GrassQuality;
         var hasLawn = _lawnMaterial is not null;
+        // Tiles stream around the player, so both layers sink towards the end of their range around the player too.
+        Scene.GroundCoverCenter = ToGraphics(_x, 0, _z);
+        _grassMaterial.GroundCoverRange = (float)quality[0];
+        if (_lawnMaterial is { } lawnMaterial) lawnMaterial.GroundCoverRange = (float)quality[4];
         // Keep the two layers progressing without building more than one tile in a frame.
         if (hasLawn && _tickFrames % 3 == 1 && StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true)) return;
         if (StreamGroundCover(_grass, GrassTile, quality[0], (int)quality[2], false)) return;
