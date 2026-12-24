@@ -48,7 +48,12 @@ internal sealed partial class GraphicsGameScene
         // Tiles stream around the player, so both layers sink towards the end of their range around the player too.
         Scene.GroundCoverCenter = ToGraphics(_x, 0, _z);
         _grassMaterial.GroundCoverRange = (float)quality[0];
-        if (_lawnMaterial is { } lawnMaterial) lawnMaterial.GroundCoverRange = (float)quality[4];
+        if (_lawnMaterial is { } lawnMaterial)
+        {
+            lawnMaterial.GroundCoverRange = (float)quality[4];
+            // The grass stays shorter inside the lawn and grows back where the lawn ends.
+            _grassMaterial.GroundCoverInnerRange = (float)quality[4];
+        }
         // Keep the two layers progressing without building more than one tile in a frame.
         if (hasLawn && _tickFrames % 3 == 1 && StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true)) return;
         if (StreamGroundCover(_grass, GrassTile, quality[0], (int)quality[2], false)) return;

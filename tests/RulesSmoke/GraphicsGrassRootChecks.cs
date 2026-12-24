@@ -21,6 +21,9 @@ internal static class GraphicsGrassRootChecks
                 var center = (blade.Positions[pair[0]] + blade.Positions[pair[1]]) * .5f;
                 return Math.Abs(center.Y - (Slope(center.X, -center.Z) - .012)) < .00001;
             }));
+        var heights = blade.TexCoords[1];
+        check("Graphics grass carries the height of each vertex above its own root",
+            roots.All(i => Math.Abs(heights[i].X) < .00001f) && tips.All(i => heights[i].X > .05f));
         var gust = Deform(node, new Vector3(-3, 0, 5));
         check("Graphics wind leaves every grass root in place and bends the tips in the breeze",
             roots.All(i => Vector3.Distance(gust[i], blade.Positions[i]) < .00001f) &&

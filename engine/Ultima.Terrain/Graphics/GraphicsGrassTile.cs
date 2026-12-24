@@ -43,13 +43,17 @@ internal static class GraphicsGrassTile
         var joints = new JointIndices[vertices];
         var weights = new Vector4[vertices];
         var uvs = lawn ? new Vector2[vertices] : null;
+        // Height above the own root, which lets the renderer shrink each blade where the lawn covers the same ground.
+        var heights = lawn ? null : new Vector2[vertices];
         for (var i = 0; i < vertices; i++)
         {
             int p = i * 3, n = vertices * 3 + p, c = vertices * 6 + i * 4;
             positions[i] = new(floats[p], floats[p + 1], -floats[p + 2]);
             normals[i] = new(floats[n], floats[n + 1], -floats[n + 2]);
             colors[i] = new(floats[c], floats[c + 1], floats[c + 2], floats[c + 3]);
-            var height = Math.Clamp((floats[p + 1] - floats[vertices * 10 + p + 1]) * 10, 0, 1);
+            var rise = floats[p + 1] - floats[vertices * 10 + p + 1];
+            if (heights is not null) heights[i] = new(rise, 0);
+            var height = Math.Clamp(rise * 10, 0, 1);
             var weight = height * height;
             joints[i] = new JointIndices(0, 1, 0, 0);
             weights[i] = new(1 - weight, weight, 0, 0);
@@ -75,6 +79,11 @@ internal static class GraphicsGrassTile
         var primitive = new MeshPrimitive { Positions = positions, Normals = normals, Colors = colors, Indices = indices,
             Joints = joints, Weights = weights, Material = material };
         if (uvs is not null) primitive.TexCoords.Add(uvs);
+        if (heights is not null)
+        {
+            primitive.TexCoords.Add(new Vector2[vertices]);
+            primitive.TexCoords.Add(heights);
+        }
         var mesh = new Mesh { Name = name };
         mesh.Primitives.Add(primitive);
         var bounds = primitive.Bounds;
