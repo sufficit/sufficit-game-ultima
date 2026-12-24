@@ -13,7 +13,7 @@ const scripts = new URL('../src/wwwroot/js/', import.meta.url);
 async function openWorker(t, engine) {
     const root = mkdtempSync(path.join(tmpdir(), 'ultima-graphics-worker-'));
     for (const folder of ['js', 'terrain-wasm']) mkdirSync(path.join(root, folder));
-    for (const file of ['graphics-worker.js', 'graphics-ground-tiles.js'])
+    for (const file of ['graphics-worker.js', 'graphics-ground-tiles.js', 'graphics-eye-image.js'])
         copyFileSync(new URL(file, scripts), path.join(root, 'js', file));
     writeFileSync(path.join(root, 'terrain-wasm', 'host.js'), 'export const ready = globalThis.__ultimaEngine;');
     globalThis.__ultimaEngine = engine;

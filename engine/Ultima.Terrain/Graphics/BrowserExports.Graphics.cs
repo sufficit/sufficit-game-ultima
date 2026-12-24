@@ -57,6 +57,10 @@ internal static partial class BrowserExports
     [JSExport]
     internal static void GraphicsGroundTiles(byte[] tiles, int tileSize) => _graphicsScene?.UseGroundTiles(tiles, tileSize);
 
+    /// <summary>Hands the decoded eye image to the scene (js/graphics-eye-image.js).</summary>
+    [JSExport]
+    internal static void GraphicsEyeImage(byte[] rgba) => _graphicsScene?.UseEyeImage(rgba);
+
     /// <summary>Registers workshop GLB bytes after the page verifies their catalog hash.</summary>
     [JSExport]
     internal static Task<bool> GraphicsRegisterAsset(string id, byte[] bytes, double size) =>

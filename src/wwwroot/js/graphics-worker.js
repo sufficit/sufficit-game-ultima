@@ -40,6 +40,8 @@ self.addEventListener('message', async (e) => {
             // The detailed ground follows once the tiles decode; the palette ground shows meanwhile.
             const { loadGroundTiles, tileSize } = await import('./graphics-ground-tiles.js');
             ready.GraphicsGroundTiles(await loadGroundTiles(new URL('../', self.location.href)), tileSize);
+            const { loadEyeImage } = await import('./graphics-eye-image.js');
+            ready.GraphicsEyeImage(await loadEyeImage(new URL('../', self.location.href)));
         } catch (error) {
             self.postMessage({ type: 'fatal', message: String(error?.message ?? error) });
         }

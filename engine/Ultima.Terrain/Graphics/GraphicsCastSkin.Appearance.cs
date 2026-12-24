@@ -43,7 +43,7 @@ internal sealed partial class GraphicsCastSkin
         var mesh = new Mesh { Name = original.Name };
         foreach (var source in original.Primitives)
         {
-            var material = source.Material;
+            var material = PaintedEyes(source.Material);
             var slot = material?.Name switch
             {
                 "outfit-shirt" or "outfit-hood" => 0, "outfit-trousers" => 1, "outfit-boots" => 2, "avatar-skin" => 3,

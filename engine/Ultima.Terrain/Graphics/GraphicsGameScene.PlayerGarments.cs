@@ -50,7 +50,7 @@ internal sealed partial class GraphicsGameScene
         var outfit = PlayerOutfit.Select(_playerIdentity);
         // The hoodie replaces the scarf, as in the Babylon.js game.
         _playerScarf = outfit[3] != 0 && _playerVariant != "hoodie" ? GraphicsPlayerScarf.Wear(rig.Root, _playerSkin.Visual, outfit[0]) : null;
-        _skinImageApplied = false;
+        (_skinImageApplied, _eyesApplied) = (false, false);
         var image = NearestSkinImage();
         _skinImageBytes = image.File is { } file && image.Hash is { } hash ? VerifiedBytesAsync(file, hash) : null;
     }
@@ -59,6 +59,7 @@ internal sealed partial class GraphicsGameScene
     private void WearGarments(double[] placed, double[] cloth, double support)
     {
         if (_playerSkin is null) return;
+        PaintEyes();
         _playerSkin.Fabric(placed);
         _playerScarf?.Update(support, PlayerRenderedHeight, cloth[0]);
         if (_skinImageApplied || _skinImageBytes is not { IsCompletedSuccessfully: true, Result: { } bytes }) return;

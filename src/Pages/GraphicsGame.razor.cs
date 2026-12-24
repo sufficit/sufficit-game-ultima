@@ -70,6 +70,7 @@ public partial class GraphicsGame : IAsyncDisposable
             var tileSize = await _module.InvokeAsync<int>("groundTileSize");
             var tiles = await _module.InvokeAsync<byte[]>("loadGroundTiles", Navigation.BaseUri);
             _main?.UseGroundTiles(tiles, tileSize);
+            _main?.UseEyeImage(await _module.InvokeAsync<byte[]>("loadEyeImage", Navigation.BaseUri));
         }
         else await _module.InvokeVoidAsync("start", _canvas, _self = DotNetObjectReference.Create(this));
         _ = Live.RunAsync(_lifetime.Token);

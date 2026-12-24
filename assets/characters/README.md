@@ -88,6 +88,9 @@ fit it unchanged. From the
 | `eyes/materials/brown_eye.png` | `4659691c7295ad6206c78b003e5fd0e5f91dcd53032fa914a229bb48cabe424b` | Eye image, embedded as a 512 px JPEG. |
 | `eyes/low-poly/low-poly.obj` | `783fe1e6331162c876520b4c2bed7a8ca06354ca15497e8ebd68bb1b59f4d3de` | Eyeballs, 172 triangles, bound to the head joint. |
 
+[eyes.jpg](eyes.jpg) is the eye image embedded in both Innerscene files, byte for byte. The Graphics scene
+decodes it separately to give the iris the colour of the player's body.
+
 The game tints the skin image by the player's skin tone relative to the image's
 mean colour ([character-appearance.js](../../src/wwwroot/js/character-appearance.js)).
 

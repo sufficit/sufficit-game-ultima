@@ -14,7 +14,7 @@ const scripts = new URL('../src/wwwroot/js/', import.meta.url);
 async function openPage(t) {
     const root = mkdtempSync(path.join(tmpdir(), 'ultima-graphics-game-'));
     mkdirSync(path.join(root, 'js'));
-    for (const file of ['graphics-game.js', 'graphics-ground-tiles.js', 'graphics-cast-portraits.js', 'graphics-timing.js', 'graphics-telemetry.js'])
+    for (const file of ['graphics-game.js', 'graphics-ground-tiles.js', 'graphics-eye-image.js', 'graphics-cast-portraits.js', 'graphics-timing.js', 'graphics-telemetry.js'])
         copyFileSync(new URL(file, scripts), path.join(root, 'js', file));
     const sent = [], listeners = new Map();
     let resized;

@@ -11,6 +11,7 @@ internal sealed partial class GraphicsCastSkin
     // skin placement weighs every frame.
     private static readonly string[] FabricMaterials = ["outfit-shirt", "outfit-trousers", "outfit-hood"];
     private Texture? _skinImage;
+    private Image? _eyeImage;
     private int _skinImageTone = 0xd99d81;
 
     /// <summary>
@@ -22,6 +23,25 @@ internal sealed partial class GraphicsCastSkin
         _skinImage = new Texture { Name = name, Image = new Image { Name = name, MimeType = "image/jpeg", Data = jpeg } };
         _skinImageTone = tone;
         _style = null;
+    }
+
+    /// <summary>Draws the eyes with an image whose iris already has the body's colour.</summary>
+    internal void UseEyeImage(Image image)
+    {
+        _eyeImage = image;
+        _style = null;
+    }
+
+    // The eye image colours and lights the eye (the file uses it for both), with the file's own sampler.
+    private Material? PaintedEyes(Material? material)
+    {
+        if (_eyeImage is not { } image || material is not { Name: "avatar-eyes", BaseColorTexture: { } old }) return material;
+        var painted = material.Clone();
+        var texture = new Texture { Name = image.Name, Image = image, Sampler = old.Texture.Sampler };
+        painted.BaseColorTexture = new TextureReference { Texture = texture, TexCoord = old.TexCoord, Transform = old.Transform };
+        if (material.EmissiveTexture is { } glow)
+            painted.EmissiveTexture = new TextureReference { Texture = texture, TexCoord = glow.TexCoord, Transform = glow.Transform };
+        return painted;
     }
 
     /// <summary>Shows or hides the hood the long-sleeve file carries; only the hoodie variant wears it.</summary>

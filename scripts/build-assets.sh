@@ -29,6 +29,7 @@ echo "catálogo: $OUT/assets.json"
 mkdir -p "$OUT/characters"
 cp "$ROOT/assets/characters/innerscene-preview.glb" "$OUT/characters/"
 cp "$ROOT/assets/characters/innerscene-long-sleeve.glb" "$OUT/characters/"
+cp "$ROOT/assets/characters/eyes.jpg" "$OUT/characters/"
 mkdir -p "$OUT/characters/skins"
 cp "$ROOT/assets/characters/skins/"*.jpg "$OUT/characters/skins/"
 

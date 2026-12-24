@@ -24,6 +24,7 @@ import { castPortraits } from './graphics-cast-portraits.js';
 import { showTiming } from './graphics-timing.js';
 import { reportPerformance, telemetryEnabled } from './graphics-telemetry.js';
 export { loadGroundTiles } from './graphics-ground-tiles.js';
+export { loadEyeImage } from './graphics-eye-image.js';
 export const groundTileSize = () => tileSize;
 
 // The weather the player chose in the game's settings (the same preference the Babylon.js game reads).
