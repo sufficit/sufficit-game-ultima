@@ -15,11 +15,9 @@ internal sealed partial class GraphicsGameScene
     private const double MapTileLift = .05, MapJobLift = .3, MapJobLabelLift = 1.5;
     private const int MapOwnerLimit = 16;
     private readonly Dictionary<(long X, long Z), (string Type, Node Node)> _mapTiles = [];
-    private readonly Dictionary<string, MapJob> _mapJobs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, GraphicsMapJob> _mapJobs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Material> _mapTileMaterials = new(StringComparer.Ordinal);
     private Material? _mapJobGlow;
-
-    private sealed record MapJob(long X, long Z, Node Ring, Node Label, string Text);
 
     /// <summary>Map cells and running jobs drawn, for the measurement probe.</summary>
     internal (int Tiles, int Jobs) MapMarkCount => (_mapTiles.Count, _mapJobs.Count);
@@ -126,7 +124,7 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    private static void PlaceMapJob(MapJob job)
+    private static void PlaceMapJob(GraphicsMapJob job)
     {
         job.Ring.Translation = MapPoint(job.X, job.Z, MapJobLift);
         job.Label.Translation = MapPoint(job.X, job.Z, MapJobLabelLift);
