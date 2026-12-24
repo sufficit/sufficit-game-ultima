@@ -41,17 +41,18 @@ internal static class PlayerJumpBufferChecks
         // only the sampling of the apex changes with the frame rate.
         var lowest = double.PositiveInfinity;
         var highest = 0d;
+        Span<double> apexPose = stackalloc double[PlayerPosture.ChannelCount];
         foreach (var rate in new[] { 30, 60, 120, 144 })
         {
             var posture = new PlayerPosture(new Random(42));
-            Span<double> pose = stackalloc double[PlayerPosture.ChannelCount];
+            apexPose.Clear();
             posture.SetJumpInput(true);
             posture.SetJumpInput(false);
             var apex = 0d;
             for (var frame = 0; frame < rate; frame++)
             {
-                posture.Advance(pose, 0, NoCeiling, 1d / rate, 0, 0);
-                apex = Math.Max(apex, pose[1]);
+                posture.Advance(apexPose, 0, NoCeiling, 1d / rate, 0, 0);
+                apex = Math.Max(apex, apexPose[1]);
             }
             lowest = Math.Min(lowest, apex);
             highest = Math.Max(highest, apex);

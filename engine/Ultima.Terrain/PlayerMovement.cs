@@ -298,7 +298,7 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
         var dz = nextZ - z;
         var length = double.Hypot(dx, dz);
         if (length < 1e-5) return true;
-        var head = floor + height - 0.10;
+        var head = floor + _standingHeight - 0.10;
         var sideX = -dz * _radius / length;
         var sideZ = dx * _radius / length;
         return !volumes.Blocks(nextX, head, nextZ, 0.06) &&
