@@ -15,11 +15,12 @@ internal static partial class BrowserExports
     /// Starts the Sufficit.Graphics scene on <paramref name="canvas"/> (an OffscreenCanvas in the rendering worker).
     /// <paramref name="hostModuleUrl"/> is the absolute URL of the library's worker host module.
     /// <paramref name="lampScale"/> and <paramref name="lampDayRatio"/> override the garden lanterns' light while
-    /// calibrating; NaN keeps the scene's defaults.
+    /// calibrating; NaN keeps the scene's defaults. <paramref name="features"/> are the player's switches (GraphicsFeatures).
     /// </summary>
     [JSExport]
     internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio,
-        bool gpuTiming, string assetBase, double epochMs, string authoredScene, string profile, double lampScale, double lampDayRatio)
+        bool gpuTiming, string assetBase, double epochMs, string authoredScene, string profile, double lampScale, double lampDayRatio,
+        int features)
     {
         var authored = authoredScene.Length == 0 ? null :
             JsonSerializer.Deserialize(authoredScene, EnvironmentJson.Default.SceneSettings);
@@ -35,7 +36,7 @@ internal static partial class BrowserExports
             if (profile.Length > 0) scene.SetProfile(profile);
             await scene.BuildInteriorAsync(authored);
         }
-        var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.OptionsFor(gpuTiming, castScene: authored?.Cast is not null), seconds =>
+        var renderer = await WebGpuRenderer.CreateAsync(canvas, hostModuleUrl, GraphicsGameScene.OptionsFor(gpuTiming, castScene: authored?.Cast is not null, (GraphicsFeatures)features), seconds =>
         {
             scene.Advance(seconds);
             return ValueTask.CompletedTask;
@@ -63,8 +64,8 @@ internal static partial class BrowserExports
 
     /// <summary>Applies the host's grass and lighting preferences to the current scene.</summary>
     [JSExport]
-    internal static bool ApplyGraphicsOptions(int density, int near, int shadows, int ambient, int occlusion) =>
-        _graphicsScene?.ApplyGraphicsOptions(density, near, shadows, ambient, occlusion) ?? false;
+    internal static bool ApplyGraphicsOptions(int density, int near, int shadows, int ambient, int occlusion, int features) =>
+        _graphicsScene?.ApplyGraphicsOptions(density, near, shadows, ambient, occlusion, features) ?? false;
 
     /// <summary>Hands live world updates to the scene, see GraphicsGameScene.ApplyWorldAsync.</summary>
     [JSExport]

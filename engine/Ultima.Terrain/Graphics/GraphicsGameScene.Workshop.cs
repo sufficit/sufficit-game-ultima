@@ -30,11 +30,13 @@ internal sealed partial class GraphicsGameScene
         var options = args.GetArrayLength() > 1 ? args[1] : default;
         double Option(string name) => options.ValueKind == JsonValueKind.Object ? Number(options, name) : double.NaN;
         var source = _assets[id].Result!;
+        var mesh = BakePrototype(source, size, id);
         Scene.Add(new Node("scatter-" + id)
         {
-            Mesh = BakePrototype(source, size, id),
+            Mesh = mesh,
             Instances = Scatter("workshop", id, [Option("count"), Option("minScale"), Option("maxScale"),
-                double.NaN, double.NaN, Option("sink"), double.NaN], id, $"catalog:glb-{id}:", id),
+                double.NaN, double.NaN, Option("sink"), double.NaN], id, $"catalog:glb-{id}:", id,
+                WorldObstacleRules.Label(id, true) is null ? null : GraphicsObstacleShape.From(mesh)),
         });
         return true;
     }

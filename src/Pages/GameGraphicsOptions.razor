@@ -13,6 +13,28 @@
             @RenderLevel(GraphicsLevel.Resolution)
             @if (UsesGraphicsRenderer)
             {
+                @RenderLevel(GraphicsLevel.Switches[0])
+                <SUIExpansionPanel Title="Efeitos">
+                    <SUIStack Spacing="2">
+                        @foreach (var option in GraphicsLevel.GraphicsEffects)
+                        {
+                            @RenderLevel(option)
+                        }
+                    </SUIStack>
+                </SUIExpansionPanel>
+                <SUIExpansionPanel Title="Desempenho (exige recarregar)">
+                    <SUIStack Spacing="2">
+                        @foreach (var option in GraphicsLevel.GraphicsReload)
+                        {
+                            @RenderLevel(option)
+                        }
+                    </SUIStack>
+                </SUIExpansionPanel>
+                @if (Dirty)
+                {
+                    <SUIButton SizeValue="SUISize.Small" VariantValue="SUIVariant.Outlined"
+                               OnClick="Reload">Recarregar para aplicar</SUIButton>
+                }
                 <SUIExpansionPanel Title="Terreno e vegetação">
                     <SUIStack Spacing="2">
                         @foreach (var option in GraphicsLevel.GraphicsTerrain)
@@ -113,9 +135,18 @@
         if (firstRender) await JS.InvokeVoidAsync("game.browser.openGraphicsWindow", _dialog);
     }
 
-    private RenderFragment RenderLevel(GraphicsLevel option) => @<GraphicsLevelSlider
-        Option="option" Value="Settings.Level(option)" Disabled="_busy"
-        ValueChanged="value => ApplyAsync(Settings.WithLevel(option, value))" />;
+    private RenderFragment RenderLevel(GraphicsLevel option) => @<text>
+        @if (option is { Minimum: 0, Maximum: 1 })
+        {
+            <SUISwitch Label="@option.Label" Value="@(Settings.Level(option) == 1)"
+                       ValueChanged="@((bool on) => ApplyAsync(Settings.WithLevel(option, on ? 1 : 0)))" />
+        }
+        else
+        {
+            <GraphicsLevelSlider Option="option" Value="Settings.Level(option)" Disabled="_busy"
+                                 ValueChanged="value => ApplyAsync(Settings.WithLevel(option, value))" />
+        }
+    </text>;
 
     private async Task ApplyAsync(LiveGraphicsSettings settings)
     {

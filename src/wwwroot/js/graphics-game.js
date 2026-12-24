@@ -39,7 +39,7 @@ export function exposeMain(page) {
 
 // host: the game page (Index) drives this scene, so it also receives ticks, the interaction keys and the calls the
 // page makes through window.game (see hostCall).
-export function start(canvas, page, host = false, bridge = null, initialScale = 1, authoredScene = '', profile = '') {
+export function start(canvas, page, host = false, bridge = null, initialScale = 1, authoredScene = '', profile = '', features = undefined) {
     const off = canvas.transferControlToOffscreen();
     worker = new Worker(new URL('graphics-worker.js', import.meta.url), { type: 'module' });
     let finishStartup;
@@ -107,7 +107,7 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
     // The game page reports its frame timing by itself, with the time of each pass where the card can measure it.
     const build = globalThis.game?.browser?.build?.(), api = globalThis.game?.net?.info?.()?.api;
     const telemetry = host && !!api && telemetryEnabled(build);
-    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming: gpuTiming || telemetry, epoch, lampScale, lampDayRatio, authoredScene, profile }, [off]);
+    worker.postMessage({ type: 'init', canvas: off, size: size(), gpuTiming: gpuTiming || telemetry, epoch, lampScale, lampDayRatio, authoredScene, profile, features }, [off]);
     // Test hook: the same world updates the live session sends (kind: edits, placements, remotes).
     globalThis.ultimaGraphicsWorld = (kind, json) => worker?.postMessage({ type: 'world', kind, json });
     if (!authoredScene && weatherPreference() !== 'clear') globalThis.ultimaGraphicsWorld('weather', weatherPreference());
@@ -184,7 +184,7 @@ export async function webgpuMissing() {
 // which its input bridge calls for Escape and the touch buttons.
 export async function startHost(canvasId, page, bridge, environment, scale, levels, authoredScene = '', profile = '') {
     if (await webgpuMissing()) throw new Error('WebGPU não está disponível neste navegador.');
-    await start(document.getElementById(canvasId), page, true, bridge, scale, authoredScene, profile);
+    await start(document.getElementById(canvasId), page, true, bridge, scale, authoredScene, profile, levels?.[5]);
     if (levels && !await applyGraphicsOptions(scale, levels)) throw new Error('Falha ao aplicar os ajustes gráficos.');
     // The player returns where the last visit left it, by the rules of the engine (PlayerPoseRecord).
     const walk = authoredScene ? JSON.parse(authoredScene).walk : null;

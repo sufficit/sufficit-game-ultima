@@ -38,7 +38,7 @@ public sealed record LiveGraphicsSettings(int Resolution, string Density, bool S
         "fxaa" => Fxaa ? 1 : -1,
         "ibl" or "rain" or "graphicsGrassNear" or "graphicsAmbient" => 100,
         "graphicsGrassDensity" or "graphicsShadows" => 1,
-        _ => option.Minimum
+        _ => option.Start ?? option.Minimum
     };
 
     internal LiveGraphicsSettings WithLevel(GraphicsLevel option, int value)
@@ -52,14 +52,18 @@ public sealed record LiveGraphicsSettings(int Resolution, string Density, bool S
     internal LiveGraphicsSettings ResetGraphicsRenderer()
     {
         var updated = new Dictionary<string, int>(Levels);
-        foreach (var option in GraphicsLevel.GraphicsTerrain.Concat(GraphicsLevel.GraphicsLighting))
+        foreach (var option in GraphicsLevel.GraphicsTerrain.Concat(GraphicsLevel.GraphicsLighting).Concat(GraphicsLevel.Switches))
             updated.Remove(option.Key);
         return this with { Resolution = 0, Levels = updated };
     }
 
     internal int[] GraphicsRendererLevels() =>
         [Level(GraphicsLevel.GraphicsGrassDensity), Level(GraphicsLevel.GraphicsGrassNear),
-            Level(GraphicsLevel.GraphicsShadows), Level(GraphicsLevel.GraphicsAmbient), Level(GraphicsLevel.GraphicsOcclusion)];
+            Level(GraphicsLevel.GraphicsShadows), Level(GraphicsLevel.GraphicsAmbient), Level(GraphicsLevel.GraphicsOcclusion),
+            GraphicsLevel.Switches.Select((option, bit) => Level(option) << bit).Sum()];
+
+    // The switches the renderer reads only when it starts.
+    internal int ReloadSwitches => GraphicsLevel.GraphicsReload.Select((option, bit) => Level(option) << bit).Sum();
 
     private static string NormalizeDensity(string? density) => density is "normal" or "very-dense" ? density : "dense";
 

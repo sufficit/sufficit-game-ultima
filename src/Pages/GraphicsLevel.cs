@@ -1,7 +1,7 @@
 namespace Ultima.Pages;
 
 public sealed record GraphicsLevel(string Key, string Label, int Minimum, int Maximum, int Step,
-    string Unit = "%", string[]? Choices = null)
+    string Unit = "%", string[]? Choices = null, int? Start = null)
 {
     internal static readonly GraphicsLevel Resolution = new("resolution", "Resolução da cena", 45, 100, 5);
     internal static readonly GraphicsLevel Density = new("density", "Densidade da grama", 0, 100, 5);
@@ -43,8 +43,28 @@ public sealed record GraphicsLevel(string Key, string Label, int Minimum, int Ma
     internal static readonly GraphicsLevel[] GraphicsTerrain = [GraphicsGrassDensity, GraphicsGrassNear];
     internal static readonly GraphicsLevel[] GraphicsLighting = [GraphicsShadows, GraphicsAmbient, GraphicsOcclusion];
 
+    // One bit each, in the order of the engine's GraphicsFeatures.
+    internal static readonly GraphicsLevel[] Switches =
+    [
+        Switch("graphicsDynamicResolution", "Resolução dinâmica (mantém 60 FPS)"),
+        Switch("graphicsFog", "Névoa"),
+        Switch("graphicsLanterns", "Luz das luminárias"),
+        Switch("graphicsBloom", "Brilho (bloom)"),
+        Switch("graphicsFootprints", "Pegadas no chão"),
+        Switch("graphicsGrass", "Grama"),
+        Switch("graphicsWind", "Vento"),
+        Switch("graphicsLightFog", "Névoa leve"),
+        Switch("graphicsLightShadows", "Sombras econômicas"),
+        Switch("graphicsMultisampling", "Antisserrilhado (MSAA 4×)", 0)
+    ];
+    internal static readonly GraphicsLevel[] GraphicsEffects = Switches[1..7];
+    internal static readonly GraphicsLevel[] GraphicsReload = Switches[7..];
+
+    private static GraphicsLevel Switch(string key, string label, int start = 1) =>
+        new(key, label, 0, 1, 1, Choices: ["Desligado", "Ligado"], Start: start);
+
     internal static readonly GraphicsLevel[] All =
-        [Resolution, Density, ShadowStrength, Fxaa, Materials, .. Shadows, .. Terrain, .. Effects, .. GraphicsTerrain, .. GraphicsLighting];
+        [Resolution, Density, ShadowStrength, Fxaa, Materials, .. Shadows, .. Terrain, .. Effects, .. GraphicsTerrain, .. GraphicsLighting, .. Switches];
 
     internal int Normalize(int value)
     {

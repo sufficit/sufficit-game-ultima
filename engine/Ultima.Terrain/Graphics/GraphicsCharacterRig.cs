@@ -48,7 +48,7 @@ internal sealed partial class GraphicsCharacterRig
             _ankles[i] = Joint("ankle-" + suffix, _knees[i], side * M.LegSpacing, M.HipHeight - 2 * M.LegSegment);
             Hang(_hips[i], "thigh", model.Leg, Vector3.Zero);
             Hang(_knees[i], "shin", model.Leg, Vector3.Zero);
-            Hang(_ankles[i], "shoe", model.Shoe, new(0, 0, (float)M.ShoeOffset));
+            _shoes[i] = Hang(_ankles[i], "shoe", model.Shoe, new(0, 0, (float)M.ShoeOffset));
         }
         _mouth = Hang(_head, "mouth", model.Mouth, new(0, head * .68f, head * .96f));
         HangGroups(model);
@@ -56,6 +56,20 @@ internal sealed partial class GraphicsCharacterRig
     }
 
     internal Node Root { get; }
+
+    private static int _serials;
+    private readonly Node?[] _shoes = new Node?[2];
+
+    /// <summary>Tells this body's shoes apart from the others' in the engine's footstep rules.</summary>
+    internal int Serial { get; } = ++_serials;
+
+    /// <summary>The shoe of a side (0 left, 1 right), or null for a body without legs.</summary>
+    internal Node? Shoe(int side) => _shoes[side];
+
+    /// <summary>Half sizes of the shoe ellipsoid, in metres.</summary>
+    internal Vector3 ShoeHalf => _shoeHalf ??= _shoes[0]?.Mesh is { } mesh && mesh.Primitives[0].Bounds is var box ? (box.Max - box.Min) / 2 : Vector3.Zero;
+
+    private Vector3? _shoeHalf;
 
     // Every descriptor group hangs from its joint, in model space while the joints rest.
     private void HangGroups(GraphicsCharacterModel model)

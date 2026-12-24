@@ -29,10 +29,10 @@ internal sealed partial class GraphicsGameScene
     {
         var weather = Scene.Weather;
         weather.Rain = (float)Math.Clamp(_light[WorldLighting.Rain], 0, 1);
-        weather.FogDensity = (float)(_light[WorldLighting.Fog] / FogSpan);
+        weather.FogDensity = Has(GraphicsFeatures.Fog) ? (float)(_light[WorldLighting.Fog] / FogSpan) : 0;
         weather.FogColor = new((float)_light[WorldLighting.FogColor], (float)_light[WorldLighting.FogColor + 1], (float)_light[WorldLighting.FogColor + 2]);
         weather.FogHeightFalloff = 1000;
-        weather.Wind.Speed = (float)(_light[WorldLighting.Wind] * WindSpeed);
+        weather.Wind.Speed = Has(GraphicsFeatures.Wind) ? (float)(_light[WorldLighting.Wind] * WindSpeed) : 0;
         var direction = ToGraphics(_light[WorldLighting.RainDirectionLow], 0, _light[WorldLighting.RainDirectionLow + 2]);
         if (direction.LengthSquared() > 1e-6f) weather.Wind.Direction = Vector3.Normalize(direction);
         weather.Advance(delta);

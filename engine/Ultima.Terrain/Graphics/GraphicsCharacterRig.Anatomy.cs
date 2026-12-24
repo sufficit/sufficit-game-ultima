@@ -53,7 +53,7 @@ internal sealed partial class GraphicsCharacterRig
             (_hips[i], _knees[i], _ankles[i]) = (joints["hip-" + suffix], joints["knee-" + suffix], joints["ankle-" + suffix]);
             Hang(_hips[i], "thigh", thigh, Vector3.Zero);
             Hang(_knees[i], "shin", shin, Vector3.Zero);
-            Hang(_ankles[i], "shoe", shoe, new(0, 0, (float)body.ShoeOffset));
+            _shoes[i] = Hang(_ankles[i], "shoe", shoe, new(0, 0, (float)body.ShoeOffset));
         }
         _mouth = Hang(_head, "mouth", model.Mouth, new(0, head * .68f, head * .96f));
         HangGroups(model);

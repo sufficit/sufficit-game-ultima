@@ -34,16 +34,22 @@ internal sealed partial class GraphicsGameScene
             if (await AssetAsync(id) is { } source) Scene.Add(ScatterNode(source, id));
     }
 
-    private Node ScatterNode(Scene source, string id) => new("scatter-" + id)
+    private Node ScatterNode(Scene source, string id)
     {
-        Mesh = BakePrototype(source, WorldAssetCanon.Size(id), WorldSceneryPlan.SeedId(id)),
-        Instances = Scatter("instances", WorldSceneryPlan.SeedId(id), WorldSceneryPlan.Settings(id), id, $"catalog:{WorldSceneryPlan.SeedId(id)}:", id),
-    };
+        var mesh = BakePrototype(source, WorldAssetCanon.Size(id), WorldSceneryPlan.SeedId(id));
+        return new("scatter-" + id)
+        {
+            Mesh = mesh,
+            Instances = Scatter("instances", WorldSceneryPlan.SeedId(id), WorldSceneryPlan.Settings(id), id, $"catalog:{WorldSceneryPlan.SeedId(id)}:", id,
+                WorldObstacleRules.IsSolid(id) ? GraphicsObstacleShape.From(mesh) : null),
+        };
+    }
 
     // Runs one scatter (kind: instances or tree) with the engine's plan and returns its instances. settings is
     // [count, min scale, max scale, max altitude, max slope, sink, min radius], NaN where the kind's default applies.
     // idPrefix plus a copy's index is its resource id for collecting.
-    private NodeInstances Scatter(string kind, string seedId, double[] settings, string key, string idPrefix, string asset)
+    private NodeInstances Scatter(string kind, string seedId, double[] settings, string key, string idPrefix, string asset,
+        GraphicsObstacleShape? shape = null, double radius = 0)
     {
         Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
         TerrainScatterPlan.Fill(plan, kind, seedId, settings[0], settings[6], settings[3], settings[4], settings[1], settings[2], settings[5]);
@@ -68,9 +74,10 @@ internal sealed partial class GraphicsGameScene
             }
         }
         SceneryCount += translations.Count;
-        var set = new GraphicsScatterSet(idPrefix, asset, translations.ToArray(), rotations.ToArray(), scales.ToArray());
+        var set = new GraphicsScatterSet(idPrefix, asset, translations.ToArray(), rotations.ToArray(), scales.ToArray(), shape, radius);
         set.Refresh(HidesCopy);
         _scatters.Add(set);
+        _obstaclesDirty = true;
         return set.Current;
     }
 
@@ -80,6 +87,7 @@ internal sealed partial class GraphicsGameScene
     private void CutScenery()
     {
         foreach (var set in _scatters) set.Refresh(HidesCopy);
+        _obstaclesDirty = true;
     }
 
     // One mesh in prototype space: every node's geometry moved by its world matrix, the WorldAssetCanon normalization

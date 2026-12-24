@@ -23,16 +23,18 @@ internal sealed partial class GraphicsGameScene
     private void ApplyGrassOptions(int density, int near)
     {
         if (_grassDensity == density && _grassNear == near) return;
-        if (_grassDensity != density)
-        {
-            foreach (var tiles in new[] { _grass, _lawn })
-            {
-                foreach (var node in tiles.Values)
-                    if (node is not null) Scene.Nodes.Remove(node);
-                tiles.Clear();
-            }
-        }
+        if (_grassDensity != density) ClearGrass();
         (_grassDensity, _grassNear, _grassQuality) = (density, near, null);
+    }
+
+    private void ClearGrass()
+    {
+        foreach (var tiles in new[] { _grass, _lawn })
+        {
+            foreach (var node in tiles.Values)
+                if (node is not null) Scene.Nodes.Remove(node);
+            tiles.Clear();
+        }
     }
 
     /// <summary>Procedural grass tiles drawn, for the measurement probe.</summary>

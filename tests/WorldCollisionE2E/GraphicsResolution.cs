@@ -94,7 +94,7 @@ internal static class GraphicsResolution
         await ExpandSceneOptionsAsync(page);
         await SetAsync("Densidade da grama", "Home", "graphicsGrassDensity", 0);
         await SetAsync("Alcance da grama", "Home", "graphicsGrassNear", 20);
-        await SetAsync("Sombras projetadas", "Home", "graphicsShadows", 0);
+        await SetAsync("Sombras projetadas", "Space", "graphicsShadows", 0);
         await SetAsync("Intensidade da luz ambiente", "Home", "graphicsAmbient", 0);
         await SetAsync("Oclusão de contato (SSAO)", "End", "graphicsOcclusion", 100);
         await WaitAsync(async () => await SceneHasOptionsAsync(page, customized: true), "Live grass and lighting options reached Graphics");

@@ -29,6 +29,7 @@ internal sealed partial class GraphicsGameScene
     private void HideCollectedPlacements()
     {
         foreach (var (uid, node) in _placements) node.Visible = !_collected.Contains("placed:" + uid);
+        _obstaclesDirty = true;
     }
 
     /// <summary>
@@ -60,6 +61,7 @@ internal sealed partial class GraphicsGameScene
         if (revision != _placementRevision) return;
         foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
         _placements.Clear();
+        _placementShapes.Clear();
         _lanterns.Clear();
         foreach (var (uid, placement) in lanterns) loaded.Add((uid, PlaceLantern(placement)));
         foreach (var (uid, node) in loaded) _placements[uid] = Scene.Add(node);

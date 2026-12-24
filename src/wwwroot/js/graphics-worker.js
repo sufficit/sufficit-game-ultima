@@ -21,7 +21,7 @@ self.addEventListener('message', async (e) => {
             const ready = await engine;
             await ready.StartGraphics(msg.canvas, hostModule, msg.size.width, msg.size.height, sceneRatio(ready, msg.size), !!msg.gpuTiming,
                 new URL('../', self.location.href).href, msg.epoch ?? NaN, msg.authoredScene ?? '', msg.profile ?? '',
-                msg.lampScale ?? NaN, msg.lampDayRatio ?? NaN);
+                msg.lampScale ?? NaN, msg.lampDayRatio ?? NaN, msg.features ?? 511);
             exports = ready;
             for (const { kind, json } of pendingWorld.splice(0)) await ready.GraphicsWorld(kind, json);
             self.postMessage({ type: 'ready' });

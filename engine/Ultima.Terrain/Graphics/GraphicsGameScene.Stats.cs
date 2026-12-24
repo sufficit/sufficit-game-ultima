@@ -23,6 +23,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"encodeMs\":").Append(Number(stats.EncodeMs));
         json.Append(",\"gpuMs\":").Append(Number(stats.GpuMs));
         json.Append(",\"pixelRatio\":").Append(Number(stats.PixelRatio));
+        json.Append(",\"features\":").Append((int)Features);
         json.Append(",\"chunks\":").Append(ChunkCount);
         json.Append(",\"edits\":").Append(EditRevision);
         json.Append(",\"placements\":").Append(PlacementCount);
@@ -59,6 +60,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"outfit\":\"").Append(PlayerVariant).Append("\",\"scarf\":").Append(PlayerScarf ? "true" : "false");
         json.Append(",\"poseWeight\":").Append(Number(_playerPoses?.Weight ?? 0));
         json.Append(",\"posture\":[").Append(Number(_posture[2])).Append(',').Append(Number(_posture[3])).Append(',').Append(Number(_posture[4])).Append(']');
+        json.Append(",\"obstacles\":").Append(ObstacleCount).Append(",\"prints\":").Append(PrintCount);
         json.Append(",\"water\":").Append(WaterCount);
         json.Append(",\"weather\":").Append(WeatherJson());
         json.Append(",\"gait\":").Append(Number(PlayerGait));

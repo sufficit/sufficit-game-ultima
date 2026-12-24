@@ -12,20 +12,22 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     /// <summary>Renderer options shared by both hosts; <paramref name="gpuTiming"/> measures GPU time per pass.</summary>
-    internal static WebGpuViewOptions OptionsFor(bool gpuTiming, bool castScene = false) =>
+    internal static WebGpuViewOptions OptionsFor(bool gpuTiming, bool castScene = false,
+        GraphicsFeatures features = GraphicsFeatures.Standard) =>
         new()
         {
-            SampleCount = castScene ? 4 : 1, ShadowMapSize = 1024, Ground = false, GpuTiming = gpuTiming,
+            SampleCount = castScene || features.HasFlag(GraphicsFeatures.Multisampling) ? 4 : 1, ShadowMapSize = 1024, Ground = false, GpuTiming = gpuTiming,
             // Under sustained frame pressure the scene and its canvas shrink down to half per axis, so the output pass
             // gets cheaper too; far shadow cascades take turns and distant animated casters drop out.
             // A 40 fps target left a GPU at 18 ms on a 60 Hz display, where every late frame stays on screen twice as long.
             // HoldRefresh shrinks once frames run 6% over the target and tries a larger scale only while the pace holds.
             // Faster displays still aim for at least 60 fps.
             DynamicResolution = new() { TargetFrameTime = 1000.0 / 60, HoldRefresh = true, Step = .0625f, MinScale = .5f, MinPixelRatio = .4f },
-            ShadowCascadeInterval = 2, ShadowLightStep = .1f, DynamicShadowDistance = 30, LocalShadowTaps = 4,
+            ShadowCascadeInterval = features.HasFlag(GraphicsFeatures.LightShadows) ? 2 : 1, ShadowLightStep = .1f,
+            DynamicShadowDistance = features.HasFlag(GraphicsFeatures.LightShadows) ? 30 : 0, LocalShadowTaps = 4,
             // The fog is marched per pixel in the output pass, which took 26 of 34 ms on an Intel gen-9 GPU. The game's
             // fog is nearly uniform with height, so the fewest steps the library accepts are enough.
-            FogSteps = 8
+            FogSteps = features.HasFlag(GraphicsFeatures.LightFog) ? 8 : 32
         };
 
     private WebGpuRenderer? _renderer;
@@ -63,6 +65,7 @@ internal sealed partial class GraphicsGameScene
         delta = Math.Clamp(delta, 0, .05);
         _now += delta * 1000;
         _tickFrames++;
+        if (_interior is null) SyncObstacles();
         MovePlayer(delta);
         MoveRemotes(delta);
         PosePlayerSkin(delta);
@@ -71,7 +74,8 @@ internal sealed partial class GraphicsGameScene
         if (_interior is null)
         {
             StreamTerrain();
-            StreamGrass();
+            if (Has(GraphicsFeatures.Grass)) StreamGrass();
+            if (Has(GraphicsFeatures.Footprints)) AdvanceFootprints(delta);
         }
         AdvanceCamera(delta);
         AdvanceCastStrands(delta);

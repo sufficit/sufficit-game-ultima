@@ -91,7 +91,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var lantern in _lanterns)
         {
             var s = lantern.Settings;
-            var active = WorldLanterns.Active(s[5], s[3], s[2], s[4], lantern.X, lantern.Z, avatars);
+            var active = Has(GraphicsFeatures.Lanterns) && WorldLanterns.Active(s[5], s[3], s[2], s[4], lantern.X, lantern.Z, avatars);
             var scale = (float)WorldLanterns.Scale(LampScale, LampScale * LampDayRatio, daylight, s[0] + .17);
             lantern.Lit.Visible = active;
             lantern.Unlit.Visible = !active;

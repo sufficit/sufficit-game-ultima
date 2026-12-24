@@ -117,6 +117,8 @@ internal sealed partial class GraphicsGameScene
     internal void SetProfile(string json)
     {
         _packet = System.Text.Json.JsonSerializer.Deserialize(BrowserExports.ConfigurePlayer(json), PlayerBodyJson.Default.PlayerBodyFrame)!;
+        // The engine starts a new movement state for the new body, without the garden's blockers.
+        _obstaclesDirty = true;
         if (_player is not null)
         {
             // The villager when its package is already here, otherwise the stand-in rebuilt for the new body.

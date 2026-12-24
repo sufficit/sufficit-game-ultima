@@ -99,6 +99,13 @@ the Standard budget of 1280 × 720 device pixels, and lowers it above that, as t
 Babylon.js scene does. A chosen percentage is a share of the native resolution on every
 screen.
 
+The default Sufficit.Graphics scene has one switch per effect. **Resolução dinâmica**
+lowers the resolution when needed to hold 60 FPS. **Efeitos** has fog, lantern light,
+bloom, boot prints, grass and wind; shadows are under **Iluminação e sombras**. These
+apply at once. **Desempenho** has the light fog (fewer samples), the economical shadows
+(distant ones update less often) and MSAA; press **Recarregar para aplicar** after
+changing them. The panels below belong to the Babylon.js scene.
+
 - **Terreno e vegetação** sets grass density, the two grass viewing ranges,
   and the detail distance of vegetation.
 - **Sombras e oclusão** separates projected shadow strength, map resolution,

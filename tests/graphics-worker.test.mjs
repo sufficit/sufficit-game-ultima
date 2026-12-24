@@ -69,3 +69,16 @@ test('an engine without the rule keeps the ratio the page sent, times the scene 
     await worker.send({ type: 'size', width: 1920, height: 1080, ratio: 2 });
     assert.deepEqual(resized, [[1920, 1080, 2]]);
 });
+
+test('the switches of the player reach the engine at the start and while playing', async (t) => {
+    const started = [], applied = [];
+    const worker = await openWorker(t, {
+        StartGraphics: async (...inputs) => { started.push(inputs); },
+        ApplyGraphicsOptions: (...inputs) => { applied.push(inputs); return true; },
+    });
+    await worker.send({ type: 'init', canvas: {}, size: { width: 800, height: 600, ratio: 1 }, authoredScene: 'office', features: 1023 });
+    assert.equal(started[0].at(-1), 1023);
+    await worker.send({ type: 'settings', id: 7, levels: [1, 100, 1, 100, 0, 509] });
+    assert.deepEqual(applied, [[1, 100, 1, 100, 0, 509]]);
+    assert.deepEqual(worker.posted.at(-1), { type: 'answer', id: 7, json: 'true' });
+});
