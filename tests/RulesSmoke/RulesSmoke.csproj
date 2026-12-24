@@ -24,8 +24,8 @@
     <Compile Include="../../engine/Ultima.Terrain/World*.cs" Link="Terrain/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Sufficit.Graphics" Version="[1.0.137]" />
-    <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.137]" />
+    <PackageReference Include="Sufficit.Graphics" Version="[1.0.139]" />
+    <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.139]" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../models/Ultima.Models.Characters/Ultima.Models.Characters.csproj" />
