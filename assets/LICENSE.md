@@ -110,6 +110,9 @@ preserves the original leaf cutouts.
 | `glb/scenery.bush.glb` | [Pinned LOD1](https://tevy.dev/models/bilberry-bush/v1/lod1.glb) | 2,834 | `e957f8745408d2e48ce08f2fc1924ffc1929c2352aef545acd8101b4f238c3a1` |
 | `glb/scenery.bush-lod2.glb` | [Pinned LOD2](https://tevy.dev/models/bilberry-bush/v1/lod2.glb) | 88 | `3b2ada45e35a8b644ad2d74fb4e7fb871ea7029aa283edd050538dd5d64b34ce` |
 
+`foliage/bilberry-veins.webp` is the 512 × 512 color atlas of that LOD1 model with leaf veins multiplied into the
+color (`scripts/bake-shrub-veins.cjs`); the cutout alpha is unchanged.
+
 `src/wwwroot/terrain/path-stony.webp` uses the diffuse map from
 [Poly Haven Stony Dirt Path](https://polyhaven.com/a/stony_dirt_path) by
 eye-candy.xyz (CC0). Ultima uses a 512 × 512 WebP and the source's 2.2 m tile

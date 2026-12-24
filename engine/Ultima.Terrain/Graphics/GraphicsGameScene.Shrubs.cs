@@ -1,4 +1,5 @@
 using Sufficit.Graphics;
+using Sufficit.Graphics.Assets;
 using Sufficit.Graphics.Geometry;
 
 namespace Ultima.Terrain.Graphics;
@@ -6,10 +7,29 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     private const string ShrubAsset = "scenery.bush";
+    // The shrub's own colour atlas with the leaf veins of game-shrub-material.js drawn in once, so they cost no shader work.
+    private const string ShrubVeins = "assets/foliage/bilberry-veins.webp";
+    private const string ShrubVeinsHash = "455559871dd3ce57bbba3779ff68f581ad76432911d9f4a125656c68f2b228cd";
     private GraphicsShrubContact? _shrubs;
     private GraphicsScatterSet? _shrubSet;
     private Node? _shrubNode;
     private readonly List<double> _shrubActors = [];
+
+    // Without the veined atlas the shrub keeps the texture of its model.
+    private async Task DrawShrubVeinsAsync(Scene source)
+    {
+        if (await VerifiedBytesAsync(ShrubVeins, ShrubVeinsHash) is not { } bytes) return;
+        var image = new Image { Name = "bilberry-veins", MimeType = "image/webp", Data = bytes };
+        var materials = source.Traverse().SelectMany(node => node.Mesh?.Primitives ?? [])
+            .Select(primitive => primitive.Material).OfType<Material>().Distinct();
+        foreach (var material in materials)
+            if (material.BaseColorTexture is { } atlas)
+                material.BaseColorTexture = new TextureReference
+                {
+                    Texture = new Texture { Name = image.Name, Image = image, Sampler = atlas.Texture.Sampler },
+                    TexCoord = atlas.TexCoord, Transform = atlas.Transform,
+                };
+    }
 
     private void PrepareShrubs(string id, Node node, Mesh mesh)
     {

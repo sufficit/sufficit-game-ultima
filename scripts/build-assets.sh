@@ -31,3 +31,7 @@ cp "$ROOT/assets/characters/innerscene-preview.glb" "$OUT/characters/"
 cp "$ROOT/assets/characters/innerscene-long-sleeve.glb" "$OUT/characters/"
 mkdir -p "$OUT/characters/skins"
 cp "$ROOT/assets/characters/skins/"*.jpg "$OUT/characters/skins/"
+
+# The shrub atlas with leaf veins, drawn by the Graphics scene.
+mkdir -p "$OUT/foliage"
+cp "$ROOT/assets/foliage/"*.webp "$OUT/foliage/"

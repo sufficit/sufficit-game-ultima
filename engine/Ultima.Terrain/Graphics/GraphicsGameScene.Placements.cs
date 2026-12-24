@@ -129,7 +129,9 @@ internal sealed partial class GraphicsGameScene
             var bytes = await _http.GetByteArrayAsync(entry.File + "?h=" + entry.Sha256);
             // Bytes that do not match the signed catalog are refused, as in the Babylon.js game.
             if (!Convert.ToHexStringLower(SHA256.HashData(bytes)).Equals(entry.Sha256, StringComparison.Ordinal)) return null;
-            return GltfReader.Read(bytes);
+            var scene = GltfReader.Read(bytes);
+            if (id == ShrubAsset) await DrawShrubVeinsAsync(scene);
+            return scene;
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or JsonException) { return null; }
     }
