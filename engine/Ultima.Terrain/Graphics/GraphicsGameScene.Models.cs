@@ -36,6 +36,7 @@ internal sealed partial class GraphicsGameScene
                     mesh.Primitives.Add(GraphicsModelBuilder.Group(group, materials.GetValueOrDefault(group.Material)));
                     Scene.Add(new Node("scatter-" + name) { Mesh = mesh, Instances = Scatter("instances", name, settings, descriptor.Id, $"scenery:{name}:", descriptor.Id,
                         Blocker(mesh, descriptor), descriptor.CollisionRadius) });
+                    Scene.Add(new Node($"scatter-{name}-loose") { Mesh = mesh, Instances = ScatterLooseStones(mesh, name + "-loose", descriptor.Id) });
                 }
                 break;
             default:

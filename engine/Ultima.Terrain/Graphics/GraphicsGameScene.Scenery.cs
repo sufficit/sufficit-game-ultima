@@ -55,6 +55,25 @@ internal sealed partial class GraphicsGameScene
     {
         Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
         TerrainScatterPlan.Fill(plan, kind, seedId, settings[0], settings[6], settings[3], settings[4], settings[1], settings[2], settings[5]);
+        return Scatter(plan, key, idPrefix, asset, shape, radius, 0);
+    }
+
+    // The small stones a player can lift: copies of a boulder mesh at hand size, resting on their lowest point.
+    private NodeInstances ScatterLooseStones(Mesh mesh, string name, string asset)
+    {
+        Vector3 min = new(float.PositiveInfinity), max = new(float.NegativeInfinity);
+        foreach (var primitive in mesh.Primitives)
+            foreach (var point in primitive.Positions) (min, max) = (Vector3.Min(min, point), Vector3.Max(max, point));
+        var size = max - min;
+        Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
+        TerrainScatterPlan.LooseStones(plan, name, Math.Max(size.X, Math.Max(size.Y, size.Z)));
+        return Scatter(plan, name, $"scenery:{name}:", asset, GraphicsObstacleShape.From(mesh), 0, min.Y);
+    }
+
+    // bottom is the mesh's lowest point when the copies rest on it, or 0 to stand them on their origin.
+    private NodeInstances Scatter(ReadOnlySpan<double> plan, string key, string idPrefix, string asset,
+        GraphicsObstacleShape? shape, double radius, double bottom)
+    {
         double state = plan[0], total = plan[1], remaining = plan[2];
         var translations = new List<Vector3>();
         var rotations = new List<Quaternion>();
@@ -70,7 +89,7 @@ internal sealed partial class GraphicsGameScene
             for (var i = 3; i < last; i += 6)
             {
                 if (translations.Count == 0) _firstScatter[key] = values[i..(i + 6)];
-                translations.Add(ToGraphics(values[i], values[i + 1], values[i + 2]));
+                translations.Add(ToGraphics(values[i], values[i + 1] - bottom * values[i + 4], values[i + 2]));
                 scales.Add(new((float)values[i + 3], (float)values[i + 4], (float)values[i + 3]));
                 rotations.Add(Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-values[i + 5]));
             }
