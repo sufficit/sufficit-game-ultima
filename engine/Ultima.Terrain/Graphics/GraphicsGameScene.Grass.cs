@@ -30,7 +30,7 @@ internal sealed partial class GraphicsGameScene
 
     private void ClearGrass()
     {
-        foreach (var tiles in new[] { _grass, _lawn })
+        foreach (var tiles in new[] { _grass, _lawn, _farGrass })
         {
             foreach (var node in tiles.Values)
                 if (node is not null) Scene.Nodes.Remove(node);
@@ -57,7 +57,8 @@ internal sealed partial class GraphicsGameScene
         // Keep the two layers progressing without building more than one tile in a frame.
         if (hasLawn && _tickFrames % 3 == 1 && StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true)) return;
         if (StreamGroundCover(_grass, GrassTile, quality[0], (int)quality[2], false)) return;
-        if (hasLawn && _tickFrames % 3 != 1) StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true);
+        if (hasLawn && _tickFrames % 3 != 1 && StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true)) return;
+        StreamFarGrass(quality);
     }
 
     private bool StreamGroundCover(Dictionary<(int X, int Z), Node?> tiles, int size, double range, int divisions, bool lawn)
@@ -93,6 +94,7 @@ internal sealed partial class GraphicsGameScene
     {
         InvalidateGroundCover(_grass, GrassTile, brushes);
         InvalidateGroundCover(_lawn, LawnTile, brushes);
+        InvalidateGroundCover(_farGrass, FarGrassTile, brushes);
     }
 
     private void InvalidateGroundCover(Dictionary<(int X, int Z), Node?> tiles, int size, double[] brushes)
@@ -114,17 +116,18 @@ internal sealed partial class GraphicsGameScene
     {
         RefreshGroundCover(_grass, GrassTile, chunkX, chunkZ);
         RefreshGroundCover(_lawn, LawnTile, chunkX, chunkZ);
+        RefreshGroundCover(_farGrass, FarGrassTile, chunkX, chunkZ);
     }
 
     // Include neighbouring tiles because strips and blades extend beyond their sample positions.
     private void RefreshGroundCover(Dictionary<(int X, int Z), Node?> tiles, int size, int chunkX, int chunkZ)
     {
         if (tiles.Count == 0) return;
-        var perChunk = TerrainSurface.Chunk / size;
-        var firstX = chunkX * perChunk - perChunk / 2;
-        var firstZ = chunkZ * perChunk - perChunk / 2;
-        for (var z = firstZ - 1; z <= firstZ + perChunk; z++)
-        for (var x = firstX - 1; x <= firstX + perChunk; x++)
+        // Chunks are centred on their coordinates, and a tile size need not divide a chunk.
+        int First(int chunk) => (int)Math.Floor((chunk - .5) * TerrainSurface.Chunk / size) - 1;
+        int Last(int chunk) => (int)Math.Floor((chunk + .5) * TerrainSurface.Chunk / size);
+        for (var z = First(chunkZ); z <= Last(chunkZ); z++)
+        for (var x = First(chunkX); x <= Last(chunkX); x++)
             RemoveGroundCover(tiles, (x, z));
     }
 

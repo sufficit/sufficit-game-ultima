@@ -14,6 +14,15 @@ internal static class GraphicsGrassTile
     internal static Node Build(string name, double[] samples, Material material, Func<double, double, double> groundAt) =>
         Decode(name, TerrainGrassModel.Build(samples, TerrainGrassModel.Tier.Compact, groundAt), material, false);
 
+    /// <summary>One triangle per clump for the far ring, with neither wind nor shadows.</summary>
+    internal static Node BuildFar(string name, double[] samples, Material material, Func<double, double, double> groundAt)
+    {
+        var node = Decode(name, TerrainGrassModel.Build(samples, TerrainGrassModel.Tier.Far, groundAt), material, false, false);
+        // An empty shadow mesh casts nothing.
+        node.ShadowMesh = new Mesh { Name = name + ":shadow" };
+        return node;
+    }
+
     internal static Node BuildLawn(string name, TerrainLawnTemplate template, double[] samples, Material material,
         Func<double, double, double> groundAt) => Decode(name, TerrainLawn.Build(template, samples, groundAt), material, true);
 
@@ -30,7 +39,7 @@ internal static class GraphicsGrassTile
         return TerrainLawnTemplate.From(positions, atlas, Array.ConvertAll(primitive.GetTriangleIndices(), index => (int)index));
     }
 
-    private static Node Decode(string name, ReadOnlySpan<byte> bytes, Material material, bool lawn)
+    private static Node Decode(string name, ReadOnlySpan<byte> bytes, Material material, bool lawn, bool wind = true)
     {
         int headerBytes = lawn ? 12 : 8, columns = lawn ? 15 : 13;
         var header = MemoryMarshal.Cast<byte, uint>(bytes[..headerBytes]);
@@ -77,7 +86,7 @@ internal static class GraphicsGrassTile
             for (var i = 0; i + 2 < indices.Length; i += 3) (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
 
         var primitive = new MeshPrimitive { Positions = positions, Normals = normals, Colors = colors, Indices = indices,
-            Joints = joints, Weights = weights, Material = material };
+            Joints = wind ? joints : null, Weights = wind ? weights : null, Material = material };
         if (uvs is not null) primitive.TexCoords.Add(uvs);
         if (heights is not null)
         {
@@ -86,6 +95,7 @@ internal static class GraphicsGrassTile
         }
         var mesh = new Mesh { Name = name };
         mesh.Primitives.Add(primitive);
+        if (!wind) return new Node(name) { Mesh = mesh };
         var bounds = primitive.Bounds;
         return WithWind(name, mesh, bounds.Min, bounds.Max);
     }
