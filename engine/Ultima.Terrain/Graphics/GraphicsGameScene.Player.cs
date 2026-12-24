@@ -46,7 +46,7 @@ internal sealed partial class GraphicsGameScene
         // With tunnels in the world the engine needs the body's own height to tell the gallery from the roof above it.
         var tunnels = BrowserExports.WorldHasTunnels();
         var bodyY = PlayerHeightOnGround;
-        var result = BrowserExports.MovePlayer(_x, bodyY, _z, _yaw, forwardX, forwardZ, _frozen ? 0 : _input[0],
+        var result = DragStep(forwardX, forwardZ, delta, tunnels) ?? BrowserExports.MovePlayer(_x, bodyY, _z, _yaw, forwardX, forwardZ, _frozen ? 0 : _input[0],
             _frozen ? 0 : _input[1], _frozen ? 0 : _input[2], _frozen ? 0 : _input[3], _input[6] != 0, delta, tunnels);
         (_velocityX, _velocityZ) = ((result[0] - _x) / delta, (result[1] - _z) / delta);
         (_x, _z, _yaw) = (result[0], result[1], result[2]);

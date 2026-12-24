@@ -26,6 +26,11 @@ internal sealed partial class GraphicsGameScene
     // A click outside the build tools lifts the object under the pointer.
     private void PointCarry(Ray ray)
     {
+        if (_held is { DragPose: not null } dragged && !_frozen)
+        {
+            AimDrag(dragged, ray);
+            return;
+        }
         if (_held is not null) return;
         var target = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null || PlacementUid(node) is not null);
         if (target is { } hit && hit.Instance >= 0 && ScatterOf(hit.Node) is { } set && Carriable(set)) ToggleCarry(hit);
@@ -35,6 +40,11 @@ internal sealed partial class GraphicsGameScene
     {
         if (_frozen || _interior is not null || _action is not null || BrowserExports.BuildMode() != "off" ||
             _player is null || !_rigs.TryGetValue(_player, out var rig) || !rig.CanCarry) return;
+        if (_held is { DragPose: not null })
+        {
+            ReleaseDrag();
+            return;
+        }
         if (!BrowserExports.CanHandleCarry())
         {
             Notice("Apoie os pés no chão para manusear o objeto.");
@@ -45,11 +55,12 @@ internal sealed partial class GraphicsGameScene
             DropCarry();
             return;
         }
-        if (SelectCarry(pointer) is not { } item)
+        if (SelectCarry(pointer) is not { } choice)
         {
             Notice("Aproxime-se e vire para um objeto que possa carregar.");
             return;
         }
+        var (item, point) = choice;
         // A plant already out of the ground is lifted like any loose object.
         var kind = item.Set.IsMoved(item.Index) ? 1 : item.Kind;
         var grip = WorldCarry.GripRadius(item.Kind, item.Reach, Math.Min(item.HalfX, item.HalfZ));
@@ -58,6 +69,19 @@ internal sealed partial class GraphicsGameScene
         var weight = item.Mass.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',') + " kg";
         if (effort < 0)
         {
+            if (kind == 1 && item.Set.Shape is not null)
+            {
+                if (!BrowserExports.CanReachGardenContact(_x - point.X, _z + point.Z))
+                {
+                    Notice("Aproxime-se do ponto de apoio para mover o objeto.");
+                    return;
+                }
+                if (BeginDrag(item, point, pointer is not null))
+                {
+                    Notice($"{label} · ≈ {weight}. Avance para empurrar, recue para puxar ou ande de lado para mudar o apoio. Aperte o mesmo botão para soltar.");
+                    return;
+                }
+            }
             Notice($"{label} pesa cerca de {weight} e está pesado demais para levantar.");
             return;
         }
@@ -72,6 +96,11 @@ internal sealed partial class GraphicsGameScene
         if (!held.Item.Set.Current.IsVisible(held.Item.Index))
         {
             EndCarry();
+            return;
+        }
+        if (held.DragPose is { } dragged)
+        {
+            rig.Carry(dragged, held.Closure);
             return;
         }
         var pose = held.SettledPose ?? BrowserExports.AdvanceCarry(delta);
@@ -126,6 +155,11 @@ internal sealed partial class GraphicsGameScene
     private void HoldCarry()
     {
         if (_held is not { Attached: true } held || _player is null || !_rigs.TryGetValue(_player, out var rig)) return;
+        if (held.DragPose is not null)
+        {
+            RestPalms(rig, held);
+            return;
+        }
         var item = held.Item;
         var palms = (PalmOf(rig, 0) + PalmOf(rig, 1)) / 2;
         // Only a deep object is pushed out to clear the chest.
@@ -180,6 +214,11 @@ internal sealed partial class GraphicsGameScene
     private void InterruptCarry()
     {
         if (_held is not { } held) return;
+        if (held.DragPose is not null)
+        {
+            ReleaseDrag();
+            return;
+        }
         if (held.Attached)
         {
             if (held.Uprooted) Replant(held.Item.Id);

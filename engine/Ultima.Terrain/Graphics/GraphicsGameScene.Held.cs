@@ -18,5 +18,15 @@ internal sealed partial class GraphicsGameScene
         internal Vector3 From { get; set; }
         internal Quaternion FromRotation { get; set; }
         internal double FromYaw { get; set; }
+
+        /// <summary>The arm pose while the object is pushed or pulled on the ground, or null when it is lifted.</summary>
+        internal double[]? DragPose { get; init; }
+        internal bool DragMoved { get; set; }
+
+        /// <summary>The clicked point of a drag, in renderer space.</summary>
+        internal Vector3? Contact { get; init; }
+
+        /// <summary>Where the palms rest on the dragged mesh; empty when no surface was found.</summary>
+        internal Vector3[]? Palms { get; set; }
     }
 }

@@ -46,7 +46,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     // The copy to lift: the one under the pointer, or the best one in front of the player.
-    private CarryItem? SelectCarry(RayHit? pointer)
+    private (CarryItem Item, Vector3 Point)? SelectCarry(RayHit? pointer)
     {
         var items = new List<(CarryItem Item, Vector3 Point)>();
         var values = new List<double>();
@@ -74,7 +74,7 @@ internal sealed partial class GraphicsGameScene
             var index = BrowserExports.SelectCarryObject(_x, feet, _z, yaw, packed);
             if (index < 0) return null;
             var (item, point) = items[index];
-            if (ClearPath(item, player + new Vector3(0, .74f, 0), point)) return item;
+            if (ClearPath(item, player + new Vector3(0, .74f, 0), point)) return (item, point);
             packed[index * WorldCarry.CandidateStride + 6] = 0;
         }
     }
@@ -113,7 +113,12 @@ internal sealed partial class GraphicsGameScene
         {
             if (set.Shape is not { } shape) continue;
             for (var i = 0; i < set.Current.Count; i++)
-                if (set.Current.IsVisible(i) && !Holds(set, i)) Add(shape, set.Current.Translation(i), set.Current.Rotation(i), set.Current.Scale(i));
+            {
+                // The largest garden object is well inside this margin; a drag asks every frame.
+                var place = set.Current.Translation(i);
+                if (Math.Abs(place.X - x) > halfX + 8 || Math.Abs(-place.Z - z) > halfZ + 8) continue;
+                if (set.Current.IsVisible(i) && !Holds(set, i)) Add(shape, place, set.Current.Rotation(i), set.Current.Scale(i));
+            }
         }
         foreach (var (node, shape) in _placementShapes)
             if (node.Visible && _placements.ContainsValue(node)) Add(shape, node.Translation, node.Rotation, node.Scale);

@@ -10,6 +10,10 @@ internal sealed partial class GraphicsCharacterRig
 
     internal Node Shoulder(int side) => _shoulders[side];
 
+    internal Node Elbow(int side) => _elbows[side];
+
+    internal Node UpperBody => _upper;
+
     /// <summary>Palm centre on the forearm's line, for a body without a drawn hand.</summary>
     internal Vector3 Palm(int side)
     {
