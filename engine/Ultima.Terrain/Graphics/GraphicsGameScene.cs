@@ -78,7 +78,11 @@ internal sealed partial class GraphicsGameScene
         {
             StreamTerrain();
             if (Has(GraphicsFeatures.Grass)) StreamGrass();
-            if (Has(GraphicsFeatures.Footprints)) AdvanceFootprints(delta);
+            if (Has(GraphicsFeatures.Footprints))
+            {
+                AdvanceFootprints(delta);
+                AdvanceShrubs(delta);
+            }
         }
         AdvanceCamera(delta);
         AdvanceCastStrands(delta);

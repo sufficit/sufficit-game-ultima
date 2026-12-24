@@ -24,7 +24,7 @@ internal sealed partial class GraphicsGameScene
         ClearPreview();
         if (_renderer is null || x < 0 || BrowserExports.BuildMode() != "collect" || _frozen) return;
         var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
-        var target = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null || PlacementUid(node) is not null);
+        var target = PickGarden(ray);
         if (target is not { } hit) return;
         var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
         if (!BrowserExports.CanCollect(hit.Point.X - _x, hit.Point.Y - feet - PlayerHeight / 2, -hit.Point.Z - _z)) return;

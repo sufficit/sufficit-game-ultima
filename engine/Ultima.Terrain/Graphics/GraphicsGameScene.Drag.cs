@@ -66,7 +66,7 @@ internal sealed partial class GraphicsGameScene
     // A click on the held object moves the grip towards that point.
     private void AimDrag(Held held, Ray ray)
     {
-        var target = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null || PlacementUid(node) is not null);
+        var target = PickGarden(ray);
         if (target is not { } hit || ScatterOf(hit.Node) != held.Item.Set || hit.Instance != held.Item.Index) return;
         var place = held.Item.Set.Current.Translation(held.Item.Index);
         BrowserExports.AimGardenGrip(hit.Point.X - place.X, place.Z - hit.Point.Z, held.FromYaw);

@@ -53,6 +53,21 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
         return true;
     }
 
+    // Copies the rules hide, and copies another node draws bent in their place (GraphicsShrubContact).
+    private readonly bool[] _cut = new bool[translations.Length];
+    private readonly HashSet<int> _bent = [];
+
+    /// <summary>Whether the copy is in the garden, drawn here or bent by a body.</summary>
+    internal bool IsShown(int index) => !_cut[index];
+
+    /// <summary>Leaves the drawing of a copy to its bent double, or takes it back.</summary>
+    internal void Bend(int index, bool bent)
+    {
+        if (bent) _bent.Add(index);
+        else _bent.Remove(index);
+        Current.SetVisible(index, !bent && !_cut[index]);
+    }
+
     // The renderer may already be encoding these indices when the shared map arrives.
     // Visibility applies to drawing, shadows and picking without replacing the instance buffer.
     // hidden receives the copy's engine x and z, its resource id and whether a player moved it.
@@ -63,7 +78,8 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
         {
             var position = Current.Translation(i);
             var hide = hidden(position.X, -position.Z, ResourceId(i), _moved.Contains(i));
-            Current.SetVisible(i, !hide);
+            _cut[i] = hide;
+            Current.SetVisible(i, !hide && !_bent.Contains(i));
             if (hide) count++;
         }
         Hidden = count;

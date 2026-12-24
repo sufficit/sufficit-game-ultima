@@ -17,7 +17,7 @@ internal sealed partial class GraphicsGameScene
         Features = features;
         if (!Has(GraphicsFeatures.Grass)) ClearGrass();
         _footprints?.Show(Has(GraphicsFeatures.Footprints));
-        if (!Has(GraphicsFeatures.Footprints)) _dust?.Clear();
+        if (!Has(GraphicsFeatures.Footprints)) ClearStepEffects();
         if (_renderer is not { } renderer) return;
         renderer.Lighting.Bloom = Has(GraphicsFeatures.Bloom) ? BloomStrength : 0;
         // The renderer reads these settings every frame: a floor of 1 keeps the scene at its full resolution.

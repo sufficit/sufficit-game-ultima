@@ -55,7 +55,7 @@ internal sealed partial class GraphicsGameScene
         if (mode == "collect")
         {
             // The nearest of the ground and the scattered objects under the pointer.
-            var target = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null || PlacementUid(node) is not null);
+            var target = PickGarden(ray);
             if (target is not { } hit)
             {
                 LastClick = "collect: nothing under the pointer";

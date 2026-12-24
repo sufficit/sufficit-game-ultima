@@ -25,7 +25,7 @@ internal sealed partial class GraphicsGameScene
             if (set.Shape is not { } shape) continue;
             var copies = set.Current;
             for (var i = 0; i < copies.Count; i++)
-                if (copies.IsVisible(i) && !Holds(set, i) && shape.Append(colliders, steps, copies.Translation(i), copies.Rotation(i), copies.Scale(i),
+                if (set.IsShown(i) && !Holds(set, i) && shape.Append(colliders, steps, copies.Translation(i), copies.Rotation(i), copies.Scale(i),
                     set.Radius, WorldObstacleRules.TrunkScale(set.Asset), count)) count++;
         }
         foreach (var (uid, node) in _placements)

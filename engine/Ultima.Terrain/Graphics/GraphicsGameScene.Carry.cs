@@ -32,7 +32,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         if (_held is not null) return;
-        var target = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null || PlacementUid(node) is not null);
+        var target = PickGarden(ray);
         if (target is { } hit && hit.Instance >= 0 && ScatterOf(hit.Node) is { } set && Carriable(set)) ToggleCarry(hit);
     }
 
@@ -93,7 +93,7 @@ internal sealed partial class GraphicsGameScene
     private void PoseCarry(GraphicsCharacterRig rig, double delta)
     {
         if (_held is not { } held) return;
-        if (!held.Item.Set.Current.IsVisible(held.Item.Index))
+        if (!held.Item.Set.IsShown(held.Item.Index))
         {
             EndCarry();
             return;

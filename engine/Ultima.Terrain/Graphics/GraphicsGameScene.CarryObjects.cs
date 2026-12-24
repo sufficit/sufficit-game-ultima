@@ -60,7 +60,7 @@ internal sealed partial class GraphicsGameScene
                 if (pointer is { } hit && (ScatterOf(hit.Node) != set || hit.Instance != i)) continue;
                 var place = set.Current.Translation(i);
                 // The largest garden object is well inside this square; most copies stop here.
-                if (!set.Current.IsVisible(i) || Math.Abs(place.X - player.X) > 8 || Math.Abs(place.Z - player.Z) > 8) continue;
+                if (!set.IsShown(i) || Math.Abs(place.X - player.X) > 8 || Math.Abs(place.Z - player.Z) > 8) continue;
                 if (CarryItemOf(set, i) is not { } item || CarryShapeOf(set) is not { } shape) continue;
                 var point = pointer?.Point ?? NearestOn(set.Current, i, shape, player);
                 items.Add((item, point));
@@ -117,7 +117,7 @@ internal sealed partial class GraphicsGameScene
                 // The largest garden object is well inside this margin; a drag asks every frame.
                 var place = set.Current.Translation(i);
                 if (Math.Abs(place.X - x) > halfX + 8 || Math.Abs(-place.Z - z) > halfZ + 8) continue;
-                if (set.Current.IsVisible(i) && !Holds(set, i)) Add(shape, place, set.Current.Rotation(i), set.Current.Scale(i));
+                if (set.IsShown(i) && !Holds(set, i)) Add(shape, place, set.Current.Rotation(i), set.Current.Scale(i));
             }
         }
         foreach (var (node, shape) in _placementShapes)

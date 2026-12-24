@@ -87,6 +87,6 @@ internal sealed partial class GraphicsGameScene
             ball.Scale = new((float)root.Radius, (float)root.Depth, (float)root.Radius);
         }
         ball.Translation = item.Set.Current.Translation(item.Index) + new Vector3(0, (float)(item.Bottom - root.Depth * .45), 0);
-        ball.Visible = item.Set.Current.IsVisible(item.Index);
+        ball.Visible = item.Set.IsShown(item.Index);
     }
 }

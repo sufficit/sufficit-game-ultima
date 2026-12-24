@@ -37,12 +37,14 @@ internal sealed partial class GraphicsGameScene
     private Node ScatterNode(Scene source, string id)
     {
         var mesh = BakePrototype(source, WorldAssetCanon.Size(id), WorldSceneryPlan.SeedId(id));
-        return new("scatter-" + id)
+        var node = new Node("scatter-" + id)
         {
             Mesh = mesh,
             Instances = Scatter("instances", WorldSceneryPlan.SeedId(id), WorldSceneryPlan.Settings(id), id, $"catalog:{WorldSceneryPlan.SeedId(id)}:", id,
                 WorldObstacleRules.IsSolid(id) ? GraphicsObstacleShape.From(mesh) : null),
         };
+        PrepareShrubs(id, node, mesh);
+        return node;
     }
 
     // Runs one scatter (kind: instances or tree) with the engine's plan and returns its instances. settings is

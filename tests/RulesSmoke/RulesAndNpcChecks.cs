@@ -12,6 +12,7 @@ internal static class RulesAndNpcChecks
         GraphicsObstacleChecks.Run(Check);
         GraphicsFootprintChecks.Run(Check);
         GraphicsStepDustChecks.Run(Check);
+        GraphicsShrubContactChecks.Run(Check);
         WorldLanternChecks.Run(Check);
         WorldSunChecks.Run(Check);
         WorldHudChecks.Run(Check);
