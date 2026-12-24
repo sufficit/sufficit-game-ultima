@@ -4,18 +4,29 @@ namespace Ultima.Browser;
 
 /// <summary>
 /// The Sufficit.Graphics view (docs/PLAN-GRAPHICS-RENDERER.md): the session's world goes to the scene through
-/// <paramref name="send"/> as (kind, JSON) — "edits", "placements" or "remotes" — directly on the main thread or posted to
-/// the rendering worker. Jobs are not drawn yet.
+/// <paramref name="send"/> as (kind, JSON) — "tiles", "jobs", "edits", "placements" or "remotes" — directly on the main thread or posted to
+/// the rendering worker.
 /// </summary>
 internal sealed class GraphicsWorldView(Func<string, string, ValueTask> send) : IWorldView
 {
+    private string? _jobs;
+
     public async ValueTask PaintMapAsync(LiveGame.WorldMap map, CancellationToken token)
     {
+        await send("tiles", map.Tiles is { ValueKind: JsonValueKind.Object } tiles ? tiles.GetRawText() : "{}");
+        await send("jobs", _jobs = Json(map.Jobs));
         await send("edits", Json(map.Edits));
         await send("placements", Json(map.Placements));
     }
 
-    public ValueTask SetMapJobsAsync(JsonElement[] jobs, CancellationToken token) => ValueTask.CompletedTask;
+    // Every snapshot carries the jobs; only a changed list goes to the scene.
+    public ValueTask SetMapJobsAsync(JsonElement[] jobs, CancellationToken token)
+    {
+        var json = Json(jobs);
+        if (json == _jobs) return ValueTask.CompletedTask;
+        _jobs = json;
+        return send("jobs", json);
+    }
 
     public ValueTask PaintCharactersAsync(LiveGame.Character[] characters, CancellationToken token) =>
         send("remotes", JsonSerializer.Serialize(characters.Where(c => c.Id is not null)

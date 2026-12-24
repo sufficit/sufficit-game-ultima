@@ -12,6 +12,8 @@ internal sealed partial class GraphicsGameScene
         {
             case "edits": ApplyEdits(json); return Task.CompletedTask;
             case "placements": return SetPlacementsAsync(json);
+            case "tiles": SetMapTiles(json); return Task.CompletedTask;
+            case "jobs": SetMapJobs(json); return Task.CompletedTask;
             case "remotes": ApplyRemotes(json); return Task.CompletedTask;
             case "op": return ApplyOpAsync(json);
             case "models": AddModel(json); return Task.CompletedTask;

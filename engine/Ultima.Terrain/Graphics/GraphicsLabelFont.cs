@@ -10,7 +10,7 @@ namespace Ultima.Terrain.Graphics;
 internal static class GraphicsLabelFont
 {
     internal const int GlyphWidth = 5, GlyphHeight = 7;
-    private const string Characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz-_.?'";
+    private const string Characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz-_.?'%";
 
     private static readonly ulong[] Glyphs =
     [
@@ -25,7 +25,7 @@ internal static class GraphicsLabelFont
         0x4635AAC00, 0x46319B400, 0x3A318B800, 0x042F8C5E0, 0x421E8E6C0, 0x04219B400,
         0x3E0E0B800, 0x324211C42, 0x5B318C400, 0x11518C400, 0x2AB58C400, 0x454454400,
         0x3A1E8C620, 0x7C4447C00, 0x0000F8000, 0x7C0000000, 0x18C000000, 0x10044422E,
-        0x000000084,
+        0x000000084, 0x632222263,
     ];
 
     /// <summary>Whether the glyph of <paramref name="character"/> has ink at (x, y); a space has none.</summary>

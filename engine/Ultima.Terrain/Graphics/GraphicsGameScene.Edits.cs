@@ -35,6 +35,7 @@ internal sealed partial class GraphicsGameScene
             SyncCarveRoofs();
             break;
         }
+        SettleMapMarks();
         CutScenery();
         EditRevision++;
     }

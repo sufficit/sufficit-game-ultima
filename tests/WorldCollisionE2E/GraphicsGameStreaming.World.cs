@@ -26,6 +26,24 @@ internal static partial class GraphicsGameStreaming
             "clear weather stops the rain", 15_000);
     }
 
+    // Map cells and running jobs follow the server's lists; an unknown cell type draws nothing.
+    private static async Task CheckMapMarksAsync(IPage page)
+    {
+        async Task SendAsync(string kind, string json, int tiles, int jobs, string what)
+        {
+            await page.EvaluateAsync("([kind, json]) => globalThis.ultimaGraphicsWorld(kind, json)", new[] { kind, json });
+            await WaitAsync(async () =>
+            {
+                var stats = await StatsAsync(page);
+                return stats.GetProperty("mapTiles").GetInt32() == tiles && stats.GetProperty("mapJobs").GetInt32() == jobs;
+            }, what, 15_000);
+        }
+        await SendAsync("tiles", """{"1,1":{"type":"path"},"-2,3":{"type":"pit"},"4,4":{"type":"invalid"}}""", 2, 0, "known map cells gain a disc");
+        await SendAsync("jobs", """[{"id":"job-check","cx":2,"cz":1,"ownerName":"José","progress":0.25}]""", 2, 1, "a running job gains its ring");
+        await SendAsync("jobs", "[]", 2, 0, "a finished job loses its ring");
+        await SendAsync("tiles", "{}", 0, 0, "cells that left the map lose their disc");
+    }
+
     // A carve hides the scattered scenery inside it and gives it back when the excavation leaves the journal.
     private static async Task CheckCarveAsync(IPage page)
     {

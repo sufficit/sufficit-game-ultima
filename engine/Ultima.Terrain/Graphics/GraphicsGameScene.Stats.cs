@@ -62,6 +62,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"posture\":[").Append(Number(_posture[2])).Append(',').Append(Number(_posture[3])).Append(',').Append(Number(_posture[4])).Append(']');
         json.Append(",\"obstacles\":").Append(ObstacleCount).Append(",\"prints\":").Append(PrintCount);
         json.Append(",\"water\":").Append(WaterCount).Append(",\"carveRoofs\":").Append(CarveRoofCount);
+        json.Append(",\"mapTiles\":").Append(MapMarkCount.Tiles).Append(",\"mapJobs\":").Append(MapMarkCount.Jobs);
         json.Append(",\"weather\":").Append(WeatherJson());
         json.Append(",\"gait\":").Append(Number(PlayerGait));
         json.Append(",\"wanderer\":[").Append(Number(WandererPosition.X)).Append(',').Append(Number(WandererPosition.Z)).Append(']');

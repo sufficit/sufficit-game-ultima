@@ -114,6 +114,7 @@ internal static partial class GraphicsGameStreaming
         }
         await CheckWeatherAsync(page);
         await CheckCarveAsync(page);
+        await CheckMapMarksAsync(page);
         await CheckTintAsync(page);
         await CheckCollectedAsync(page);
         if (api is { Length: > 0 }) await CheckLiveEditAsync(page, new Uri(api));
