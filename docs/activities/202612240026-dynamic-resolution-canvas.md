@@ -24,3 +24,7 @@ The lighter fog of library commit `8c91bbb` is not in this version; it comes wit
 ## Validation and delivery
 
 The library passed its required tests. The gain on the player's GPU is still to be measured.
+
+Delivered as commit `f0b0ef6`: branch run 51472938781 and Pages run 51475175593 completed with success, including the
+browser release checks. On 2026-12-24 at 00:57 UTC the live `build.json` reported `f0b0ef6` and the integrity check of
+the page (4 files) and the loader (65 files) returned VERIFIED.
