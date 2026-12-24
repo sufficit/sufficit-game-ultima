@@ -156,8 +156,7 @@ until the maintainer says otherwise:
      measured).
 7. In progress. Camera and queries: camera mesh hits, picking for collection
    and building, step surfaces and camera obstacles from the Graphics scene.
-   - Camera obstacles done (`GraphicsGameScene.CameraTrace.cs`): the orbit and
-     close views stop before the drawn triangles of whatever blocks the player.
+   - Camera obstacles done (`GraphicsGameScene.CameraTrace.cs`): both views stop at what blocks the player.
    - Tool clicks done (`GraphicsGameScene.Build.cs`): the page's
      `game.build.mode` selects the engine's tool through
      `window.game.queryHost`; a press and release without a drag casts the
