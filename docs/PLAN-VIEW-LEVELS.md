@@ -1,0 +1,49 @@
+# Plan: one engine, three views
+
+Status: proposal, nothing implemented. Requested by the owner on 2026-12-24.
+
+## Goal
+
+The product is the engine. Players and companies create their own stories, worlds and offices on it.
+The same world runs in three views, and the first priority is response time on a weak computer.
+
+| View | Look | Intended for |
+|---|---|---|
+| High | Best textures and lighting | Players with a dedicated graphics card |
+| Medium | Vector look: flat colours, clean shapes, few or no textures | Ordinary computers, offices |
+| Simple | Almost 2D, simulated depth | Weak computers and browsers without WebGPU |
+
+Rules, map, collision, network and characters are the same in all three. People in different views share
+one room.
+
+## What exists
+
+- `src/Browser/IWorldView.cs` already separates the live session from the drawing: map, characters,
+  remotes and placement updates. Babylon.js and Sufficit.Graphics both implement it.
+- Movement, collision and gait rules are engine functions (`BrowserExports.MovePlayer`,
+  `AnimateCharacter`).
+
+## What is missing
+
+- The player's state and step live inside the 3D scene (`GraphicsGameScene.Player.cs`, `MovePlayer`).
+  A second view would have to copy them. The scene also reads input and advances the jump there.
+- Obstacle collision is built by the 3D scene (`GraphicsGameScene.Obstacles.cs`), so it depends on
+  what that view loaded.
+
+## Steps
+
+1. Move player state, input step, jump and obstacles out of the scene into an engine simulation that
+   needs no renderer. The current scene only reads the result. Behaviour must not change.
+2. High view: ground layers repeated on the graphics card (`TerrainLayers`), then bark, foliage, rock
+   and characters. Measure card time before and after each one.
+3. Simple view: a new small view over the same simulation. Compare WebGL2 with Canvas 2D by
+   measurement before choosing.
+4. Medium view: flat materials, simple shadows, no volumetric fog.
+5. Choose the view at start from measured frame time, and let the player change it in the Graphics menu.
+
+## Acceptance
+
+- Budget: 16.7 ms per frame (60 FPS) for each view on its reference computer. High uses the owner's
+  Dell G3 (GTX 1050 Ti). The reference computers for Medium and Simple are still to be chosen.
+- The same recorded input ends at the same position in all three views.
+- A test fails when an effect makes the scene rebuild every frame, as footprints did.
