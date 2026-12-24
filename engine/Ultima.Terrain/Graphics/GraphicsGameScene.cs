@@ -27,7 +27,9 @@ internal sealed partial class GraphicsGameScene
             DynamicShadowDistance = features.HasFlag(GraphicsFeatures.LightShadows) ? 30 : 0, LocalShadowTaps = 4,
             // The fog is marched per pixel in the output pass, which took 26 of 34 ms on an Intel gen-9 GPU. The game's
             // fog is nearly uniform with height, so the fewest steps the library accepts are enough.
-            FogSteps = features.HasFlag(GraphicsFeatures.LightFog) ? 8 : 32
+            FogSteps = features.HasFlag(GraphicsFeatures.LightFog) ? 8 : 32,
+            // Half resolution marches one pixel in four and rebuilds the others following the depth.
+            FogScale = features.HasFlag(GraphicsFeatures.LightFog) ? 2 : 1
         };
 
     private WebGpuRenderer? _renderer;
