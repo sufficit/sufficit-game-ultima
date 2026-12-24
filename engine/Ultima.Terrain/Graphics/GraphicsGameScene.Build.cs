@@ -24,8 +24,9 @@ internal sealed partial class GraphicsGameScene
         var options = document.RootElement;
         if (options.ValueKind != JsonValueKind.Object) return;
         double Value(string name) => Number(options, name) is var n && double.IsFinite(n) ? n : 0;
-        BrowserExports.SelectBuildMode(Text(options, "mode") is { Length: > 0 } mode ? mode : "off", Text(options, "asset") ?? "",
+        var changed = BrowserExports.SelectBuildMode(Text(options, "mode") is { Length: > 0 } mode ? mode : "off", Text(options, "asset") ?? "",
             Value("r"), Value("dh"), Text(options, "mat") ?? "");
+        if (changed) ClearTunnelGuide();
         if (BrowserExports.BuildMode() != "collect") ClearPreview();
     }
 
@@ -73,6 +74,7 @@ internal sealed partial class GraphicsGameScene
         var answer = BrowserExports.BuildClick(point.Point.X, point.Point.Y, -point.Point.Z);
         if (answer.Length == 0) return "";
         using var document = JsonDocument.Parse(answer);
+        if (document.RootElement.TryGetProperty("guide", out var guide)) DrawTunnelGuide(guide);
         if (!document.RootElement.TryGetProperty("op", out var op) || op.ValueKind != JsonValueKind.Object) return "";
         // The engine's op gains the client id the page uses to match the server's answer.
         var text = op.GetRawText().TrimEnd();

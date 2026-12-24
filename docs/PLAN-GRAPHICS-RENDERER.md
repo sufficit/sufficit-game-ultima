@@ -190,7 +190,7 @@ until the maintainer says otherwise:
      one is not drawn while the map still lists it. The item names moved
      from `game-core.js` to the engine (`WorldResourceLabels`,
      `ResourceLabel`), which both renderers read.
-   - Not yet: the bare patch under a collected object, the tunnel guide.
+   - Tunnel guide done (`GraphicsGameScene.TunnelGuide.cs`). Not yet: the bare patch under a collected object.
 8. In progress. Grass, lawn and canopy, with the session that owns them.
    - Near grass done (`GraphicsGameScene.Grass.cs`): 8 m tiles of the
      engine's blade ribbons (`BuildGrassTile`, `TerrainGrassModel`), streamed

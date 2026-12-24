@@ -83,6 +83,13 @@ internal static class GraphicsHostPage
         await WaitAsync(async () => (await Stats(page)).GetProperty("edits").GetInt32() > edits,
             "a click with the raise tool edits the world through the server", 45_000);
         await page.EvaluateAsync("() => window.game.build.mode('off')");
+        // The first tunnel point shows its guide, and leaving the tool removes it.
+        await page.EvaluateAsync("() => window.game.build.mode('tunnel')");
+        await WaitAsync(async () => (await Stats(page)).GetProperty("buildMode").GetString() == "tunnel", "the tunnel tool reaches the scene", 15_000);
+        await page.Mouse.ClickAsync((float)(box.X + box.Width * .5), (float)(box.Y + box.Height * .82));
+        await WaitAsync(async () => (await Stats(page)).GetProperty("tunnelGuide").GetInt32() == 1, "the first tunnel point shows its guide", 15_000);
+        await page.EvaluateAsync("() => window.game.build.mode('off')");
+        await WaitAsync(async () => (await Stats(page)).GetProperty("tunnelGuide").GetInt32() == 0, "leaving the tunnel tool removes the guide", 15_000);
         // Collect mode: a click on the ground at the player's feet plays the dig action, whose hit marker reaches the
         // page (which collects the soil).
         await page.EvaluateAsync("() => window.game.build.mode('collect')");
