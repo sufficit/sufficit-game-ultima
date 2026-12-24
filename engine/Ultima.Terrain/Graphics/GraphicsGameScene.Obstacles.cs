@@ -20,19 +20,28 @@ internal sealed partial class GraphicsGameScene
         var colliders = new List<double>();
         var steps = new List<double>();
         var count = 0;
+        _cameraBlockers.Clear();
         foreach (var set in _scatters)
         {
             if (set.Shape is not { } shape) continue;
             var copies = set.Current;
             for (var i = 0; i < copies.Count; i++)
                 if (set.IsShown(i) && !Holds(set, i) && shape.Append(colliders, steps, copies.Translation(i), copies.Rotation(i), copies.Scale(i),
-                    set.Radius, WorldObstacleRules.TrunkScale(set.Asset), count)) count++;
+                    set.Radius, WorldObstacleRules.TrunkScale(set.Asset), count))
+                {
+                    AddCameraBlocker(set.CameraShape ?? shape, copies.Translation(i), copies.Rotation(i), copies.Scale(i));
+                    count++;
+                }
         }
         foreach (var (uid, node) in _placements)
         {
             if (!node.Visible || !_placementAssets.TryGetValue(uid, out var asset) || WorldObstacleRules.Label(asset, true) is null) continue;
             if (!_placementShapes.TryGetValue(node, out var shape)) _placementShapes[node] = shape = GraphicsObstacleShape.From(node);
-            if (shape.Append(colliders, steps, node.Translation, node.Rotation, node.Scale, 0, WorldObstacleRules.TrunkScale(asset), count)) count++;
+            if (shape.Append(colliders, steps, node.Translation, node.Rotation, node.Scale, 0, WorldObstacleRules.TrunkScale(asset), count))
+            {
+                AddCameraBlocker(shape, node.Translation, node.Rotation, node.Scale);
+                count++;
+            }
         }
         BrowserExports.SetColliders([.. colliders]);
         BrowserExports.SetStepSurfaces([.. steps]);

@@ -23,10 +23,13 @@ internal sealed partial class GraphicsGameScene
                 var pine = new Mesh { Name = "model-tree.pine" };
                 foreach (var group in descriptor.Groups)
                     pine.Primitives.Add(GraphicsModelBuilder.Group(group, materials.GetValueOrDefault(group.Material)));
+                // The camera passes through the crown and stops at the trunk, the first group.
+                var trunk = new Mesh();
+                trunk.Primitives.Add(pine.Primitives[0]);
                 double[] tree = [.. settings];
                 tree[5] = descriptor.GroundSink;
                 Scene.Add(new Node("scatter-tree.pine") { Mesh = pine, Instances = Scatter("tree", "tree.pine", tree, "tree.pine", "pine:", "tree.pine",
-                    Blocker(pine, descriptor), descriptor.CollisionRadius) });
+                    Blocker(pine, descriptor), descriptor.CollisionRadius, GraphicsObstacleShape.From(trunk)) });
                 break;
             case "rock.boulder":
                 foreach (var group in descriptor.Groups)

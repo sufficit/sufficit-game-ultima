@@ -33,10 +33,8 @@ internal sealed partial class GraphicsGameScene
         double targetY = frame[8] + PlayerHeight / 2, offsetX = frame[3], offsetY = frame[4], offsetZ = frame[5];
         var length = Math.Sqrt(offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ);
         var distance = _radius;
-        // The same ground and tunnel march as the Babylon.js path, without its mesh hits yet.
         if (length > 1e-6)
-            distance = Math.Min(distance, BrowserExports.TraceCameraGround(_x, targetY, _z, offsetX / length,
-                offsetY / length, offsetZ / length, length, length, tunnels, floor));
+            distance = Math.Min(distance, CameraReach(_x, targetY, _z, offsetX, offsetY, offsetZ, length, tunnels, floor));
         var camera = _renderer.Camera;
         if (_interior is { Walk: null } interior)
         {
@@ -79,7 +77,7 @@ internal sealed partial class GraphicsGameScene
         double closeY = frame[8] + frame[11];
         var reach = length;
         if (length > 1e-6)
-            reach = Math.Min(length, BrowserExports.TraceCameraGround(_x, closeY, _z, offsetX / length, offsetY / length, offsetZ / length, length, length, tunnels, floor));
+            reach = CameraReach(_x, closeY, _z, offsetX, offsetY, offsetZ, length, tunnels, floor);
         var target = ToGraphics(_x, closeY, _z);
         if (_interior is not null && length > 1e-6) reach = InteriorCameraReach(target, offset, reach);
         var fraction = length > 1e-6 ? Math.Min(1, reach / length) : 1;

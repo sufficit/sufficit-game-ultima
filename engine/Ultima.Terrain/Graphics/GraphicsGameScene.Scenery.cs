@@ -51,11 +51,11 @@ internal sealed partial class GraphicsGameScene
     // [count, min scale, max scale, max altitude, max slope, sink, min radius], NaN where the kind's default applies.
     // idPrefix plus a copy's index is its resource id for collecting.
     private NodeInstances Scatter(string kind, string seedId, double[] settings, string key, string idPrefix, string asset,
-        GraphicsObstacleShape? shape = null, double radius = 0)
+        GraphicsObstacleShape? shape = null, double radius = 0, GraphicsObstacleShape? cameraShape = null)
     {
         Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
         TerrainScatterPlan.Fill(plan, kind, seedId, settings[0], settings[6], settings[3], settings[4], settings[1], settings[2], settings[5]);
-        return Scatter(plan, key, idPrefix, asset, shape, radius, 0);
+        return Scatter(plan, key, idPrefix, asset, shape, radius, 0, cameraShape);
     }
 
     // The small stones a player can lift: copies of a boulder mesh at hand size, resting on their lowest point.
@@ -72,7 +72,7 @@ internal sealed partial class GraphicsGameScene
 
     // bottom is the mesh's lowest point when the copies rest on it, or 0 to stand them on their origin.
     private NodeInstances Scatter(ReadOnlySpan<double> plan, string key, string idPrefix, string asset,
-        GraphicsObstacleShape? shape, double radius, double bottom)
+        GraphicsObstacleShape? shape, double radius, double bottom, GraphicsObstacleShape? cameraShape = null)
     {
         double state = plan[0], total = plan[1], remaining = plan[2];
         var translations = new List<Vector3>();
@@ -95,7 +95,7 @@ internal sealed partial class GraphicsGameScene
             }
         }
         SceneryCount += translations.Count;
-        var set = new GraphicsScatterSet(idPrefix, asset, translations.ToArray(), rotations.ToArray(), scales.ToArray(), shape, radius);
+        var set = new GraphicsScatterSet(idPrefix, asset, translations.ToArray(), rotations.ToArray(), scales.ToArray(), shape, radius, cameraShape);
         // The map may have arrived before this asset: its moved copies start where the players left them.
         foreach (var (id, place) in _relocations) set.Relocate(id, place.Translation, place.Rotation);
         set.Refresh(HidesCopy);

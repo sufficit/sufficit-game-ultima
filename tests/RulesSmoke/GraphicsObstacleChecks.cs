@@ -45,6 +45,16 @@ internal static class GraphicsObstacleChecks
         check("The player stops at a drawn trunk and walks past it with room",
             stopped.Z < -.5 && Math.Abs(beside.Z - 2) < 1e-6);
 
+        // The turned log spans x 2.75 to 3.25 and renderer z -6 to -4, with its top at 1.4; doubled, the top is at 1.8.
+        var down = shape.Hit(new(3, 3, -5.9f), -Vector3.UnitY, 10, new(3, 1, -5), turn, Vector3.One);
+        var doubled = shape.Hit(new(3, 3, -5.9f), -Vector3.UnitY, 10, new(3, 1, -5), turn, new(2));
+        var miss = shape.Hit(new(3.9f, 3, -5), -Vector3.UnitY, 10, new(3, 1, -5), turn, Vector3.One);
+        var behind = shape.Hit(new(3, 3, -5.9f), Vector3.UnitY, 10, new(3, 1, -5), turn, Vector3.One);
+        var beyond = shape.Hit(new(3, 3, -5.9f), -Vector3.UnitY, 1, new(3, 1, -5), turn, Vector3.One);
+        check("The camera ray meets a turned and scaled log where it is drawn, in metres",
+            Math.Abs(down - 1.6) < 1e-4 && Math.Abs(doubled - 1.2) < 1e-4);
+        check("The camera ray ignores a log beside it, behind it or past its reach", miss == 10 && behind == 10 && beyond == 1);
+
         var root = new Node { Translation = new(7, 2, 9), Rotation = turn, Scale = new(2) };
         root.AddChild(new Node { Mesh = mesh, Translation = new(0, .1f, 0) });
         List<double> placed = [], placedSteps = [];

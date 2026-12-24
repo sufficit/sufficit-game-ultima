@@ -5,7 +5,7 @@ namespace Ultima.Terrain.Graphics;
 
 /// <summary>A garden scatter with one stable renderer index and resource id per copy.</summary>
 internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[] translations, Quaternion[] rotations, Vector3[] scales,
-    GraphicsObstacleShape? shape = null, double radius = 0)
+    GraphicsObstacleShape? shape = null, double radius = 0, GraphicsObstacleShape? cameraShape = null)
 {
     internal string Asset { get; } = asset;
     internal NodeInstances Current { get; } = new(translations, rotations, scales);
@@ -13,6 +13,9 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
 
     /// <summary>What blocks the player at each copy, or null when the copies are walked through.</summary>
     internal GraphicsObstacleShape? Shape { get; } = shape;
+
+    /// <summary>What stops the camera when it is less than <see cref="Shape"/>: a pine's trunk without its crown.</summary>
+    internal GraphicsObstacleShape? CameraShape { get; } = cameraShape;
 
     /// <summary>Radius of a round blocker per unit of scale, or 0 to follow the shape's footprint.</summary>
     internal double Radius { get; } = radius;
