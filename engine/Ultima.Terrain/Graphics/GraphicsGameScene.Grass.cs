@@ -13,6 +13,7 @@ internal sealed partial class GraphicsGameScene
     {
         Name = "garden-grass", BaseColorFactor = new(.86f, .93f, .82f, 1), EmissiveFactor = new(.06f, .10f, .03f),
         MetallicFactor = 0, RoughnessFactor = .85f, DoubleSided = true,
+        PressResponse = GraphicsGrassPress.Response,
     };
     private double[]? _grassQuality;
     private int _grassDensity = 50, _grassNear = 100;

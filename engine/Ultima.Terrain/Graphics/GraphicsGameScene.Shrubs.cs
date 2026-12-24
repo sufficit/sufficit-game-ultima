@@ -31,6 +31,7 @@ internal sealed partial class GraphicsGameScene
     private void ClearStepEffects()
     {
         _dust?.Clear();
+        _grassPress?.Clear();
         _shrubs?.Clear();
     }
 
