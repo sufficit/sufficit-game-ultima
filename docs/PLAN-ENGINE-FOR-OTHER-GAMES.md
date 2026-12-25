@@ -89,16 +89,16 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
 
 **Ultima content inside engine files**, to become data a game supplies:
 
-- Item tables: `WorldAssetCanon` (sizes), `WorldAssetPhysics` (density),
-  `WorldObstacleRules` (solid and soft items), `WorldResourceLabels` (names),
+- Item tables: sizes, density, blocking and names now come from one definition
+  per item in `WorldGardenItems`, read through `WorldItemCatalog`. Still to move:
   `WorldSceneryPlan` and `TerrainScatterPlan` (what is scattered).
 - Rules: `WorldLanterns`, the proximity to the Guardian in `WorldInteraction`,
   and `GardenRange` in `WorldHud`.
 - Scene: the character ids in `GraphicsGameScene.Characters` and
   `GraphicsCharacterModel`, and the lantern and bush files.
 
-The item tables are keyed by the same asset ids, so one item definition (size,
-density, solidity, trunk, label) can replace four of them.
+`WorldItemCatalog.Current` still defaults to the garden's items. That reference
+goes away when the content becomes its own project and supplies the catalog.
 
 **Static state** sits in `BrowserExports`: ground, volumes and palette; player
 movement, body, feet, posture, ledge and outfit; drag and palms; characters and

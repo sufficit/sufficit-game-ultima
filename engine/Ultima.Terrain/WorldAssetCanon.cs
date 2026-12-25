@@ -5,15 +5,8 @@ namespace Ultima.Terrain;
 // only move, turn and scale the prototype.
 internal static class WorldAssetCanon
 {
-    private static readonly Dictionary<string, double> Sizes = new(StringComparer.Ordinal)
-    {
-        ["scenery.bush"] = .95, ["scenery.bush-lod2"] = .95, ["flora.flowers"] = .55, ["flora.mushroom"] = .32,
-        ["flora.fern"] = 1.15, ["prop.log"] = 2.3, ["prop.stump"] = .75, ["flora.pine"] = 7.0, ["rock.boulder2"] = 1.9,
-        ["scenery.grass2"] = .55,
-    };
-
     /// <summary>Largest dimension of the prototype in metres; 1 for assets without a size of their own.</summary>
-    internal static double Size(string id) => Sizes.GetValueOrDefault(id, 1);
+    internal static double Size(string id) => WorldItemCatalog.Current.Find(id)?.Size ?? 1;
 
     /// <summary>
     /// Uniform scale and offset that normalize bounds [min x, min y, min z, max x, max y, max z]: returns

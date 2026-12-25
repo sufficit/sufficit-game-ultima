@@ -12,29 +12,24 @@ internal static class WorldObstacleRules
     internal const double MinimumRadius = .05;
     /// <summary>Longest row of circles that follows an elongated object.</summary>
     internal const int MaximumCircles = 7;
-    /// <summary>Pine trunks block as a cylinder of this radius per unit of scale, not as the whole crown.</summary>
-    internal const double PineTrunk = .28;
-    /// <summary>Label of a planted object that is not in the solid table.</summary>
+    /// <summary>Label of a planted object that only blocks because someone planted it.</summary>
     internal const string PlantedLabel = "Objeto plantado";
 
-    private static readonly Dictionary<string, string> Solid = new(StringComparer.Ordinal)
-    {
-        ["flora.pine"] = "Pinheiro", ["rock.boulder2"] = "Pedra", ["prop.log"] = "Tronco caído",
-        ["prop.stump"] = "Toco", ["prop.lantern"] = "Luminária",
-    };
-
-    // Low vegetation the player walks through even when someone planted it.
-    private static readonly HashSet<string> Soft = new(StringComparer.Ordinal)
-        { "scenery.bush", "flora.flowers", "flora.mushroom", "flora.fern", "scenery.grass2" };
-
-    internal static bool IsSolid(string asset) => Solid.ContainsKey(asset);
+    internal static bool IsSolid(string asset) => Blocking(asset) == WorldItemBlocking.Always;
 
     /// <summary>Label of a blocking asset, or null when it does not block.</summary>
-    internal static string? Label(string asset, bool planted) =>
-        Solid.TryGetValue(asset, out var label) ? label : planted && !Soft.Contains(asset) ? PlantedLabel : null;
+    internal static string? Label(string asset, bool planted) => Blocking(asset) switch
+    {
+        WorldItemBlocking.Always => WorldResourceLabels.Label(asset),
+        WorldItemBlocking.WhenPlanted when planted => PlantedLabel,
+        _ => null,
+    };
 
     /// <summary>Trunk radius per unit of scale for assets that block only at their trunk, or 0.</summary>
-    internal static double TrunkScale(string asset) => asset == "flora.pine" ? PineTrunk : 0;
+    internal static double TrunkScale(string asset) => WorldItemCatalog.Current.Find(asset)?.TrunkRadius ?? 0;
+
+    private static WorldItemBlocking Blocking(string asset) =>
+        WorldItemCatalog.Current.Find(asset)?.Blocking ?? WorldItemBlocking.WhenPlanted;
 
     /// <summary>
     /// Collision circles (x, z, radius) for an object at (x, z) with horizontal half extents, yaw and vertical span.
