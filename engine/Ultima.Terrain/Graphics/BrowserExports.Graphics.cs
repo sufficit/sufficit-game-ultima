@@ -26,7 +26,7 @@ internal static partial class BrowserExports
             JsonSerializer.Deserialize(authoredScene, EnvironmentJson.Default.SceneSettings);
         if (authoredScene.Length > 0 && authored?.IsValid() != true)
             throw new InvalidDataException("Invalid authored environment.");
-        var scene = new GraphicsGameScene(authored) { AssetBase = assetBase };
+        var scene = new GraphicsGameScene(_world, _player, authored) { AssetBase = assetBase };
         if (double.IsFinite(epochMs)) scene.WorldEpochMs = epochMs;
         if (double.IsFinite(lampScale)) scene.LampScale = (float)lampScale;
         if (double.IsFinite(lampDayRatio)) scene.LampDayRatio = (float)lampDayRatio;

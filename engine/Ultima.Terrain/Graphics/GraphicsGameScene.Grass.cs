@@ -110,7 +110,7 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    private static double GrassGround(double x, double z) => BrowserExports.VisibleGroundHeight(x, z, true, double.NaN);
+    private double GrassGround(double x, double z) => _world.Ground.VisibleHeight(x, z, true, double.NaN, _playerSession.Body.KneeHeight);
 
     private void RefreshGrassForChunk(int chunkX, int chunkZ)
     {

@@ -11,8 +11,8 @@ internal sealed partial class GraphicsGameScene
         var origin = ToGraphics(x, y, z);
         var direction = ToGraphics(offsetX / length, offsetY / length, offsetZ / length);
         var hit = _obstacles.CameraHit(origin, direction, (float)probe);
-        var reach = Math.Min(length, BrowserExports.TraceCameraGround(x, y, z, offsetX / length, offsetY / length, offsetZ / length,
-            probe, Math.Min(probe, hit), BrowserExports.WorldHasTunnels(), _camera.Floor));
+        var reach = Math.Min(length, _world.Ground.LimitCamera(x, y, z, offsetX / length, offsetY / length, offsetZ / length,
+            probe, Math.Min(probe, hit), _world.Ground.Edits.HasTunnels, _camera.Floor, _playerSession.Body.KneeHeight));
         return _interior is null ? reach : InteriorCameraReach(origin, direction, reach);
     }
 }

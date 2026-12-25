@@ -21,7 +21,7 @@ internal sealed partial class GraphicsGameScene
     // Follows the journal's water paints: new brushes gain a disc, removed ones lose it, and all follow the ground.
     private void SyncWater()
     {
-        using var document = JsonDocument.Parse(BrowserExports.WorldWaterPaints());
+        using var document = JsonDocument.Parse(_world.Ground.Edits.WaterPaintsJson());
         var remaining = new HashSet<string>(_water.Keys, StringComparer.Ordinal);
         foreach (var op in document.RootElement.EnumerateArray())
         {
@@ -30,7 +30,7 @@ internal sealed partial class GraphicsGameScene
             var id = FormattableString.Invariant($"{x:0.###}|{z:0.###}|{radius:0.###}");
             remaining.Remove(id);
             if (!_water.TryGetValue(id, out var node)) node = _water[id] = Scene.Add(WaterDisc(id, (float)radius));
-            node.Translation = ToGraphics(x, BrowserExports.Height(x, z) + WaterLift, z);
+            node.Translation = ToGraphics(x, GroundHeight(x, z) + WaterLift, z);
         }
         foreach (var id in remaining)
         {

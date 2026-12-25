@@ -49,4 +49,20 @@ internal sealed class WorldGround
         Surface.SetEdits(Edits.EditValues());
         Volumes.Set(Edits.VolumeValues());
     }
+
+    internal bool HasTunnel(int cx, int cz) => Volumes.InChunk(cx, cz).Length != 0;
+
+    // The mesh of one chunk; the drawn height is remembered unless a tunnel opens it.
+    internal byte[] BuildChunk(int cx, int cz)
+    {
+        var tunnels = Volumes.InChunk(cx, cz);
+        if (tunnels.Length != 0)
+        {
+            Visible.Forget(cx, cz);
+            return TerrainVolumeMesh.Build(Surface, Volumes, tunnels, cx, cz);
+        }
+        var mesh = TerrainMesh.Build(Surface, cx, cz);
+        Visible.Remember(cx, cz, mesh);
+        return mesh;
+    }
 }

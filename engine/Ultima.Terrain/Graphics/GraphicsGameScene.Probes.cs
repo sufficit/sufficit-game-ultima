@@ -46,7 +46,7 @@ internal sealed partial class GraphicsGameScene
                 var state = BrowserExports.BuildState().TrimEnd();
                 return state[..^1] + $",\"chunks\":{ChunkCount}}}";
             case "heightAt":
-                return N(Math.Round(BrowserExports.Height(Argument(0), Argument(1)) * 100) / 100);
+                return N(Math.Round(GroundHeight(Argument(0), Argument(1)) * 100) / 100);
             case "models.status":
                 return $"{{\"loaded\":[{string.Join(',', _models.Select(id => '"' + id + '"'))}],\"placeholders\":[],\"errors\":[],\"log\":[],\"queue\":0,\"timings\":[],\"skinPreview\":\"{PlayerSkinState}\"}}";
             case "glb.scatter":
@@ -66,7 +66,7 @@ internal sealed partial class GraphicsGameScene
             case "project":
                 // A world point on the view in CSS pixels: on the ground at (x, z), or at the given height above it.
                 {
-                    double px = Argument(0), pz = Argument(1), ground = BrowserExports.Height(px, pz);
+                    double px = Argument(0), pz = Argument(1), ground = GroundHeight(px, pz);
                     var point = ToGraphics(px, double.IsFinite(Argument(2)) ? Argument(2) : ground, pz);
                     if (_renderer is null || _viewWidth <= 0) return "null";
                     var clip = System.Numerics.Vector4.Transform(new System.Numerics.Vector4(point, 1), _renderer.Camera.View * _renderer.Camera.Projection((float)(_viewWidth / _viewHeight)));

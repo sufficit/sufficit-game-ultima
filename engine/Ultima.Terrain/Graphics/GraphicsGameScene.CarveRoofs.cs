@@ -19,7 +19,7 @@ internal sealed partial class GraphicsGameScene
     {
         foreach (var roof in _carveRoofs) Scene.Nodes.Remove(roof.Node);
         _carveRoofs.Clear();
-        foreach (var op in BrowserExports.WorldCarveOps())
+        foreach (var op in _world.Ground.Edits.Carves)
         {
             if (!double.IsFinite(op.X + op.Z + op.R + op.Y1) || op.R <= 0 || !BrowserExports.CanCoverCarve(op.X, op.Z, op.R, op.Y1)) continue;
             _carveRock ??= CarveRock();

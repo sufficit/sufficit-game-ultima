@@ -63,7 +63,7 @@ internal sealed partial class GraphicsGameScene
                 Scene.Add(new Node("npc-marker")
                 {
                     Mesh = MeshBuilder.ToMesh("npc-marker", GraphicsShapes.Torus(1.5f, .08f, 32, ring)),
-                    Translation = ToGraphics(GuideX, BrowserExports.Height(GuideX, GuideZ) + .06, GuideZ),
+                    Translation = ToGraphics(GuideX, GroundHeight(GuideX, GuideZ) + .06, GuideZ),
                 });
                 PlaceCharacters();
                 break;
@@ -139,7 +139,7 @@ internal sealed partial class GraphicsGameScene
     private void AnimateGuardian(double delta)
     {
         if (_guardian is null || delta <= 0 || !_rigs.TryGetValue(_guardian, out var rig)) return;
-        var y = BrowserExports.Height(GuideX, GuideZ) + StandGap;
+        var y = GroundHeight(GuideX, GuideZ) + StandGap;
         var listening = _partner == "npc";
         _guardianYaw = BrowserExports.CharacterFacingYaw(_guardianYaw, GuideX, GuideZ, listening, listening ? _sim.X : double.NaN,
             listening ? _sim.Z : double.NaN, double.NaN, double.NaN, 0, delta);
@@ -151,11 +151,11 @@ internal sealed partial class GraphicsGameScene
     // Tells the engine where the three characters stand, so the player collides with the Guardian and the companion.
     private void PlaceCharacters()
     {
-        var guardianY = BrowserExports.Height(GuideX, GuideZ) + StandGap;
-        var wandererY = _wandererY = BrowserExports.Height(_wandererX, _wandererZ) + StandGap;
+        var guardianY = GroundHeight(GuideX, GuideZ) + StandGap;
+        var wandererY = _wandererY = GroundHeight(_wandererX, _wandererZ) + StandGap;
         if (_guardian is not null) _guardian.Translation = ToGraphics(GuideX, guardianY, GuideZ);
         PlaceWanderer(wandererY);
-        BrowserExports.SetCharacterPositions(_sim.X, BrowserExports.Height(_sim.X, _sim.Z) + StandGap, _sim.Z, GuideX, guardianY, GuideZ, _wandererX, wandererY, _wandererZ);
+        BrowserExports.SetCharacterPositions(_sim.X, GroundHeight(_sim.X, _sim.Z) + StandGap, _sim.Z, GuideX, guardianY, GuideZ, _wandererX, wandererY, _wandererZ);
     }
 
     private void PlaceWanderer(double y)
@@ -183,7 +183,7 @@ internal sealed partial class GraphicsGameScene
             rig.Speech, delta, WandererName.Length, WandererHomeX, WandererHomeZ, _wandererHeading);
         (_wandererX, _wandererZ, _wandererYaw, _wandererHeading) = (frame[24], frame[25], frame[26], frame[27]);
         var solved = PoseBody(rig, frame, false);
-        _wandererY = double.IsFinite(solved) ? solved : BrowserExports.Height(_wandererX, _wandererZ) + StandGap;
+        _wandererY = double.IsFinite(solved) ? solved : GroundHeight(_wandererX, _wandererZ) + StandGap;
         PlaceWanderer(_wandererY);
     }
 }

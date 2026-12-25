@@ -8,6 +8,9 @@ internal static partial class BrowserExports
 {
     private static readonly WorldSession _world = new();
 
+    // The one world this process runs, handed to the scene that draws it.
+    internal static WorldSession World => _world;
+
     [JSExport]
     internal static int[] CrossedAnimationMarks(double previous, double current, bool loops, double[] marks)
         => AnimationTimeline.Crossed(previous, current, loops, marks);
@@ -25,24 +28,13 @@ internal static partial class BrowserExports
     internal static void SetEdits(double[] values) => _world.Ground.Surface.SetEdits(values);
 
     [JSExport]
-    internal static byte[] Build(int cx, int cz)
-    {
-        var tunnels = _world.Ground.Volumes.InChunk(cx, cz);
-        if (tunnels.Length != 0)
-        {
-            _world.Ground.Visible.Forget(cx, cz);
-            return TerrainVolumeMesh.Build(_world.Ground.Surface, _world.Ground.Volumes, tunnels, cx, cz);
-        }
-        var mesh = TerrainMesh.Build(_world.Ground.Surface, cx, cz);
-        _world.Ground.Visible.Remember(cx, cz, mesh);
-        return mesh;
-    }
+    internal static byte[] Build(int cx, int cz) => _world.Ground.BuildChunk(cx, cz);
 
     [JSExport]
     internal static void SetVolumes(double[] values) => _world.Ground.Volumes.Set(values);
 
     [JSExport]
-    internal static bool HasVolume(int cx, int cz) => _world.Ground.Volumes.InChunk(cx, cz).Length != 0;
+    internal static bool HasVolume(int cx, int cz) => _world.Ground.HasTunnel(cx, cz);
 
     [JSExport]
     internal static byte[] TraceVolumeCamera(double x, double y, double z, double dx, double dy, double dz,

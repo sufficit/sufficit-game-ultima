@@ -7,6 +7,9 @@ namespace Ultima.Terrain;
 internal static partial class BrowserExports
 {
     private static readonly PlayerSession _player = new();
+
+    // The one player this process runs, handed to the scene that draws it.
+    internal static PlayerSession Player => _player;
     private static readonly double[] SpawnResult = new double[2];
     private static readonly double[] MovementResult = new double[5];
     private static readonly double[] InputResult = new double[7];

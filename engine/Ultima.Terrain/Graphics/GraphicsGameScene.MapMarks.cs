@@ -124,16 +124,16 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    private static void PlaceMapJob(GraphicsMapJob job)
+    private void PlaceMapJob(GraphicsMapJob job)
     {
         job.Ring.Translation = MapPoint(job.X, job.Z, MapJobLift);
         job.Label.Translation = MapPoint(job.X, job.Z, MapJobLabelLift);
     }
 
-    private static Vector3 MapPoint(long cx, long cz, double lift)
+    private Vector3 MapPoint(long cx, long cz, double lift)
     {
         var center = BrowserExports.MapCellCenter(cx, cz);
-        return ToGraphics(center[0], BrowserExports.Height(center[0], center[1]) + lift, center[1]);
+        return ToGraphics(center[0], GroundHeight(center[0], center[1]) + lift, center[1]);
     }
 
     private static Vector4? MapTileColor(string type) => type switch

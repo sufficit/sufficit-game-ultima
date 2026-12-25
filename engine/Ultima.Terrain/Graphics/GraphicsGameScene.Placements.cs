@@ -84,7 +84,7 @@ internal sealed partial class GraphicsGameScene
         var transform = WorldPlacementTransform.Resolve(Number(p, "scale"), Number(p, "rot"), Parameter("scaleX"), Parameter("scaleY"),
             Parameter("scaleZ"), Parameter("heightM"), Parameter("tintRgb"), Parameter("rotationY"), (bounds.Max.Y - bounds.Min.Y) * canon[0]);
         double x = Number(p, "x"), z = Number(p, "z"), y = Number(p, "y");
-        var ground = double.IsFinite(y) && y != 0 ? y : BrowserExports.Height(x, z);
+        var ground = double.IsFinite(y) && y != 0 ? y : GroundHeight(x, z);
         var node = new Node("place-" + Text(p, "uid"))
         {
             Translation = ToGraphics(x, ground - .02, z),

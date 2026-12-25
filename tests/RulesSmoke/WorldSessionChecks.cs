@@ -29,5 +29,12 @@ internal static class WorldSessionChecks
         changed.Lighting.Advance(0, 0, 16, 0, 0, rainy);
         untouched.Lighting.Advance(0, 0, 16, 0, 0, clear);
         check("The weather of one world does not reach the other", !rainy.AsSpan().SequenceEqual(clear));
+
+        var before = untouched.Ground.BuildChunk(0, 0);
+        var flat = changed.Ground.BuildChunk(0, 0);
+        changed.Ground.Surface.SetEdits([0, 16, 16, 6, 2]);
+        var edited = changed.Ground.BuildChunk(0, 0);
+        check("Each world builds its own chunk meshes",
+            !edited.AsSpan().SequenceEqual(flat) && untouched.Ground.BuildChunk(0, 0).AsSpan().SequenceEqual(before));
     }
 }

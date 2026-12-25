@@ -13,7 +13,7 @@ internal sealed partial class GraphicsGameScene
     private Node? _player;
 
     private bool PlayerCanJump => _interior is not { Walk: null } && _player is not null && _rigs.ContainsKey(_player);
-    private double PlayerHeightOnGround => _sim.HeightOnGround(BrowserExports.Height);
+    private double PlayerHeightOnGround => _sim.HeightOnGround(_groundHeight);
     private double PlayerRenderedHeight => PlayerHeightOnGround + _sim.JumpHeight;
 
     // A stand-in humanoid stands for the player from the first frame, on the player's own measurements and in the
@@ -43,7 +43,7 @@ internal sealed partial class GraphicsGameScene
         var moving = _sim.Moving;
         var (forwardX, forwardZ) = moving ? (_camera.ForwardX, _camera.ForwardZ) : (0, 0);
         // With tunnels in the world the engine needs the body's own height to tell the gallery from the roof above it.
-        var tunnels = BrowserExports.WorldHasTunnels();
+        var tunnels = _world.Ground.Edits.HasTunnels;
         var bodyY = PlayerHeightOnGround;
         var result = BrowserExports.StepPlayer(_sim, _held?.Drag, forwardX, forwardZ, delta, tunnels, SolidsAroundDrag());
         ShowDrag();

@@ -109,7 +109,7 @@ internal sealed partial class GraphicsGameScene
     // A copy is not drawn inside an excavation or once collected, as the Babylon.js game hides it. A copy a player
     // put down stays drawn there, even over an excavation.
     private bool HidesCopy(double x, double z, string id, bool moved) =>
-        _collected.Contains(id) || !moved && BrowserExports.WorldCutsScenery(x, z);
+        _collected.Contains(id) || !moved && _world.Ground.Edits.CutsScenery(x, z);
 
     private void CutScenery()
     {

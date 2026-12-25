@@ -15,7 +15,7 @@ internal sealed partial class GraphicsGameScene
     internal string LastClick { get; private set; } = "";
 
     /// <summary>The tool mode the engine holds, for the measurement probe.</summary>
-    internal static string BuildMode => BrowserExports.BuildMode();
+    internal string BuildMode => _world.BuildTool.Mode;
 
     /// <summary>Selects the tool; JSON {mode, asset, r, dh, mat}, where missing values keep the current ones.</summary>
     internal void SetBuildMode(string json)
@@ -24,10 +24,10 @@ internal sealed partial class GraphicsGameScene
         var options = document.RootElement;
         if (options.ValueKind != JsonValueKind.Object) return;
         double Value(string name) => Number(options, name) is var n && double.IsFinite(n) ? n : 0;
-        var changed = BrowserExports.SelectBuildMode(Text(options, "mode") is { Length: > 0 } mode ? mode : "off", Text(options, "asset") ?? "",
+        var changed = _world.BuildTool.Select(Text(options, "mode") is { Length: > 0 } mode ? mode : "off", Text(options, "asset") ?? "",
             Value("r"), Value("dh"), Text(options, "mat") ?? "");
         if (changed) ClearTunnelGuide();
-        if (BrowserExports.BuildMode() != "collect") ClearPreview();
+        if (_world.BuildTool.Mode != "collect") ClearPreview();
     }
 
     /// <summary>
@@ -36,7 +36,7 @@ internal sealed partial class GraphicsGameScene
     /// </summary>
     internal string Click(double x, double y, double aspect)
     {
-        var mode = BrowserExports.BuildMode();
+        var mode = _world.BuildTool.Mode;
         if (_renderer is null) return "";
         var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
         if (mode == "off")
@@ -71,7 +71,7 @@ internal sealed partial class GraphicsGameScene
         }
         var ground = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node));
         if (ground is not { } point) return "";
-        var answer = BrowserExports.BuildClick(point.Point.X, point.Point.Y, -point.Point.Z);
+        var answer = _world.BuildTool.Click(point.Point.X, point.Point.Y, -point.Point.Z);
         if (answer.Length == 0) return "";
         using var document = JsonDocument.Parse(answer);
         if (document.RootElement.TryGetProperty("guide", out var guide)) DrawTunnelGuide(guide);

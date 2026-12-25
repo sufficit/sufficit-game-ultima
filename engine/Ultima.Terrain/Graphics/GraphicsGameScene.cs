@@ -41,11 +41,19 @@ internal sealed partial class GraphicsGameScene
 
     private readonly SceneSettings? _interior;
 
-    internal GraphicsGameScene(SceneSettings? interior = null)
+    // The world and the player this scene draws. The ground is read through the session because a reset replaces it.
+    private readonly WorldSession _world;
+    private readonly PlayerSession _playerSession;
+    // Kept once: passing the instance method itself would allocate a delegate on every call.
+    private readonly Func<double, double, double> _groundHeight;
+
+    internal GraphicsGameScene(WorldSession world, PlayerSession player, SceneSettings? interior = null)
     {
+        (_world, _playerSession) = (world, player);
+        _groundHeight = GroundHeight;
         // This scene drives the engine directly: the Babylon.js game loop does not run alongside it.
         _interior = interior;
-        BrowserExports.Reset(interior is not null);
+        _world.ResetGround(interior is not null);
         _packet = System.Text.Json.JsonSerializer.Deserialize(BrowserExports.ConfigurePlayer("null"), PlayerBodyJson.Default.PlayerBodyFrame)!;
         Scene = new Scene { Name = "ultima-terrain" };
         if (interior is null) FillTerrain();

@@ -22,11 +22,11 @@ internal sealed partial class GraphicsGameScene
     internal void Hover(double x, double y, double aspect)
     {
         ClearPreview();
-        if (_renderer is null || x < 0 || BrowserExports.BuildMode() != "collect" || _sim.Frozen) return;
+        if (_renderer is null || x < 0 || _world.BuildTool.Mode != "collect" || _sim.Frozen) return;
         var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
         var target = PickGarden(ray);
         if (target is not { } hit) return;
-        var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : BrowserExports.Height(_sim.X, _sim.Z) + StandGap;
+        var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : GroundHeight(_sim.X, _sim.Z) + StandGap;
         if (!BrowserExports.CanCollect(hit.Point.X - _sim.X, hit.Point.Y - feet - PlayerHeight / 2, -hit.Point.Z - _sim.Z)) return;
         if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0)
         {
