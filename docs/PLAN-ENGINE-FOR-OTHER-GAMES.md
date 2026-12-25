@@ -33,6 +33,19 @@ an easy and efficient engine for other games, built with AI and via API.
    entry points, in C# or through the API, not by editing engine files.
 4. Ultima itself runs on the same boundary, with its content outside it.
 
+## Measures of "best and most efficient" (2026-12-25)
+
+The owner asked for the best and most efficient C# game engine. That claim needs
+numbers, so it stays unproven until every row has a result on named hardware.
+
+| Measure | Target | How it is measured | State |
+|---|---|---|---|
+| Frame time | 16.7 ms or less at p95 | [Desktop benchmark](USAGE-DESKTOP-BENCHMARK.md), same scene and window | No p95 on the owner's GTX 1050 Ti |
+| Memory reserved by the simulation step | 0 bytes per frame | `EngineFrameBudgetChecks`, on every CI run | Core classes covered; the `BrowserExports` step is not |
+| Same input, same result | Identical final position | `PlayerSimulationChecks` replay, on every CI run | Walking on level ground only |
+| Simulation without a renderer | No renderer type in the player's step | Code review of the step | Frame order still in the scene |
+| Comparison with other engines | Equal or lower p95 for an equivalent scene | Same computer, browser, resolution and object count | Not started; engines and scene to be chosen |
+
 ## Checkpoints
 
 1. Pending. **Boundary.** Classify every engine file as engine or Ultima
