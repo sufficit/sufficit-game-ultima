@@ -1,3 +1,6 @@
+using System.Numerics;
+using Sufficit.Graphics;
+using Sufficit.Graphics.Assets;
 using Ultima.Environments;
 
 namespace Ultima.Terrain.Graphics;
@@ -7,6 +10,11 @@ internal sealed partial class GraphicsGameScene
     private sealed class CastMember
     {
         internal string? Name, Caption, Badge;
+        internal string Task = "", State = "idle";
+        internal DateTimeOffset? Since;
+        internal int Age = -1;
+        internal Vector3? Desk;
+        internal Node? Line;
         internal SceneSeat? Seat;
         internal bool Portrait, Sheltered;
         internal float Drop;

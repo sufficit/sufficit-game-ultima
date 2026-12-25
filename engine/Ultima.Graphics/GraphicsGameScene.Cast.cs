@@ -31,7 +31,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var key in _remotes.Keys.Where(key => key.StartsWith(CastPrefix, StringComparison.Ordinal) &&
                      !indices.ContainsKey(key[CastPrefix.Length..])).ToArray())
         {
-            _castMembers.Remove(_remotes[key].Serial);
+            if (_castMembers.Remove(_remotes[key].Serial, out var gone)) RemoveCastTask(gone);
             RemoveRemote(key);
         }
 
@@ -61,6 +61,8 @@ internal sealed partial class GraphicsGameScene
             (homes[i * 3], homes[i * 3 + 1], homes[i * 3 + 2]) = (seat.X, seat.Z, seat.Yaw);
             member.Style = GraphicsCastStyle.Read(entry);
             UpdateCastLabel(node, member, name, entry);
+            member.Desk = CastDesk(layout, entry, i, host, member.Task) is { } desk
+                ? ToGraphics(desk.X, GroundHeight(desk.X, desk.Z) + StandGap, desk.Z) : null;
         }
 
         if (roster.Count > 0) _castSkinAsset ??= LoadCastSkinAsync();
@@ -130,6 +132,7 @@ internal sealed partial class GraphicsGameScene
         if (state.Length == 0) state = "idle";
         var task = entry.TryGetProperty("task", out var details) && details.ValueKind == JsonValueKind.Object
             ? CastText(details, "title", 40) : "";
+        member.Since = GraphicsCastAge.Since(details);
         var caption = state + "|" + task;
         var badge = entry.TryGetProperty("profile", out var profile) && profile.ValueKind == JsonValueKind.Object
             ? Text(profile, "badge") : null;
@@ -139,9 +142,9 @@ internal sealed partial class GraphicsGameScene
         (member.Name, member.Caption, member.Badge) = (name, caption, badge);
         SetLabel(node, name.Length == 0 ? "NPC" : name);
         var label = _labels[node];
-        var line = Label(GraphicsLabelFont.Plain(task, 32).PadRight(1), tall: .16f, stateTone: CastTone(state));
-        line.Translation = new(0, -.19f, 0);
-        label.AddChild(line);
+        // The task is a line of its own, drawn with the next frame: it belongs to the desk, the name to the body.
+        (member.Task, member.State) = (task, state);
+        RemoveCastTask(member);
         var portrait = CastPortrait(badge);
         member.Portrait = portrait is not null;
         if (portrait is not null)
@@ -222,6 +225,8 @@ internal sealed partial class GraphicsGameScene
             var p = node.Translation;
             json.Append(FormattableString.Invariant($"{{\"id\":\"{JsonEncodedText.Encode(key[CastPrefix.Length..])}\",\"x\":{p.X},\"z\":{-p.Z},\"yaw\":{-2 * Math.Atan2(node.Rotation.Y, node.Rotation.W)}"));
             json.Append(",\"caption\":\"").Append(JsonEncodedText.Encode(member.Caption ?? "")).Append('"')
+                .Append(",\"age\":\"").Append(GraphicsCastAge.Text(member.Age)).Append('"')
+                .Append(",\"atDesk\":").Append(member.Desk is not null ? "true" : "false")
                 .Append(",\"rigged\":").Append(_rigs.ContainsKey(node) ? "true" : "false")
                 .Append(",\"seated\":").Append(member.Drop > 0 ? "true" : "false")
                 .Append(",\"stance\":\"").Append(member.StanceWeight >= 1 ? member.Stance.Name : "").Append('"')

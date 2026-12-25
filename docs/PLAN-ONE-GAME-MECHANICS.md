@@ -67,7 +67,8 @@ Made for the former second-game goal. What still matters to the single game:
   is accepted, and the first page opens it.
 - **Blocker 4, states shared one posture.** In Graphics each state now has its own
   stance ([list](USAGE-ENVIRONMENTS.md#characters-from-outside-data)); not yet seen on a real GPU.
-- **Blocker 5, the task label has no "since when"** and follows the body, not the desk.
+- **Blocker 5, the task label had no "since when"** and followed the body. In Graphics it now stays
+  over the desk and shows how long the task has been open; not yet seen on a real GPU.
 
 Blockers 1 and 2 concerned outside content; see checkpoint 2.
 

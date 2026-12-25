@@ -104,6 +104,10 @@ hand, `queued` folds the arms, `paused` puts the hands on the hips, `failed` slu
 the desk. `working` sits and `idle` stands at rest. Characters at the reception, visiting or in a meeting keep the
 resting pose. `game.castStatus()` reports the settled stance in `stance`. The Babylon.js scene shows only the dot.
 
+In Graphics, `task.since`, an ISO 8601 text or Unix milliseconds, adds how long the task has been open (`12 min`, `3 h`, `2 d`).
+The task stays over its desk, or over the reception for its host, when the character walks away; a
+character without a task or a desk keeps the line under its name. `castStatus()` reports `age` and `atDesk`.
+
 A character can carry a `profile`. Its `badge` is an inline JPEG on the nameplate. An optional
 frontal PNG crop in `face` supplies hints for the hairstyle, glasses, jaw width, nose width and lip volume. Both data URLs are limited
 to 64 KiB each. The face itself is rendered from the animated anatomical model. A packed sRGB

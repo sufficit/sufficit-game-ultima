@@ -102,6 +102,7 @@ internal sealed partial class GraphicsGameScene
         AdvanceCastStrands(delta);
         if (_interior is null) PlaceSky();
         PlaceLabels();
+        PlaceCastTasks();
         TurnMapLabels();
         PlaceCastLinks();
         UpdateLanterns();

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.Json;
 using Sufficit.Graphics.Assets;
 using Ultima.Models.Core;
 using Ultima.Terrain;
@@ -45,11 +46,29 @@ internal static class CastStanceChecks
         check("A stance eases in and out and stays between 0 and 1", GraphicsCastStance.Ease(0, true, .1) is > .2 and < .4 &&
             GraphicsCastStance.Ease(.9, true, 1) == 1 && GraphicsCastStance.Ease(.1, false, 1) == 0);
 
+        Ages(check);
+
         var stance = GraphicsCastStance.For("waiting");
         for (var i = 0; i < 240; i++) rig.StandCast(stance, 1);
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 600; i++) rig.StandCast(GraphicsCastStance.For("waiting"), GraphicsCastStance.Ease(.5, true, .001));
         check("Ten seconds of a stance reserve no memory", GC.GetAllocatedBytesForCurrentThread() == before);
+    }
+
+    private static void Ages(Action<string, bool> check)
+    {
+        var now = new DateTimeOffset(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
+        string Age(string json)
+        {
+            using var task = JsonDocument.Parse(json);
+            return GraphicsCastAge.Text(GraphicsCastAge.Shown(GraphicsCastAge.Minutes(GraphicsCastAge.Since(task.RootElement), now)));
+        }
+
+        check("A task tells how long it has been open", Age("{\"since\":\"2026-12-25T11:48:00Z\"}") == "12 min" &&
+            Age("{\"since\":\"2026-12-25T05:30:00-03:00\"}") == "3 h" && Age("{\"since\":\"2026-12-22T11:00:00Z\"}") == "3 d" &&
+            Age($"{{\"since\":{now.AddMinutes(-59).ToUnixTimeMilliseconds()}}}") == "59 min");
+        check("A task from a clock slightly ahead has just started", Age("{\"since\":\"2026-12-25T12:00:30Z\"}") == "0 min");
+        check("A task without a valid start shows no age", Age("{}") == "" && Age("{\"since\":\"soon\"}") == "" && Age("{\"since\":-1}") == "" && Age("null") == "");
     }
 }
 

@@ -82,7 +82,7 @@ internal static partial class OfficeCast
                 globalThis.officeCast = {
                     characters: [
                         { id: 'host', name: 'Ana', station: 'reception', state: 'waiting', task: { title: 'Receber' }, profile: { badge, face, hairStyle: "short", hairPattern: "wavy", hairDiameter: 74, hairOil: .2, eyewear: "glasses", skin: 0x98705c, features: { jawWidth: .4, noseProjection: .3 } } },
-                        { id: 'desk', name: 'Rui', desk: 0, state: 'working', task: { title: 'Revisar' }, profile: { badge, face: styled } }
+                        { id: 'desk', name: 'Rui', desk: 0, state: 'working', task: { title: 'Revisar', since: Date.now() - 3 * 3600000 - 60000 }, profile: { badge, face: styled } }
                     ],
                     exchanges: []
                 };
@@ -117,6 +117,8 @@ internal static partial class OfficeCast
         }
         if (GraphicsRenderer)
         {
+            Check(await page.EvaluateAsync<bool>("async () => { const [host, desk] = await game.castStatus(); return host.atDesk && host.age === '' && desk.atDesk && desk.age === '3 h'; }"),
+                "Each task stays over its desk and tells how long it has been open.");
             Check(await page.EvaluateAsync<bool>("async () => (await ultimaGraphicsStats())?.sampleCount === 4"),
                 "The Graphics cast draws with four coverage samples per render pixel.");
             Check(modelRequests == 1, "The cast shares one download of its anatomical asset.", modelRequests);
