@@ -4,7 +4,7 @@ namespace Ultima.Terrain;
 
 // Everything one player carries from step to step: the body, the movement, the feet, the posture and the characters
 // around it. Two players can exist side by side, each in its own session.
-internal sealed class PlayerSession
+internal sealed partial class PlayerSession
 {
     internal static readonly HumanoidBody DefaultBody = Humanoid.ResolveBody(null);
 

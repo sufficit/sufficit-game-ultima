@@ -117,7 +117,8 @@ of them side by side.
 `WorldSession` owns that ground plus the light, characters, scattered scenery,
 footsteps, lamps, build tool and draw pacing; a test keeps two worlds side by side.
 The scene receives both sessions and reads the ground, edits and build tool from
-them; its other calls still go through `BrowserExports`.
+them. Lifting, holding and putting down objects and the remote players also come
+from the player session; its other calls still go through `BrowserExports`.
 `PlayerSession` owns the body, movement, feet, posture, ledge, outfit, balance,
 nearby characters, input, camera, carried load and drag of one player; a test keeps two players side by side.
 

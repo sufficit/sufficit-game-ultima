@@ -43,6 +43,10 @@ internal sealed class WorldGround
         return PlayerCameraTrace.Limit(x, y, z, dx, dy, dz, length, meshHit, volumes, ground);
     }
 
+    // Height of the floor within reach above the feet, inside a tunnel or on the surface.
+    internal double FloorHeight(double x, double z, double feet, double reach) =>
+        Edits.HasTunnels ? Volumes.Floor(x, z, feet, reach) : Surface.Height(x, z);
+
     // Carries the journal's height edits, carves and tunnels to the surface and the volumes.
     internal void SyncGeometry()
     {

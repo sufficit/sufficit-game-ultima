@@ -71,7 +71,7 @@ internal sealed partial class GraphicsGameScene
         var yaw = pointer is { } aimed ? Math.Atan2(aimed.Point.X - _sim.X, -aimed.Point.Z - _sim.Z) : _sim.Yaw;
         while (true)
         {
-            var index = BrowserExports.SelectCarryObject(_sim.X, feet, _sim.Z, yaw, packed);
+            var index = WorldCarry.Select(_sim.X, feet, _sim.Z, yaw, packed, surfaceContact: true);
             if (index < 0) return null;
             var (item, point) = items[index];
             if (ClearPath(item, player + new Vector3(0, .74f, 0), point)) return (item, point);

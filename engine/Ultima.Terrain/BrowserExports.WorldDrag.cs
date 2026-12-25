@@ -22,7 +22,7 @@ internal static partial class BrowserExports
     internal static bool BeginGardenDrag(double mass, double objectX, double objectZ, double objectYaw,
         double playerX, double playerZ, double playerYaw, double contactX, double contactZ)
     {
-        if (_player.Carry.Active || !_player.Drag.TryBegin(mass, CarryCapacity(), objectX, objectZ, objectYaw,
+        if (_player.Carry.Active || !_player.Drag.TryBegin(mass, _player.CarryCapacity, objectX, objectZ, objectYaw,
             playerX, playerZ, playerYaw, contactX, contactZ)) return false;
         _player.Posture.CancelJumpInput();
         _player.Movement.Stop();
@@ -30,10 +30,7 @@ internal static partial class BrowserExports
         return true;
     }
 
-    private static void EndGardenDrag()
-    {
-        if (_player.Drag.End()) _player.Movement.Stop();
-    }
+    private static void EndGardenDrag() => _player.EndDrag();
 
     /// <summary>Returns player delta X/Z, object base height, yaw facing the load, object delta X/Z and yaw delta, then torso, shoulder, elbow and finger angles in radians.</summary>
     [JSExport]

@@ -228,12 +228,7 @@ internal static partial class BrowserExports
     [JSExport]
     // limit is the outdoor world half size, NaN in an authored scene (see WorldRemoteSpawn.Target).
     internal static bool SetRemoteAvatarTarget(int id, double x, double z, double yaw, double limit)
-    {
-        if (!double.IsFinite(x) || !double.IsFinite(z) || !double.IsFinite(yaw)) return false;
-        (x, z) = WorldRemoteSpawn.Target(x, z, limit);
-        var (sceneX, sceneZ) = _player.Movement.ClampPosition(x, z);
-        return _player.RemoteAvatars!.Target(id, sceneX, sceneZ, yaw);
-    }
+        => _player.TargetRemote(id, x, z, yaw, limit);
 
     [JSExport]
     internal static double[] UpdateRemoteAvatars(double delta, double playerX, double playerZ)

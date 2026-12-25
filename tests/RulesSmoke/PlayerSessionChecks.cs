@@ -41,5 +41,14 @@ internal static class PlayerSessionChecks
         check("One player's keys, camera view and load stay out of the other player's session",
             lifted && walker.Carry.Active && !idle.Carry.Active && walkerKeys[1] == 1 && idleKeys[1] == 0 &&
             walker.Camera.View != idleView && idle.Camera.View == idleView);
+
+        walker.EndCarry();
+        var effort = walker.BeginCarry(1, 5, 100, .4, .4);
+        check("Lifting an object slows only the player who holds it",
+            effort > 0 && walker.Movement.CarryEffort == effort && idle.Movement.CarryEffort == 0 && !idle.Carry.Active);
+        walker.EndCarry();
+        check("Putting the object down frees the player",
+            !walker.Carry.Active && walker.Movement.CarryEffort == 0 && walker.Posture.JumpLoadScale == 1);
+        check("A floor without tunnels is the surface height", ground.FloorHeight(3, 4, 0, .5) == ground.Surface.Height(3, 4));
     }
 }

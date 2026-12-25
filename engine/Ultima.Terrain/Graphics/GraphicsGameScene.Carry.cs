@@ -45,7 +45,7 @@ internal sealed partial class GraphicsGameScene
             ReleaseDrag();
             return;
         }
-        if (!BrowserExports.CanHandleCarry())
+        if (!_playerSession.CanHandleCarry)
         {
             Notice("Apoie os pés no chão para manusear o objeto.");
             return;
@@ -64,7 +64,7 @@ internal sealed partial class GraphicsGameScene
         // A plant already out of the ground is lifted like any loose object.
         var kind = item.Set.IsMoved(item.Index) ? 1 : item.Kind;
         var grip = WorldCarry.GripRadius(item.Kind, item.Reach, Math.Min(item.HalfX, item.HalfZ));
-        var effort = BrowserExports.BeginCarry(kind, item.Mass, grip, 2 * Math.Max(item.HalfX, item.HalfZ), item.Height);
+        var effort = _playerSession.BeginCarry(kind, item.Mass, grip, 2 * Math.Max(item.HalfX, item.HalfZ), item.Height);
         var label = WorldResourceLabels.Label(item.Set.Asset);
         var weight = item.Mass.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',') + " kg";
         if (effort < 0)
@@ -103,7 +103,7 @@ internal sealed partial class GraphicsGameScene
             rig.Carry(dragged.Pose, held.Carry.Closure);
             return;
         }
-        if (BrowserExports.AdvanceCarry(held.Carry, delta)) CloseHands(rig, held.Carry);
+        if (held.Carry.Advance(_playerSession.Carry, delta)) CloseHands(rig, held.Carry);
         rig.Carry(held.Carry.Pose, held.Carry.Closure);
         if (held.Carry.Ready) TakeCopy(held);
     }
@@ -167,7 +167,7 @@ internal sealed partial class GraphicsGameScene
         var item = held.Item;
         var site = WorldCarry.DropSite(_sim.X, _sim.Z, _sim.Yaw, item.HalfX, item.HalfZ);
         var solids = SolidBounds(site[0], site[1], site[3], site[4]);
-        if (!BrowserExports.PutDownCarry(carry, site, PlayerHeightOnGround, _packet.Body.KneeHeight, solids))
+        if (!PlayerSession.PutDown(carry, _world.Ground, site, PlayerHeightOnGround, _packet.Body.KneeHeight, solids))
         {
             Notice("Não há espaço para colocar o objeto aqui.");
             return;
@@ -215,6 +215,6 @@ internal sealed partial class GraphicsGameScene
     {
         _held = null;
         _obstaclesDirty = true;
-        BrowserExports.EndCarry();
+        _playerSession.EndCarry();
     }
 }

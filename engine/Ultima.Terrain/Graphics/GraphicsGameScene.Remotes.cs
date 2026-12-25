@@ -39,7 +39,7 @@ internal sealed partial class GraphicsGameScene
                 case "pose":
                     AddRemote(id, Text(update, "name"));
                     double x = Number(update, "x"), z = Number(update, "z"), yaw = Number(update, "yaw");
-                    BrowserExports.SetRemoteAvatarTarget(_remotes[id].Serial, x, z, double.IsFinite(yaw) ? yaw : 0, double.NaN);
+                    _playerSession.TargetRemote(_remotes[id].Serial, x, z, double.IsFinite(yaw) ? yaw : 0, double.NaN);
                     break;
             }
         }
@@ -50,7 +50,7 @@ internal sealed partial class GraphicsGameScene
         if (_remotes.ContainsKey(id)) return;
         var serial = _remoteSerial++;
         var (x, z) = WorldRemoteSpawn.Slot(serial);
-        BrowserExports.AddRemoteAvatar(serial, name?.Length ?? 0, x, GroundHeight(x, z) + .03, z, 0);
+        _playerSession.RemoteAvatars!.Add(serial, name?.Length ?? 0, x, GroundHeight(x, z) + .03, z, 0);
         var node = RemoteBody(id);
         node.Translation = ToGraphics(x, GroundHeight(x, z) + StandGap, z);
         _remotes[id] = (serial, node);
@@ -61,7 +61,7 @@ internal sealed partial class GraphicsGameScene
     private void RemoveRemote(string id)
     {
         if (!_remotes.Remove(id, out var remote)) return;
-        BrowserExports.RemoveRemoteAvatar(remote.Serial);
+        _playerSession.RemoteAvatars!.Remove(remote.Serial);
         _remoteNodes.Remove(remote.Serial);
         _rigs.Remove(remote.Node);
         RemoveLabel(remote.Node);
@@ -71,7 +71,7 @@ internal sealed partial class GraphicsGameScene
     private void MoveRemotes(double delta)
     {
         if (_remotes.Count == 0) return;
-        var frame = BrowserExports.UpdateRemoteAvatars(delta, _sim.X, _sim.Z);
+        var frame = _world.Cast.Advance(_playerSession.RemoteAvatars!, delta).Tick(delta, _sim.X, _sim.Z);
         for (var i = 0; i + 4 < frame.Length; i += RemoteStride)
         {
             if (!_remoteNodes.TryGetValue((int)frame[i], out var node)) continue;

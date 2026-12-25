@@ -37,46 +37,20 @@ internal static partial class BrowserExports
         WorldCarry.Select(x, y, z, yaw, candidates, surfaceContact: true);
 
     [JSExport]
-    internal static bool CanHandleCarry() => !_player.Posture.Airborne &&
-        _player.Posture.Target is PlayerPosture.Kind.Standing or PlayerPosture.Kind.Crouching;
+    internal static bool CanHandleCarry() => _player.CanHandleCarry;
 
     [JSExport]
-    internal static double BeginCarry(int kind, double mass, double grip, double span, double height)
-    {
-        if (DragActive || !WorldCarry.LiftableSize(span, height) || !_player.Carry.TryBegin(kind, mass, CarryCapacity(), grip)) return -1;
-        _player.AuthoredLayers.Gestures.Reset();
-        _player.Movement.CarryEffort = _player.Carry.Effort;
-        _player.Posture.JumpLoadScale = WorldCarry.JumpScale(_player.Carry.Effort);
-        return _player.Carry.Effort;
-    }
+    internal static double BeginCarry(int kind, double mass, double grip, double span, double height) =>
+        _player.BeginCarry(kind, mass, grip, span, height);
 
     [JSExport]
-    internal static void EndCarry()
-    {
-        EndGardenDrag();
-        _player.Carry.End();
-        _player.Movement.CarryEffort = 0;
-        _player.Posture.JumpLoadScale = 1;
-    }
-
-    private static double CarryCapacity() =>
-        WorldCarry.Capacity(_player.Body.Mass, (_player.Body.UpperArmScale + _player.Body.ForearmScale) * .5, _player.Posture.JumpVigor);
+    internal static void EndCarry() => _player.EndCarry();
 
     [JSExport]
     internal static double[] AdvanceCarry(double delta)
     {
         _player.Carry.Advance(delta, CarryPose);
         return CarryPose;
-    }
-
-    /// <summary>Advances the object in the player's hands; true while its arms still move.</summary>
-    internal static bool AdvanceCarry(PlayerCarry held, double delta) => held.Advance(_player.Carry, delta);
-
-    /// <summary>Puts the held object down on the ground or tunnel floor under the site, when it fits there.</summary>
-    internal static bool PutDownCarry(PlayerCarry held, double[] site, double feet, double knee, double[] obstacles)
-    {
-        var tunnels = WorldHasTunnels();
-        return held.PutDown(site, feet, (x, z) => tunnels ? VolumeFloor(x, z, feet, knee) : Height(x, z), obstacles);
     }
 
     [JSExport]
