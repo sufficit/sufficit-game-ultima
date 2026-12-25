@@ -48,9 +48,9 @@ numbers, so it stays unproven until every row has a result on named hardware.
 
 ## Checkpoints
 
-1. Pending. **Boundary.** Classify every engine file as engine or Ultima
-   content, and list the exports and static state each side needs. Output: a
-   table in this plan and the proposed project split.
+1. Proposed 2026-12-25. **Boundary.** The [table and project split](#boundary-proposed-2026-12-25)
+   below come from a scan of names, asset ids and declared types. The compiler
+   has not confirmed them; checkpoint 3 does.
 2. Pending. **Friction run.** Before changing anything, have an agent try to
    build the second game against the engine as it is, with a fixed brief and a
    time limit. Output: the list of blockers, ordered by how early they stop the
@@ -71,6 +71,51 @@ numbers, so it stays unproven until every row has a result on named hardware.
 
 Next action: checkpoint 2, the friction run, with the brief below. It still
 needs the maintainer to say where the game's repository lives and who may see it.
+
+## Boundary (proposed 2026-12-25)
+
+Scan of `engine/Ultima.Terrain` and `app/Terrain`: 309 C# files, 226 `[JSExport]`
+methods. "Mixed" means a general rule and Ultima's data share the file.
+
+| Group | Files | Exports | Side | What ties it to Ultima |
+|---|---|---|---|---|
+| `Player*` | 86 | 0 | Engine | `PlayerCharacterSpace` names the Guardian and the wanderer |
+| `Terrain*` | 19 | 0 | Engine | `TerrainScatterPlan` holds the pine and plant settings |
+| `World*` | 39 | 0 | Mixed | The content files listed below |
+| `app/Terrain` | 8 | 0 | Mixed | `TerrainPalette.Geology` fixes the garden's water level; the server compiles it too |
+| `Graphics/` | 107 | 20 | Mixed | Guardian rig, villager and wanderer, lantern, bush, lawn, skin assets |
+| `BrowserExports*` | 47 | 206 | Mixed | Static state, and names such as `MoveGardenDrag` |
+| Other | 3 | 0 | Engine | Nothing |
+
+**Ultima content inside engine files**, to become data a game supplies:
+
+- Item tables: `WorldAssetCanon` (sizes), `WorldAssetPhysics` (density),
+  `WorldObstacleRules` (solid and soft items), `WorldResourceLabels` (names),
+  `WorldSceneryPlan` and `TerrainScatterPlan` (what is scattered).
+- Rules: `WorldLanterns`, the proximity to the Guardian in `WorldInteraction`,
+  and `GardenRange` in `WorldHud`.
+- Scene: the character ids in `GraphicsGameScene.Characters` and
+  `GraphicsCharacterModel`, and the lantern and bush files.
+
+The item tables are keyed by the same asset ids, so one item definition (size,
+density, solidity, trunk, label) can replace four of them.
+
+**Static state** sits in `BrowserExports`: ground, volumes and palette; player
+movement, body, feet, posture, ledge and outfit; drag and palms; characters and
+remote avatars; edit journal, grass and scene. It allows one world and one player
+per process. A second game can run with that, but a test cannot run two worlds
+side by side until the state belongs to an object.
+
+**Proposed projects**, each depending only on those above it:
+
+1. `Engine.Simulation`: `Player*`, `Terrain*`, the general `World*` rules and
+   the shared terrain code. No renderer and no browser type.
+2. `Engine.Graphics`: the scene over Sufficit.Graphics.
+3. `Ultima.Content`: item tables, characters, lanterns and the garden's settings.
+4. `Ultima.Browser`: the exports and start-up. It hands the content to the engine.
+
+Order inside checkpoint 3: item tables first, because they have tests and no
+state; then character ids; then the static state; the project files last.
 
 ## Brief for the second game (maintainer, 2026-12-01)
 
