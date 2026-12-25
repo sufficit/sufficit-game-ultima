@@ -44,7 +44,7 @@ numbers, so it stays unproven until every row has a result on named hardware.
 | Memory reserved by the simulation step | 0 bytes per frame | `EngineFrameBudgetChecks`, `PlayerStepBudgetChecks` and `WorldDragSessionChecks`, on every CI run | Core classes, the walking player's whole step and the drag step covered; the scene's rig is not |
 | Same input, same result | Identical body on every frame | `PlayerReplayChecks`, on every CI run | Walk, run, turn and jump over the generated relief, within one process and with the same jump seed; other machines and dragging are not compared |
 | Simulation without a renderer | No renderer type in the player's step | Code review of the step | Walk or drag choice, facing, gait, support, jump, camera and the held object run in the engine; the scene measures palms and obstacles |
-| Comparison with other engines | Equal or lower p95 for an equivalent scene | Same computer, browser, resolution and object count | Not started; engines and scene to be chosen |
+| Comparison with other engines | Equal or lower p95 for an equivalent scene | [Comparison protocol](PLAN-ENGINE-COMPARISON.md): same computer, browser, resolution and scene | Protocol proposed; nothing measured |
 
 ## Checkpoints
 
