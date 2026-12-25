@@ -93,8 +93,9 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
   per item in `WorldGardenItems`, read through `WorldItemCatalog`. What is
   scattered is in `WorldGardenScenery`, read through `WorldSceneryPlan`,
   with the limits of pines, loose stones and workshop items.
-- Rules: `WorldLanterns`, the proximity to the Guardian in `WorldInteraction`,
-  and `GardenRange` in `WorldHud`.
+- Rules: the talking distance, the lantern reach, the map range and the
+  collection messages are in `WorldGardenRules`, read through `WorldRules`.
+  `WorldLanterns` still takes its ranges from the lantern model.
 - Scene: the character ids in `GraphicsGameScene.Characters` and
   `GraphicsCharacterModel`, and the lantern and bush files.
 

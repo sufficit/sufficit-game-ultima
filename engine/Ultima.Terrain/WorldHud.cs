@@ -4,20 +4,19 @@ namespace Ultima.Terrain;
 // The browser only draws what these rules return.
 internal static class WorldHud
 {
-    internal const double GardenRange = 36;
     internal const double TickMs = 200;
     internal const double RadarGrid = 8;
     internal const double RadarRefreshMs = 3000;
-    // Other avatars appear on the radar within the garden range.
-    internal const double MarkerRange = GardenRange;
+    // Other avatars appear on the radar within the map range the game sets.
+    internal static double MarkerRange => WorldRules.Current.MapRange;
     internal const int RadarSamples = 25;
     internal const int ReadingsSize = 8;
     internal const int ArrowStride = 6;
     private const double Degrees = 180 / Math.PI;
 
-    // Half width of the radar in metres: fixed in the garden, a room fits 48% of its largest side.
+    // Half width of the radar in metres: the game's map range in the open world, a room fits 48% of its largest side.
     internal static double RadarRange(double roomSpan) =>
-        double.IsNaN(roomSpan) ? GardenRange : Math.Clamp(roomSpan * .48, 4, 18);
+        double.IsNaN(roomSpan) ? MarkerRange : Math.Clamp(roomSpan * .48, 4, 18);
 
     // The terrain tile follows the player on an 8 m grid and refreshes every 3 s for edits to the ground.
     // Returns whether a new tile is due and its centre.

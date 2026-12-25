@@ -9,9 +9,9 @@ namespace Ultima.Terrain;
 internal static class WorldLanterns
 {
     /// <summary>Horizontal reach, in metres, within which the player can switch a lantern.</summary>
-    internal const double Reach = 2;
+    internal static double Reach => WorldRules.Current.LanternReach;
     /// <summary>Largest height difference, in metres, between the player and a switchable lantern.</summary>
-    internal const double ReachHeight = 2;
+    internal static double ReachHeight => WorldRules.Current.LanternReachHeight;
     /// <summary>Highest light output the renderer uses (5000 lm).</summary>
     internal const double MaximumIntensity = 3;
 

@@ -1,15 +1,16 @@
 namespace Ultima.Terrain;
 
 /// <summary>
-/// Proximity and interaction rules: when the player counts as near the Guardian or the wanderer, when the action
+/// Proximity and interaction rules: when the player counts as near a character, when the action
 /// button makes the player inspect something, and what a collection click does.
 /// </summary>
 internal static class WorldInteraction
 {
     /// <summary>Horizontal distance, in metres, within which the player can talk to an NPC.</summary>
-    internal const double NearRadius = 3.2;
+    internal static double NearRadius => WorldRules.Current.TalkRadius;
 
-    internal const string TooFar = "Aproxime-se para coletar.", AlreadyCollected = "Esse recurso já foi coletado.";
+    internal static string TooFar => WorldRules.Current.TooFar;
+    internal static string AlreadyCollected => WorldRules.Current.AlreadyCollected;
 
     /// <summary>Whether (x, z) is within talking distance of (otherX, otherZ).</summary>
     internal static bool Near(double x, double z, double otherX, double otherZ) =>
