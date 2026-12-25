@@ -45,14 +45,14 @@ internal sealed partial class GraphicsGameScene
         // With tunnels in the world the engine needs the body's own height to tell the gallery from the roof above it.
         var tunnels = _world.Ground.Edits.HasTunnels;
         var bodyY = PlayerHeightOnGround;
-        var result = BrowserExports.StepPlayer(_sim, _held?.Drag, forwardX, forwardZ, delta, tunnels, SolidsAroundDrag());
+        var result = _playerSession.Step(_world.Ground, _sim, _held?.Drag, forwardX, forwardZ, delta, tunnels, SolidsAroundDrag());
         ShowDrag();
         _sim.Advance(result[0], result[1], result[2], delta);
         // With a rigged body, the engine's character frame gives the gait, the arm swing and the feet height.
         if (_player is not null && _rigs.TryGetValue(_player, out var rig))
         {
             var (partnerX, partnerZ) = PartnerPosition();
-            var frame = BrowserExports.SolvePlayerBody(_sim, new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, PlayerName.Length,
+            var frame = _playerSession.SolveBody(_world.Ground, _sim, new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, PlayerName.Length,
                 partnerX, partnerZ, _actionX, _actionZ, _actionElapsed, _action?.Duration ?? 0, _action?.Bend ?? 0, _action?.Reach ?? 0),
                 bodyY, result[3], delta, tunnels);
             PoseBody(rig, frame, true, _playerSkin is not null);

@@ -14,12 +14,7 @@ internal static partial class BrowserExports
     /// Pass NaN as <paramref name="yaw"/> to query the sole centre only.
     /// </summary>
     [JSExport]
-    internal static double StepSurfaceAt(double x, double z, double ground, double yaw) =>
-        _player.StepSurfaces.At(x, z, ground, yaw, _player.Body.Height, _player.Body.KneeHeight + .01,
-            // A static lambda is created once; the method group of an instance would reserve a delegate on every call.
-            static (minY, maxY, floor) => _player.Movement.CanStep(minY, maxY, floor));
-
-    private static readonly double[] PlayerSupportResult = new double[3];
+    internal static double StepSurfaceAt(double x, double z, double ground, double yaw) => _player.StepSurfaceAt(x, z, ground, yaw);
 
     /// <summary>
     /// Supports under both soles of the player's character frame and the camera floor.
@@ -29,12 +24,5 @@ internal static partial class BrowserExports
     /// </summary>
     [JSExport]
     internal static double[] SolvePlayerSupport(double[] frame, double facing, double footGap)
-    {
-        double ground = frame[24], leftFloor = frame[27], rightFloor = frame[32];
-        var left = StepSurfaceAt(frame[25], frame[26], leftFloor, facing + frame[39]);
-        var right = StepSurfaceAt(frame[30], frame[31], rightFloor, facing + frame[40]);
-        var platform = left > leftFloor && right > rightFloor ? Math.Min(left, right) : ground;
-        (PlayerSupportResult[0], PlayerSupportResult[1], PlayerSupportResult[2]) = (left, right, Math.Max(ground, platform) + footGap);
-        return PlayerSupportResult;
-    }
+        => _player.SolveSupport(frame, facing, footGap);
 }

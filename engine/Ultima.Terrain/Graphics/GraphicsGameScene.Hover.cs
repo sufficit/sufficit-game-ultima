@@ -27,7 +27,7 @@ internal sealed partial class GraphicsGameScene
         var target = PickGarden(ray);
         if (target is not { } hit) return;
         var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : GroundHeight(_sim.X, _sim.Z) + StandGap;
-        if (!BrowserExports.CanCollect(hit.Point.X - _sim.X, hit.Point.Y - feet - PlayerHeight / 2, -hit.Point.Z - _sim.Z)) return;
+        if (!PlayerPose.CanCollect(hit.Point.X - _sim.X, hit.Point.Y - feet - PlayerHeight / 2, -hit.Point.Z - _sim.Z)) return;
         if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0)
         {
             if (_collected.Contains(set.ResourceId(hit.Instance)) || hit.Node.Mesh is not { } mesh) return;

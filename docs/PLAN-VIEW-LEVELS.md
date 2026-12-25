@@ -24,8 +24,8 @@ one room.
 
 - `src/Browser/IWorldView.cs` already separates the live session from the drawing: map, characters,
   remotes and placement updates. Babylon.js and Sufficit.Graphics both implement it.
-- Movement, collision and gait rules are engine functions (`BrowserExports.MovePlayer`,
-  `AnimateCharacter`).
+- Movement, collision and gait rules are engine functions (`PlayerSession.Step`,
+  `SolveBody`).
 
 ## What is missing
 

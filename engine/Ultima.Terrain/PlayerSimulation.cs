@@ -38,6 +38,9 @@ internal sealed class PlayerSimulation
 
     internal double HeightOnGround(Func<double, double, double> ground) => double.IsFinite(Feet) ? Feet : ground(X, Z) + StandGap;
 
+    /// <summary>The same height on the surface of a world, without a delegate.</summary>
+    internal double HeightOnGround(WorldGround world) => double.IsFinite(Feet) ? Feet : world.Surface.Height(X, Z) + StandGap;
+
     internal double StandingHeight(Func<double, double, double> ground)
         => double.IsFinite(Feet) && double.IsFinite(Standing) ? Standing : HeightOnGround(ground);
 

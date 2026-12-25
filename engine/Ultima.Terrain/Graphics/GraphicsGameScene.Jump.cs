@@ -6,5 +6,5 @@ internal sealed partial class GraphicsGameScene
 
     private double PlayerStandingHeight => _sim.StandingHeight(_groundHeight);
 
-    private void ResetPlayerJump() => BrowserExports.ResetPlayerJump(_sim);
+    private void ResetPlayerJump() => _playerSession.ResetJump(_sim);
 }

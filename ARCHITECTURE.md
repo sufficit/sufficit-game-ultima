@@ -121,6 +121,7 @@ local calcula o avanço da ação, a expressão, o apoio no terreno e a pose. Se
 jogador encontra uma malha de apoio acima do solo, uma segunda chamada ajusta a
 articulação com essa altura. A prévia e o clique de coleta compartilham a
 resolução do alvo e o limite de alcance.
+[Passo do jogador](engine/Ultima.Terrain/PlayerSession.Step.cs) ·
 [Exportações da simulação](engine/Ultima.Terrain/BrowserExports.Player.cs)
 
 A pose do Andarilho usa a distância percorrida durante a patrulha. Para os

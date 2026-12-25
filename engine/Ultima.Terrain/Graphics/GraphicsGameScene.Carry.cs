@@ -71,7 +71,7 @@ internal sealed partial class GraphicsGameScene
         {
             if (kind == 1 && item.Set.Shape is not null)
             {
-                if (!BrowserExports.CanReachGardenContact(_sim.X - point.X, _sim.Z + point.Z))
+                if (!WorldDrag.CanReachContact(_sim.X - point.X, _sim.Z + point.Z))
                 {
                     Notice("Aproxime-se do ponto de apoio para mover o objeto.");
                     return;

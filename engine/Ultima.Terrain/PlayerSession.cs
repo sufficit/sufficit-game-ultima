@@ -55,6 +55,7 @@ internal sealed partial class PlayerSession
         LimbPendulums.Reset();
         Movement.SpeedScale = 1;
         Movement.ResetAirborne();
+        Array.Clear(_postureFrame);
     }
 
     internal void ResetFootContacts()

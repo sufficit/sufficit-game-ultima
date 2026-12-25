@@ -30,16 +30,11 @@ internal static partial class BrowserExports
         return true;
     }
 
-    private static void EndGardenDrag() => _player.EndDrag();
-
     /// <summary>Returns player delta X/Z, object base height, yaw facing the load, object delta X/Z and yaw delta, then torso, shoulder, elbow and finger angles in radians.</summary>
     [JSExport]
     internal static double[] MoveGardenDrag(double x, double y, double z, double objectX, double objectZ, double objectYaw,
         double halfX, double halfZ, double height, double bottom, double fx, double fz, double inputX, double inputZ,
         double delta, bool tunnels, double[] obstacles)
-    {
-        (fx, fz) = PlayerForward(fx, fz);
-        return _player.Drag.Move(_player.Movement, _player.Posture, _world.Ground.Surface, _world.Ground.Volumes, _world.Ground.Palette, _player.Body.KneeHeight, x, y, z, objectX, objectZ, objectYaw,
-            halfX, halfZ, height, bottom, fx, fz, inputX, inputZ, delta, tunnels, obstacles);
-    }
+        => _player.MoveDrag(_world.Ground, x, y, z, objectX, objectZ, objectYaw, halfX, halfZ, height, bottom,
+            fx, fz, inputX, inputZ, delta, tunnels, obstacles);
 }

@@ -1,35 +1,35 @@
 namespace Ultima.Terrain;
 
-// The player's step over the engine's own movement, posture and support rules. No renderer takes part: a view gives
+// One player's step over the engine's own movement, posture and support rules. No renderer takes part: a view gives
 // the horizontal direction it looks at and reads the resulting PlayerSimulation.
-internal static partial class BrowserExports
+internal sealed partial class PlayerSession
 {
     /// <summary>
     /// Resolves the horizontal step of the frame: with an object held on the ground the player moves with it, otherwise
     /// the player walks. Returns engine x, z, body yaw and distance walked, not applied to the body yet.
     /// <paramref name="obstacles"/> are the solids around the held object.
     /// </summary>
-    internal static double[] StepPlayer(PlayerSimulation body, PlayerDrag? drag, double forwardX, double forwardZ, double delta,
+    internal double[] Step(WorldGround world, PlayerSimulation body, PlayerDrag? drag, double forwardX, double forwardZ, double delta,
         bool tunnels, double[] obstacles)
     {
-        if (drag is null) return WalkPlayer(body, forwardX, forwardZ, delta, tunnels);
-        if (drag.Holds(body, CanHandleCarry())) DragPlayer(body, drag, forwardX, forwardZ, delta, tunnels, obstacles);
+        if (drag is null) return Walk(world, body, forwardX, forwardZ, delta, tunnels);
+        if (drag.Holds(body, CanHandleCarry)) DragLoad(world, body, drag, forwardX, forwardZ, delta, tunnels, obstacles);
         return drag.Step;
     }
 
     /// <summary>Resolves one walking step without applying it: engine x, z, body yaw and distance walked.</summary>
-    internal static double[] WalkPlayer(PlayerSimulation body, double forwardX, double forwardZ, double delta, bool tunnels)
-        => MovePlayer(body.X, body.HeightOnGround(Height), body.Z, body.Yaw, forwardX, forwardZ,
+    internal double[] Walk(WorldGround world, PlayerSimulation body, double forwardX, double forwardZ, double delta, bool tunnels)
+        => Walk(world, body.X, body.HeightOnGround(world), body.Z, body.Yaw, forwardX, forwardZ,
             body.Axis(0), body.Axis(1), body.Axis(2), body.Axis(3), body.Input[6] != 0, delta, tunnels);
 
     /// <summary>
     /// Resolves one step of the player with the dragged object and applies it to the object only. The player's step is
     /// in <see cref="PlayerDrag.Step"/>, and the palms' new places in <see cref="PlayerDrag.Palms"/> after a slide.
     /// </summary>
-    private static void DragPlayer(PlayerSimulation body, PlayerDrag drag, double forwardX, double forwardZ, double delta,
+    private void DragLoad(WorldGround world, PlayerSimulation body, PlayerDrag drag, double forwardX, double forwardZ, double delta,
         bool tunnels, double[] obstacles)
     {
-        var frame = MoveGardenDrag(body.X, body.HeightOnGround(Height), body.Z, drag.X, drag.Z, drag.Yaw, drag.HalfX, drag.HalfZ,
+        var frame = MoveDrag(world, body.X, body.HeightOnGround(world), body.Z, drag.X, drag.Z, drag.Yaw, drag.HalfX, drag.HalfZ,
             drag.Height, drag.Y + drag.Bottom, forwardX, forwardZ, body.Input[0] + body.Input[2], body.Input[1] + body.Input[3],
             delta, tunnels, obstacles);
         drag.Take(body, frame);
@@ -39,27 +39,27 @@ internal static partial class BrowserExports
     /// Solves the body after its horizontal step, always in this order: facing, gait, support and jump, feet height.
     /// <paramref name="previousGroundHeight"/> is the feet height before the step. Returns the shared character frame.
     /// </summary>
-    internal static double[] SolvePlayerBody(PlayerSimulation body, in PlayerBodyStep step, double previousGroundHeight,
+    internal double[] SolveBody(WorldGround world, PlayerSimulation body, in PlayerBodyStep step, double previousGroundHeight,
         double distance, double delta, bool tunnels)
     {
         // In a conversation the engine (PlayerFacing) turns the player to the partner.
-        body.Yaw = CharacterFacingYaw(body.Yaw, body.X, body.Z, step.Listening, step.PartnerX, step.PartnerZ,
+        body.Yaw = PlayerFacing.Yaw(body.Yaw, body.X, body.Z, step.Listening, step.PartnerX, step.PartnerZ,
             step.ActionX, step.ActionZ, distance, delta);
-        var frame = AnimateCharacter(body.X, previousGroundHeight, body.Z, body.Yaw, step.Phase, step.Weight, step.Clock, step.Speech,
+        var frame = AnimateCharacter(world, body.X, previousGroundHeight, body.Z, body.Yaw, step.Phase, step.Weight, step.Clock, step.Speech,
             step.ActionElapsed, step.ActionDuration, distance, delta, step.NameLength, step.Listening, body.Frozen,
             step.ActionBend, step.ActionReach, true, true, tunnels);
-        AdvancePlayerJump(body, frame, previousGroundHeight, delta, tunnels);
+        AdvanceJump(world, body, frame, previousGroundHeight, delta, tunnels);
         body.Feet = frame[17];
         return frame;
     }
 
     // Ground support stays separate from jump displacement so the movement solver and
     // the ground-following camera avoid feeding the rendered height back into the jump.
-    internal static void AdvancePlayerJump(PlayerSimulation body, double[] frame, double previousGroundHeight, double delta, bool tunnels)
+    private void AdvanceJump(WorldGround world, PlayerSimulation body, double[] frame, double previousGroundHeight, double delta, bool tunnels)
     {
-        var support = SolvePlayerSupport(frame, body.Yaw, PlayerSimulation.StandGap);
+        var support = SolveSupport(frame, body.Yaw, PlayerSimulation.StandGap);
         body.Standing = support[2];
-        var posture = AdvancePlayerPosture(body.X, body.Z, support[2], delta, frame[0], frame[1], tunnels);
+        var posture = AdvancePosture(world, body.X, body.Z, support[2], delta, frame[0], frame[1], tunnels);
         posture.CopyTo(body.Posture, 0);
         body.JumpHeight = posture[1];
         if (posture[2] <= 0 && support[0] <= frame[27] && support[1] <= frame[32]) return;
@@ -72,9 +72,9 @@ internal static partial class BrowserExports
         legs.AsSpan(0, 7).CopyTo(frame.AsSpan(17, 7));
     }
 
-    internal static void ResetPlayerJump(PlayerSimulation body)
+    internal void ResetJump(PlayerSimulation body)
     {
         body.JumpHeight = 0;
-        ResetPlayerPosture();
+        ResetPosture();
     }
 }
