@@ -33,6 +33,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../engine/Ultima.Simulation/Ultima.Simulation.csproj" />
+    <ProjectReference Include="../../content/Ultima.Content/Ultima.Content.csproj" />
     <ProjectReference Include="../../models/Ultima.Models.Characters/Ultima.Models.Characters.csproj" />
   </ItemGroup>
 </Project>

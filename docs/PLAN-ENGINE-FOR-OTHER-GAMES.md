@@ -134,10 +134,11 @@ and steps both in one world.
 1. `Engine.Simulation`: `Player*`, `Terrain*`, the general `World*` rules and
    the shared terrain code. No renderer and no browser type.
    Started as `engine/Ultima.Simulation`: the game, the terrain module and the rule
-   checks reference it. It still compiles the garden's content (`WorldGarden*`), and
-   its sources stay in `engine/Ultima.Terrain` for now.
+   checks reference it. Its sources stay in `engine/Ultima.Terrain` for now.
 2. `Engine.Graphics`: the scene over Sufficit.Graphics.
 3. `Ultima.Content`: item tables, characters, lanterns and the garden's settings.
+   Started as `content/Ultima.Content` with `WorldGarden*`. The engine has no default
+   content: `BrowserExports.Content.cs` supplies the garden when the program loads.
 4. `Ultima.Browser`: the exports and start-up. It hands the content to the engine.
 
 Order inside checkpoint 3: item tables first, because they have tests and no

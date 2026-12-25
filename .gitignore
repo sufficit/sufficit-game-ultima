@@ -29,6 +29,8 @@ src/wwwroot/assets/
 src/wwwroot/terrain-wasm/
 engine/**/bin/
 engine/**/obj/
+content/**/bin/
+content/**/obj/
 .worktrees/
 
 # Portable desktop build output

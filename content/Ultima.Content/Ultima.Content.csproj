@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Ultima's own content: items, distances and messages, fixed characters and scenery. The engine never references it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Ultima.Content</AssemblyName>
+    <RootNamespace>Ultima.Terrain</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ultima" />
+    <InternalsVisibleTo Include="Ultima.Terrain" />
+    <InternalsVisibleTo Include="RulesSmoke" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../engine/Ultima.Simulation/Ultima.Simulation.csproj" />
+  </ItemGroup>
+</Project>
