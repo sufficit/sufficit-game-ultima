@@ -14,9 +14,8 @@ internal sealed partial class GraphicsGameScene
         var (place, rotation) = (item.Set.Current.Translation(item.Index), item.Set.Current.Rotation(item.Index));
         var yaw = -2 * Math.Atan2(rotation.Y, rotation.W);
         if (!BrowserExports.BeginGardenDrag(item.Mass, place.X, -place.Z, yaw, _sim.X, _sim.Z, _sim.Yaw, point.X, -point.Z)) return false;
-        _held = new(item, 0)
+        _held = new(item)
         {
-            Attached = true,
             // The engine's array is shared; this drag blends its own copy.
             Drag = new(yaw, item.HalfX, item.HalfZ, item.Height, item.Bottom, (double[])BrowserExports.GardenDragPose().Clone()),
             Contact = picked ? point : null

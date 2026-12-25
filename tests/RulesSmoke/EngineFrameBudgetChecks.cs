@@ -1,6 +1,6 @@
 using Ultima.Terrain;
 
-// The engine's frame step (input, movement, posture with a jump every three seconds, legs, remote avatars and camera)
+// The engine's frame step (input, movement, posture with a jump every three seconds, legs, remote avatars, camera and a held object)
 // reserves no memory: on the garbage collected runtime every object a frame creates is work a later frame has to do.
 // Counted, not timed, so a loaded machine cannot change the result.
 internal static class EngineFrameBudgetChecks
@@ -15,6 +15,10 @@ internal static class EngineFrameBudgetChecks
         var rig = new PlayerCameraRig();
         var body = new PlayerSimulation();
         PlayerCameraReach reach = static (_, _, _, _, _, _, length) => length;
+        var lift = new WorldCarry();
+        lift.TryBegin(1, 1, 50);
+        var held = new PlayerCarry(.2, .1, .5, 0);
+        held.Take(0, 0, 0, 0);
         var input = new PlayerInput();
         var avatars = new PlayerRemoteAvatars(surface, .03, .82, .39, .06, .16, .05);
         avatars.Add(7, 4, 2, .03, 2, 0);
@@ -60,6 +64,10 @@ internal static class EngineFrameBudgetChecks
             body.Advance(x, z, yaw, 1d / 60);
             rig.Take(orbit, .03);
             rig.Solve(body, 1.6, reach);
+            lift.Advance(1d / 60, held.Pose);
+            held.Advance(lift, 1d / 60);
+            held.Close(0, .07, .385, yaw, .19);
+            held.Hold(x, 1, z, yaw);
         }
         // Four seconds first: the runtime compiles the step and the objects create the buffers they keep.
         for (var i = 0; i < 240; i++) Step();

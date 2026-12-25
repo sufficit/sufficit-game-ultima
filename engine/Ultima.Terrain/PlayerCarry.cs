@@ -1,0 +1,82 @@
+namespace Ultima.Terrain;
+
+/// <summary>
+/// One object lifted by the player: the reach, the moment it leaves its place, where it rides between the palms
+/// and where it is put down. Simulation space, no renderer type: the scene measures the palms and shows the result.
+/// </summary>
+internal sealed class PlayerCarry(double halfX, double halfZ, double height, double bottom)
+{
+    private double _fromX, _fromY, _fromZ, _fromYaw;
+
+    /// <summary>The pose of <see cref="WorldCarry.Advance"/>; it stops changing once the lift is complete.</summary>
+    internal double[] Pose { get; } = new double[WorldCarry.PoseLength];
+
+    /// <summary>Yaw added to the left and right shoulder so each palm rests on the object.</summary>
+    internal double[] Closure { get; } = new double[2];
+
+    internal bool Attached { get; private set; }
+
+    /// <summary>The lift is complete: the object can be put down.</summary>
+    internal bool Settled { get; private set; }
+
+    /// <summary>The hands have the object, which still has to leave its place through <see cref="Take"/>.</summary>
+    internal bool Ready => !Attached && Pose[0] != 0;
+
+    internal double X { get; private set; }
+    internal double Y { get; private set; }
+    internal double Z { get; private set; }
+    internal double Yaw { get; private set; }
+
+    /// <summary>Advances the lift. True while the arms still move, when the hands have to be closed again.</summary>
+    internal bool Advance(WorldCarry lift, double delta)
+    {
+        if (Settled) return false;
+        lift.Advance(delta, Pose);
+        Settled = Pose[0] != 0 && Pose[5] >= 1;
+        return true;
+    }
+
+    /// <summary>Turns one shoulder (0 left, 1 right) from the horizontal vector between it and its palm.</summary>
+    internal void Close(int side, double armX, double armZ, double yaw, double shoulderHalf)
+    {
+        var (sin, cos) = Math.SinCos(yaw);
+        var sign = side == 0 ? 1 : -1;
+        Closure[side] = sign * Pose[8] * WorldCarry.GripClosure(sign * (armX * cos - armZ * sin), armX * sin + armZ * cos,
+            Closure[side] * sign, shoulderHalf, Pose[9]);
+    }
+
+    /// <summary>The object leaves the place where it was standing.</summary>
+    internal void Take(double x, double y, double z, double yaw)
+    {
+        (_fromX, _fromY, _fromZ, _fromYaw) = (X, Y, Z, Yaw) = (x, y, z, yaw);
+        Attached = true;
+    }
+
+    /// <summary>Places the object between the palms, given their middle point and the way the player faces.</summary>
+    internal void Hold(double palmX, double palmY, double palmZ, double yaw)
+    {
+        // Only a deep object is pushed out to clear the chest.
+        var outside = Math.Max(0, Math.Min(halfX, halfZ) - .22);
+        var (sin, cos) = Math.SinCos(yaw);
+        var lift = Pose[5];
+        X = double.Lerp(_fromX, palmX + sin * outside, lift);
+        Y = double.Lerp(_fromY, palmY - height * .28 - bottom, lift);
+        Z = double.Lerp(_fromZ, palmZ + cos * outside, lift);
+        Yaw = _fromYaw + lift * Math.IEEERemainder(yaw + (halfZ > halfX ? Math.PI / 2 : 0) - _fromYaw, 2 * Math.PI);
+    }
+
+    /// <summary>
+    /// Puts the object on the ground at a <see cref="WorldCarry.DropSite"/>. False, with the object still in the
+    /// hands, when the ground is uneven or something solid is in the way.
+    /// </summary>
+    internal bool PutDown(double[] site, double feet, Func<double, double, double> floor, ReadOnlySpan<double> obstacles)
+    {
+        double x = site[0], z = site[1], hx = site[3], hz = site[4];
+        ReadOnlySpan<double> ground = [floor(x, z), floor(x - hx, z - hz), floor(x + hx, z - hz), floor(x - hx, z + hz), floor(x + hx, z + hz)];
+        var level = WorldCarry.DropHeight(x, z, hx, hz, height, feet, ground, obstacles);
+        if (!double.IsFinite(level)) return false;
+        // The journal keeps millimetres; placing the same values keeps every client identical.
+        (X, Y, Z, Yaw) = (Math.Round(x, 3), Math.Round(level - bottom, 3), Math.Round(z, 3), site[2]);
+        return true;
+    }
+}

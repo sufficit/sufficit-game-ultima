@@ -70,6 +70,16 @@ internal static partial class BrowserExports
         return CarryPose;
     }
 
+    /// <summary>Advances the object in the player's hands; true while its arms still move.</summary>
+    internal static bool AdvanceCarry(PlayerCarry held, double delta) => held.Advance(Carry, delta);
+
+    /// <summary>Puts the held object down on the ground or tunnel floor under the site, when it fits there.</summary>
+    internal static bool PutDownCarry(PlayerCarry held, double[] site, double feet, double knee, double[] obstacles)
+    {
+        var tunnels = WorldHasTunnels();
+        return held.PutDown(site, feet, (x, z) => tunnels ? VolumeFloor(x, z, feet, knee) : Height(x, z), obstacles);
+    }
+
     [JSExport]
     internal static double[] CarryDropSite(double x, double z, double yaw, double halfX, double halfZ) =>
         WorldCarry.DropSite(x, z, yaw, halfX, halfZ);

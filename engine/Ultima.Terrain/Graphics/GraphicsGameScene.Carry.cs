@@ -8,8 +8,8 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Lifting, carrying and putting down one garden object, the port of game-carry.js: the engine (WorldCarry) decides
-    // effort, pose and footing, the hands of the drawn body hold the object, and the server shares where it was put.
+    // Lifting, carrying and putting down one garden object, the port of game-carry.js: the engine (WorldCarry, PlayerCarry)
+    // decides effort, pose, place and footing, the hands of the drawn body hold the object, and the server shares where it was put.
     private Held? _held;
 
     /// <summary>The resource id in the player's hands, or null, for the measurement probe.</summary>
@@ -85,7 +85,7 @@ internal sealed partial class GraphicsGameScene
             Notice($"{label} pesa cerca de {weight} e está pesado demais para levantar.");
             return;
         }
-        _held = new(item, grip);
+        _held = new(item);
         Notice($"{(kind == 2 ? "Arrancando" : "Pegando")} {label} · ≈ {weight} · esforço {Math.Round(effort * 100)}%");
     }
 
@@ -100,42 +100,34 @@ internal sealed partial class GraphicsGameScene
         }
         if (held.Drag is { } dragged)
         {
-            rig.Carry(dragged.Pose, held.Closure);
+            rig.Carry(dragged.Pose, held.Carry.Closure);
             return;
         }
-        var pose = held.SettledPose ?? BrowserExports.AdvanceCarry(delta);
-        if (held.SettledPose is null) CloseHands(rig, held, pose[8], pose[9]);
-        rig.Carry(pose, held.Closure);
-        held.Lift = pose[5];
-        if (pose[0] != 0 && !held.Attached) TakeCopy(held);
-        if (held.Attached && held.Lift >= 1) held.SettledPose ??= (double[])pose.Clone();
+        if (BrowserExports.AdvanceCarry(held.Carry, delta)) CloseHands(rig, held.Carry);
+        rig.Carry(held.Carry.Pose, held.Carry.Closure);
+        if (held.Carry.Ready) TakeCopy(held);
     }
 
     private void TakeCopy(Held held)
     {
         var (set, index) = (held.Item.Set, held.Item.Index);
         (held.From, held.FromRotation) = (set.Current.Translation(index), set.Current.Rotation(index));
-        held.FromYaw = -2 * Math.Atan2(held.FromRotation.Y, held.FromRotation.W);
         held.WasMoved = set.IsMoved(index);
         held.Uprooted = held.Item.Root is not null && !held.WasMoved;
-        held.Attached = true;
+        held.Carry.Take(held.From.X, held.From.Y, -held.From.Z, -2 * Math.Atan2(held.FromRotation.Y, held.FromRotation.W));
         if (held.Uprooted) Uproot(held.Item, held.From);
         _obstaclesDirty = true;
     }
 
     // Turn each shoulder until its palm rests on the object instead of hanging beside it.
-    private void CloseHands(GraphicsCharacterRig rig, Held held, double weight, double palmHalf)
+    private void CloseHands(GraphicsCharacterRig rig, PlayerCarry carry)
     {
-        var (sin, cos) = Math.SinCos(_sim.Yaw);
         Vector3 left = ShoulderOf(rig, 0), right = ShoulderOf(rig, 1);
         var shoulderHalf = double.Hypot(right.X - left.X, right.Z - left.Z) / 2;
         for (var side = 0; side < 2; side++)
         {
-            var sign = side == 0 ? 1 : -1;
             var arm = PalmOf(rig, side) - (side == 0 ? left : right);
-            double dx = arm.X, dz = -arm.Z;
-            held.Closure[side] = sign * weight * WorldCarry.GripClosure(sign * (dx * cos - dz * sin), dx * sin + dz * cos,
-                held.Closure[side] * sign, shoulderHalf, palmHalf);
+            carry.Close(side, arm.X, -arm.Z, _sim.Yaw, shoulderHalf);
         }
     }
 
@@ -160,14 +152,10 @@ internal sealed partial class GraphicsGameScene
             RestPalms(rig, held);
             return;
         }
-        var item = held.Item;
+        var (item, carry) = (held.Item, held.Carry);
         var palms = (PalmOf(rig, 0) + PalmOf(rig, 1)) / 2;
-        // Only a deep object is pushed out to clear the chest.
-        var outside = Math.Max(0, Math.Min(item.HalfX, item.HalfZ) - .22);
-        var hands = new Vector3((float)(palms.X + Math.Sin(_sim.Yaw) * outside), (float)(palms.Y - item.Height * .28 - item.Bottom),
-            (float)(palms.Z - Math.Cos(_sim.Yaw) * outside));
-        var turn = Math.IEEERemainder(_sim.Yaw + (item.HalfZ > item.HalfX ? Math.PI / 2 : 0) - held.FromYaw, 2 * Math.PI);
-        item.Set.Place(item.Index, Vector3.Lerp(held.From, hands, (float)held.Lift), Turned(held.FromYaw + held.Lift * turn), true);
+        carry.Hold(palms.X, palms.Y, -palms.Z, _sim.Yaw);
+        item.Set.Place(item.Index, ToGraphics(carry.X, carry.Y, carry.Z), Turned(carry.Yaw), true);
         FollowRootBall(item);
     }
 
@@ -175,28 +163,22 @@ internal sealed partial class GraphicsGameScene
 
     private void DropCarry()
     {
-        if (_held is not { SettledPose: not null } held) return;
+        if (_held is not { Carry: { Settled: true } carry } held) return;
         var item = held.Item;
         var site = WorldCarry.DropSite(_sim.X, _sim.Z, _sim.Yaw, item.HalfX, item.HalfZ);
-        double px = site[0], pz = site[1], hx = site[3], hz = site[4], feet = PlayerHeightOnGround;
-        var tunnels = BrowserExports.WorldHasTunnels();
-        double Floor(double fx, double fz) => tunnels ? BrowserExports.VolumeFloor(fx, fz, feet, _packet.Body.KneeHeight) : BrowserExports.Height(fx, fz);
-        double[] ground = [Floor(px, pz), Floor(px - hx, pz - hz), Floor(px + hx, pz - hz), Floor(px - hx, pz + hz), Floor(px + hx, pz + hz)];
-        var floor = WorldCarry.DropHeight(px, pz, hx, hz, item.Height, feet, ground, SolidBounds(px, pz, hx, hz));
-        if (!double.IsFinite(floor))
+        var solids = SolidBounds(site[0], site[1], site[3], site[4]);
+        if (!BrowserExports.PutDownCarry(carry, site, PlayerHeightOnGround, _packet.Body.KneeHeight, solids))
         {
             Notice("Não há espaço para colocar o objeto aqui.");
             return;
         }
-        // The journal keeps millimetres; placing the same values keeps every client identical.
-        double x = Math.Round(px, 3), y = Math.Round(floor - item.Bottom, 3), z = Math.Round(pz, 3);
-        var place = (Translation: ToGraphics(x, y, z), Rotation: Turned(site[2]));
+        var place = (Translation: ToGraphics(carry.X, carry.Y, carry.Z), Rotation: Turned(carry.Yaw));
         _relocations[item.Id] = place;
         item.Set.Place(item.Index, place.Translation, place.Rotation, true);
         FollowRootBall(item);
         EndCarry();
         CutScenery();
-        ShareRelocation(item, x, y, z, site[2]);
+        ShareRelocation(item, carry.X, carry.Y, carry.Z, carry.Yaw);
         Notice("Objeto colocado no chão.");
     }
 
