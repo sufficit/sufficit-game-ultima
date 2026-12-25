@@ -7,7 +7,7 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // Batch each deposit material into the owning terrain chunk so streaming also removes it.
-    private static void AddExcavation(Mesh mesh, int cx, int cz)
+    private void AddExcavation(Mesh mesh, int cx, int cz)
     {
         var records = _world.Ground.Palette.ExcavationFeatures(cx, cz);
         if (records.Length == 0) return;
