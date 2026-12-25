@@ -44,7 +44,7 @@ internal static partial class BrowserExports
         double delta, bool tunnels, double[] obstacles)
     {
         (fx, fz) = PlayerForward(fx, fz);
-        return Drag.Move(_movement, _posture, _surface, _volumes, _palette, _kneeHeight, x, y, z, objectX, objectZ, objectYaw,
+        return Drag.Move(_movement, _posture, _ground.Surface, _ground.Volumes, _ground.Palette, _kneeHeight, x, y, z, objectX, objectZ, objectYaw,
             halfX, halfZ, height, bottom, fx, fz, inputX, inputZ, delta, tunnels, obstacles);
     }
 }

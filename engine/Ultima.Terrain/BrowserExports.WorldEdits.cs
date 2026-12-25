@@ -7,16 +7,14 @@ namespace Ultima.Terrain;
 // the returned brushes touch.
 internal static partial class BrowserExports
 {
-    private static WorldEditJournal _worldEdits = new();
-
     // Replaces the journal with the server's edit list (JSON array) and updates the surface and volumes.
     // Returns the dirtied brushes as [x, z, r, changes geometry (0 or 1)] each.
     [JSExport]
     internal static double[] ReplaceWorldEdits(string json)
     {
         using var document = JsonDocument.Parse(json);
-        var dirty = _worldEdits.Replace(document.RootElement);
-        SyncWorldGeometry();
+        var dirty = _ground.Edits.Replace(document.RootElement);
+        _ground.SyncGeometry();
         return Brushes(dirty);
     }
 
@@ -25,42 +23,36 @@ internal static partial class BrowserExports
     internal static double[] ApplyWorldEdit(string json)
     {
         using var document = JsonDocument.Parse(json);
-        if (WorldEditOp.Parse(document.RootElement) is not { } op || !_worldEdits.Record(op)) return [];
-        if (op.ChangesGeometry) SyncWorldGeometry();
+        if (WorldEditOp.Parse(document.RootElement) is not { } op || !_ground.Edits.Record(op)) return [];
+        if (op.ChangesGeometry) _ground.SyncGeometry();
         return Brushes([op]);
     }
 
     // Applies the painted ground materials, leaving out water already collected (resource ids).
     [JSExport]
-    internal static void SyncWorldPaints(string[] collected) => _palette.SetPaints(_worldEdits.PaintValues(collected.ToHashSet()));
+    internal static void SyncWorldPaints(string[] collected) => _ground.Palette.SetPaints(_ground.Edits.PaintValues(collected.ToHashSet()));
 
     [JSExport]
     internal static bool WorldEditTouchesChunk(int cx, int cz, double x, double z, double r) => WorldEditJournal.TouchesChunk(cx, cz, x, z, r);
 
     // [has height edits, carves or tunnels; has tunnels], as 0 or 1.
     [JSExport]
-    internal static double[] WorldEditState() => [_worldEdits.HasGeometry ? 1 : 0, _worldEdits.HasTunnels ? 1 : 0];
+    internal static double[] WorldEditState() => [_ground.Edits.HasGeometry ? 1 : 0, _ground.Edits.HasTunnels ? 1 : 0];
 
     // The tunnel flag alone, for the movement and camera traces that read it every frame.
-    internal static bool WorldHasTunnels() => _worldEdits.HasTunnels;
+    internal static bool WorldHasTunnels() => _ground.Edits.HasTunnels;
 
     [JSExport]
-    internal static bool WorldCutsScenery(double x, double z) => _worldEdits.CutsScenery(x, z);
+    internal static bool WorldCutsScenery(double x, double z) => _ground.Edits.CutsScenery(x, z);
 
     [JSExport]
-    internal static string WorldCarves() => _worldEdits.CarvesJson();
+    internal static string WorldCarves() => _ground.Edits.CarvesJson();
 
     // The same excavations for the C# scene, without the JSON round trip.
-    internal static IReadOnlyList<WorldEditOp> WorldCarveOps() => _worldEdits.Carves;
+    internal static IReadOnlyList<WorldEditOp> WorldCarveOps() => _ground.Edits.Carves;
 
     [JSExport]
-    internal static string WorldWaterPaints() => _worldEdits.WaterPaintsJson();
-
-    private static void SyncWorldGeometry()
-    {
-        _surface.SetEdits(_worldEdits.EditValues());
-        _volumes.Set(_worldEdits.VolumeValues());
-    }
+    internal static string WorldWaterPaints() => _ground.Edits.WaterPaintsJson();
 
     private static double[] Brushes(IReadOnlyList<WorldEditOp> ops)
     {

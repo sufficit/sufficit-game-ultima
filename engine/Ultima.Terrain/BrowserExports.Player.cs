@@ -40,7 +40,7 @@ internal static partial class BrowserExports
         (_kneeHeight, _footGap, _hipHeight, _femurLength, _tibiaLength, _ankleOffset, _spacing, _shoeOffset) =
             (body.KneeHeight, body.FloorOffset, body.HipHeight, body.FemurLength, body.TibiaLength, body.AnkleHeight + HumanoidBody.SoleClearance,
                 body.LegSpacing, body.ShoeOffset);
-        _remoteAvatars = new(_surface, DefaultBody.FloorOffset, DefaultBody.HipHeight, DefaultBody.FemurLength,
+        _remoteAvatars = new(_ground.Surface, DefaultBody.FloorOffset, DefaultBody.HipHeight, DefaultBody.FemurLength,
             DefaultBody.AnkleHeight + HumanoidBody.SoleClearance, DefaultBody.LegSpacing, DefaultBody.ShoeOffset, _characters);
         Camera.SetDefaultRadius(PlayerCamera.DefaultRadius);
         CameraObstacles.Set([], 0);
@@ -158,7 +158,7 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static bool CanOccupyAuthoredSpawn(double x, double z)
-        => _movement.CanOccupyScenePosition(x, z, _surface.Height(x, z));
+        => _movement.CanOccupyScenePosition(x, z, _ground.Surface.Height(x, z));
 
     [JSExport]
     internal static void SetPlayerPosition(double x, double y, double z)
@@ -190,7 +190,7 @@ internal static partial class BrowserExports
     {
         (forwardX, forwardZ) = PlayerForward(forwardX, forwardZ);
         (MovementResult[0], MovementResult[1], MovementResult[2], MovementResult[3]) = _movement.Advance(
-            x, _posture.FeetAt(y), z, facing, forwardX, forwardZ, keyX, keyZ, analogX, analogZ, sprint, delta, _surface, _volumes, hasTunnels, aimYaw: Camera.AimYaw);
+            x, _posture.FeetAt(y), z, facing, forwardX, forwardZ, keyX, keyZ, analogX, analogZ, sprint, delta, _ground.Surface, _ground.Volumes, hasTunnels, aimYaw: Camera.AimYaw);
         MovementResult[4] = _movement.PivotProgress >= 0 ? 1 : 0;
         // [2] is the body yaw to apply this frame.
         MovementResult[2] = PlayerBodyYaw(facing, MovementResult[2], MovementResult[4] == 1, delta);
@@ -396,5 +396,5 @@ internal static partial class BrowserExports
         if (naturalGait) PlayerGaitPose.DistributeSpineTwist(result, gait);
     }
     private static double Floor(double x, double z, double y, bool useVolume)
-        => useVolume ? _volumes.Floor(x, z, y, _kneeHeight) : _surface.Height(x, z);
+        => useVolume ? _ground.Volumes.Floor(x, z, y, _kneeHeight) : _ground.Surface.Height(x, z);
 }

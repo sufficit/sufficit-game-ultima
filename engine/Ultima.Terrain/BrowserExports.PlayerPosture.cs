@@ -28,14 +28,14 @@ internal static partial class BrowserExports
     {
         var feet = _posture.FeetAt(support);
         var ceiling = !_posture.NeedsJumpCeiling ? double.PositiveInfinity
-            : hasTunnels && _volumes.Near(x, z) ? support : _movement.JumpCeiling(x, z, feet);
+            : hasTunnels && _ground.Volumes.Near(x, z) ? support : _movement.JumpCeiling(x, z, feet);
         var landing = _posture.HasElevatedFeet ? _ledge.Landing : double.NegativeInfinity;
         if (_movement.Speed > .05) _posture.StopDancing();
         // A request on the ground probes the slope behind the player. The ledge jump keeps the travel of its last
         // grounded step: the probe would now sample the floor below the edge.
         PlayerJumpApproach approach = !_posture.JumpPending ? default
             : _posture.Airborne ? _movement.LedgeJumpApproach()
-            : _movement.JumpApproach(x, z, support, _posture.HasElevatedFeet, _surface, _volumes, hasTunnels);
+            : _movement.JumpApproach(x, z, support, _posture.HasElevatedFeet, _ground.Surface, _ground.Volumes, hasTunnels);
         var poweredFlight = _posture.PoweredFlight;
         var wasAirborne = _posture.Airborne;
         _posture.Advance(PostureFrame, support, ceiling, delta, phase, weight, landing, approach);

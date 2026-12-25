@@ -4,14 +4,12 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    private static GrassFootprints _grassFootprints = new();
-
     [JSExport]
     internal static byte[] UpdateGrassFootprints(int x, int z, double elapsed, double wetness, double[] feet)
-        => _grassFootprints.Update(x, z, elapsed, wetness, feet, Height);
+        => _ground.Footprints.Update(x, z, elapsed, wetness, feet, Height);
 
     [JSExport]
-    internal static double DirtCoverage(double x, double y, double z) => _palette.DirtCoverage(x, y, z);
+    internal static double DirtCoverage(double x, double y, double z) => _ground.Palette.DirtCoverage(x, y, z);
 
     [JSExport]
     internal static double[] AdvanceDirtTrackWeather(double moisture, double rain, double seconds)
@@ -22,7 +20,7 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static double[] BuildGrassTile(int tileX, int tileZ, int subdivisions, double worldHalf, int tileSize)
-        => _palette.BuildGrassTile(tileX, tileZ, subdivisions, worldHalf, tileSize);
+        => _ground.Palette.BuildGrassTile(tileX, tileZ, subdivisions, worldHalf, tileSize);
 
     // Near/horizon distances in metres, samples per tile edge, lawn range and samples, compact ribbon flag.
     [JSExport]

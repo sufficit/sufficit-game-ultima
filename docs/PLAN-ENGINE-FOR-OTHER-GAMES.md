@@ -104,12 +104,14 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
 `WorldItemCatalog.Current` still defaults to the garden's items. That reference
 goes away when the content becomes its own project and supplies the catalog.
 
-**Static state** sits in `BrowserExports`: ground, volumes and palette; player
+**Static state** sits in `BrowserExports`: one `WorldGround`; player
 movement, body, feet, posture, ledge and outfit; characters and
-remote avatars; edit journal, grass and scene. It allows one world and one player
+remote avatars; scattered scenery, frame pacing and scene. It allows one world and one player
 per process. A second game can run with that, but a test cannot run two worlds
 side by side until the state belongs to an object. The drag is the first part
 moved: `WorldDragSession` owns one grip and its palms.
+`WorldGround` owns the surface, tunnels, palette, edit journal, visible ground and
+trodden grass of one world; a test keeps two of them side by side.
 
 **Proposed projects**, each depending only on those above it:
 

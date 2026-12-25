@@ -27,6 +27,7 @@ internal static class RulesAndNpcChecks
         TerrainPngChecks.Run(Check);
         TerrainGroundComposerChecks.Run(Check);
         WorldEditJournalChecks.Run(Check);
+        WorldGroundChecks.Run(Check);
         TerrainGrassModelChecks.Run(Check);
         TerrainLawnChecks.Run(Check);
         WorldShrubContactChecks.Run(Check);

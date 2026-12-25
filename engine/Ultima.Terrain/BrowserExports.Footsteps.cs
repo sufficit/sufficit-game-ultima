@@ -13,7 +13,7 @@ internal static partial class BrowserExports
         double rain, double seconds, double windStrength) =>
         Footsteps.Touch(shoe, x, y, z, east, north, wetness, rain,
             (px, pz) => VisibleGroundHeight(px, pz, true, double.NaN),
-            (px, py, pz) => _palette.DirtCoverage(px, py, pz),
+            (px, py, pz) => _ground.Palette.DirtCoverage(px, py, pz),
             (px, pz) => { var wind = WorldWind.At(px, pz, seconds, windStrength); return (wind.East, wind.North); });
 
     [JSExport]

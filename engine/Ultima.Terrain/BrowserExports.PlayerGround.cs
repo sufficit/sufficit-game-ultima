@@ -9,8 +9,8 @@ internal static partial class BrowserExports
         var reach = .165 * _body.Height / 1.75;
         var dx = Math.Sin(yaw) * reach;
         var dz = Math.Cos(yaw) * reach;
-        var toe = _surface.Height(x + dx, z + dz);
-        var heel = _surface.Height(x - dx, z - dz);
+        var toe = _ground.Surface.Height(x + dx, z + dz);
+        var heel = _ground.Surface.Height(x - dx, z - dz);
         if (Math.Max(Math.Abs(toe - ground), Math.Abs(heel - ground)) < .001) return ground;
         var inclination = Math.Atan2(heel - toe, 2 * reach);
         // Steep lips are handled separately by the obstacle support query.

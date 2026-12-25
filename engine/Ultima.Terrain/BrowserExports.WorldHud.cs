@@ -56,7 +56,7 @@ internal static partial class BrowserExports
         {
             var east = x + column * RadarSpacing - half;
             var north = z + half - row * RadarSpacing;
-            var height = _surface.Height(east, north);
+            var height = _ground.Surface.Height(east, north);
             var offset = (row * RadarSamples + column) * 2;
             result[offset] = (byte)Math.Clamp(Math.Round(height * 2 + 64), 0, 255);
             result[offset + 1] = (byte)(Math.Abs(east - TerrainSurface.PathOffset(north)) < 2 ? 1 : 0);
