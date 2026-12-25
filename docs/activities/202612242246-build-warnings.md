@@ -41,4 +41,15 @@ Not changed: the two Node deprecation warnings come from the official actions at
 
 ## Validation and delivery
 
-- Pending: the Pages workflow on the branch `game/build-warnings`.
+- [Pages workflow 51705049068](https://github.com/sufficit/sufficit-game-ultima/actions/runs/51705049068),
+  started by hand (`workflow_dispatch`) on the branch `game/build-warnings`, succeeded on commit
+  `945d92c195e5d06e8d4b012031a2dc8280b5c574` (this change on top of `3999907`): `file-size`, `build`, the
+  five `release-check` jobs and `package-pages` passed, and `deploy` was skipped because the workflow
+  publishes only from `main`. The commit that adds this paragraph changes only this record.
+- The full log of every job, fetched in byte ranges again, has no `CA1416`, no `CS8602` or `CS8604`, no
+  `##[warning]` line and no hint about `master`; the JavaScript suite ran on Node 24.24.0 without the
+  `MockTimers` notice, the screenshot upload kept `retention-days: 5`, and GitHub attached no annotation
+  to any job that ran.
+- What remains is the `DEP0005` notice of `Buffer()` that comes from inside the official artifact actions
+  (see the table), printed by the five `release-check` jobs and by `package-pages`. `deploy` did not run on
+  the branch, so its `DEP0040` notice was not observed in this run.
