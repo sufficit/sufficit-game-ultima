@@ -11,11 +11,8 @@ internal sealed class WorldItemCatalog
         foreach (var item in items) _items.Add(item.Id, item);
     }
 
-    /// <summary>
-    /// The catalog the engine's rules read. This default is the engine's only reference to the garden's items;
-    /// it goes away when the game becomes a project of its own and supplies its catalog at start.
-    /// </summary>
-    internal static WorldItemCatalog Current { get; } = WorldGardenItems.Create();
+    /// <summary>The catalog the engine's rules read.</summary>
+    internal static WorldItemCatalog Current => WorldContent.Current.Items;
 
     internal WorldItem? Find(string id) => _items.GetValueOrDefault(id);
 }

@@ -8,6 +8,5 @@ namespace Ultima.Terrain;
 internal sealed record WorldCast(string PlayerModel, string GuideModel, string CompanionModel, double GuideX, double GuideZ,
     double CompanionHomeX, double CompanionHomeZ, string PlayerSpeaker, string CompanionSpeaker)
 {
-    // The engine's only reference to the garden's cast: it goes away when the game becomes a project of its own.
-    internal static WorldCast Current { get; } = WorldGardenCast.Create();
+    internal static WorldCast Current => WorldContent.Current.Cast;
 }

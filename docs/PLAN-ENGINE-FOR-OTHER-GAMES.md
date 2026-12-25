@@ -101,8 +101,10 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
   scene still draws exactly one guide and one companion.
 - Scene: the lantern and bush files.
 
-`WorldItemCatalog.Current` still defaults to the garden's items. That reference
-goes away when the content becomes its own project and supplies the catalog.
+`WorldContent` joins the items, rules, characters and scenery of one game, and
+`WorldContent.Use` replaces them in one step at start; a test does it. Its default
+is the engine's only reference to the garden's content; it goes away when the
+content becomes its own project. The content is one per process.
 
 **Static state** sits in `BrowserExports`: one `WorldSession` and one
 `PlayerSession`, plus reused result buffers. It allows one world and one player

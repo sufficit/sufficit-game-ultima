@@ -8,6 +8,5 @@ namespace Ultima.Terrain;
 internal sealed record WorldRules(double TalkRadius, double LanternReach, double LanternReachHeight, double MapRange,
     string TooFar, string AlreadyCollected)
 {
-    // The engine's only reference to the garden's rules: it goes away when the game becomes a project of its own.
-    internal static WorldRules Current { get; } = WorldGardenRules.Create();
+    internal static WorldRules Current => WorldContent.Current.Rules;
 }

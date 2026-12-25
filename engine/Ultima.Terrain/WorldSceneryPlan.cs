@@ -6,8 +6,7 @@ internal static class WorldSceneryPlan
 {
     internal const int SettingsSize = 7;
 
-    // The engine's only reference to the garden's scenery: it goes away when the game becomes a project of its own.
-    private static readonly WorldScenery Current = WorldGardenScenery.Create();
+    private static WorldScenery Current => WorldContent.Current.Scenery;
 
     /// <summary>Assets the standard scenery style scatters, in catalog order.</summary>
     internal static string[] Standard => Current.Standard;
