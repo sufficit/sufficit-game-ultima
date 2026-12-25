@@ -46,19 +46,28 @@ internal sealed partial class GraphicsGameScene
     // Same palette texture as the Babylon.js chunks: 128 texels for the 32 m chunk (0.25 m each) plus a 4 texel gutter
     // sampled from the neighbours, so edges match across chunks.
     private const int PaletteTexels = 128, PaletteGutter = 4;
-    // With the material tiles the texture is 512 texels plus a 16 texel gutter (DETAIL_TEX in the Babylon.js game).
-    private const int DetailTexels = 512, DetailGutter = PaletteGutter * DetailTexels / PaletteTexels, GroundMaterials = 2;
 
-    private byte[]? _groundTiles;
-    private int _tileSize;
+    // The ground tiles, shared by every chunk: grass, dirt and, when it loaded, the lawn surface.
+    private Texture[]? _groundTiles;
 
     /// <summary>
-    /// Switches the ground to the detailed materials: grass and dirt tiles (RGBA, <paramref name="tileSize"/> squared each)
-    /// blended by the palette masks. Rebuilds the window so every chunk gets the new texture.
+    /// Switches the ground to the detailed materials: grass, dirt and optional lawn tiles (RGBA,
+    /// <paramref name="tileSize"/> squared each), repeated by the GPU and blended by the palette masks.
+    /// Rebuilds the window so every chunk gets the new material.
     /// </summary>
     internal void UseGroundTiles(byte[] tiles, int tileSize)
     {
-        (_groundTiles, _tileSize) = (tiles, tileSize);
+        string[] names = ["ground-grass", "ground-dirt", "ground-lawn"];
+        var bytes = tileSize * tileSize * 4;
+        var count = Math.Min(names.Length, tiles.Length / bytes);
+        if (count < 2) throw new ArgumentException("The grass and dirt tiles are required.", nameof(tiles));
+        var textures = new Texture[count];
+        for (var i = 0; i < count; i++)
+        {
+            var image = Image.FromPixels(tileSize, tileSize, tiles.AsSpan(i * bytes, bytes), name: names[i]);
+            textures[i] = new Texture { Name = names[i], Image = image, Sampler = new Sampler() };
+        }
+        _groundTiles = textures;
         foreach (var key in _chunks.Keys.ToArray()) RemoveChunk(key);
         FillTerrain();
     }
@@ -72,42 +81,74 @@ internal sealed partial class GraphicsGameScene
         while (StreamTerrain()) { }
     }
 
-    // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour, with
-    // the material tiles once they are loaded. The first image row is the chunk's smallest Z, where V is 0, so V is not mirrored.
+    // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour and,
+    // once the tiles are loaded, the tiles layered over it by a splat of the same size.
+    // The first image row is the chunk's smallest Z, where V is 0, so V is not mirrored.
     private Material ChunkMaterial(int cx, int cz)
     {
-        var detailed = _groundTiles is not null;
-        var (texels, gutter) = detailed ? (DetailTexels, DetailGutter) : (PaletteTexels, PaletteGutter);
-        var size = texels + 2 * gutter;
-        var pixels = _world.Ground.Palette.Rasterize(cx, cz, PaletteTexels, PaletteGutter, detailed);
-        if (detailed)
+        const int size = PaletteTexels + 2 * PaletteGutter;
+        var tiles = _groundTiles;
+        var planes = _world.Ground.Palette.Rasterize(cx, cz, PaletteTexels, PaletteGutter, tiles is not null);
+        var material = new Material { Name = $"ground-{cx}-{cz}", MetallicFactor = 0, RoughnessFactor = GroundRoughness };
+        // The layers share the sampler of layer 0, which must repeat; the gutter keeps the palette's own edges apart.
+        var palette = ChunkTexture($"palette-{cx}-{cz}", planes.AsSpan(0, size * size * 4),
+            tiles is null ? TextureWrap.ClampToEdge : TextureWrap.Repeat);
+        if (tiles is null)
         {
-            const double metresPerTexel = (double)TerrainSurface.Chunk / DetailTexels;
-            const double fromCenter = TerrainSurface.Chunk / 2d + DetailGutter * metresPerTexel;
-            var origin = (cx * TerrainSurface.Chunk - fromCenter, cz * TerrainSurface.Chunk - fromCenter);
-            pixels = TerrainGroundComposer.Compose(pixels, PaletteTexels + 2 * PaletteGutter, _groundTiles, _tileSize,
-                GroundMaterials, size, origin, metresPerTexel);
+            material.BaseColorTexture = palette;
+            return material;
         }
-        var image = Image.FromPixels(size, size, pixels.AsSpan(0, size * size * 4), name: $"palette-{cx}-{cz}");
-        var texture = new Texture
+
+        var lawn = tiles.Length > 2;
+        var layers = new TerrainLayers
         {
-            Name = image.Name,
-            Image = image,
-            Sampler = new Sampler { WrapS = TextureWrap.ClampToEdge, WrapT = TextureWrap.ClampToEdge },
+            Splat = ChunkTexture($"splat-{cx}-{cz}", TerrainGroundSplat.Weights(planes, size, lawn), TextureWrap.ClampToEdge),
         };
-        float scale = (float)texels / size, offset = (float)gutter / size;
-        return new Material
+        layers.Layers.Add(new TerrainLayer { Name = "palette", BaseColor = palette, Roughness = GroundRoughness });
+        layers.Layers.Add(TileLayer(tiles[0], cx, cz, TerrainGroundSplat.TileMetres));
+        layers.Layers.Add(TileLayer(tiles[1], cx, cz, TerrainGroundSplat.TileMetres));
+        if (lawn)
         {
-            Name = $"ground-{cx}-{cz}",
-            BaseColorTexture = new TextureReference
+            // The Babylon.js tint (.95, 1.12, .94), there applied to sRGB values, in linear light.
+            var surface = TileLayer(tiles[2], cx, cz, TerrainGroundSplat.LawnMetres);
+            surface.Color = new(.893f, 1.283f, .873f);
+            layers.Layers.Add(surface);
+        }
+        material.Terrain = layers;
+        return material;
+    }
+
+    private const float GroundRoughness = .92f;
+
+    private static TextureReference ChunkTexture(string name, ReadOnlySpan<byte> pixels, TextureWrap wrap)
+    {
+        const int size = PaletteTexels + 2 * PaletteGutter;
+        const float scale = (float)PaletteTexels / size, offset = (float)PaletteGutter / size;
+        return new TextureReference
+        {
+            Texture = new Texture
             {
-                Texture = texture,
-                Transform = new TextureTransform(new Vector2(offset, offset), 0, new Vector2(scale, scale)),
+                Name = name,
+                Image = Image.FromPixels(size, size, pixels, name: name),
+                Sampler = new Sampler { WrapS = wrap, WrapT = wrap },
             },
-            MetallicFactor = 0,
-            RoughnessFactor = .92f,
+            Transform = new TextureTransform(new Vector2(offset, offset), 0, new Vector2(scale, scale)),
         };
     }
+
+    // A shared tile over one chunk, started where the neighbouring chunk's pattern ends.
+    private static TerrainLayer TileLayer(Texture tile, int cx, int cz, double metres) => new()
+    {
+        Name = tile.Name,
+        BaseColor = new TextureReference
+        {
+            Texture = tile,
+            Transform = new TextureTransform(new Vector2((float)TerrainGroundSplat.Phase(cx, metres),
+                (float)TerrainGroundSplat.Phase(cz, metres)), 0, Vector2.One),
+        },
+        Roughness = GroundRoughness,
+        Scale = new Vector2((float)(TerrainSurface.Chunk / metres)),
+    };
 
     // Keeps the window centred on the player: drops chunks that left it and builds the nearest missing chunk.
     // Returns whether it built one; the frame loop calls it once per frame so building never stalls a frame for long.

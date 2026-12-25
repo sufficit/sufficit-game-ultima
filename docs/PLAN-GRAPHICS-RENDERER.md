@@ -68,16 +68,16 @@ until the maintainer says otherwise:
    - Done so far, with evidence in [the terrain activity](activities/202612041900-graphics-renderer-terrain.md): the streamed
      chunk window, palette and detailed ground textures, surface edits and the
      light calibration against Babylon.js.
-   - Not yet: the lawn and stony surface layers that `game-ground-lawn.js`
-     adds in Babylon.js (owned by the grass session), world paint updates
-     after start, carves and tunnels.
+   - Ground layers done (`TerrainGroundSplat`): the GPU repeats the grass, dirt
+     and lawn tiles over the palette by a splat per chunk. Not yet: the stony
+     surface that `game-ground-lawn.js` adds in Babylon.js.
 4. In progress. Placements and props: catalog glTF assets, instancing, lanterns
    and point lights, collectible highlights.
    - Done so far, with evidence in [the placements and props activity](activities/202612020330-graphics-renderer-placements-and-props.md):
      catalog placements (signed catalog, canonical size, parity with
      Babylon.js), garden lanterns with point lights, scattered catalog
      scenery, pines and boulders from the C# descriptors, tint.
-   - Not yet: uploaded assets and collectible highlights.
+   - Collectible highlights done (`GraphicsGameScene.Hover.cs`). Not yet: uploaded assets.
 5. In progress. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.
    - Remote players done, stand-in bodies until the wanderer model: the live session's joins, leaves and

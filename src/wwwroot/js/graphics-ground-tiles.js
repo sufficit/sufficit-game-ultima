@@ -1,7 +1,7 @@
 // Decodes the ground material tiles (grass, dirt, lawn) for the Sufficit.Graphics game scene: the browser decodes WebP,
-// C# composes the chunk textures (TerrainGroundComposer). Works in the rendering worker and on the main thread.
-// Tiles are 64 by 64 texels, with repetition chosen by the terrain composer.
-export const tileSize = 64;
+// the GPU repeats and blends them over each chunk (TerrainGroundSplat). Works in the rendering worker and on the main thread.
+// Tiles are 256 by 256 texels, the size of the grass and dirt files.
+export const tileSize = 256;
 
 export async function loadGroundTiles(base) {
     const names = ['grass', 'dirt', 'lawn'];
