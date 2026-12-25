@@ -17,6 +17,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Ultima" />
     <InternalsVisibleTo Include="Ultima.Content" />
+    <InternalsVisibleTo Include="Ultima.Graphics" />
     <InternalsVisibleTo Include="Ultima.Terrain" />
     <InternalsVisibleTo Include="RulesSmoke" />
   </ItemGroup>

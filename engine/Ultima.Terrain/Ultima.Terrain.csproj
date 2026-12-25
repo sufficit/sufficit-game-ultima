@@ -21,7 +21,9 @@
   <ItemGroup>
     <!-- Compiled by Ultima.Simulation, which this project references. -->
     <Compile Remove="AnimationTimeline.cs;ObstacleShape.cs;Player*.cs;Terrain*.cs;World*.cs" />
-    <Compile Include="../../src/Environments/*.cs" Link="Environments/%(Filename)%(Extension)" />
+    <!-- Compiled by Ultima.Graphics; only the exports of the scene stay here. -->
+    <Compile Remove="Graphics/Graphics*.cs" />
+    <ProjectReference Include="../Ultima.Graphics/Ultima.Graphics.csproj" />
     <ProjectReference Include="../Ultima.Simulation/Ultima.Simulation.csproj" />
     <ProjectReference Include="../../content/Ultima.Content/Ultima.Content.csproj" />
     <ProjectReference Include="../../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />

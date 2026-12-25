@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The scene over Sufficit.Graphics. It references the simulation and no game content, page or export, so the
+       compiler refuses those here. The sources stay in ../Ultima.Terrain/Graphics and ../../src/Environments. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Ultima.Graphics</AssemblyName>
+    <RootNamespace>Ultima.Terrain.Graphics</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Ultima.Terrain/Graphics/*.cs" Exclude="../Ultima.Terrain/Graphics/BrowserExports*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../src/Environments/*.cs" Link="Environments/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The WebGPU renderer runs only in the browser. -->
+    <SupportedPlatform Include="browser" />
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+      <_Parameter1>browser</_Parameter1>
+    </AssemblyAttribute>
+    <InternalsVisibleTo Include="Ultima" />
+    <InternalsVisibleTo Include="Ultima.Terrain" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.156]" />
+    <PackageReference Include="Sufficit.Graphics" Version="[1.0.156]" />
+    <PackageReference Include="Sufficit.Graphics.WebGpu" Version="[1.0.156]" />
+    <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.156]" />
+    <ProjectReference Include="../Ultima.Simulation/Ultima.Simulation.csproj" />
+    <ProjectReference Include="../../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
+  </ItemGroup>
+</Project>
