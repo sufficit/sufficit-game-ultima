@@ -40,6 +40,13 @@ environment, `terrain.guide` is where the guide stands and `terrain.wanderer` is
 the centre of the companion's patrol. An authored scene has no such places yet,
 and its page does not load the guide's model, so these switches are useful in
 terrain environments for now.
+The optional `content` object changes rules and items for that environment, in
+the Sufficit.Graphics renderer only. `content.rules` accepts `talkRadius`,
+`lanternReach`, `lanternReachHeight`, `mapRange` (metres), `tooFar` and
+`alreadyCollected` (messages). `content.items` is a list by `id` with `name`,
+`size`, `carryKind`, `density`, `fill`, `blocking` (`WhenPlanted`, `Always` or
+`Never`) and `trunkRadius`. Anything left out keeps the garden's value; a new
+`id` adds an item, but not its 3D model.
 Use `solid: true` on visible boxes for ordinary collision and low step
 support. The optional `scene.colliders` array adds invisible
 movement barriers with center `x, y, z` and `width, height, depth` in metres.

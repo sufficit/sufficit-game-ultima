@@ -31,5 +31,27 @@ internal static class EnvironmentMechanicsChecks
             JsonSerializer.Deserialize(moved.TerrainJson(), EnvironmentJson.Default.TerrainSettings)!.Place(cast) ==
             cast with { GuideX = 12, GuideZ = -3, CompanionHomeX = -8, CompanionHomeZ = 20 });
         check("An authored scene sends no terrain", Find("office").TerrainJson().Length == 0);
+
+        var kind = WorldGardenContent.Create();
+        check("The published garden and office change no rule or item",
+            garden.ContentJson().Length == 0 && Find("office").ContentJson().Length == 0);
+        const string changes = """
+            {"rules":{"talkRadius":5,"tooFar":"Chegue mais perto."},
+             "items":[{"id":"prop.stump","name":"Banco","blocking":"Never"},{"id":"office.box","carryKind":1}]}
+            """;
+        var changed = garden with { Content = JsonSerializer.Deserialize(changes, EnvironmentJson.Default.ContentSettings) };
+        var content = JsonSerializer.Deserialize(changed.ContentJson(), EnvironmentJson.Default.ContentSettings)!.Apply(kind);
+        check("An environment changes only the rules it names",
+            changed.IsValid() && content.Rules == kind.Rules with { TalkRadius = 5, TooFar = "Chegue mais perto." });
+        check("An environment changes only the item fields it names, and may add an item",
+            content.Items.Find("prop.stump") == kind.Items.Find("prop.stump")! with { Name = "Banco", Blocking = WorldItemBlocking.Never } &&
+            content.Items.Find("office.box") == new WorldItem("office.box") { CarryKind = 1 } &&
+            content.Items.Find("prop.log") == kind.Items.Find("prop.log"));
+        check("Changing one environment leaves the garden's content alone",
+            kind.Items.Find("prop.stump")!.Name == "Toco" && kind.Items.Find("office.box") is null && kind.Rules.TalkRadius == 3.2);
+        check("Invalid or repeated changes are refused",
+            !(garden with { Content = new(new(TalkRadius: -1)) }).IsValid() &&
+            !(garden with { Content = new(Items: [new("prop.log", Size: 0)]) }).IsValid() &&
+            !(garden with { Content = new(Items: [new("prop.log"), new("prop.log")]) }).IsValid());
     }
 }

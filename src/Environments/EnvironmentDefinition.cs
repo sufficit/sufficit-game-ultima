@@ -9,7 +9,8 @@ using Ultima.Terrain;
 namespace Ultima.Environments;
 
 public sealed record EnvironmentDefinition(string Id, string Name, string Description,
-    TerrainSettings? Terrain, SceneSettings? Scene, WorldMechanics? Mechanics = null)
+    TerrainSettings? Terrain, SceneSettings? Scene, WorldMechanics? Mechanics = null,
+    ContentSettings? Content = null)
 {
     // What the scene receives: empty when the environment states no mechanics and takes those of its kind.
     internal string MechanicsJson() =>
@@ -19,8 +20,12 @@ public sealed record EnvironmentDefinition(string Id, string Name, string Descri
     internal string TerrainJson() =>
         Terrain is null ? "" : JsonSerializer.Serialize(Terrain, EnvironmentJson.Default.TerrainSettings);
 
+    // What the scene receives: empty when the environment keeps the rules and items of its kind.
+    internal string ContentJson() =>
+        Content is null ? "" : JsonSerializer.Serialize(Content, EnvironmentJson.Default.ContentSettings);
+
     internal bool IsValid() =>
-        ValidId(Id) && !string.IsNullOrWhiteSpace(Name) && Name.Length <= 80 &&
+        ValidId(Id) && !string.IsNullOrWhiteSpace(Name) && Name.Length <= 80 && Content?.IsValid() != false &&
         (Terrain is not null ? Scene is null && Terrain.IsValid() : Scene?.IsValid() == true);
 
     internal static bool ValidId(string? value) => value is { Length: >= 1 and <= 64 } &&

@@ -19,11 +19,12 @@ internal static partial class BrowserExports
     /// <paramref name="mechanics"/> is the set the environment states; empty keeps the set of its kind (garden or room).
     /// <paramref name="terrain"/> is the environment's terrain settings, which place the guide and the
     /// companion; empty keeps the garden's places.
+    /// <paramref name="rulesAndItems"/> is what the environment changes in the rules and items; empty changes nothing.
     /// </summary>
     [JSExport]
     internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio,
         bool gpuTiming, string assetBase, double epochMs, string authoredScene, string profile, double lampScale, double lampDayRatio,
-        int features, string? mechanics, string? terrain)
+        int features, string? mechanics, string? terrain, string? rulesAndItems)
     {
         var authored = authoredScene.Length == 0 ? null :
             JsonSerializer.Deserialize(authoredScene, EnvironmentJson.Default.SceneSettings);
@@ -38,6 +39,12 @@ internal static partial class BrowserExports
             var settings = JsonSerializer.Deserialize(terrain, EnvironmentJson.Default.TerrainSettings);
             if (settings?.IsValid() != true) throw new InvalidDataException("Invalid terrain environment.");
             content = content with { Cast = settings.Place(content.Cast) };
+        }
+        if (!string.IsNullOrEmpty(rulesAndItems))
+        {
+            var changes = JsonSerializer.Deserialize(rulesAndItems, EnvironmentJson.Default.ContentSettings);
+            if (changes?.IsValid() != true) throw new InvalidDataException("Invalid environment rules or items.");
+            content = changes.Apply(content);
         }
         WorldContent.Use(content);
         var scene = new GraphicsGameScene(_world, _player, authored) { AssetBase = assetBase };

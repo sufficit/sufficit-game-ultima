@@ -58,10 +58,11 @@ numbers, so it stays unproven until every row has a result on named hardware.
 5. In progress. **Mechanics per situation.** `WorldMechanics` states carrying, the guide and the companion. Each
    environment names its own set in the catalog (`mechanics`); one that names none takes the garden's or the room's.
    A terrain environment also places its own guide and companion (`terrain.guide`, `terrain.wanderer`); an authored
-   room has no such places yet. Items, rules and character models are still the garden's in every room. The content
-   is still one value per program, replaced when the scene starts. Babylon.js ignores `mechanics`.
+   room has no such places yet. An environment may change rules and items
+   (`content`); the published ones change none. Character models are still the garden's in every room. The content
+   is still one value per program, replaced when the scene starts. Babylon.js ignores `mechanics` and `content`.
 
-Next action: let an environment name its own items and rules, and see checkpoint 4 on a real GPU.
+Next action: let an environment name its own character models, and see checkpoint 4 on a real GPU.
 
 ## Friction run (2026-12-25)
 

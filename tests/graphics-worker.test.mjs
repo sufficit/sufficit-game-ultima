@@ -77,8 +77,9 @@ test('the switches of the player reach the engine at the start and while playing
         ApplyGraphicsOptions: (...inputs) => { applied.push(inputs); return true; },
     });
     await worker.send({ type: 'init', canvas: {}, size: { width: 800, height: 600, ratio: 1 }, authoredScene: 'office', features: 1023,
-        mechanics: '{"carry":true}', terrain: '{"halfSize":64}' });
-    assert.deepEqual(started[0].slice(-3), [1023, '{"carry":true}', '{"halfSize":64}'], 'the environment\'s mechanics and terrain come last');
+        mechanics: '{"carry":true}', terrain: '{"halfSize":64}', content: '{"items":[]}' });
+    assert.deepEqual(started[0].slice(-4), [1023, '{"carry":true}', '{"halfSize":64}', '{"items":[]}'],
+        'the environment\'s mechanics, terrain and content come last');
     await worker.send({ type: 'settings', id: 7, levels: [1, 100, 1, 100, 0, 509] });
     assert.deepEqual(applied, [[1, 100, 1, 100, 0, 509]]);
     assert.deepEqual(worker.posted.at(-1), { type: 'answer', id: 7, json: 'true' });

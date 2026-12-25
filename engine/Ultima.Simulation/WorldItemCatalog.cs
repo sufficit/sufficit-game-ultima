@@ -14,5 +14,13 @@ public sealed class WorldItemCatalog
     /// <summary>The catalog the engine's rules read.</summary>
     internal static WorldItemCatalog Current => WorldContent.Current.Items;
 
+    /// <summary>A copy of this catalog where <paramref name="items"/> replace those with their ids or join them.</summary>
+    internal WorldItemCatalog With(IEnumerable<WorldItem> items)
+    {
+        var copy = new WorldItemCatalog([.. _items.Values]);
+        foreach (var item in items) copy._items[item.Id] = item;
+        return copy;
+    }
+
     internal WorldItem? Find(string id) => _items.GetValueOrDefault(id);
 }
