@@ -81,9 +81,10 @@ internal sealed partial class GraphicsGameScene
         var rotations = new List<Quaternion>();
         var scales = new List<Vector3>();
         // The same resumable loop as the Babylon.js placer: batches until the count or the attempt budget runs out.
+        var values = new double[TerrainScatter.Header + TerrainScatter.Batch * TerrainScatter.Channels];
         while (translations.Count < total && remaining > 0)
         {
-            var values = BrowserExports.ScatterBatch(state, (int)Math.Min(TerrainScatter.Batch, total - translations.Count), (int)remaining,
+            TerrainScatter.Fill(values, _world.Ground.Surface, (uint)state, (int)Math.Min(TerrainScatter.Batch, total - translations.Count), (int)remaining,
                 plan[9] == 1, plan[10] == 1, GuideX, GuideZ, plan[3], plan[4], plan[5], plan[6], plan[7], plan[8]);
             (state, remaining) = (values[0], values[1]);
             var last = 3 + (int)values[2] * 6;

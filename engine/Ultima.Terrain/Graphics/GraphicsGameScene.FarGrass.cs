@@ -38,7 +38,7 @@ internal sealed partial class GraphicsGameScene
             else if (node is not null) node.Visible = FarGrassShows(key, near * .64, range);
         }
         if (next is not { } tile) return;
-        var samples = BrowserExports.BuildGrassTile(tile.X, tile.Z, (int)quality[3], WorldHalf, FarGrassTile);
+        var samples = _world.Ground.Palette.BuildGrassTile(tile.X, tile.Z, (int)quality[3], WorldHalf, FarGrassTile);
         if (samples.Length == 0)
         {
             _farGrass[tile] = null;

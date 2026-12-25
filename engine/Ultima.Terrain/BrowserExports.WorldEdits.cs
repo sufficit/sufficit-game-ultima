@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices.JavaScript;
-using System.Text.Json;
 
 namespace Ultima.Terrain;
 
@@ -10,23 +9,11 @@ internal static partial class BrowserExports
     // Replaces the journal with the server's edit list (JSON array) and updates the surface and volumes.
     // Returns the dirtied brushes as [x, z, r, changes geometry (0 or 1)] each.
     [JSExport]
-    internal static double[] ReplaceWorldEdits(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        var dirty = _world.Ground.Edits.Replace(document.RootElement);
-        _world.Ground.SyncGeometry();
-        return Brushes(dirty);
-    }
+    internal static double[] ReplaceWorldEdits(string json) => _world.Ground.ReplaceEdits(json);
 
     // Records one server op (JSON object). Returns its brush, or nothing when it is not a surface edit.
     [JSExport]
-    internal static double[] ApplyWorldEdit(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        if (WorldEditOp.Parse(document.RootElement) is not { } op || !_world.Ground.Edits.Record(op)) return [];
-        if (op.ChangesGeometry) _world.Ground.SyncGeometry();
-        return Brushes([op]);
-    }
+    internal static double[] ApplyWorldEdit(string json) => _world.Ground.ApplyEdit(json);
 
     // Applies the painted ground materials, leaving out water already collected (resource ids).
     [JSExport]
@@ -53,12 +40,4 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static string WorldWaterPaints() => _world.Ground.Edits.WaterPaintsJson();
-
-    private static double[] Brushes(IReadOnlyList<WorldEditOp> ops)
-    {
-        var values = new double[ops.Count * 4];
-        for (var i = 0; i < ops.Count; i++)
-            (values[i * 4], values[i * 4 + 1], values[i * 4 + 2], values[i * 4 + 3]) = (ops[i].X, ops[i].Z, ops[i].R, ops[i].ChangesGeometry ? 1 : 0);
-        return values;
-    }
 }

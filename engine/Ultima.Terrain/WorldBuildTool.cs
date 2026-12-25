@@ -67,6 +67,19 @@ internal sealed class WorldBuildTool
     }
 
     /// <summary>The tool settings as the renderer reports them (<c>game.build.state()</c>).</summary>
+    internal string StateJson()
+    {
+        using var stream = new MemoryStream();
+        using (var json = new Utf8JsonWriter(stream))
+        {
+            json.WriteStartObject();
+            WriteState(json);
+            json.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    // Writes the same settings into an object the caller opened.
     internal void WriteState(Utf8JsonWriter json)
     {
         json.WriteString("mode", Mode);

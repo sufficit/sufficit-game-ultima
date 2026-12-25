@@ -26,9 +26,5 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] GrassQuality(string species, string density, bool constrained, string graphicsStyle,
         int densityLevel, int nearPercent, int horizonPercent)
-    {
-        var detail = WorldTerrainQuality.Grass(species, density, constrained, graphicsStyle, densityLevel, nearPercent, horizonPercent);
-        return [detail.NearRange, detail.Horizon, detail.NearDivisions, detail.FarDivisions,
-            detail.LawnRange, detail.LawnDivisions, detail.Compact ? 1 : 0];
-    }
+        => WorldTerrainQuality.GrassValues(species, density, constrained, graphicsStyle, densityLevel, nearPercent, horizonPercent);
 }

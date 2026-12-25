@@ -18,4 +18,13 @@ internal static class WorldTerrainQuality
             (constrained ? 15 : 20) + densityOffset, constrained ? 12 : 15,
             (constrained ? 5.5 : 8) * nearScale, (constrained ? 4 : 5) + densityOffset / 2, constrained);
     }
+
+    // Near/horizon distances in metres, samples per tile edge, lawn range and samples, compact ribbon flag.
+    internal static double[] GrassValues(string species, string density, bool constrained, string graphicsStyle,
+        int densityLevel, int nearPercent, int horizonPercent)
+    {
+        var detail = Grass(species, density, constrained, graphicsStyle, densityLevel, nearPercent, horizonPercent);
+        return [detail.NearRange, detail.Horizon, detail.NearDivisions, detail.FarDivisions,
+            detail.LawnRange, detail.LawnDivisions, detail.Compact ? 1 : 0];
+    }
 }

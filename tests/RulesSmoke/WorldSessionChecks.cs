@@ -44,5 +44,15 @@ internal static class WorldSessionChecks
             gardenRadar.Length == WorldHud.RadarSamples * WorldHud.RadarSamples * 4 &&
             !WorldRadar.Tile(changed.Ground.Surface, 16, 16).AsSpan().SequenceEqual(levelRadar) &&
             WorldRadar.Tile(untouched.Ground.Surface, 16, 16).AsSpan().SequenceEqual(gardenRadar));
+
+        var editedWorld = new WorldSession();
+        var height = untouched.Ground.Surface.Height(16, 16);
+        var brush = editedWorld.Ground.ApplyEdit("{\"kind\":\"sculpt\",\"x\":16,\"z\":16,\"r\":6,\"dh\":2,\"rev\":1}");
+        check("A server edit reshapes only the world that received it",
+            brush.AsSpan().SequenceEqual([16d, 16, 6, 1]) && editedWorld.Ground.Edits.HasGeometry &&
+            editedWorld.Ground.Surface.Height(16, 16) != height &&
+            !untouched.Ground.Edits.HasGeometry && untouched.Ground.Surface.Height(16, 16) == height);
+        check("An op that is not a surface edit leaves the ground alone",
+            editedWorld.Ground.ApplyEdit("{\"kind\":\"place\",\"uid\":\"a\"}").Length == 0);
     }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Ultima.Terrain;
 
 // The ground of one world: its surface, tunnels, colors, edit journal, the ground the camera sees and the trodden
@@ -52,6 +54,33 @@ internal sealed class WorldGround
     {
         Surface.SetEdits(Edits.EditValues());
         Volumes.Set(Edits.VolumeValues());
+    }
+
+    // Replaces the journal with the server's edit list (JSON array) and reshapes the ground.
+    // Returns the dirtied brushes as [x, z, r, changes geometry (0 or 1)] each.
+    internal double[] ReplaceEdits(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var dirty = Edits.Replace(document.RootElement);
+        SyncGeometry();
+        return Brushes(dirty);
+    }
+
+    // Records one server op (JSON object). Returns its brush, or nothing when it is not a surface edit.
+    internal double[] ApplyEdit(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        if (WorldEditOp.Parse(document.RootElement) is not { } op || !Edits.Record(op)) return [];
+        if (op.ChangesGeometry) SyncGeometry();
+        return Brushes([op]);
+    }
+
+    private static double[] Brushes(IReadOnlyList<WorldEditOp> ops)
+    {
+        var values = new double[ops.Count * 4];
+        for (var i = 0; i < ops.Count; i++)
+            (values[i * 4], values[i * 4 + 1], values[i * 4 + 2], values[i * 4 + 3]) = (ops[i].X, ops[i].Z, ops[i].R, ops[i].ChangesGeometry ? 1 : 0);
+        return values;
     }
 
     internal bool HasTunnel(int cx, int cz) => Volumes.InChunk(cx, cz).Length != 0;

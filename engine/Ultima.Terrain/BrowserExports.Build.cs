@@ -1,6 +1,4 @@
 using System.Runtime.InteropServices.JavaScript;
-using System.Text;
-using System.Text.Json;
 
 namespace Ultima.Terrain;
 
@@ -24,15 +22,5 @@ internal static partial class BrowserExports
 
     /// <summary>The tool settings as JSON (mode, asset, r, dh, mat, p1).</summary>
     [JSExport]
-    internal static string BuildState()
-    {
-        using var stream = new MemoryStream();
-        using (var json = new Utf8JsonWriter(stream))
-        {
-            json.WriteStartObject();
-            _world.BuildTool.WriteState(json);
-            json.WriteEndObject();
-        }
-        return Encoding.UTF8.GetString(stream.ToArray());
-    }
+    internal static string BuildState() => _world.BuildTool.StateJson();
 }

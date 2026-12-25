@@ -43,7 +43,7 @@ internal sealed partial class GraphicsGameScene
             case "cameraState":
                 return $"{{\"alpha\":{N(_camera.Alpha)},\"beta\":{N(_camera.Beta)},\"radius\":{N(_renderer?.Camera.Radius ?? _camera.Radius)},\"zoom\":{N(_camera.Radius)},\"view\":{View}}}";
             case "build.state":
-                var state = BrowserExports.BuildState().TrimEnd();
+                var state = _world.BuildTool.StateJson();
                 return state[..^1] + $",\"chunks\":{ChunkCount}}}";
             case "heightAt":
                 return N(Math.Round(GroundHeight(Argument(0), Argument(1)) * 100) / 100);

@@ -9,10 +9,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] TouchDirtTrack(int shoe, double x, double y, double z, double east, double north, double wetness,
         double rain, double seconds, double windStrength) =>
-        _world.Footsteps.Touch(shoe, x, y, z, east, north, wetness, rain,
-            (px, pz) => VisibleGroundHeight(px, pz, true, double.NaN),
-            (px, py, pz) => _world.Ground.Palette.DirtCoverage(px, py, pz),
-            (px, pz) => { var wind = WorldWind.At(px, pz, seconds, windStrength); return (wind.East, wind.North); });
+        _world.TouchTrack(shoe, x, y, z, east, north, wetness, rain, seconds, windStrength);
 
     [JSExport]
     internal static void ConfigureDust(double intensity, double spread, double variation) =>

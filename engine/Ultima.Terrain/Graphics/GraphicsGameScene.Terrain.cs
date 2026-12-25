@@ -79,7 +79,7 @@ internal sealed partial class GraphicsGameScene
         var detailed = _groundTiles is not null;
         var (texels, gutter) = detailed ? (DetailTexels, DetailGutter) : (PaletteTexels, PaletteGutter);
         var size = texels + 2 * gutter;
-        var pixels = BrowserExports.RasterizePalette(cx, cz, PaletteTexels, PaletteGutter, detailed);
+        var pixels = _world.Ground.Palette.Rasterize(cx, cz, PaletteTexels, PaletteGutter, detailed);
         if (detailed)
         {
             const double metresPerTexel = (double)TerrainSurface.Chunk / DetailTexels;
@@ -172,6 +172,6 @@ internal sealed partial class GraphicsGameScene
         _volumeChunks.Remove(key);
         Scene.Nodes.Remove(node);
         Scene.Meshes.Remove(node.Mesh!);
-        BrowserExports.ForgetChunkMesh(key.X, key.Z);
+        _world.Ground.Visible.Forget(key.X, key.Z);
     }
 }

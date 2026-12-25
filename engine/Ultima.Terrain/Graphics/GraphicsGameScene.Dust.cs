@@ -16,7 +16,7 @@ internal sealed partial class GraphicsGameScene
                 && value.ValueKind == JsonValueKind.Number ? Math.Clamp(value.GetDouble(), 0, limit) : standard;
         _dustIntensity = Read("intensity", 1, WorldFootsteps.DefaultIntensity);
         _dustVariation = Read("variation", 1, WorldFootsteps.DefaultVariation);
-        BrowserExports.ConfigureDust(_dustIntensity, Read("spread", 1.5, WorldFootsteps.DefaultSpread), _dustVariation);
+        _world.Footsteps.ConfigureDust(_dustIntensity, Read("spread", 1.5, WorldFootsteps.DefaultSpread), _dustVariation);
         _dust?.Configure(_dustIntensity, _dustVariation);
     }
 

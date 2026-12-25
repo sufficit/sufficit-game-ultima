@@ -18,7 +18,7 @@ internal sealed partial class GraphicsGameScene
     private double[]? _grassQuality;
     private int _grassDensity = 50, _grassNear = 100;
 
-    private double[] GrassQuality => _grassQuality ??= BrowserExports.GrassQuality(
+    private double[] GrassQuality => _grassQuality ??= WorldTerrainQuality.GrassValues(
         Humanoid.ResolveBody(null).Species, "dense", true, "", _grassDensity, _grassNear, 100);
 
     private void ApplyGrassOptions(int density, int near)
@@ -80,7 +80,7 @@ internal sealed partial class GraphicsGameScene
             else if (lawn && node is not null) node.Visible = distance <= reach;
         }
         if (next is not { } tile) return false;
-        var samples = BrowserExports.BuildGrassTile(tile.X, tile.Z, divisions, WorldHalf, size);
+        var samples = _world.Ground.Palette.BuildGrassTile(tile.X, tile.Z, divisions, WorldHalf, size);
         var name = $"{(lawn ? "lawn" : "grass")}-tile:{tile.X}:{tile.Z}";
         if (samples.Length == 0) tiles[tile] = null;
         else tiles[tile] = Scene.Add(lawn

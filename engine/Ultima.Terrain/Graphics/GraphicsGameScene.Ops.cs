@@ -32,7 +32,7 @@ internal sealed partial class GraphicsGameScene
                 RelocateOne(json);
                 return;
             default:
-                var brushes = BrowserExports.ApplyWorldEdit(json);
+                var brushes = _world.Ground.ApplyEdit(json);
                 if (brushes.Length > 0) RefreshEdited(brushes);
                 return;
         }
