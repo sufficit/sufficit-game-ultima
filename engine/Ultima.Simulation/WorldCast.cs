@@ -5,7 +5,7 @@ namespace Ultima.Terrain;
 /// the patrolling companion (whose model remote players also wear), where the guide stands and the companion's patrol
 /// is centred, in metres, and the dialogue names of the player and the companion. Any other speaker is the guide.
 /// </summary>
-internal sealed record WorldCast(string PlayerModel, string GuideModel, string CompanionModel, double GuideX, double GuideZ,
+public sealed record WorldCast(string PlayerModel, string GuideModel, string CompanionModel, double GuideX, double GuideZ,
     double CompanionHomeX, double CompanionHomeZ, string PlayerSpeaker, string CompanionSpeaker)
 {
     internal static WorldCast Current => WorldContent.Current.Cast;

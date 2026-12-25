@@ -5,5 +5,5 @@ namespace Ultima.Terrain;
 /// the assets of the standard scenery style, in catalog order, and the limits of the pines (with their attempt budget),
 /// of the loose stones and of the items placed from the workshop.
 /// </summary>
-internal sealed record WorldScenery(string[] Standard, Dictionary<string, double[]> Instances, WorldScatterLimits Pines,
+public sealed record WorldScenery(string[] Standard, Dictionary<string, double[]> Instances, WorldScatterLimits Pines,
     double PineAttempts, WorldScatterLimits LooseStones, WorldScatterLimits Workshop);

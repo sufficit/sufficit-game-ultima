@@ -1,7 +1,7 @@
 namespace Ultima.Terrain;
 
 /// <summary>When an item stops the player.</summary>
-internal enum WorldItemBlocking
+public enum WorldItemBlocking
 {
     /// <summary>Only when someone planted it. Items the game does not define behave this way.</summary>
     WhenPlanted,

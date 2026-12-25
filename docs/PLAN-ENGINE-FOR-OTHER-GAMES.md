@@ -51,10 +51,9 @@ numbers, so it stays unproven until every row has a result on named hardware.
 1. Proposed 2026-12-25. **Boundary.** The [table and project split](#boundary-proposed-2026-12-25)
    below come from a scan of names, asset ids and declared types. The compiler
    has not confirmed them; checkpoint 3 does.
-2. Pending. **Friction run.** Before changing anything, have an agent try to
-   build the second game against the engine as it is, with a fixed brief and a
-   time limit. Output: the list of blockers, ordered by how early they stop the
-   work. This decides the order of the next checkpoints.
+2. Done 2026-12-25 by reading only, on `c2f797a`. **Friction run.** An agent
+   followed the brief below through the code without building anything. Output:
+   the [ordered blockers](#friction-run-2026-12-25).
 3. Pending. **Split.** Move the engine side into its own project, with Ultima's
    content in a second one that depends on it. No behaviour change; RulesSmoke
    and the browser scenarios stay green.
@@ -69,8 +68,30 @@ numbers, so it stays unproven until every row has a result on named hardware.
 7. Pending. **API.** Decide with the maintainer which game definition belongs
    in the HTTP API (for agents working remotely) and which stays in code.
 
-Next action: checkpoint 2, the friction run, with the brief below. It still
-needs the maintainer to say where the game's repository lives and who may see it.
+Next action: blocker 2 of the friction run. Checkpoint 6 still needs the
+maintainer to say where the game's repository lives and who may see it.
+
+## Friction run (2026-12-25)
+
+A game made only of data (an authored scene and a cast) gets as far as the
+characters' states, with the garden still built in. A game with its own C#
+content stopped at its first type. Blockers, by how early they stop the work:
+
+1. **No engine type was public.** Now the content contract is: `WorldContent`
+   and `Use`, `WorldItemCatalog`, `WorldItem`, `WorldItemBlocking`, `WorldRules`,
+   `WorldCast`, `WorldScenery` and `WorldScatterLimits`. `Ultima.Content` lost its
+   access to the engine's internals, so the compiler checks that this is enough.
+2. **The executable always registers the garden**, in `BrowserExports.Content.cs`
+   and `Ultima.Terrain.csproj`. The content project has to be a build choice.
+3. **The page's catalog needs a default environment with terrain**
+   (`EnvironmentCatalog.cs`), so an office alone is refused.
+4. **States share one posture.** Only `working` sits; waiting, queued and away
+   stand alike and differ by the colour of the dot.
+5. **The task label has no "since when"** and follows the body, not the desk.
+
+Not blockers, but guessed: the list of files a page needs, `start` against
+`startHost`, and the `desk`, `station`, `lounge`, `reception`, `slide` and `spot`
+fields of a scene. `WorldCast` still requires one guide and one companion.
 
 ## Boundary (proposed 2026-12-25)
 
@@ -102,9 +123,8 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
 - Scene: the lantern and bush files.
 
 `WorldContent` joins the items, rules, characters and scenery of one game, and
-`WorldContent.Use` replaces them in one step at start; a test does it. Its default
-is the engine's only reference to the garden's content; it goes away when the
-content becomes its own project. The content is one per process.
+`WorldContent.Use` replaces them in one step at start; a test does it. The
+engine has no default content. The content is one per process.
 
 **Static state** sits in `BrowserExports`: one `WorldSession` and one
 `PlayerSession`, plus reused result buffers. It allows one world and one player
@@ -178,8 +198,8 @@ Status (2026-12-02): needs 1 to 3 have a first form in the engine, the
 [scene cast](USAGE-ENVIRONMENTS.md#characters-from-outside-data): a roster handed in as data, seats and
 meeting places declared by the scene, the engine walking characters around the furniture, and a task label
 under each name. The office game embeds the engine in a frame and hands it the cast, so it copies no engine
-source. Still missing: postures driven by state (sitting at the desk), a visible link between two characters,
-and the realistic avatar for cast characters. [Record](activities/202612020330-scene-cast.md)
+source. Sitting while working, the link between two characters and the realistic avatar came later; what is still
+missing is in the [friction run](#friction-run-2026-12-25). [Record](activities/202612020330-scene-cast.md)
 
 Ultima already has a walkable office environment with a mission board
 ([environments](USAGE-ENVIRONMENTS.md)); it is the starting scene, not the game.
