@@ -3,8 +3,9 @@ using Ultima.Models.Core;
 namespace Ultima.Terrain;
 
 // Everything one player carries from step to step: the body, the movement, the feet, the posture and the characters
-// around it. Two players can exist side by side, each in its own session.
-internal sealed partial class PlayerSession
+// around it. Two players can exist side by side, each in its own session. The jump's small variation is drawn from
+// random: a seeded one makes a recorded input repeat exactly, and without one every session varies on its own.
+internal sealed partial class PlayerSession(Random? random = null)
 {
     internal static readonly HumanoidBody DefaultBody = Humanoid.ResolveBody(null);
 
@@ -13,7 +14,7 @@ internal sealed partial class PlayerSession
     internal PlayerMovement Movement { get; private set; } = new(0, 0, 0);
     internal PlayerRemoteAvatars? RemoteAvatars { get; private set; }
     internal PlayerFootContacts Feet { get; private set; } = new();
-    internal PlayerPosture Posture { get; private set; } = new();
+    internal PlayerPosture Posture { get; private set; } = new(random);
     internal PlayerLedgeStance Ledge { get; private set; } = new();
     internal PlayerOutfit Outfit { get; private set; } = new();
     internal PlayerSwingEase SwingEase { get; } = new();
@@ -47,7 +48,7 @@ internal sealed partial class PlayerSession
 
     internal void ResetPosture(double jumpLoadScale)
     {
-        Posture = new() { JumpLoadScale = jumpLoadScale };
+        Posture = new(random) { JumpLoadScale = jumpLoadScale };
         AuthoredLayers.Reset();
         ResetOutfit();
         Ledge = new();

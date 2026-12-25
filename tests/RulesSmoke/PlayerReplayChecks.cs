@@ -1,6 +1,7 @@
 using Ultima.Terrain;
 
 // A recorded input replayed over the generated relief, each time in a new world and a new session.
+// The jump's variation is part of the input, so both sessions draw it from the same seed.
 // Every frame is compared bit by bit, so a difference that cancels out before the end still fails.
 internal static class PlayerReplayChecks
 {
@@ -24,7 +25,7 @@ internal static class PlayerReplayChecks
     private static double[] Replay()
     {
         var world = new WorldGround();
-        var player = new PlayerSession();
+        var player = new PlayerSession(new Random(42));
         player.Configure(PlayerSession.DefaultBody, world.Surface);
         player.ResetPosture();
         player.UseNaturalGait();
