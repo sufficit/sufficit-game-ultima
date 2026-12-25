@@ -4,7 +4,6 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    private static readonly CameraTunnelGround TunnelGround = new();
     private static readonly double[] FirstPersonResult = new double[2];
 
     /// <summary>Registers a chunk mesh loaded from the renderer's cache, in the <c>Build</c> layout.</summary>
@@ -22,11 +21,7 @@ internal static partial class BrowserExports
     /// </summary>
     [JSExport]
     internal static double VisibleGroundHeight(double x, double z, bool exterior, double footY)
-    {
-        var (cx, cz) = TerrainVisibleGround.ChunkAt(x, z);
-        if (_world.Ground.Volumes.InChunk(cx, cz).Length == 0) return _world.Ground.Visible.Height(x, z);
-        return exterior ? _world.Ground.Surface.Height(x, z) : Floor(x, z, footY, !double.IsNaN(footY));
-    }
+        => _world.Ground.VisibleHeight(x, z, exterior, footY, _player.Body.KneeHeight);
 
     /// <summary>
     /// Camera distance allowed from (x, y, z) along the unit direction over <paramref name="length"/>,
@@ -35,14 +30,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double TraceCameraGround(double x, double y, double z, double dx, double dy, double dz,
         double length, double meshHit, bool tunnels, double footY)
-    {
-        var volumes = tunnels
-            ? _world.Ground.Volumes.TraceCamera(x, y, z, dx, dy, dz, meshHit, PlayerCameraTrace.Clearance)
-            : [];
-        TunnelGround.FootY = footY;
-        return PlayerCameraTrace.Limit(x, y, z, dx, dy, dz, length, meshHit, volumes,
-            tunnels ? TunnelGround : _world.Ground.Visible);
-    }
+        => _world.Ground.LimitCamera(x, y, z, dx, dy, dz, length, meshHit, tunnels, footY, _player.Body.KneeHeight);
 
     /// <summary>Clearance the renderer keeps around camera obstacles, in metres.</summary>
     [JSExport]
