@@ -52,12 +52,14 @@ numbers, so it stays unproven until every row has a result on named hardware.
 2. Done 2026-12-25: public content contract (`f768c7a`). Choosing the content
    at build time (`38829ba`) was reverted unpublished: it served a second game.
 3. In progress. **Open a situation directly.** `?world=office` opens the office.
-4. Pending. **Office states.** Blockers 4 and 5 of the friction run.
-5. Pending. **Mechanics per situation.** `WorldContent.Current` is one value for
-   the whole program. List what the garden and the office each need, then let
-   the environment choose it.
+4. In progress. **Office states.** Blockers 4 and 5 are published. The `office-cast` browser scenario passed on the
+   Graphics scene with emulated WebGPU (run 51813734929, 2026-12-25): it proves the label over the desk and its
+   time, not the look or the stance of each state.
+5. In progress. **Mechanics per situation.** `WorldMechanics` states carrying, the guide and the companion. The
+   Graphics scene takes the garden's set in the open world and the room's set in an authored room. Rooms still
+   share one set; the content is still one value per program, replaced when the scene starts. Babylon.js is unchanged.
 
-Next action: test checkpoint 3, then blocker 4.
+Next action: finish checkpoint 5 (the environment names its own mechanics), and see checkpoint 4 on a real GPU.
 
 ## Friction run (2026-12-25)
 

@@ -1,9 +1,11 @@
 namespace Ultima.Terrain;
 
 /// <summary>
-/// Everything one game gives the engine: its items, distances and messages, fixed characters and scattered scenery.
+/// Everything one situation gives the engine: its items, distances and messages, fixed characters, scattered scenery
+/// and optional mechanics.
 /// </summary>
-public sealed record WorldContent(WorldItemCatalog Items, WorldRules Rules, WorldCast Cast, WorldScenery Scenery)
+public sealed record WorldContent(WorldItemCatalog Items, WorldRules Rules, WorldCast Cast, WorldScenery Scenery,
+    WorldMechanics Mechanics)
 {
     /// <summary>
     /// The content the engine reads. The engine has none of its own, so the game calls <see cref="Use"/> first.
@@ -13,7 +15,7 @@ public sealed record WorldContent(WorldItemCatalog Items, WorldRules Rules, Worl
 
     private static WorldContent? current;
 
-    /// <summary>Supplies another game's content; call it at start, before a world is created.</summary>
+    /// <summary>Supplies a situation's content; call it at start, before its scene is created.</summary>
     public static void Use(WorldContent content)
     {
         ArgumentNullException.ThrowIfNull(content);

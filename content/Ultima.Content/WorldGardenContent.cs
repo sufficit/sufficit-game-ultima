@@ -4,5 +4,6 @@ namespace Ultima.Terrain;
 internal static class WorldGardenContent
 {
     internal static WorldContent Create() =>
-        new(WorldGardenItems.Create(), WorldGardenRules.Create(), WorldGardenCast.Create(), WorldGardenScenery.Create());
+        new(WorldGardenItems.Create(), WorldGardenRules.Create(), WorldGardenCast.Create(), WorldGardenScenery.Create(),
+            new WorldMechanics(Carry: true, Guide: true, Companion: true));
 }

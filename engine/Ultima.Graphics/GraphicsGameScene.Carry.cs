@@ -38,7 +38,7 @@ internal sealed partial class GraphicsGameScene
 
     private void ToggleCarry(RayHit? pointer)
     {
-        if (_sim.Frozen || _interior is not null || _action is not null || _world.BuildTool.Mode != "off" ||
+        if (_sim.Frozen || !WorldMechanics.Current.Carry || _action is not null || _world.BuildTool.Mode != "off" ||
             _player is null || !_rigs.TryGetValue(_player, out var rig) || !rig.CanCarry) return;
         if (_held is { Drag: not null })
         {
