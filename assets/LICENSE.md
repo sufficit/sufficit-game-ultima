@@ -53,7 +53,7 @@ work and uses the [repository MIT license](../LICENSE).
 
 ## Authored humanoid motion
 
-The compact animation data in [PlayerAuthoredWalk.cs](../engine/Ultima.Terrain/PlayerAuthoredWalk.cs)
+The compact animation data in [PlayerAuthoredWalk.cs](../engine/Ultima.Simulation/PlayerAuthoredWalk.cs)
 and [character-rest-pose.js](../src/wwwroot/js/character-rest-pose.js) is adapted
 from the CC0 Universal Animation Library packs by Quaternius. The full source
 GLBs are development inputs and are absent from the web build.
@@ -61,17 +61,17 @@ GLBs are development inputs and are absent from the web build.
 | Source pack and clip | Local source file SHA-256 | Adaptation |
 | --- | --- | --- |
 | Universal Animation Library Standard, `Walk_Loop` | `69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997` | Centered upper-body and pelvis curves sampled around the foot contact phase. |
-| Universal Animation Library Standard, `Crouch_Idle_Loop` | `69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997` | Actor-space joint rotation deltas exported by `export-poses` into [PlayerAuthoredPoses.CrouchIdle.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.CrouchIdle.cs). The legs keep the game's contact solve. |
-| Universal Animation Library Standard, `Dance_Loop` | `69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997` | Same export into [PlayerAuthoredPoses.Dance.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.Dance.cs), with the pelvis translation. |
-| Universal Animation Library Standard, `Crouch_Fwd_Loop` | `69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997` | Same export into [PlayerAuthoredPoses.CrouchFwd.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.CrouchFwd.cs), blended in while walking crouched. |
-| Universal Animation Library Standard, `Idle_Talking_Loop` | `69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997` | Same export into [PlayerAuthoredPoses.IdleTalking.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.IdleTalking.cs). |
-| Universal Animation Library 2 Standard, `Idle_FoldArms_Loop` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.IdleFoldArms.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.IdleFoldArms.cs). |
-| Universal Animation Library 2 Standard, `Idle_No_Loop` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.IdleNo.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.IdleNo.cs). |
-| Universal Animation Library 2 Standard, `Yes` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.Yes.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.Yes.cs). |
-| Universal Animation Library 2 Standard, `Farm_Harvest` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.FarmHarvest.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.FarmHarvest.cs), played for the gather action. |
-| Universal Animation Library 2 Standard, `Farm_PlantSeed` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.FarmPlantSeed.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.FarmPlantSeed.cs), played for the dig action, legs included. |
+| Universal Animation Library Standard, `Crouch_Idle_Loop` | `69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997` | Actor-space joint rotation deltas exported by `export-poses` into [PlayerAuthoredPoses.CrouchIdle.cs](../engine/Ultima.Simulation/PlayerAuthoredPoses.CrouchIdle.cs). The legs keep the game's contact solve. |
+| Universal Animation Library Standard, `Dance_Loop` | `69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997` | Same export into [PlayerAuthoredPoses.Dance.cs](../engine/Ultima.Simulation/PlayerAuthoredPoses.Dance.cs), with the pelvis translation. |
+| Universal Animation Library Standard, `Crouch_Fwd_Loop` | `69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997` | Same export into [PlayerAuthoredPoses.CrouchFwd.cs](../engine/Ultima.Simulation/PlayerAuthoredPoses.CrouchFwd.cs), blended in while walking crouched. |
+| Universal Animation Library Standard, `Idle_Talking_Loop` | `69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997` | Same export into [PlayerAuthoredPoses.IdleTalking.cs](../engine/Ultima.Simulation/PlayerAuthoredPoses.IdleTalking.cs). |
+| Universal Animation Library 2 Standard, `Idle_FoldArms_Loop` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.IdleFoldArms.cs](../engine/Ultima.Simulation/PlayerAuthoredPoses.IdleFoldArms.cs). |
+| Universal Animation Library 2 Standard, `Idle_No_Loop` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.IdleNo.cs](../engine/Ultima.Simulation/PlayerAuthoredPoses.IdleNo.cs). |
+| Universal Animation Library 2 Standard, `Yes` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.Yes.cs](../engine/Ultima.Simulation/PlayerAuthoredPoses.Yes.cs). |
+| Universal Animation Library 2 Standard, `Farm_Harvest` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.FarmHarvest.cs](../engine/Ultima.Simulation/PlayerAuthoredPoses.FarmHarvest.cs), played for the gather action. |
+| Universal Animation Library 2 Standard, `Farm_PlantSeed` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Same export into [PlayerAuthoredPoses.FarmPlantSeed.cs](../engine/Ultima.Simulation/PlayerAuthoredPoses.FarmPlantSeed.cs), played for the dig action, legs included. |
 | Universal Animation Library 2 Standard, `LayToIdle` | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Opening supine pose layout, refit to contact points on the dressed Innerscene mesh. |
-| Universal Animation Library 2 Standard, `LayToIdle` (clip) | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Exported by `export-poses` into [PlayerAuthoredPoses.LayToIdle.cs](../engine/Ultima.Terrain/PlayerAuthoredPoses.LayToIdle.cs) and played when standing up from lying on the back. |
+| Universal Animation Library 2 Standard, `LayToIdle` (clip) | `8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8` | Exported by `export-poses` into [PlayerAuthoredPoses.LayToIdle.cs](../engine/Ultima.Simulation/PlayerAuthoredPoses.LayToIdle.cs) and played when standing up from lying on the back. |
 
 ## MakeHuman skin and eyes
 

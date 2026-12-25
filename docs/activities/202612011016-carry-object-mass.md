@@ -8,11 +8,11 @@ includes branches and openings, so its bounds enclose substantial empty volume.
 
 ## Changes
 
-- [Physical asset declarations](../../engine/Ultima.Terrain/WorldAssetPhysics.cs) combine
+- [Physical asset declarations](../../engine/Ultima.Simulation/WorldAssetPhysics.cs) combine
   density in kilograms per cubic metre and the occupied fraction of the scaled model
   bounds. Local dimensions measure mass consistently under rotation and support
   nonuniform scale. The shared gravity constant converts mass to weight in newtons.
-- [Carry rules](../../engine/Ultima.Terrain/WorldCarry.cs) compare weight with the avatar's
+- [Carry rules](../../engine/Ultima.Simulation/WorldCarry.cs) compare weight with the avatar's
   lifting capacity, based on body mass, arm proportions and current vigor. Increased
   effort lengthens the lift, changes the grip and brace, and limits movement pace and
   jump impulse. An object above capacity stays in place.

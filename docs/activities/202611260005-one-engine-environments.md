@@ -14,7 +14,7 @@ after both used the same character rig and C# pose routines.
 - Authored scenes provide materials, geometry, lights, signs and spawn
   data through the [environment catalog](../../src/wwwroot/environments.json).
   The common C# movement sweep takes the office's
-  [solid boxes and traversal bounds](../../engine/Ultima.Terrain/PlayerMovement.Scene.cs).
+  [solid boxes and traversal bounds](../../engine/Ultima.Simulation/PlayerMovement.Scene.cs).
   The same camera and foot probes query the boxes in the rendered scene.
 - Removed the separate office controller and renderer. The selector and
   environment route still open the office separately, with its mission

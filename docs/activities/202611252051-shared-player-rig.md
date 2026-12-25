@@ -11,7 +11,7 @@ contact-driven C# movement and animation.
 - Extracted the [character rig renderer](../../src/wwwroot/js/character-rig.js)
   for use in both environments. It creates the articulated body, mounts
   the signed character parts, and applies the same pose outputs.
-- Interior walking uses the same [C# movement](../../engine/Ultima.Terrain/PlayerMovement.cs),
+- Interior walking uses the same [C# movement](../../engine/Ultima.Simulation/PlayerMovement.cs),
   pivots, foot contacts, limb solver and body pose as the garden. The office
   supplies a flat floor and its own solid-box collision resolver.
 - The office submits one combined pose per frame for the character and camera.

@@ -62,7 +62,7 @@ stay in the plan.
    planned in the Sufficit.Graphics repository
    (`docs/PLAN-WORKER-HOSTING.md`); its worker host shipped in
    Sufficit.Graphics 1.0.98. In Ultima the scene moved into the engine
-   (`engine/Ultima.Terrain/Graphics/GraphicsGameScene*.cs`, compiled into
+   (`engine/Ultima.Graphics/GraphicsGameScene*.cs`, compiled into
    both the worker engine and the Blazor app) and `/graphics-game` now
    starts a module worker (`js/graphics-worker.js`) that boots the engine
    runtime and calls `StartGraphics` with the transferred `OffscreenCanvas`;

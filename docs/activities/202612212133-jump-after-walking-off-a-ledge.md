@@ -24,15 +24,15 @@ Recorded on 2026-12-21 in America/Sao_Paulo, at `main` `435f10f`. It is the deli
 
 ## Changes
 
-- `engine/Ultima.Terrain/PlayerPosture.Jump.cs`: `CoyoteTime` (0.10 s) and `LedgeJumpOpen`.
+- `engine/Ultima.Simulation/PlayerPosture.Jump.cs`: `CoyoteTime` (0.10 s) and `LedgeJumpOpen`.
   `LaunchJump` takes the height it leaves from, and a launch closes the window.
-- `engine/Ultima.Terrain/PlayerPosture.cs`: the window counts down in flight and opens when the
+- `engine/Ultima.Simulation/PlayerPosture.cs`: the window counts down in flight and opens when the
   support leaves the feet other than by a jump. Inside it, a press by a standing character is a
   request like one made on the ground: it launches at once from the falling feet, without the leg
   load, under the standing jump's other rules (headroom above the feet, controls not taken). A
   press after the window is buffered for the touchdown as before. Legs still loading when the
   edge comes take off from the edge with the charge they had gathered.
-- `engine/Ultima.Terrain/PlayerMovement.Airborne.cs` and `BrowserExports.PlayerPosture.cs`:
+- `engine/Ultima.Simulation/PlayerMovement.Airborne.cs` and `BrowserExports.PlayerPosture.cs`:
   `PlayerMovement.LedgeJumpApproach`, the last grounded step's travel on level ground.
 - `tests/RulesSmoke/PlayerLedgeJumpChecks.cs`, nine checks: the window's length, the launch from
   the falling feet, the press one frame too late, whole frames from 30 to 144 FPS, the edge's own

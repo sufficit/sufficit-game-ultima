@@ -12,7 +12,7 @@ model from the first frame.
 
 ## Decision
 
-- `GraphicsStandIn` (engine/Ultima.Terrain/Graphics/GraphicsStandIn.cs) builds a humanoid descriptor
+- `GraphicsStandIn` (engine/Ultima.Graphics/GraphicsStandIn.cs) builds a humanoid descriptor
   from the villager's measurements (`VillagerBase`), with six-segment spheres and no shoulder caps,
   so it is lighter than the villager. The player's stand-in is built on the player's own resolved
   body (`HumanoidBody`, with its skin and hair) in the villager's shirt and trousers; a remote
@@ -28,5 +28,5 @@ model from the first frame.
 - The stand-in is "the final avatar at a lower quality": same build, same colours, same rig. The
   Babylon.js scene keeps its own prototype.
 
-[Rules](../engine/Ultima.Terrain/Graphics/GraphicsStandIn.cs) ·
+[Rules](../engine/Ultima.Graphics/GraphicsStandIn.cs) ·
 [Check](../tests/RulesSmoke/StandInBodyChecks.cs)

@@ -11,7 +11,7 @@ restores solid collision when replayed.
 - Using R, RB or the touch action on a reachable, solid load that is too heavy to
   lift grips it for dragging. Directional input away from the load pulls it along
   the ground. Using the same button releases it.
-- [Ground drag rules](../../engine/Ultima.Terrain/WorldDrag.cs) use mass, grip
+- [Ground drag rules](../../engine/Ultima.Simulation/WorldDrag.cs) use mass, grip
   capacity, surface friction and the grade of the supported footprint. They block
   collisions for the object, while the ordinary movement solver tests the avatar.
   Travel is applied to the pair only when both can move.

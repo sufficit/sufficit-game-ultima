@@ -9,7 +9,7 @@ were retained as the starting point for the motion changes.
 
 ## Changes
 
-- The [C# outfit simulation](../../engine/Ultima.Terrain/PlayerOutfit.cs)
+- The [C# outfit simulation](../../engine/Ultima.Simulation/PlayerOutfit.cs)
   uses damped springs for fore-aft and lateral fabric motion. Actual avatar
   velocity, turn rate, gait phase, and weather drive those springs. The
   motion decays after the player stops.

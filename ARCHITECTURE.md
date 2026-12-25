@@ -50,8 +50,8 @@ The camera reads the selection from the shared C# simulation.
 | [Serviços do navegador](src/Browser) | Mochila, Oficina, diário de diálogos, atualizações e sessão do mundo compartilhado. C# coordena os fluxos. Adaptadores JavaScript acessam APIs como IndexedDB e localStorage. |
 | [Ponte de entrada e cena](src/wwwroot/js/game.js) | Captura entrada do navegador e encaminha comandos. [GAME.JsInterop.cs](src/GAME.JsInterop.cs) recebe eventos do motor para o Blazor. [game-core.js](src/wwwroot/js/game-core.js) mantém a cena, aplica as poses e resolve os raios de câmera, apoio e seleção. |
 | [Terreno em C#](engine/Ultima.Terrain) | Calcula altura, superfície, malhas, escavação volumétrica e [paleta de materiais](app/Terrain/TerrainPalette.cs). [BrowserExports.cs](engine/Ultima.Terrain/BrowserExports.cs) entrega dados de geometria e textura em lote para a cena. |
-| [Simulação em C#](engine/Ultima.Terrain/PlayerMovement.cs) | [PlayerInput](engine/Ultima.Terrain/PlayerInput.cs) combina teclado, toque e gamepad, com a mesma zona morta radial para os dois tipos de analógico. PlayerMovement resolve aceleração, colisão, deslizamento e passagem por volumes. [PlayerPose](engine/Ultima.Terrain/PlayerPose.cs) calcula marcha, expressão, apoio dos pés, tempo de ação e alcance de coleta. [PlayerCamera](engine/Ultima.Terrain/PlayerCamera.cs) resolve entrada, zoom e órbita. Segment masses, center of mass, balance, limb pendulums and fixed stepping come from the [Sufficit.Graphics.Physics](https://www.nuget.org/packages/Sufficit.Graphics.Physics) package; the Player* types only adapt game units and pose channels. |
-| [Céu e clima](engine/Ultima.Terrain/WorldSky.cs) | Calcula as direções horizontal e vertical do Sol e da Lua e a fração iluminada em Greenwich. [WorldWeather](engine/Ultima.Terrain/WorldWeather.cs) define os perfis. O renderizador atualiza a efeméride a cada dez segundos e aplica as transições de clima. |
+| [Simulação em C#](engine/Ultima.Simulation/PlayerMovement.cs) | [PlayerInput](engine/Ultima.Simulation/PlayerInput.cs) combina teclado, toque e gamepad, com a mesma zona morta radial para os dois tipos de analógico. PlayerMovement resolve aceleração, colisão, deslizamento e passagem por volumes. [PlayerPose](engine/Ultima.Simulation/PlayerPose.cs) calcula marcha, expressão, apoio dos pés, tempo de ação e alcance de coleta. [PlayerCamera](engine/Ultima.Simulation/PlayerCamera.cs) resolve entrada, zoom e órbita. Segment masses, center of mass, balance, limb pendulums and fixed stepping come from the [Sufficit.Graphics.Physics](https://www.nuget.org/packages/Sufficit.Graphics.Physics) package; the Player* types only adapt game units and pose channels. |
+| [Céu e clima](engine/Ultima.Simulation/WorldSky.cs) | Calcula as direções horizontal e vertical do Sol e da Lua e a fração iluminada em Greenwich. [WorldWeather](engine/Ultima.Simulation/WorldWeather.cs) define os perfis. O renderizador atualiza a efeméride a cada dez segundos e aplica as transições de clima. |
 | [Modelos em C#](models) | Pacotes de personagens, árvores, rochas e cenário. O [carregador](src/Models/ModelLoader.cs) confere SHA-256 antes de carregar cada pacote e usa marcadores quando o pacote é recusado. |
 | [Servidor](app/UltimaServer.csproj) | Sessões, eventos, validação de comandos e edições, mapa compartilhado e catálogo de assets. |
 
@@ -121,7 +121,7 @@ local calcula o avanço da ação, a expressão, o apoio no terreno e a pose. Se
 jogador encontra uma malha de apoio acima do solo, uma segunda chamada ajusta a
 articulação com essa altura. A prévia e o clique de coleta compartilham a
 resolução do alvo e o limite de alcance.
-[Passo do jogador](engine/Ultima.Terrain/PlayerSession.Step.cs) ·
+[Passo do jogador](engine/Ultima.Simulation/PlayerSession.Step.cs) ·
 [Exportações da simulação](engine/Ultima.Terrain/BrowserExports.Player.cs)
 
 A pose do Andarilho usa a distância percorrida durante a patrulha. Para os
@@ -140,7 +140,7 @@ o corpo e o rótulo dos avatares distantes. Fora do volume visível, desativa
 ambos até que a câmera os alcance novamente ou que entrem no raio próximo.
 A simulação continua atualizando posições e poses. Avatares próximos podem
 projetar sombras na cena mesmo fora do campo de visão.
-[Simulação dos avatares remotos](engine/Ultima.Terrain/PlayerRemoteAvatars.cs)
+[Simulação dos avatares remotos](engine/Ultima.Simulation/PlayerRemoteAvatars.cs)
 
 O C# calcula rotação, zoom, órbita e retorno suave da câmera. Também indexa
 as caixas dos obstáculos no plano do terreno. O adaptador consulta o índice
@@ -161,7 +161,7 @@ superfície triangulada e às malhas de objetos. Ao procurar um piso em um
 túnel, o C# calcula a altura da superfície uma vez por coluna e a reaproveita
 nas sondas verticais. O contorno que determina se a escavação pode receber
 teto também é avaliado em C#.
-[Consultas volumétricas](engine/Ultima.Terrain/TerrainVolumes.cs)
+[Consultas volumétricas](engine/Ultima.Simulation/TerrainVolumes.cs)
 
 ### Texturas do terreno
 

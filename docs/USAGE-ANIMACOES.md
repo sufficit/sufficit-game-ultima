@@ -24,7 +24,7 @@ a mesma paleta e o mesmo esqueleto.
 ## Authored poses
 
 Authored poses come from CC0 clips exported with
-`dotnet run --project tools/Ultima.Tools -- export-poses SOURCE.glb --sha256 HASH --clips A,B --output engine/Ultima.Terrain`.
+`dotnet run --project tools/Ultima.Tools -- export-poses SOURCE.glb --sha256 HASH --clips A,B --output engine/Ultima.Simulation`.
 The command refuses a source whose SHA-256 differs and writes one generated
 `PlayerAuthoredPoses.<Clip>.cs` per clip. Regenerate those files instead of
 editing them, and record the clip in [assets/LICENSE.md](../assets/LICENSE.md#authored-humanoid-motion).
@@ -68,7 +68,7 @@ frente. O pai vem antes do filho, e `root` é o nó do personagem.
 `createJointHierarchy` transforma a lista em pivôs para as malhas.
 `motion` descreve dobradiças e juntas esféricas para orientar a criação
 dos controladores. A hierarquia deste estágio é cinemática.
-[Definições das espécies](../engine/Ultima.Terrain/PlayerAnatomy.cs)
+[Definições das espécies](../engine/Ultima.Simulation/PlayerAnatomy.cs)
 
 ### Humanoid joint map
 
@@ -106,7 +106,7 @@ These are initial authoring limits around the primary flexion axis. The
 locomotion solver will use them when the skinned model is integrated.
 Other rotation axes and species can define their own constraints later.
 
-[Humanoid definitions](../engine/Ultima.Terrain/PlayerAnatomy.Humanoid.cs)
+[Humanoid definitions](../engine/Ultima.Simulation/PlayerAnatomy.Humanoid.cs)
 · [Humanoid rig and terrain validation](activities/202611291511-humanoid-rig-terrain-contact.md)
 
 | Espécie | Referência da altura | Estrutura |

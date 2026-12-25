@@ -38,7 +38,7 @@ The local Standard packs match the hashes already recorded for `Walk_Loop`
 ## Pipeline
 
 The current authored motion stores compact curves in C#
-([PlayerAuthoredWalk.cs](../engine/Ultima.Terrain/PlayerAuthoredWalk.cs))
+([PlayerAuthoredWalk.cs](../engine/Ultima.Simulation/PlayerAuthoredWalk.cs))
 and drives the skin's mapped joints through the gameplay rig. Poses follow
 the same path: sample the mapped bones of each clip relative to the pack's
 rest pose, centre loops, store milliradian keys, and blend them by posture
@@ -48,7 +48,7 @@ weight. Feet, knees, hands and pelvis contacts still come from the C# solve.
 
 1. Done. Research and source selection (table above).
 2. Done. `dotnet run --project tools/Ultima.Tools -- export-poses SOURCE.glb
-   --sha256 HASH --clips A,B --output engine/Ultima.Terrain` writes one
+   --sha256 HASH --clips A,B --output engine/Ultima.Simulation` writes one
    generated partial per clip. The bind poses of the two rigs differ by up to
    140° per joint, so local rotations cannot be copied. The tool stores each
    joint's actor-space delta (animated world rotation times the inverse rest

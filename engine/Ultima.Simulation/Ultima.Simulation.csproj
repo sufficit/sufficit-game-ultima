@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The rules, movement, terrain and world state of the engine. It references no renderer and no browser type, so
-       the compiler refuses either one here. The sources stay in ../Ultima.Terrain and ../../app/Terrain. -->
+       the compiler refuses either one here. The code shared with the server stays in ../../app/Terrain. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Ultima.Simulation</AssemblyName>
@@ -10,8 +10,6 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Ultima.Terrain/AnimationTimeline.cs;../Ultima.Terrain/ObstacleShape.cs" Link="%(Filename)%(Extension)" />
-    <Compile Include="../Ultima.Terrain/Player*.cs;../Ultima.Terrain/Terrain*.cs;../Ultima.Terrain/World*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="../../app/Terrain/*.cs" Link="Shared/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

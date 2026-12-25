@@ -9,8 +9,8 @@ still needed wiring in both places.
 
 The garden and the office now use the [same game loop](../src/wwwroot/js/game-core.js).
 The office geometry and its mission board remain driven by the catalog.
-Walkable scenes use the common [collision sweep](../engine/Ultima.Terrain/PlayerMovement.cs)
-and can supply [solid boxes](../engine/Ultima.Terrain/PlayerMovement.Scene.cs) and traversal bounds.
+Walkable scenes use the common [collision sweep](../engine/Ultima.Simulation/PlayerMovement.cs)
+and can supply [solid boxes](../engine/Ultima.Simulation/PlayerMovement.Scene.cs) and traversal bounds.
 
 ## Decision
 

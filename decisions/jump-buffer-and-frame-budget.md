@@ -36,7 +36,7 @@ stable ids (`dialogue-systems`).
   tunnel flag, and `AvatarPositions()` reuses one array and resizes it only when a player joins or
   leaves. `WorldEditState()` stays for the browser page, which reads it when the world changes.
 
-[Rules](../engine/Ultima.Terrain/PlayerPosture.cs) · [Check](../tests/RulesSmoke/EngineFrameBudgetChecks.cs)
+[Rules](../engine/Ultima.Simulation/PlayerPosture.cs) · [Check](../tests/RulesSmoke/EngineFrameBudgetChecks.cs)
 
 ## Consequences
 

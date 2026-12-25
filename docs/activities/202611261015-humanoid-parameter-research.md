@@ -26,7 +26,7 @@ typed color values.
 
 The [current villager](../../models/Ultima.Models.Characters/Villager.cs)
 builds with fixed height, proportions and colors. The
-[anatomy generator](../../engine/Ultima.Terrain/PlayerAnatomy.cs) already
+[anatomy generator](../../engine/Ultima.Simulation/PlayerAnatomy.cs) already
 accepts a height. The
 [game loop](../../src/wwwroot/js/game-core.js) still uses fixed values
 when it initializes the local player and sets first-person eye height.

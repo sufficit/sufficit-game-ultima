@@ -9,7 +9,7 @@ material pass supplied the fit baseline.
 
 ## Changes
 
-- The [C# outfit controller](../../engine/Ultima.Terrain/PlayerOutfit.cs)
+- The [C# outfit controller](../../engine/Ultima.Simulation/PlayerOutfit.cs)
   gives the shirt, trousers, and hood separate damped springs. Relative
   travel, turning, stride and the weather profile drive horizontal motion.
   Wind adds flutter at rest. Vertical speed and contact drive the jump

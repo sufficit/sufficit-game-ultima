@@ -8,7 +8,7 @@ clarified that a future group mode should control up to five characters.
 
 ## Changes
 
-- The [C# close camera](../../engine/Ultima.Terrain/PlayerCloseCamera.cs)
+- The [C# close camera](../../engine/Ultima.Simulation/PlayerCloseCamera.cs)
   now uses 1.85–3.80 m, tripling the range to 1.95 m. The 2.15 m default
   and 0.08 m scroll step remain. Camera collision still limits distance.
 - The [design decision](../../decisions/camera-framing-and-control-scope.md)

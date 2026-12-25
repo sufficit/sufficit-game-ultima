@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The scene over Sufficit.Graphics. It references the simulation and no game content, page or export, so the
-       compiler refuses those here. The sources stay in ../Ultima.Terrain/Graphics and ../../src/Environments. -->
+       compiler refuses those here. The environment records stay in ../../src/Environments. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Ultima.Graphics</AssemblyName>
@@ -10,7 +10,6 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Ultima.Terrain/Graphics/*.cs" Exclude="../Ultima.Terrain/Graphics/BrowserExports*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="../../src/Environments/*.cs" Link="Environments/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

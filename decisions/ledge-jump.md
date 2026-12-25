@@ -26,7 +26,7 @@ character walked into a fall and a press made after the edge did nothing until t
   grounded step, on level ground (`PlayerMovement.LedgeJumpApproach`): the slope probe would now
   sample the floor below the edge.
 
-[Rules](../engine/Ultima.Terrain/PlayerPosture.cs) · [Check](../tests/RulesSmoke/PlayerLedgeJumpChecks.cs)
+[Rules](../engine/Ultima.Simulation/PlayerPosture.cs) · [Check](../tests/RulesSmoke/PlayerLedgeJumpChecks.cs)
 
 ## Consequences
 

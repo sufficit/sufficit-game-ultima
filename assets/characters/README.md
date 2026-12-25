@@ -272,7 +272,7 @@ checks both URL options and the default shirt fallback.
 ### Garment motion
 
 The shirt, trousers and lowered hood move independently of the bone
-poses. [PlayerOutfit](../../engine/Ultima.Terrain/PlayerOutfit.cs) integrates
+poses. [PlayerOutfit](../../engine/Ultima.Simulation/PlayerOutfit.cs) integrates
 fore-aft, lateral and vertical responses with distinct stiffness and drag
 per piece. Stride, turns and wind drive the free edges. Jump speed drives
 the fabric down at takeoff and up on descent. Touchdown transfers the

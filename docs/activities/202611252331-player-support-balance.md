@@ -10,7 +10,7 @@ during a sidestep, about 62 cm and 45 cm from the body center.
 
 ## Changes
 
-- The [C# foot solver](../../engine/Ultima.Terrain/PlayerFootContacts.cs)
+- The [C# foot solver](../../engine/Ultima.Simulation/PlayerFootContacts.cs)
   uses actual travel to place the next step. A lateral or backward
   movement shortens the stride. In a sidestep, the outward foot leads
   and each foot lands in its own lane.

@@ -13,7 +13,7 @@ amostra do gamepad a cada quadro, mesmo com os eixos em repouso.
   modos. A captura descarta leituras repetidas de eixos, dispara interações
   na borda de pressão, limpa entradas ao perder foco e preserva o primeiro
   dedo no analógico virtual até soltura ou cancelamento.
-- [PlayerInput](../../engine/Ultima.Terrain/PlayerInput.cs) resolve WASD,
+- [PlayerInput](../../engine/Ultima.Simulation/PlayerInput.cs) resolve WASD,
   setas, corrida e os eixos de deslocamento e câmera. Toque e gamepad usam a
   mesma zona morta radial. O motor só lê um novo lote quando o estado muda.
 - O [guia do jogador](../USAGE-JOGO.md#controles) descreve o direcional e

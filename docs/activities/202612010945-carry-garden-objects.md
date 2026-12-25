@@ -10,7 +10,7 @@ outside this session-local mechanic.
 
 - R on the keyboard, RB on a gamepad, and the Pegar touch button lift or set down one
   object at a time. Approach and face a loose log, stump, small stone or uprootable plant.
-- The C# [carry rules](../../engine/Ultima.Terrain/WorldCarry.cs) select a reachable object,
+- The C# [carry rules](../../engine/Ultima.Simulation/WorldCarry.cs) select a reachable object,
   time the lift and reject obstructed or uneven ground when setting it down. The rig bends
   and closes its hands as the object moves into its grip.
 - The [Babylon binding](../../src/wwwroot/js/game-carry.js) moves the original instance

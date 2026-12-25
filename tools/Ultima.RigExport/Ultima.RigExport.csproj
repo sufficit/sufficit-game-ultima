@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../engine/Ultima.Terrain/PlayerAnatomy*.cs" Link="Rig/%(Filename)%(Extension)" />
+    <Compile Include="../../engine/Ultima.Simulation/PlayerAnatomy*.cs" Link="Rig/%(Filename)%(Extension)" />
     <ProjectReference Include="../../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
   </ItemGroup>
 </Project>

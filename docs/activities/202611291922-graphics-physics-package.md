@@ -44,12 +44,12 @@ Its disturbance clock also accumulated the float step.
   [terrain project](../../engine/Ultima.Terrain/Ultima.Terrain.csproj) and
   [RulesSmoke](../../tests/RulesSmoke/RulesSmoke.csproj) reference the
   package with version `1.*`.
-- [PlayerSegmentMass](../../engine/Ultima.Terrain/PlayerSegmentMass.cs),
-  [PlayerBalance](../../engine/Ultima.Terrain/PlayerBalance.cs) and
-  [PlayerLimbPendulums](../../engine/Ultima.Terrain/PlayerLimbPendulums.cs)
+- [PlayerSegmentMass](../../engine/Ultima.Simulation/PlayerSegmentMass.cs),
+  [PlayerBalance](../../engine/Ultima.Simulation/PlayerBalance.cs) and
+  [PlayerLimbPendulums](../../engine/Ultima.Simulation/PlayerLimbPendulums.cs)
   are now adapters over the package. They keep the game pose channels and the
   existing browser exports.
-- [PlayerAnkleSwing](../../engine/Ultima.Terrain/PlayerAnkleSwing.cs) keeps its
+- [PlayerAnkleSwing](../../engine/Ultima.Simulation/PlayerAnkleSwing.cs) keeps its
   foot model: its rest pose is a horizontal sole and its clearance limit
   changes every frame. It uses the package stepper and gravity.
 

@@ -16,7 +16,7 @@ the ground at the foot of the post, against the 0.76 from which the renderer's t
 turning a colour towards white, and the fog scattered the same light over the whole night. The
 maintainer's captures of 2026-12-19 and 2026-12-21 show the result: green saturated ground, white
 spots at the foot of the short posts and a green haze over the garden.
-[Rules](../engine/Ultima.Terrain/WorldLanterns.cs) · [Scene](../engine/Ultima.Terrain/Graphics/GraphicsGameScene.Lanterns.cs)
+[Rules](../engine/Ultima.Simulation/WorldLanterns.cs) · [Scene](../engine/Ultima.Graphics/GraphicsGameScene.Lanterns.cs)
 
 ## Decision
 

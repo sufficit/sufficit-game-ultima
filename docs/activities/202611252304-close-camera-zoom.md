@@ -8,7 +8,7 @@ walk input forwarded mouse movement only.
 
 ## Changes
 
-- The [shared C# close camera](../../engine/Ultima.Terrain/PlayerCloseCamera.cs)
+- The [shared C# close camera](../../engine/Ultima.Simulation/PlayerCloseCamera.cs)
   adjusts the camera distance by 0.08 m per 120 units of wheel input.
   It eases into the new distance and limits the range to 1.85–2.50 m before
   collision is applied.

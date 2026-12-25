@@ -15,16 +15,16 @@
     <Compile Include="../../src/Rules/*.cs" Link="Rules/%(Filename)%(Extension)" />
     <Compile Include="../../src/Missions/*.cs" Link="Missions/%(Filename)%(Extension)" />
     <Compile Include="../../src/Npc/*.cs" Link="Npc/%(Filename)%(Extension)" />
-    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsIris.cs" Link="Graphics/GraphicsIris.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsScatterSet.cs" Link="Graphics/GraphicsScatterSet.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsObstacleShape.cs" Link="Graphics/GraphicsObstacleShape.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsFootprints.cs" Link="Graphics/GraphicsFootprints.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsStepDust.cs" Link="Graphics/GraphicsStepDust.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsRainSplashes.cs" Link="Graphics/GraphicsRainSplashes.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsGrassPress.cs" Link="Graphics/GraphicsGrassPress.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsShrubContact.cs" Link="Graphics/GraphicsShrubContact.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsGrassTile.cs" Link="Graphics/GraphicsGrassTile.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsStandIn.cs" Link="Graphics/GraphicsStandIn.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsIris.cs" Link="Graphics/GraphicsIris.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsScatterSet.cs" Link="Graphics/GraphicsScatterSet.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsObstacleShape.cs" Link="Graphics/GraphicsObstacleShape.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsFootprints.cs" Link="Graphics/GraphicsFootprints.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsStepDust.cs" Link="Graphics/GraphicsStepDust.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsRainSplashes.cs" Link="Graphics/GraphicsRainSplashes.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsGrassPress.cs" Link="Graphics/GraphicsGrassPress.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsShrubContact.cs" Link="Graphics/GraphicsShrubContact.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsGrassTile.cs" Link="Graphics/GraphicsGrassTile.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsStandIn.cs" Link="Graphics/GraphicsStandIn.cs" />
     <Compile Include="../../engine/Ultima.Terrain/BrowserExports*.cs" Link="Terrain/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

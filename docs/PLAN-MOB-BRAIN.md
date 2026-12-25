@@ -48,8 +48,8 @@ retornar) e permitir evoluí-los sem espalhar condicionais pela lógica do mundo
 
 | Área | Onde | O que aproveitar |
 | --- | --- | --- |
-| Movimento e colisão | `engine/Ultima.Terrain/PlayerMovement.cs` | Varredura contra colisores cilíndricos vindos do Babylon (desliza em até 3 passadas, limite do mundo ±400 m, passo sobre obstáculos baixos). Andar 3,5 m/s, correr 6,5 m/s, raio 0,25 m. |
-| Contato corpo a corpo | `engine/Ultima.Terrain/PlayerCharacterSpace.cs` | Caixas orientadas por malha; ids fixos `Player=-1`, `Guardian=-2`, `Wanderer=-3`, avatares remotos ≥ 0. `Move(id, …)` devolve a posição permitida e `Blocked`. |
+| Movimento e colisão | `engine/Ultima.Simulation/PlayerMovement.cs` | Varredura contra colisores cilíndricos vindos do Babylon (desliza em até 3 passadas, limite do mundo ±400 m, passo sobre obstáculos baixos). Andar 3,5 m/s, correr 6,5 m/s, raio 0,25 m. |
+| Contato corpo a corpo | `engine/Ultima.Simulation/PlayerCharacterSpace.cs` | Caixas orientadas por malha; ids fixos `Player=-1`, `Guardian=-2`, `Wanderer=-3`, avatares remotos ≥ 0. `Move(id, …)` devolve a posição permitida e `Blocked`. |
 | Contrato por quadro | `engine/Ultima.Terrain/BrowserExports.Player.cs` | `AnimateCompanion` (um ator: o JS envia posição/origem/orientação e recebe 29 valores) e `UpdateRemoteAvatars` (lote: todos os avatares em uma chamada por quadro). São os moldes do contrato do mob. |
 | Cérebros sobre snapshot | `src/Npc/WorldSnapshot.cs`, `DialogBrain.cs`, `NpcScheduler.cs` | Snapshot imutável, decisão → comandos, orçamento por tick (4 eventos/16 comandos, fila 32). |
 | Regras D&D | `src/Rules/D20.cs`, `Dice.cs`, `Character.cs` | `D20.Test(kind: Attack)` com RNG semeado. Hoje só o `RulesSmoke` as exercita; o jogo não as referencia e o módulo WASM do worker não as compila. |

@@ -21,7 +21,7 @@ decision](../../decisions/snow-line.md).
 
 ## Changes
 
-- `engine/Ultima.Terrain/Graphics/GraphicsStandIn.cs`: a humanoid built from the villager's
+- `engine/Ultima.Graphics/GraphicsStandIn.cs`: a humanoid built from the villager's
   measurements with six-segment spheres and no shoulder caps. The player's uses the player's own
   resolved body and the villager's colours; a remote player's uses the default body and the
   wanderer's colours.
