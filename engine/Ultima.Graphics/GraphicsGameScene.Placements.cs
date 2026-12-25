@@ -131,6 +131,7 @@ internal sealed partial class GraphicsGameScene
             if (!Convert.ToHexStringLower(SHA256.HashData(bytes)).Equals(entry.Sha256, StringComparison.Ordinal)) return null;
             var scene = GltfReader.Read(bytes);
             if (id == ShrubAsset) await DressShrubAsync(scene);
+            GraphicsFoliageWind.Apply(id, scene);
             return scene;
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or JsonException) { return null; }
