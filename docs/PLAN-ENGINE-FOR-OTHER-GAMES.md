@@ -41,7 +41,7 @@ numbers, so it stays unproven until every row has a result on named hardware.
 | Measure | Target | How it is measured | State |
 |---|---|---|---|
 | Frame time | 16.7 ms or less at p95 | [Desktop benchmark](USAGE-DESKTOP-BENCHMARK.md), same scene and window | No p95 on the owner's GTX 1050 Ti |
-| Memory reserved by the simulation step | 0 bytes per frame | `EngineFrameBudgetChecks` and `PlayerStepBudgetChecks`, on every CI run | Core classes and the walking player's whole step covered; dragging and the scene's rig are not |
+| Memory reserved by the simulation step | 0 bytes per frame | `EngineFrameBudgetChecks`, `PlayerStepBudgetChecks` and `WorldDragSessionChecks`, on every CI run | Core classes, the walking player's whole step and the drag step covered; the scene's rig is not |
 | Same input, same result | Identical final position | `PlayerSimulationChecks` replay, on every CI run | Walking on level ground only |
 | Simulation without a renderer | No renderer type in the player's step | Code review of the step | Walk or drag choice, facing, gait, support, jump, camera and the held object run in the engine; the scene measures palms and obstacles |
 | Comparison with other engines | Equal or lower p95 for an equivalent scene | Same computer, browser, resolution and object count | Not started; engines and scene to be chosen |
@@ -105,10 +105,11 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
 goes away when the content becomes its own project and supplies the catalog.
 
 **Static state** sits in `BrowserExports`: ground, volumes and palette; player
-movement, body, feet, posture, ledge and outfit; drag and palms; characters and
+movement, body, feet, posture, ledge and outfit; characters and
 remote avatars; edit journal, grass and scene. It allows one world and one player
 per process. A second game can run with that, but a test cannot run two worlds
-side by side until the state belongs to an object.
+side by side until the state belongs to an object. The drag is the first part
+moved: `WorldDragSession` owns one grip and its palms.
 
 **Proposed projects**, each depending only on those above it:
 
