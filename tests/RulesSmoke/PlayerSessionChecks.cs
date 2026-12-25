@@ -1,0 +1,34 @@
+using Ultima.Models.Core;
+using Ultima.Terrain;
+
+internal static class PlayerSessionChecks
+{
+    internal static void Run(Action<string, bool> check)
+    {
+        var ground = new WorldGround(authored: true);
+        var walker = new PlayerSession();
+        var idle = new PlayerSession();
+        walker.Configure(Humanoid.ResolveBody(new HumanoidProfile(Height: 1.9)), ground.Surface);
+        idle.Configure(PlayerSession.DefaultBody, ground.Surface);
+        walker.ResetPosture(1);
+        idle.ResetPosture(1);
+        var idlePosture = idle.Posture;
+
+        double x = 0, z = 0, yaw = 0;
+        for (var i = 0; i < 60; i++)
+            (x, z, yaw, _) = walker.Movement.Advance(x, 0, z, yaw, 0, 1, 0, 1, 0, 0, false, 1 / 60d,
+                ground.Surface, ground.Volumes, false);
+        walker.Posture.Toggle(PlayerPosture.Kind.Crouching);
+
+        check("One player walks and crouches in its own session",
+            double.Hypot(x, z) > .5 && walker.Movement.Speed > 0 && walker.Posture.Target == PlayerPosture.Kind.Crouching);
+        check("A second player side by side keeps its own body, movement and posture",
+            idle.Movement.Speed == 0 && idle.Posture.Target == PlayerPosture.Kind.Standing &&
+            idle.Body.Height == PlayerSession.DefaultBody.Height && walker.Body.Height != idle.Body.Height &&
+            !ReferenceEquals(walker.Characters, idle.Characters));
+
+        walker.ResetPosture(1);
+        check("Resetting one player's posture leaves the other player's posture in place",
+            walker.Posture.Target == PlayerPosture.Kind.Standing && ReferenceEquals(idle.Posture, idlePosture));
+    }
+}

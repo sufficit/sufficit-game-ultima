@@ -52,7 +52,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] FirstPersonView(double rootY, double alpha, double prone, double sit)
     {
-        FirstPersonResult[0] = rootY + PlayerCameraTrace.EyeOffset(_body.EyeHeight, prone, sit);
+        FirstPersonResult[0] = rootY + PlayerCameraTrace.EyeOffset(_player.Body.EyeHeight, prone, sit);
         FirstPersonResult[1] = PlayerCameraTrace.FirstPersonYaw(alpha);
         return FirstPersonResult;
     }

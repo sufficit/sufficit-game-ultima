@@ -26,15 +26,15 @@ internal static partial class BrowserExports
     {
         if (Carry.Active || !Drag.TryBegin(mass, CarryCapacity(), objectX, objectZ, objectYaw,
             playerX, playerZ, playerYaw, contactX, contactZ)) return false;
-        _posture.CancelJumpInput();
-        _movement.Stop();
-        AuthoredLayers.Gestures.Reset();
+        _player.Posture.CancelJumpInput();
+        _player.Movement.Stop();
+        _player.AuthoredLayers.Gestures.Reset();
         return true;
     }
 
     private static void EndGardenDrag()
     {
-        if (Drag.End()) _movement.Stop();
+        if (Drag.End()) _player.Movement.Stop();
     }
 
     /// <summary>Returns player delta X/Z, object base height, yaw facing the load, object delta X/Z and yaw delta, then torso, shoulder, elbow and finger angles in radians.</summary>
@@ -44,7 +44,7 @@ internal static partial class BrowserExports
         double delta, bool tunnels, double[] obstacles)
     {
         (fx, fz) = PlayerForward(fx, fz);
-        return Drag.Move(_movement, _posture, _ground.Surface, _ground.Volumes, _ground.Palette, _kneeHeight, x, y, z, objectX, objectZ, objectYaw,
+        return Drag.Move(_player.Movement, _player.Posture, _ground.Surface, _ground.Volumes, _ground.Palette, _player.Body.KneeHeight, x, y, z, objectX, objectZ, objectYaw,
             halfX, halfZ, height, bottom, fx, fz, inputX, inputZ, delta, tunnels, obstacles);
     }
 }

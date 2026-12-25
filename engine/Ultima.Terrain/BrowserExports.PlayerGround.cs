@@ -6,7 +6,7 @@ internal static partial class BrowserExports
 {
     private static double MatchFootToSlope(double x, double z, double yaw, double ground, ref double pitch)
     {
-        var reach = .165 * _body.Height / 1.75;
+        var reach = .165 * _player.Body.Height / 1.75;
         var dx = Math.Sin(yaw) * reach;
         var dz = Math.Cos(yaw) * reach;
         var toe = _ground.Surface.Height(x + dx, z + dz);
@@ -27,13 +27,13 @@ internal static partial class BrowserExports
         double rightForward, double rightLift, double rightFloor, double rightSupport, double leftPitch, double rightPitch,
         double leftLateral, double rightLateral, double bodyDrop = 0)
     {
-        PlayerPose.SolveLegs(LegResult, ground, previousY, delta, _footGap, _hipHeight, _femurLength, _ankleOffset,
+        PlayerPose.SolveLegs(LegResult, ground, previousY, delta, _player.Body.FloorOffset, _player.Body.HipHeight, _player.Body.FemurLength, _player.AnkleOffset,
             leftForward, leftLift, leftSupport, leftSupport > leftFloor,
             rightForward, rightLift, rightSupport, rightSupport > rightFloor,
             leftSupport > leftFloor ? 0 : leftPitch, rightSupport > rightFloor ? 0 : rightPitch,
-            leftLateral, rightLateral, _tibiaLength, bodyDrop);
+            leftLateral, rightLateral, _player.Body.TibiaLength, bodyDrop);
         // Platforms and crouches set the pelvis directly; the swing easing resumes from here.
-        SwingEase.Remember(LegResult[0], ground);
+        _player.SwingEase.Remember(LegResult[0], ground);
         return LegResult;
     }
 }

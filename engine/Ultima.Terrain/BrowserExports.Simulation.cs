@@ -95,5 +95,5 @@ internal static partial class BrowserExports
 
     /// <summary>Places the camera's eye and target around the body, shortened by what <paramref name="reach"/> finds.</summary>
     internal static void SolvePlayerCamera(PlayerSimulation body, PlayerCameraRig camera, PlayerCameraReach reach)
-        => camera.Solve(body, PlayerCameraTrace.EyeOffset(_body.EyeHeight, 0, 0), reach);
+        => camera.Solve(body, PlayerCameraTrace.EyeOffset(_player.Body.EyeHeight, 0, 0), reach);
 }

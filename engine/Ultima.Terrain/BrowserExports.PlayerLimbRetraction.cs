@@ -44,8 +44,8 @@ internal static partial class BrowserExports
         if (attempt >= PlayerLimbRetraction.StepAttempts || !PlayerLimbRetraction.CanShorten(forward, lift))
             return NoAttempt;
         var shortened = forward * PlayerLimbRetraction.StepScale(attempt);
-        var (soleX, soleZ) = PlayerLimbRetraction.SoleCentre(x, z, facing, side, _spacing, lateral, shortened,
-            _shoeOffset, footYaw);
+        var (soleX, soleZ) = PlayerLimbRetraction.SoleCentre(x, z, facing, side, _player.Body.LegSpacing, lateral, shortened,
+            _player.Body.ShoeOffset, footYaw);
         var support = StepSurfaceAt(soleX, soleZ, Floor(soleX, soleZ, y, tunnels), double.NaN);
         var angles = SolveShortenedFoot(y, support, shortened, lateral, lift, pitch);
         angles.AsSpan().CopyTo(StepAttemptResult);

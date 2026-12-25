@@ -38,16 +38,16 @@ internal static partial class BrowserExports
         WorldCarry.Select(x, y, z, yaw, candidates, surfaceContact: true);
 
     [JSExport]
-    internal static bool CanHandleCarry() => !_posture.Airborne &&
-        _posture.Target is PlayerPosture.Kind.Standing or PlayerPosture.Kind.Crouching;
+    internal static bool CanHandleCarry() => !_player.Posture.Airborne &&
+        _player.Posture.Target is PlayerPosture.Kind.Standing or PlayerPosture.Kind.Crouching;
 
     [JSExport]
     internal static double BeginCarry(int kind, double mass, double grip, double span, double height)
     {
         if (DragActive || !WorldCarry.LiftableSize(span, height) || !Carry.TryBegin(kind, mass, CarryCapacity(), grip)) return -1;
-        AuthoredLayers.Gestures.Reset();
-        _movement.CarryEffort = Carry.Effort;
-        _posture.JumpLoadScale = WorldCarry.JumpScale(Carry.Effort);
+        _player.AuthoredLayers.Gestures.Reset();
+        _player.Movement.CarryEffort = Carry.Effort;
+        _player.Posture.JumpLoadScale = WorldCarry.JumpScale(Carry.Effort);
         return Carry.Effort;
     }
 
@@ -56,12 +56,12 @@ internal static partial class BrowserExports
     {
         EndGardenDrag();
         Carry.End();
-        _movement.CarryEffort = 0;
-        _posture.JumpLoadScale = 1;
+        _player.Movement.CarryEffort = 0;
+        _player.Posture.JumpLoadScale = 1;
     }
 
     private static double CarryCapacity() =>
-        WorldCarry.Capacity(_body.Mass, (_body.UpperArmScale + _body.ForearmScale) * .5, _posture.JumpVigor);
+        WorldCarry.Capacity(_player.Body.Mass, (_player.Body.UpperArmScale + _player.Body.ForearmScale) * .5, _player.Posture.JumpVigor);
 
     [JSExport]
     internal static double[] AdvanceCarry(double delta)

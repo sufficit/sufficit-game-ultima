@@ -4,11 +4,10 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    private static readonly PlayerStepSurfaces StepSurfaces = new();
 
     /// <summary>Replaces the steppable obstacles; see <see cref="PlayerStepSurfaces"/> for the layout.</summary>
     [JSExport]
-    internal static void SetStepSurfaces(double[] values) => StepSurfaces.Set(values);
+    internal static void SetStepSurfaces(double[] values) => _player.StepSurfaces.Set(values);
 
     /// <summary>
     /// Support height under a player's sole at (x, z), at least <paramref name="ground"/>.
@@ -16,9 +15,9 @@ internal static partial class BrowserExports
     /// </summary>
     [JSExport]
     internal static double StepSurfaceAt(double x, double z, double ground, double yaw) =>
-        StepSurfaces.At(x, z, ground, yaw, _body.Height, _kneeHeight + .01,
+        _player.StepSurfaces.At(x, z, ground, yaw, _player.Body.Height, _player.Body.KneeHeight + .01,
             // A static lambda is created once; the method group of an instance would reserve a delegate on every call.
-            static (minY, maxY, floor) => _movement.CanStep(minY, maxY, floor));
+            static (minY, maxY, floor) => _player.Movement.CanStep(minY, maxY, floor));
 
     private static readonly double[] PlayerSupportResult = new double[3];
 
