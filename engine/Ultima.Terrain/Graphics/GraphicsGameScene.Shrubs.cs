@@ -73,7 +73,7 @@ internal sealed partial class GraphicsGameScene
             // The player's own body still touches shrubs while the first-person view hides it.
             if (!root.Visible && !ReferenceEquals(root, _player)) continue;
             var place = root.Translation;
-            if (Math.Abs(place.X - _x) > PrintReach || Math.Abs(-place.Z - _z) > PrintReach) continue;
+            if (Math.Abs(place.X - _sim.X) > PrintReach || Math.Abs(-place.Z - _sim.Z) > PrintReach) continue;
             _shrubActors.AddRange([place.X, place.Y, place.Z]);
         }
         shrubs.Advance(delta, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_shrubActors), index => Holds(set, index));

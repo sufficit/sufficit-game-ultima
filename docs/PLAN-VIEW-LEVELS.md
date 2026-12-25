@@ -1,6 +1,7 @@
 # Plan: one engine, three views
 
-Status: proposal, nothing implemented. Requested by the owner on 2026-12-24.
+Status: step 1 started, see the [player state record](activities/202612250001-player-simulation-state.md).
+Requested by the owner on 2026-12-24.
 
 ## Goal
 

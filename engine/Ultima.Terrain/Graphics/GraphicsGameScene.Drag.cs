@@ -14,7 +14,7 @@ internal sealed partial class GraphicsGameScene
     {
         var (place, rotation) = (item.Set.Current.Translation(item.Index), item.Set.Current.Rotation(item.Index));
         var yaw = -2 * Math.Atan2(rotation.Y, rotation.W);
-        if (!BrowserExports.BeginGardenDrag(item.Mass, place.X, -place.Z, yaw, _x, _z, _yaw, point.X, -point.Z)) return false;
+        if (!BrowserExports.BeginGardenDrag(item.Mass, place.X, -place.Z, yaw, _sim.X, _sim.Z, _sim.Yaw, point.X, -point.Z)) return false;
         _held = new(item, 0)
         {
             Attached = true,
@@ -31,8 +31,8 @@ internal sealed partial class GraphicsGameScene
     private double[]? DragStep(double forwardX, double forwardZ, double delta, bool tunnels)
     {
         if (_held is not { DragPose: { } pose } held) return null;
-        (_dragStep[0], _dragStep[1], _dragStep[2], _dragStep[3]) = (_x, _z, _yaw, 0);
-        if (_frozen) return _dragStep;
+        (_dragStep[0], _dragStep[1], _dragStep[2], _dragStep[3]) = (_sim.X, _sim.Z, _sim.Yaw, 0);
+        if (_sim.Frozen) return _dragStep;
         if (!BrowserExports.CanHandleCarry())
         {
             ReleaseDrag();
@@ -40,16 +40,16 @@ internal sealed partial class GraphicsGameScene
         }
         var item = held.Item;
         var place = item.Set.Current.Translation(item.Index);
-        double x = place.X, z = -place.Z, inputX = _input[0] + _input[2], inputZ = _input[1] + _input[3];
+        double x = place.X, z = -place.Z, inputX = _sim.Input[0] + _sim.Input[2], inputZ = _sim.Input[1] + _sim.Input[3];
         var radius = item.HalfX + item.HalfZ + .10;
-        var frame = BrowserExports.MoveGardenDrag(_x, PlayerHeightOnGround, _z, x, z, held.FromYaw, item.HalfX, item.HalfZ, item.Height,
+        var frame = BrowserExports.MoveGardenDrag(_sim.X, PlayerHeightOnGround, _sim.Z, x, z, held.FromYaw, item.HalfX, item.HalfZ, item.Height,
             place.Y + item.Bottom, forwardX, forwardZ, inputX, inputZ, delta, tunnels,
             inputX != 0 || inputZ != 0 ? SolidBounds(x, z, radius, radius) : []);
         // Torso, shoulder, elbow and finger curl.
         (pose[1], pose[2], pose[3], pose[7]) = (frame[7], frame[8], frame[9], frame[10]);
         _dragStep[2] = frame[3];
         if (frame[0] == 0 && frame[1] == 0) return _dragStep;
-        (_dragStep[0], _dragStep[1], _dragStep[3]) = (_x + frame[0], _z + frame[1], double.Hypot(frame[0], frame[1]));
+        (_dragStep[0], _dragStep[1], _dragStep[3]) = (_sim.X + frame[0], _sim.Z + frame[1], double.Hypot(frame[0], frame[1]));
         if (frame[11] != 0)
         {
             // Walking along the held face: the hands move, the object stays.

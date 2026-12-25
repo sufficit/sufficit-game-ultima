@@ -46,7 +46,7 @@ internal sealed partial class GraphicsGameScene
         var quality = GrassQuality;
         var hasLawn = _lawnMaterial is not null;
         // Tiles stream around the player, so both layers sink towards the end of their range around the player too.
-        Scene.GroundCoverCenter = ToGraphics(_x, 0, _z);
+        Scene.GroundCoverCenter = ToGraphics(_sim.X, 0, _sim.Z);
         _grassMaterial.GroundCoverRange = (float)quality[0];
         if (_lawnMaterial is { } lawnMaterial)
         {
@@ -66,16 +66,16 @@ internal sealed partial class GraphicsGameScene
         var reach = range + size * (lawn ? .72 : 1);
         (int X, int Z)? next = null;
         var nearest = double.MaxValue;
-        for (var z = (int)Math.Floor((_z - reach) / size); z <= (int)Math.Floor((_z + reach) / size); z++)
-        for (var x = (int)Math.Floor((_x - reach) / size); x <= (int)Math.Floor((_x + reach) / size); x++)
+        for (var z = (int)Math.Floor((_sim.Z - reach) / size); z <= (int)Math.Floor((_sim.Z + reach) / size); z++)
+        for (var x = (int)Math.Floor((_sim.X - reach) / size); x <= (int)Math.Floor((_sim.X + reach) / size); x++)
         {
-            var distance = double.Hypot((x + .5) * size - _x, (z + .5) * size - _z);
+            var distance = double.Hypot((x + .5) * size - _sim.X, (z + .5) * size - _sim.Z);
             if (distance > reach || distance >= nearest || tiles.ContainsKey((x, z))) continue;
             (next, nearest) = ((x, z), distance);
         }
         foreach (var (key, node) in tiles.ToArray())
         {
-            var distance = double.Hypot((key.X + .5) * size - _x, (key.Z + .5) * size - _z);
+            var distance = double.Hypot((key.X + .5) * size - _sim.X, (key.Z + .5) * size - _sim.Z);
             if (distance > reach + (lawn ? size : 6)) RemoveGroundCover(tiles, key);
             else if (lawn && node is not null) node.Visible = distance <= reach;
         }

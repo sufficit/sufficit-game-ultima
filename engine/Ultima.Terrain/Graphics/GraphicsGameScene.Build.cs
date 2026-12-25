@@ -62,7 +62,7 @@ internal sealed partial class GraphicsGameScene
                 LastClick = "collect: nothing under the pointer";
                 return "";
             }
-            LastClick = $"collect: {hit.Node.Name} at {hit.Point.X:0.##},{hit.Point.Y:0.##},{-hit.Point.Z:0.##} busy={_action is not null} frozen={_frozen}";
+            LastClick = $"collect: {hit.Node.Name} at {hit.Point.X:0.##},{hit.Point.Y:0.##},{-hit.Point.Z:0.##} busy={_action is not null} frozen={_sim.Frozen}";
             if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0) CollectObject(set.ResourceId(hit.Instance), set.Asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
             else if (PlacementUid(hit.Node) is { } placed && _placementAssets.TryGetValue(placed, out var asset))
                 CollectObject("placed:" + placed, asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);

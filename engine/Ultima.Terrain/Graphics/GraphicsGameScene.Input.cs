@@ -7,7 +7,6 @@ internal sealed partial class GraphicsGameScene
     // Player input goes through the engine's own state (PlayerInput, postures and gamepad buttons), as in the
     // Babylon.js game: the page delivers keys, touch sticks and gamepad readings and each frame reads one input frame
     // ([x, z, analog x, analog z, look x, look y, run]).
-    private double[] _input = new double[7];
 
     /// <summary>Key state by <c>KeyboardEvent.code</c>; a frozen player ignores new presses.</summary>
     internal void Key(string code, bool down)
@@ -17,7 +16,7 @@ internal sealed partial class GraphicsGameScene
             if (down) ToggleCarry();
             return;
         }
-        if (!_frozen || !down) BrowserExports.ApplyPlayerInputKey(code, down, PlayerCanJump);
+        if (!_sim.Frozen || !down) BrowserExports.ApplyPlayerInputKey(code, down, PlayerCanJump);
     }
 
     /// <summary>
@@ -36,7 +35,7 @@ internal sealed partial class GraphicsGameScene
                 break;
             case "stick":
                 var look = args.GetArrayLength() > 0 && args[0].GetString() == "look";
-                if (!_frozen || (Value(1) == 0 && Value(2) == 0)) BrowserExports.SetPlayerInputTouch(look, Value(1), Value(2));
+                if (!_sim.Frozen || (Value(1) == 0 && Value(2) == 0)) BrowserExports.SetPlayerInputTouch(look, Value(1), Value(2));
                 break;
             case "pad":
                 // Flag 2: the gamepad is the device in use (the page shows its hints).
@@ -45,7 +44,7 @@ internal sealed partial class GraphicsGameScene
                 break;
             case "padButtons":
                 // Flags from PlayerGamepadButtons.Events: 1 interact, 2 close, 4 camera, 8 pressed, 32 carry.
-                var events = BrowserExports.ApplyPlayerInputButtons((int)Value(0), PlayerCanJump && !_frozen);
+                var events = BrowserExports.ApplyPlayerInputButtons((int)Value(0), PlayerCanJump && !_sim.Frozen);
                 if ((events & 8) != 0) _events.Enqueue("{\"inputMode\":\"gamepad\"}");
                 if ((events & 1) != 0) _events.Enqueue("{\"interact\":true}");
                 if ((events & 2) != 0) _events.Enqueue("{\"close\":true}");

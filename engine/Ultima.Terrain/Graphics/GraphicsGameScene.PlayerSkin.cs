@@ -15,7 +15,6 @@ internal sealed partial class GraphicsGameScene
     private GraphicsPlayerRest? _playerRest;
     // The engine's posture frame of this frame (AdvancePlayerPosture) and the player's ground velocity.
     private readonly double[] _posture = new double[PlayerPosture.ChannelCount];
-    private double _velocityX, _velocityZ;
     private string _playerIdentity = "";
 
     /// <summary>"loading", "ready" or "error", as the Babylon.js game reports its skinned avatar.</summary>
@@ -65,7 +64,7 @@ internal sealed partial class GraphicsGameScene
         // floor they sat 3 cm low and the knees stayed bent.
         var support = PlayerStandingHeight;
         double[] posture = [_posture[1], _posture[2], _posture[3], _posture[4], _posture[6], _posture[7], _posture[8]];
-        var cloth = BrowserExports.AdvancePlayerOutfit(_velocityX, _velocityZ, _light[WorldLighting.Wind], _yaw, rig.Phase, delta, 0);
+        var cloth = BrowserExports.AdvancePlayerOutfit(_sim.VelocityX, _sim.VelocityZ, _light[WorldLighting.Wind], _sim.Yaw, rig.Phase, delta, 0);
         // Authored poses (dance, gestures, actions) advance with the player's action, if one is playing.
         _playerPoses?.Advance(delta, _action is { Duration: > 0 } action ? Math.Clamp(_actionElapsed / action.Duration, 0, 1) : -1);
         var placed = BrowserExports.PlaceSkin(posture, support, PlayerRenderedHeight, body.FloorOffset, body.Height / 1.6803, body.Height,
@@ -80,7 +79,7 @@ internal sealed partial class GraphicsGameScene
         if (posing is { Weight: > 0 }) GraphicsPlayerArms.Clear(_playerSkin);
         _playerFingers?.Curl(rig.FingerAngles);
         // The feet follow the rig's foot targets on the floor the player stands on, unless the posture lays the body down.
-        if (placed[3] > 0) _playerFeet?.Align(PlayerRenderedHeight, support + posture[0] - posture[1], rig.Weight, delta, _yaw);
+        if (placed[3] > 0) _playerFeet?.Align(PlayerRenderedHeight, support + posture[0] - posture[1], rig.Weight, delta, _sim.Yaw);
         // A clip that poses the legs does so after the ground solve, parents first.
         if (posing is { LegWeight: > 0 })
             foreach (var bone in GraphicsPlayerPoses.LegBones) _playerSkin.Turn(bone, posing.PoseLeg);
@@ -88,7 +87,7 @@ internal sealed partial class GraphicsGameScene
         {
             _playerSkin.Place(rig.SkinSway + placed[0], placed[6], placed[2], placed[5], placed[7]);
             // Lying on the back, the engine fits the spine, head and hands to the floor.
-            _playerRest?.Apply(placed[8], support - StandGap + posture[0], placed[7], _yaw);
+            _playerRest?.Apply(placed[8], support - StandGap + posture[0], placed[7], _sim.Yaw);
         }
         WearGarments(placed, cloth, support);
     }
