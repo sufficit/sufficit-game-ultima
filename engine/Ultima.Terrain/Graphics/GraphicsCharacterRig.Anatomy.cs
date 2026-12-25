@@ -71,9 +71,11 @@ internal sealed partial class GraphicsCharacterRig
     {
         for (var leg = 0; leg < 2; leg++)
         {
-            var pitch = start + 1 + leg * 3;
-            double[] values = [frame[pitch], frame[pitch + 1], frame[pitch + 2], frame[37 + leg], frame[39 + leg], frame[43 + leg], _femur, _tibia];
-            values.CopyTo(_legInput, leg * 8);
+            // Written in place: this runs every frame for each body and must not allocate.
+            int pitch = start + 1 + leg * 3, o = leg * 8;
+            (_legInput[o], _legInput[o + 1], _legInput[o + 2]) = (frame[pitch], frame[pitch + 1], frame[pitch + 2]);
+            (_legInput[o + 3], _legInput[o + 4], _legInput[o + 5]) = (frame[37 + leg], frame[39 + leg], frame[43 + leg]);
+            (_legInput[o + 6], _legInput[o + 7]) = (_femur, _tibia);
         }
         var rotations = BrowserExports.LegRotations(_legInput, 2);
         for (var leg = 0; leg < 2; leg++)

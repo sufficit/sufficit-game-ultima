@@ -1,6 +1,6 @@
 using Ultima.Terrain;
 
-// The engine's frame step (input, movement, posture with a jump every three seconds, remote avatars and camera)
+// The engine's frame step (input, movement, posture with a jump every three seconds, legs, remote avatars and camera)
 // reserves no memory: on the garbage collected runtime every object a frame creates is work a later frame has to do.
 // Counted, not timed, so a loaded machine cannot change the result.
 internal static class EngineFrameBudgetChecks
@@ -20,6 +20,11 @@ internal static class EngineFrameBudgetChecks
         var pose = new double[PlayerPosture.ChannelCount];
         var orbit = new double[12];
         var keys = new double[7];
+        var gait = new double[12];
+        var feet = new double[10];
+        var legs = new double[9];
+        var legInput = new double[2 * PlayerLegRotations.InputStride];
+        var legRotations = new double[2 * PlayerLegRotations.OutputStride];
         input.SetKey("KeyW", true);
         double x = 0, z = 0, yaw = 0;
         var frame = 0;
@@ -36,6 +41,17 @@ internal static class EngineFrameBudgetChecks
             (x, z) = (step.X, step.Z);
             if (double.IsFinite(step.Yaw)) yaw = step.Yaw;
             posture.Advance(pose, .03, double.PositiveInfinity, 1d / 60, 0, 0);
+            PlayerPose.Animate(gait, gait[0], 1, 0, .03, 1d / 60, 1, false, false, 0, 0, 0);
+            PlayerPose.FootTargets(feet, 0, gait[0], gait[1], 1.8, .077, .06);
+            PlayerPose.SolveLegs(legs, 0, .03, 1d / 60, .03, .77, .364, .051,
+                feet[0], feet[1], 0, false, feet[4], feet[5], 0, false, feet[8], feet[9]);
+            for (var leg = 0; leg < 2; leg++)
+            {
+                var o = leg * PlayerLegRotations.InputStride;
+                (legInput[o], legInput[o + 1], legInput[o + 2]) = (legs[1 + leg * 3], legs[2 + leg * 3], legs[3 + leg * 3]);
+                (legInput[o + 6], legInput[o + 7]) = (.364, .364);
+            }
+            PlayerLegRotations.Write(legInput, legRotations, 2);
             avatars.Tick(1d / 60, x, z);
             camera.Advance(orbit, 0, 1.12, 7.5, 40, 1d / 60, false, keys[4], keys[5], 0, 0, 0, .03);
         }
