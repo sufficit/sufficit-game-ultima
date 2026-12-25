@@ -39,4 +39,19 @@ internal sealed partial class GraphicsCharacterRig
         Legs([-1.48, 1.5, 0, -1.48, 1.5, 0]);
         _shoulders[0].Rotation = _shoulders[1].Rotation = Euler(-.38, 0, 0);
     }
+
+    // Adds a stance to the idle pose Upper has just written, so breathing goes on. It must not allocate.
+    internal void StandCast(in GraphicsCastStance stance, double weight)
+    {
+        _upper.Rotation = Euler(_pitches[0] + stance.Torso * weight, _torsoY, _torsoZ);
+        _head.Rotation = Euler(_headX + stance.Head * weight, 0, _headZ);
+        if (!_limbs) return;
+        for (var side = 0; side < 2; side++)
+        {
+            var arm = side == 0 ? stance.Left : stance.Right;
+            var sign = side == 0 ? 1 : -1;
+            _shoulders[side].Rotation = Euler(_pitches[side == 0 ? 1 : 5] + arm.Pitch * weight, 0, -sign * (.055 + arm.Open * weight));
+            _elbows[side].Rotation = Euler(arm.Elbow * weight, sign * arm.Turn * weight, 0);
+        }
+    }
 }

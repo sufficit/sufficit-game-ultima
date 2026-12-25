@@ -99,6 +99,11 @@ game.setCast({
 beside the task under the character's name. Send the whole cast again whenever it changes. Characters that
 are no longer in it leave; up to 48 are drawn.
 
+In Graphics the state also shows in the body once the character stands in its own place: `waiting` raises a
+hand, `queued` folds the arms, `paused` puts the hands on the hips, `failed` slumps and `away` turns its back to
+the desk. `working` sits and `idle` stands at rest. Characters at the reception, visiting or in a meeting keep the
+resting pose. `game.castStatus()` reports the settled stance in `stance`. The Babylon.js scene shows only the dot.
+
 A character can carry a `profile`. Its `badge` is an inline JPEG on the nameplate. An optional
 frontal PNG crop in `face` supplies hints for the hairstyle, glasses, jaw width, nose width and lip volume. Both data URLs are limited
 to 64 KiB each. The face itself is rendered from the animated anatomical model. A packed sRGB

@@ -53,6 +53,11 @@ internal sealed partial class GraphicsGameScene
             allAssigned &= spot >= 0;
             var seat = CastHome(layout, entry, i, host, spot, ref lounge);
             member.Seat = seat.Slide == 0 ? null : seat;
+            // Whoever receives, visits or meets is with someone; the state shows in the body only in its own place.
+            var alone = i != host && Text(entry, "station") is not ("reception" or "visitor" or "meeting");
+            member.NextStance = GraphicsCastStance.For(alone ? Text(entry, "state") : null);
+            if (member.NextStance.FacesOut && seat.Slide == 0) seat = seat with { Yaw = seat.Yaw + Math.PI };
+            (member.StanceX, member.StanceZ, member.StanceYaw) = (seat.X, seat.Z, seat.Yaw);
             (homes[i * 3], homes[i * 3 + 1], homes[i * 3 + 2]) = (seat.X, seat.Z, seat.Yaw);
             member.Style = GraphicsCastStyle.Read(entry);
             UpdateCastLabel(node, member, name, entry);
@@ -189,6 +194,12 @@ internal sealed partial class GraphicsGameScene
         var drop = slide == 0 ? 0 : slide < 0 ? .12f : .23f;
         if (drop != 0 || member.Drop != 0) rig.SeatCast(slide, drop);
         member.Drop = drop;
+        // A new stance starts from the idle pose, after the previous one has eased out.
+        if (member.StanceWeight == 0) member.Stance = member.NextStance;
+        var settled = member.Stance == member.NextStance && double.Hypot(x - member.StanceX, z - member.StanceZ) < .12 && Math.Cos(yaw - member.StanceYaw) > .98;
+        var weight = slide != 0 ? 0 : GraphicsCastStance.Ease(member.StanceWeight, settled, delta);
+        if (slide == 0 && (weight != 0 || member.StanceWeight != 0)) rig.StandCast(member.Stance, weight);
+        member.StanceWeight = weight;
         PoseCastSkin(member, rig, slide, drop);
         if (member.Skin is { } skin)
         {
@@ -213,6 +224,7 @@ internal sealed partial class GraphicsGameScene
             json.Append(",\"caption\":\"").Append(JsonEncodedText.Encode(member.Caption ?? "")).Append('"')
                 .Append(",\"rigged\":").Append(_rigs.ContainsKey(node) ? "true" : "false")
                 .Append(",\"seated\":").Append(member.Drop > 0 ? "true" : "false")
+                .Append(",\"stance\":\"").Append(member.StanceWeight >= 1 ? member.Stance.Name : "").Append('"')
                 .Append(",\"portrait\":").Append(member.Portrait ? "true" : "false")
                 .Append(",\"skinned\":").Append(member.Skin is not null ? "true" : "false")
                 .Append(",\"glasses\":").Append(member.Skin?.Glasses == true ? "true" : "false")

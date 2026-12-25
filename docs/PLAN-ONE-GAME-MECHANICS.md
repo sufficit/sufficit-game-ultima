@@ -65,8 +65,8 @@ Made for the former second-game goal. What still matters to the single game:
 
 - **Blocker 3, the catalog refused a scene as the default environment.** Now it
   is accepted, and the first page opens it.
-- **Blocker 4, states share one posture.** Only `working` sits; waiting, queued
-  and away stand alike and differ by the colour of the dot.
+- **Blocker 4, states shared one posture.** In Graphics each state now has its own
+  stance ([list](USAGE-ENVIRONMENTS.md#characters-from-outside-data)); not yet seen on a real GPU.
 - **Blocker 5, the task label has no "since when"** and follows the body, not the desk.
 
 Blockers 1 and 2 concerned outside content; see checkpoint 2.
