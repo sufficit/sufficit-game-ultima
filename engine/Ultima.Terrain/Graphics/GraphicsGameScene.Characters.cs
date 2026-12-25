@@ -123,7 +123,7 @@ internal sealed partial class GraphicsGameScene
     internal void SetProfile(string json)
     {
         InterruptCarry();
-        _packet = System.Text.Json.JsonSerializer.Deserialize(BrowserExports.ConfigurePlayer(json), PlayerBodyJson.Default.PlayerBodyFrame)!;
+        _packet = _playerSession.ConfigureProfile(json, _world.Ground.Surface);
         // The engine starts a new movement state for the new body, without the garden's blockers.
         _obstaclesDirty = true;
         if (_player is not null)
@@ -155,7 +155,7 @@ internal sealed partial class GraphicsGameScene
         var wandererY = _wandererY = GroundHeight(_wandererX, _wandererZ) + StandGap;
         if (_guardian is not null) _guardian.Translation = ToGraphics(GuideX, guardianY, GuideZ);
         PlaceWanderer(wandererY);
-        BrowserExports.SetCharacterPositions(_sim.X, GroundHeight(_sim.X, _sim.Z) + StandGap, _sim.Z, GuideX, guardianY, GuideZ, _wandererX, wandererY, _wandererZ);
+        _playerSession.SetCharacterPositions(_sim.X, GroundHeight(_sim.X, _sim.Z) + StandGap, _sim.Z, GuideX, guardianY, GuideZ, _wandererX, wandererY, _wandererZ);
     }
 
     private void PlaceWanderer(double y)

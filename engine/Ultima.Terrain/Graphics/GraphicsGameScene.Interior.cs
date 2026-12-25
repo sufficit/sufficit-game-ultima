@@ -29,7 +29,7 @@ internal sealed partial class GraphicsGameScene
             AddBounds(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth);
         var walk = interior.Walk;
         double[] bounds = walk is null ? [] : [walk.MinX, walk.MaxX, walk.MinZ, walk.MaxZ];
-        BrowserExports.ConfigureAuthoredScene(bounds, collision.ToArray(), interior.Camera.Radius, solids.Length);
+        _playerSession.ConfigureAuthoredScene(_world.Cast, bounds, collision.ToArray(), interior.Camera.Radius, solids.Length);
 
         var textures = await InteriorTexturesAsync(interior);
         foreach (var group in interior.Boxes.GroupBy(box => (box.Color, box.Material, Station: walk is null ? box.Station : null)))

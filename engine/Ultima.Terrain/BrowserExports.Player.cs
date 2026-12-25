@@ -21,18 +21,7 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static string ConfigurePlayer(string profile)
-    {
-        // Resolve the catalog values once per scene. The physics state and renderer packet share this body.
-        var body = Humanoid.ResolveBody(JsonSerializer.Deserialize(profile, PlayerBodyJson.Default.HumanoidProfile));
-        _player.Configure(body, _world.Ground.Surface);
-        EndCarry();
-        ResetPlayerPosture();
-        _player.Camera.SetDefaultRadius(PlayerCamera.DefaultRadius);
-        _player.CameraObstacles.Set([], 0);
-        _player.Input.Clear();
-        return JsonSerializer.Serialize(new PlayerBodyFrame(body, PlayerAnatomy.Create("humano", body.Height, body)),
-            PlayerBodyJson.Default.PlayerBodyFrame);
-    }
+        => JsonSerializer.Serialize(_player.ConfigureProfile(profile, _world.Ground.Surface), PlayerBodyJson.Default.PlayerBodyFrame);
 
     [JSExport]
     internal static void ResetFootContacts() => _player.ResetFootContacts();
@@ -50,11 +39,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static void SetCharacterPositions(
         double px, double py, double pz, double gx, double gy, double gz, double wx, double wy, double wz)
-    {
-        _player.Characters.Set(PlayerCharacterSpace.Player, px, py, pz);
-        _player.Characters.Set(PlayerCharacterSpace.Guide, gx, gy, gz);
-        _player.Characters.Set(PlayerCharacterSpace.Companion, wx, wy, wz);
-    }
+        => _player.SetCharacterPositions(px, py, pz, gx, gy, gz, wx, wy, wz);
 
     [JSExport]
     internal static int[] SetCharacterHitboxes(double[] values, int length)
@@ -122,12 +107,7 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static void ConfigureAuthoredScene(double[] bounds, double[] boxes, double orbitRadius, int stepSurfaceCount)
-    {
-        _player.Movement.SetSceneBounds(bounds);
-        _player.RemoteAvatars!.RecoverBlockedTargets = bounds.Length == 4;
-        _player.Movement.SetSolidBoxes(boxes, stepSurfaceCount); _world.Cast.SetScene(bounds, boxes);
-        _player.Camera.SetDefaultRadius(orbitRadius);
-    }
+        => _player.ConfigureAuthoredScene(_world.Cast, bounds, boxes, orbitRadius, stepSurfaceCount);
 
     [JSExport]
     internal static bool CanOccupyAuthoredSpawn(double x, double z)

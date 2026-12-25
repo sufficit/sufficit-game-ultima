@@ -77,6 +77,7 @@ internal static class PlayerSessionChecks
 
         CheckSteps(check, ground);
         CheckGrip(check, ground);
+        CheckSetup(check, ground);
         check("A floor without tunnels is the surface height", ground.FloorHeight(3, 4, 0, .5) == ground.Surface.Height(3, 4));
     }
 
@@ -126,6 +127,20 @@ internal static class PlayerSessionChecks
             !ReferenceEquals(holder.SolvePalms(arms), free.SolvePalms(arms)));
         holder.EndDrag();
         check("Letting go frees the holder's hands", !holder.Drag.Active);
+    }
+
+    // A scene sets one player up from a profile and an authored room; the other session keeps its own.
+    private static void CheckSetup(Action<string, bool> check, WorldGround ground)
+    {
+        PlayerSession tall = new(), usual = new();
+        var frame = tall.ConfigureProfile("{\"height\":1.9}", ground.Surface);
+        var plain = usual.ConfigureProfile("null", ground.Surface);
+        check("A profile sets the body of its own player and the scene receives that same body",
+            ReferenceEquals(frame.Body, tall.Body) && ReferenceEquals(plain.Body, usual.Body) &&
+            tall.Body.Height > usual.Body.Height && frame.Anatomy.Length > 0);
+        tall.ConfigureAuthoredScene(new WorldSceneCast(), [-2, 2, -2, 2], [], 5, 0);
+        check("An authored room bounds only the player it was given to",
+            tall.Movement.ClampPosition(50, 0).X <= 2 && usual.Movement.ClampPosition(50, 0).X > 2);
     }
 
     private static double[] Step(PlayerSession player, PlayerSimulation body, WorldGround ground)

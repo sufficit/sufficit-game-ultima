@@ -122,8 +122,9 @@ camera, the dressed avatar (legs, cloth, poses, actions) and the whole step (wal
 gait, balance, support, jump) also come from the player session, as do the grip on a
 heavy load and the palms resting on it. The HUD, radar, map marks, tunnel roofs and
 collecting read the world session and the rules directly, and so do the grass, terrain
-painting, edits, footprints, dust and scattered scenery. The calls that remain (cast,
-player body, step surfaces and authored scene setup) still go through `BrowserExports`.
+painting, edits, footprints, dust and scattered scenery. The cast, player body, step
+surfaces and authored scene setup come from the sessions too: the scene no longer calls
+`BrowserExports`, which only starts it and serves the page.
 `PlayerSession` owns the body, movement, feet, posture, ledge, outfit, balance,
 nearby characters, input, camera, carried load and drag of one player; a test keeps two players side by side
 and steps both in one world.

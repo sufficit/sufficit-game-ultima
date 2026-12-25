@@ -36,6 +36,6 @@ internal sealed partial class GraphicsGameScene
         }
         AddCarveRoofBlockers();
         _playerSession.Movement.SetColliders(_obstacles.Colliders);
-        BrowserExports.SetStepSurfaces(_obstacles.Steps);
+        _playerSession.StepSurfaces.Set(_obstacles.Steps);
     }
 }

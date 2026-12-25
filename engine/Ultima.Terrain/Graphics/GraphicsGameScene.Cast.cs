@@ -75,8 +75,8 @@ internal sealed partial class GraphicsGameScene
         SyncCastLinks(links);
         var meetings = (layout.Meetings ?? []).SelectMany(place =>
             new[] { place.A.X, place.A.Z, place.A.Yaw, place.B.X, place.B.Z, place.B.Yaw }).ToArray();
-        BrowserExports.ConfigureSceneCast(homes, meetings);
-        BrowserExports.PlanSceneCastWithHost(serials, pairs.ToArray(), host);
+        _world.Cast.Configure(homes, meetings);
+        _world.Cast.Plan(serials, pairs.ToArray(), host);
     }
 
     private static SceneSeat CastHome(SceneCastSettings layout, JsonElement entry, int index, int host, int spot, ref int lounge)
