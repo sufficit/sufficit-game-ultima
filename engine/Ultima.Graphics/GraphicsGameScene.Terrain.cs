@@ -139,16 +139,7 @@ internal sealed partial class GraphicsGameScene
             return true;
         }
 
-        (int X, int Z)? nearest = null;
-        var best = int.MaxValue;
-        for (var dz = -ChunkView; dz <= ChunkView; dz++)
-        for (var dx = -ChunkView; dx <= ChunkView; dx++)
-        {
-            var key = (centreX + dx, centreZ + dz);
-            var distance = dx * dx + dz * dz;
-            if (distance < best && !_chunks.ContainsKey(key)) (nearest, best) = (key, distance);
-        }
-        if (nearest is not { } chunk) return false;
+        if (WorldTileWindow.NearestMissingInSquare(_chunks, centreX, centreZ, ChunkView) is not { } chunk) return false;
         // The engine's shared surface, with the world edits, sculpts and tunnels; Build also registers the rendered
         // triangles for the camera trace (TerrainVisibleGround), as in the Babylon.js game.
         var bytes = _world.Ground.BuildChunk(chunk.X, chunk.Z);

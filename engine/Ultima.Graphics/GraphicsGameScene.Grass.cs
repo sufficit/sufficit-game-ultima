@@ -64,15 +64,7 @@ internal sealed partial class GraphicsGameScene
     private bool StreamGroundCover(Dictionary<(int X, int Z), Node?> tiles, int size, double range, int divisions, bool lawn)
     {
         var reach = range + size * (lawn ? .72 : 1);
-        (int X, int Z)? next = null;
-        var nearest = double.MaxValue;
-        for (var z = (int)Math.Floor((_sim.Z - reach) / size); z <= (int)Math.Floor((_sim.Z + reach) / size); z++)
-        for (var x = (int)Math.Floor((_sim.X - reach) / size); x <= (int)Math.Floor((_sim.X + reach) / size); x++)
-        {
-            var distance = double.Hypot((x + .5) * size - _sim.X, (z + .5) * size - _sim.Z);
-            if (distance > reach || distance >= nearest || tiles.ContainsKey((x, z))) continue;
-            (next, nearest) = ((x, z), distance);
-        }
+        var next = WorldTileWindow.NearestMissing(tiles, _sim.X, _sim.Z, size, reach);
         // Removing entries keeps a dictionary's enumeration valid, so the frame needs no copy of the tiles.
         foreach (var (key, node) in tiles)
         {

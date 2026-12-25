@@ -23,15 +23,7 @@ internal sealed partial class GraphicsGameScene
         _farGrassMaterial.GroundCoverStart = (float)near;
         _farGrassMaterial.GroundCoverRange = (float)range;
         var reach = range + FarGrassTile * Math.Sqrt(.5);
-        (int X, int Z)? next = null;
-        var nearest = double.MaxValue;
-        for (var z = (int)Math.Floor((_sim.Z - reach) / FarGrassTile); z <= (int)Math.Floor((_sim.Z + reach) / FarGrassTile); z++)
-        for (var x = (int)Math.Floor((_sim.X - reach) / FarGrassTile); x <= (int)Math.Floor((_sim.X + reach) / FarGrassTile); x++)
-        {
-            var distance = FarGrassDistance((x, z));
-            if (distance > reach || distance >= nearest || _farGrass.ContainsKey((x, z))) continue;
-            (next, nearest) = ((x, z), distance);
-        }
+        var next = WorldTileWindow.NearestMissing(_farGrass, _sim.X, _sim.Z, FarGrassTile, reach);
         foreach (var (key, node) in _farGrass)
         {
             if (FarGrassDistance(key) > reach + 6) RemoveGroundCover(_farGrass, key);
