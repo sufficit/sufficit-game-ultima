@@ -33,9 +33,9 @@ internal sealed partial class GraphicsGameScene
     private void CollectSoil(double x, double y, double z)
     {
         // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
-        if (_frozen || _held is not null) return;
-        var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
-        var refusal = BrowserExports.CollectionRefusal(BrowserExports.CanCollect(x - _x, y - feet - PlayerHeight / 2, z - _z), false);
+        if (_sim.Frozen || _held is not null) return;
+        var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : BrowserExports.Height(_sim.X, _sim.Z) + StandGap;
+        var refusal = BrowserExports.CollectionRefusal(BrowserExports.CanCollect(x - _sim.X, y - feet - PlayerHeight / 2, z - _sim.Z), false);
         if (refusal.Length > 0)
         {
             _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
@@ -52,9 +52,9 @@ internal sealed partial class GraphicsGameScene
     private void CollectObject(string id, string asset, double x, double y, double z)
     {
         // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
-        if (_frozen || _held is not null) return;
-        var feet = double.IsFinite(_feet) ? _feet : BrowserExports.Height(_x, _z) + StandGap;
-        var refusal = BrowserExports.CollectionRefusal(BrowserExports.CanCollect(x - _x, y - feet - PlayerHeight / 2, z - _z), _collected.Contains(id));
+        if (_sim.Frozen || _held is not null) return;
+        var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : BrowserExports.Height(_sim.X, _sim.Z) + StandGap;
+        var refusal = BrowserExports.CollectionRefusal(BrowserExports.CanCollect(x - _sim.X, y - feet - PlayerHeight / 2, z - _sim.Z), _collected.Contains(id));
         if (refusal.Length > 0)
         {
             _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");

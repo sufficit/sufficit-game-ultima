@@ -25,8 +25,8 @@ internal sealed partial class GraphicsGameScene
         var reach = range + FarGrassTile * Math.Sqrt(.5);
         (int X, int Z)? next = null;
         var nearest = double.MaxValue;
-        for (var z = (int)Math.Floor((_z - reach) / FarGrassTile); z <= (int)Math.Floor((_z + reach) / FarGrassTile); z++)
-        for (var x = (int)Math.Floor((_x - reach) / FarGrassTile); x <= (int)Math.Floor((_x + reach) / FarGrassTile); x++)
+        for (var z = (int)Math.Floor((_sim.Z - reach) / FarGrassTile); z <= (int)Math.Floor((_sim.Z + reach) / FarGrassTile); z++)
+        for (var x = (int)Math.Floor((_sim.X - reach) / FarGrassTile); x <= (int)Math.Floor((_sim.X + reach) / FarGrassTile); x++)
         {
             var distance = FarGrassDistance((x, z));
             if (distance > reach || distance >= nearest || _farGrass.ContainsKey((x, z))) continue;
@@ -50,13 +50,13 @@ internal sealed partial class GraphicsGameScene
     }
 
     private double FarGrassDistance((int X, int Z) tile) =>
-        double.Hypot((tile.X + .5) * FarGrassTile - _x, (tile.Z + .5) * FarGrassTile - _z);
+        double.Hypot((tile.X + .5) * FarGrassTile - _sim.X, (tile.Z + .5) * FarGrassTile - _sim.Z);
 
     // Skip tiles whose blades all have zero height: wholly inside the near grass or wholly past the horizon.
     private bool FarGrassShows((int X, int Z) tile, double inner, double range)
     {
         const double half = FarGrassTile / 2.0;
-        double x = Math.Abs((tile.X + .5) * FarGrassTile - _x), z = Math.Abs((tile.Z + .5) * FarGrassTile - _z);
+        double x = Math.Abs((tile.X + .5) * FarGrassTile - _sim.X), z = Math.Abs((tile.Z + .5) * FarGrassTile - _sim.Z);
         return double.Hypot(Math.Max(0, x - half), Math.Max(0, z - half)) < range && double.Hypot(x + half, z + half) > inner;
     }
 }

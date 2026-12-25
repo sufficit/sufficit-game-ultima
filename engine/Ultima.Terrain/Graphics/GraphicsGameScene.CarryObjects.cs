@@ -51,7 +51,7 @@ internal sealed partial class GraphicsGameScene
         var items = new List<(CarryItem Item, Vector3 Point)>();
         var values = new List<double>();
         var feet = PlayerHeightOnGround;
-        var player = ToGraphics(_x, feet, _z);
+        var player = ToGraphics(_sim.X, feet, _sim.Z);
         foreach (var set in _scatters)
         {
             if (!Carriable(set)) continue;
@@ -68,10 +68,10 @@ internal sealed partial class GraphicsGameScene
             }
         }
         double[] packed = [.. values];
-        var yaw = pointer is { } aimed ? Math.Atan2(aimed.Point.X - _x, -aimed.Point.Z - _z) : _yaw;
+        var yaw = pointer is { } aimed ? Math.Atan2(aimed.Point.X - _sim.X, -aimed.Point.Z - _sim.Z) : _sim.Yaw;
         while (true)
         {
-            var index = BrowserExports.SelectCarryObject(_x, feet, _z, yaw, packed);
+            var index = BrowserExports.SelectCarryObject(_sim.X, feet, _sim.Z, yaw, packed);
             if (index < 0) return null;
             var (item, point) = items[index];
             if (ClearPath(item, player + new Vector3(0, .74f, 0), point)) return (item, point);

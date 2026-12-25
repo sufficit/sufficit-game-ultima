@@ -16,7 +16,7 @@ internal sealed partial class GraphicsGameScene
     private int _remoteSerial;
 
     /// <summary>The player's pose in engine coordinates, reported to the live session.</summary>
-    internal double[] Pose => [_x, _z, _yaw];
+    internal double[] Pose => [_sim.X, _sim.Z, _sim.Yaw];
 
     /// <summary>Remote players drawn, for the measurement probe.</summary>
     internal int RemoteCount => _remotes.Count;
@@ -71,7 +71,7 @@ internal sealed partial class GraphicsGameScene
     private void MoveRemotes(double delta)
     {
         if (_remotes.Count == 0) return;
-        var frame = BrowserExports.UpdateRemoteAvatars(delta, _x, _z);
+        var frame = BrowserExports.UpdateRemoteAvatars(delta, _sim.X, _sim.Z);
         for (var i = 0; i + 4 < frame.Length; i += RemoteStride)
         {
             if (!_remoteNodes.TryGetValue((int)frame[i], out var node)) continue;
@@ -95,7 +95,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (_avatarPositions.Length != 2 + _remotes.Count * 2) _avatarPositions = new double[2 + _remotes.Count * 2];
         var positions = _avatarPositions;
-        (positions[0], positions[1]) = (_x, _z);
+        (positions[0], positions[1]) = (_sim.X, _sim.Z);
         var i = 2;
         foreach (var (_, node) in _remotes.Values)
         {

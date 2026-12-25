@@ -24,9 +24,9 @@ internal sealed partial class GraphicsGameScene
         if (_renderer is null) return;
         // The floor under the player: the feet once the character frame solved them (a tunnel gallery), else the ground.
         var tunnels = BrowserExports.WorldHasTunnels();
-        var floor = double.IsFinite(_feet) ? _feet - StandGap : BrowserExports.Height(_x, _z);
+        var floor = double.IsFinite(_sim.Feet) ? _sim.Feet - StandGap : BrowserExports.Height(_sim.X, _sim.Z);
         var zoomLimit = _interior is null ? MaxZoom : Math.Max(3.8, _interior.Camera.Radius * 1.5);
-        var frame = BrowserExports.AdvanceCamera(_alpha, _beta, _radius, zoomLimit, delta, _frozen, _frozen ? 0 : _input[4], _frozen ? 0 : _input[5],
+        var frame = BrowserExports.AdvanceCamera(_alpha, _beta, _radius, zoomLimit, delta, _sim.Frozen, _sim.Frozen ? 0 : _sim.Input[4], _sim.Frozen ? 0 : _sim.Input[5],
             _dragX, _dragY, _wheel, floor);
         (_dragX, _dragY, _wheel) = (0, 0, 0);
         (_alpha, _beta, _radius) = (frame[0], frame[1], frame[6]);
@@ -34,7 +34,7 @@ internal sealed partial class GraphicsGameScene
         var length = Math.Sqrt(offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ);
         var distance = _radius;
         if (length > 1e-6)
-            distance = Math.Min(distance, CameraReach(_x, targetY, _z, offsetX, offsetY, offsetZ, length, tunnels, floor));
+            distance = Math.Min(distance, CameraReach(_sim.X, targetY, _sim.Z, offsetX, offsetY, offsetZ, length, tunnels, floor));
         var camera = _renderer.Camera;
         if (_interior is { Walk: null } interior)
         {
@@ -46,13 +46,13 @@ internal sealed partial class GraphicsGameScene
         }
         var offset = ToGraphics(offsetX, offsetY, offsetZ);
         if (_interior is not null && length > 1e-6)
-            distance = InteriorCameraReach(ToGraphics(_x, targetY, _z), offset, distance);
+            distance = InteriorCameraReach(ToGraphics(_sim.X, targetY, _sim.Z), offset, distance);
         camera.Far = 400;
         if (_player is not null) _player.Visible = true;
         if (_view == 0)
         {
             camera.Near = .06f;
-            camera.Target = ToGraphics(_x, targetY, _z);
+            camera.Target = ToGraphics(_sim.X, targetY, _sim.Z);
             // Babylon.js orbits with alpha in its left-handed frame; mirroring Z negates it.
             camera.Alpha = (float)-_alpha;
             camera.Beta = (float)_beta;
@@ -67,7 +67,7 @@ internal sealed partial class GraphicsGameScene
             // First person: the engine gives the eye height, the yaw and the pitch; the body is not drawn.
             var first = BrowserExports.FirstPersonView(feet, _alpha, 0, 0);
             double pitch = frame[9], yaw = first[1];
-            var eye = ToGraphics(_x, first[0], _z);
+            var eye = ToGraphics(_sim.X, first[0], _sim.Z);
             var forward = ToGraphics(Math.Sin(yaw) * Math.Cos(pitch), -Math.Sin(pitch), Math.Cos(yaw) * Math.Cos(pitch));
             Look(camera, eye, eye + forward);
             if (_player is not null) _player.Visible = false;
@@ -77,8 +77,8 @@ internal sealed partial class GraphicsGameScene
         double closeY = frame[8] + frame[11];
         var reach = length;
         if (length > 1e-6)
-            reach = CameraReach(_x, closeY, _z, offsetX, offsetY, offsetZ, length, tunnels, floor);
-        var target = ToGraphics(_x, closeY, _z);
+            reach = CameraReach(_sim.X, closeY, _sim.Z, offsetX, offsetY, offsetZ, length, tunnels, floor);
+        var target = ToGraphics(_sim.X, closeY, _sim.Z);
         if (_interior is not null && length > 1e-6) reach = InteriorCameraReach(target, offset, reach);
         var fraction = length > 1e-6 ? Math.Min(1, reach / length) : 1;
         Look(camera, target + ToGraphics(offsetX, offsetY, offsetZ) * (float)fraction, target);
@@ -102,8 +102,8 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Switches to the next camera view (the engine's PlayerCamera cycle); frozen players keep theirs.</summary>
     internal void CycleView(bool capture = true)
     {
-        if (_frozen) return;
-        _view = BrowserExports.CycleCameraView(_yaw);
+        if (_sim.Frozen) return;
+        _view = BrowserExports.CycleCameraView(_sim.Yaw);
         _events.Enqueue($"{{\"cameraView\":{{\"view\":{_view},\"capture\":{(capture ? "true" : "false")}}}}}");
     }
 }

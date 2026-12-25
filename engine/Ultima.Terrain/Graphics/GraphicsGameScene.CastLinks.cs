@@ -49,7 +49,7 @@ internal sealed partial class GraphicsGameScene
     private void PlaceCastLinks()
     {
         if (_renderer is null || _castLinks.Count == 0) return;
-        var player = ToGraphics(_x, 0, _z);
+        var player = ToGraphics(_sim.X, 0, _sim.Z);
         var eye = _renderer.Camera.Position;
         foreach (var (key, (line, caption, _)) in _castLinks)
         {

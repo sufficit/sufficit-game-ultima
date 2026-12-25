@@ -26,7 +26,7 @@ internal sealed partial class GraphicsGameScene
     // A click outside the build tools lifts the object under the pointer.
     private void PointCarry(Ray ray)
     {
-        if (_held is { DragPose: not null } dragged && !_frozen)
+        if (_held is { DragPose: not null } dragged && !_sim.Frozen)
         {
             AimDrag(dragged, ray);
             return;
@@ -38,7 +38,7 @@ internal sealed partial class GraphicsGameScene
 
     private void ToggleCarry(RayHit? pointer)
     {
-        if (_frozen || _interior is not null || _action is not null || BrowserExports.BuildMode() != "off" ||
+        if (_sim.Frozen || _interior is not null || _action is not null || BrowserExports.BuildMode() != "off" ||
             _player is null || !_rigs.TryGetValue(_player, out var rig) || !rig.CanCarry) return;
         if (_held is { DragPose: not null })
         {
@@ -71,7 +71,7 @@ internal sealed partial class GraphicsGameScene
         {
             if (kind == 1 && item.Set.Shape is not null)
             {
-                if (!BrowserExports.CanReachGardenContact(_x - point.X, _z + point.Z))
+                if (!BrowserExports.CanReachGardenContact(_sim.X - point.X, _sim.Z + point.Z))
                 {
                     Notice("Aproxime-se do ponto de apoio para mover o objeto.");
                     return;
@@ -126,7 +126,7 @@ internal sealed partial class GraphicsGameScene
     // Turn each shoulder until its palm rests on the object instead of hanging beside it.
     private void CloseHands(GraphicsCharacterRig rig, Held held, double weight, double palmHalf)
     {
-        var (sin, cos) = Math.SinCos(_yaw);
+        var (sin, cos) = Math.SinCos(_sim.Yaw);
         Vector3 left = ShoulderOf(rig, 0), right = ShoulderOf(rig, 1);
         var shoulderHalf = double.Hypot(right.X - left.X, right.Z - left.Z) / 2;
         for (var side = 0; side < 2; side++)
@@ -164,9 +164,9 @@ internal sealed partial class GraphicsGameScene
         var palms = (PalmOf(rig, 0) + PalmOf(rig, 1)) / 2;
         // Only a deep object is pushed out to clear the chest.
         var outside = Math.Max(0, Math.Min(item.HalfX, item.HalfZ) - .22);
-        var hands = new Vector3((float)(palms.X + Math.Sin(_yaw) * outside), (float)(palms.Y - item.Height * .28 - item.Bottom),
-            (float)(palms.Z - Math.Cos(_yaw) * outside));
-        var turn = Math.IEEERemainder(_yaw + (item.HalfZ > item.HalfX ? Math.PI / 2 : 0) - held.FromYaw, 2 * Math.PI);
+        var hands = new Vector3((float)(palms.X + Math.Sin(_sim.Yaw) * outside), (float)(palms.Y - item.Height * .28 - item.Bottom),
+            (float)(palms.Z - Math.Cos(_sim.Yaw) * outside));
+        var turn = Math.IEEERemainder(_sim.Yaw + (item.HalfZ > item.HalfX ? Math.PI / 2 : 0) - held.FromYaw, 2 * Math.PI);
         item.Set.Place(item.Index, Vector3.Lerp(held.From, hands, (float)held.Lift), Turned(held.FromYaw + held.Lift * turn), true);
         FollowRootBall(item);
     }
@@ -177,7 +177,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (_held is not { SettledPose: not null } held) return;
         var item = held.Item;
-        var site = WorldCarry.DropSite(_x, _z, _yaw, item.HalfX, item.HalfZ);
+        var site = WorldCarry.DropSite(_sim.X, _sim.Z, _sim.Yaw, item.HalfX, item.HalfZ);
         double px = site[0], pz = site[1], hx = site[3], hz = site[4], feet = PlayerHeightOnGround;
         var tunnels = BrowserExports.WorldHasTunnels();
         double Floor(double fx, double fz) => tunnels ? BrowserExports.VolumeFloor(fx, fz, feet, _packet.Body.KneeHeight) : BrowserExports.Height(fx, fz);

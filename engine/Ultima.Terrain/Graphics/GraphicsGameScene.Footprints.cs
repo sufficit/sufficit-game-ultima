@@ -29,7 +29,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var (root, rig) in _rigs)
         {
             if (!root.Visible && !ReferenceEquals(root, _player)) continue;
-            if (Math.Abs(root.Translation.X - _x) > PrintReach || Math.Abs(-root.Translation.Z - _z) > PrintReach) continue;
+            if (Math.Abs(root.Translation.X - _sim.X) > PrintReach || Math.Abs(-root.Translation.Z - _sim.Z) > PrintReach) continue;
             for (var side = 0; side < 2; side++)
             {
                 if (rig.Shoe(side) is not { } shoe) continue;

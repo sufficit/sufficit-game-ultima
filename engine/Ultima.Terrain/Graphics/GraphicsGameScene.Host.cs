@@ -9,7 +9,6 @@ internal sealed partial class GraphicsGameScene
     // tick with the player's position, the frame rate and who is within talking distance (WorldInteraction).
     private readonly Stopwatch _tickClock = Stopwatch.StartNew();
     private int _tickFrames;
-    private bool _frozen;
     private double _epochAnchor = double.NaN;
 
     // The character the player talks to while frozen: "npc" (the Guardian), "wanderer" or none.
@@ -24,11 +23,11 @@ internal sealed partial class GraphicsGameScene
     {
         using var document = JsonDocument.Parse(json);
         var values = document.RootElement;
-        _frozen = values.ValueKind == JsonValueKind.Array && values.GetArrayLength() > 0 && values[0].ValueKind == JsonValueKind.True;
-        var speaker = _frozen && values.GetArrayLength() > 1 && values[1].ValueKind == JsonValueKind.String ? values[1].GetString() : null;
+        _sim.Frozen = values.ValueKind == JsonValueKind.Array && values.GetArrayLength() > 0 && values[0].ValueKind == JsonValueKind.True;
+        var speaker = _sim.Frozen && values.GetArrayLength() > 1 && values[1].ValueKind == JsonValueKind.String ? values[1].GetString() : null;
         _partner = string.IsNullOrEmpty(speaker) ? null : speaker == "Andarilho" ? "wanderer" : "npc";
         BrowserExports.StopPlayer();
-        if (_frozen) BrowserExports.ClearPlayerInput(true);
+        if (_sim.Frozen) BrowserExports.ClearPlayerInput(true);
     }
 
     /// <summary>A spoken line animates its speaker's mouth; JSON [speaker, text length], "Você" being the player.</summary>
@@ -49,7 +48,7 @@ internal sealed partial class GraphicsGameScene
         if (!double.IsFinite(x + z + yaw) || _interior is { Walk: null } ||
             _interior is not null && !BrowserExports.CanOccupyAuthoredSpawn(x, z)) return;
         InterruptCarry();
-        (_x, _z, _yaw, _feet) = (x, z, yaw, double.NaN);
+        _sim.Place(x, z, yaw);
         ResetPlayerJump();
         BrowserExports.StopPlayer();
         BrowserExports.ResetCamera(yaw);
@@ -67,7 +66,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         InterruptCarry();
-        (_x, _z, _yaw, _feet) = (0, 0, 0, double.NaN);
+        _sim.Place(0, 0, 0);
         ResetPlayerJump();
         BrowserExports.StopPlayer();
         BrowserExports.ResetCamera(0);
@@ -101,9 +100,9 @@ internal sealed partial class GraphicsGameScene
         _tickClock.Restart();
         return
         [
-            _x, PlayerRenderedHeight, _z, fps,
-            _guardian is not null && BrowserExports.IsNear(_x, _z, GuideX, GuideZ) ? 1 : 0,
-            _wanderer is not null && BrowserExports.IsNear(_x, _z, _wandererX, _wandererZ) ? 1 : 0,
+            _sim.X, PlayerRenderedHeight, _sim.Z, fps,
+            _guardian is not null && BrowserExports.IsNear(_sim.X, _sim.Z, GuideX, GuideZ) ? 1 : 0,
+            _wanderer is not null && BrowserExports.IsNear(_sim.X, _sim.Z, _wandererX, _wandererZ) ? 1 : 0,
         ];
     }
 }

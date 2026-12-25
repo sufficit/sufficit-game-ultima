@@ -135,8 +135,8 @@ internal sealed partial class GraphicsGameScene
         if (_guardian is null || delta <= 0 || !_rigs.TryGetValue(_guardian, out var rig)) return;
         var y = BrowserExports.Height(GuideX, GuideZ) + StandGap;
         var listening = _partner == "npc";
-        _guardianYaw = BrowserExports.CharacterFacingYaw(_guardianYaw, GuideX, GuideZ, listening, listening ? _x : double.NaN,
-            listening ? _z : double.NaN, double.NaN, double.NaN, 0, delta);
+        _guardianYaw = BrowserExports.CharacterFacingYaw(_guardianYaw, GuideX, GuideZ, listening, listening ? _sim.X : double.NaN,
+            listening ? _sim.Z : double.NaN, double.NaN, double.NaN, 0, delta);
         _guardian.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_guardianYaw);
         PoseBody(rig, BrowserExports.AnimateCharacter(GuideX, y, GuideZ, _guardianYaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, 0, delta,
             _guardian.Name.Length, listening, false, 0, 0, false, false, false), false);
@@ -149,7 +149,7 @@ internal sealed partial class GraphicsGameScene
         var wandererY = _wandererY = BrowserExports.Height(_wandererX, _wandererZ) + StandGap;
         if (_guardian is not null) _guardian.Translation = ToGraphics(GuideX, guardianY, GuideZ);
         PlaceWanderer(wandererY);
-        BrowserExports.SetCharacterPositions(_x, BrowserExports.Height(_x, _z) + StandGap, _z, GuideX, guardianY, GuideZ, _wandererX, wandererY, _wandererZ);
+        BrowserExports.SetCharacterPositions(_sim.X, BrowserExports.Height(_sim.X, _sim.Z) + StandGap, _sim.Z, GuideX, guardianY, GuideZ, _wandererX, wandererY, _wandererZ);
     }
 
     private void PlaceWanderer(double y)
@@ -166,7 +166,7 @@ internal sealed partial class GraphicsGameScene
         if (_partner == "wanderer")
         {
             // Talking to the player, the companion stops its patrol and turns to listen.
-            _wandererYaw = BrowserExports.CharacterFacingYaw(_wandererYaw, _wandererX, _wandererZ, true, _x, _z, double.NaN, double.NaN, 0, delta);
+            _wandererYaw = BrowserExports.CharacterFacingYaw(_wandererYaw, _wandererX, _wandererZ, true, _sim.X, _sim.Z, double.NaN, double.NaN, 0, delta);
             var feet = PoseBody(rig, BrowserExports.AnimateCharacter(_wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
                 rig.Speech, 0, 0, 0, delta, _wanderer.Name.Length, true, false, 0, 0, true, false, false), false);
             if (double.IsFinite(feet)) _wandererY = feet;

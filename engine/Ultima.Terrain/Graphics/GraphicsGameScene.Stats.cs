@@ -43,7 +43,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"environmentIntensity\":").Append(Number(_renderer?.Lighting.EnvironmentIntensity));
         json.Append(",\"hemisphereIntensity\":").Append(Number(_renderer?.Lighting.HemisphereIntensity));
         json.Append(",\"ambientOcclusion\":").Append(Number(_renderer?.Lighting.AmbientOcclusion));
-        json.Append(",\"frozen\":").Append(_frozen ? "true" : "false").Append(",\"partner\":\"").Append(_partner).Append('"');
+        json.Append(",\"frozen\":").Append(_sim.Frozen ? "true" : "false").Append(",\"partner\":\"").Append(_partner).Append('"');
         json.Append(",\"clock\":").Append(double.IsFinite(_epochAnchor) ? "true" : "false");
         json.Append(",\"labels\":").Append(LabelCount);
         json.Append(",\"hairStrands\":").Append(CastStrandCount);
@@ -71,7 +71,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"scenery\":").Append(SceneryCount);
         json.Append(",\"scatter\":").Append(FirstScatterJson());
         json.Append(",\"placementBounds\":").Append(PlacementBoundsJson());
-        json.Append(",\"player\":[").Append(Number(_x)).Append(',').Append(Number(_z)).Append(']');
+        json.Append(",\"player\":[").Append(Number(_sim.X)).Append(',').Append(Number(_sim.Z)).Append(']');
         json.Append(",\"passes\":{");
         var first = true;
         foreach (var pass in stats.Passes ?? [])

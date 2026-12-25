@@ -67,7 +67,7 @@ internal sealed partial class GraphicsGameScene
         if (held.Palms.Length != 2) return;
         var copies = held.Item.Set.Current;
         var index = held.Item.Index;
-        var (sin, cos) = Math.SinCos(_yaw);
+        var (sin, cos) = Math.SinCos(_sim.Yaw);
         ReadArms(rig);
         for (var side = 0; side < 2; side++)
         {
@@ -78,7 +78,7 @@ internal sealed partial class GraphicsGameScene
         }
         var spine = _playerSkin?.Visual.Find("spine_01") ?? rig.UpperBody;
         var pivot = spine.WorldMatrix.Translation;
-        var bend = BrowserExports.GardenPalmBrace(_palmArms, pivot.X, pivot.Y, -pivot.Z, _yaw);
+        var bend = BrowserExports.GardenPalmBrace(_palmArms, pivot.X, pivot.Y, -pivot.Z, _sim.Yaw);
         if (bend > 0)
         {
             var (lean, rise) = Math.SinCos(bend);

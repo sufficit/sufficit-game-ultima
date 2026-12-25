@@ -113,8 +113,8 @@ internal sealed partial class GraphicsGameScene
     // Returns whether it built one; the frame loop calls it once per frame so building never stalls a frame for long.
     private bool StreamTerrain()
     {
-        var centreX = (int)Math.Floor(_x / TerrainSurface.Chunk + .5);
-        var centreZ = (int)Math.Floor(_z / TerrainSurface.Chunk + .5);
+        var centreX = (int)Math.Floor(_sim.X / TerrainSurface.Chunk + .5);
+        var centreZ = (int)Math.Floor(_sim.Z / TerrainSurface.Chunk + .5);
         foreach (var key in _chunks.Keys.Where(k => Math.Max(Math.Abs(k.X - centreX), Math.Abs(k.Z - centreZ)) > ChunkView + 1).ToArray())
             RemoveChunk(key);
 
