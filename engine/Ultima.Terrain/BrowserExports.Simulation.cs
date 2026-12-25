@@ -7,23 +7,35 @@ internal static partial class BrowserExports
     /// <summary>Copies the combined keys, touch and gamepad frame into the simulation.</summary>
     internal static void ReadPlayerInput(PlayerSimulation body) => ReadPlayerInput().CopyTo(body.Input, 0);
 
+    /// <summary>
+    /// Resolves the horizontal step of the frame: with an object held on the ground the player moves with it, otherwise
+    /// the player walks. Returns engine x, z, body yaw and distance walked, not applied to the body yet.
+    /// <paramref name="obstacles"/> are the solids around the held object.
+    /// </summary>
+    internal static double[] StepPlayer(PlayerSimulation body, PlayerDrag? drag, double forwardX, double forwardZ, double delta,
+        bool tunnels, double[] obstacles)
+    {
+        if (drag is null) return WalkPlayer(body, forwardX, forwardZ, delta, tunnels);
+        if (drag.Holds(body, CanHandleCarry())) DragPlayer(body, drag, forwardX, forwardZ, delta, tunnels, obstacles);
+        return drag.Step;
+    }
+
     /// <summary>Resolves one walking step without applying it: engine x, z, body yaw and distance walked.</summary>
     internal static double[] WalkPlayer(PlayerSimulation body, double forwardX, double forwardZ, double delta, bool tunnels)
         => MovePlayer(body.X, body.HeightOnGround(Height), body.Z, body.Yaw, forwardX, forwardZ,
             body.Axis(0), body.Axis(1), body.Axis(2), body.Axis(3), body.Input[6] != 0, delta, tunnels);
 
     /// <summary>
-    /// Resolves one step of the player with the dragged object and applies it to the object only. The answer is
-    /// MoveGardenDrag's; the player's step is in <see cref="PlayerDrag.Step"/>.
+    /// Resolves one step of the player with the dragged object and applies it to the object only. The player's step is
+    /// in <see cref="PlayerDrag.Step"/>, and the palms' new places in <see cref="PlayerDrag.Palms"/> after a slide.
     /// </summary>
-    internal static double[] DragPlayer(PlayerSimulation body, PlayerDrag drag, double forwardX, double forwardZ, double delta,
+    private static void DragPlayer(PlayerSimulation body, PlayerDrag drag, double forwardX, double forwardZ, double delta,
         bool tunnels, double[] obstacles)
     {
         var frame = MoveGardenDrag(body.X, body.HeightOnGround(Height), body.Z, drag.X, drag.Z, drag.Yaw, drag.HalfX, drag.HalfZ,
             drag.Height, drag.Y + drag.Bottom, forwardX, forwardZ, body.Input[0] + body.Input[2], body.Input[1] + body.Input[3],
             delta, tunnels, obstacles);
         drag.Take(body, frame);
-        return frame;
     }
 
     /// <summary>

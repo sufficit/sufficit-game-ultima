@@ -18,11 +18,12 @@ internal static class PlayerDragChecks
             drag is { X: 1, Y: 3, Z: 3, Yaw: .2, Moved: false, Pulled: false, Slid: false });
 
         // Walking along the held face.
-        (frame[0], frame[1], frame[11]) = (.03, .04, 1);
+        (frame[0], frame[1], frame[11], frame[12], frame[17]) = (.03, .04, 1, .6, .7);
         step = drag.Take(body, frame);
         check("Walking along the held face leaves the object in place",
             Math.Abs(step[0] - 1.03) < 1e-9 && Math.Abs(step[1] - 2.04) < 1e-9 && Math.Abs(step[3] - .05) < 1e-9 &&
-            drag is { X: 1, Y: 3, Z: 3, Moved: false, Pulled: false, Slid: true });
+            drag is { X: 1, Y: 3, Z: 3, Moved: false, Pulled: false, Slid: true } &&
+            drag.Palms[0] == .6 && drag.Palms[5] == .7);
 
         // Pushing uphill with a turn: the object's origin stays above its base by the same offset.
         (frame[2], frame[4], frame[5], frame[6], frame[11]) = (3.1, .02, .05, .1, 0);
@@ -34,5 +35,11 @@ internal static class PlayerDragChecks
         step = drag.Stay(body);
         check("A paused drag keeps the player still and remembers the object moved",
             step[0] == 1 && step[1] == 2 && step[2] == .5 && step[3] == 0 && drag is { Moved: true, Pulled: false });
+
+        check("A player with footing moves the held object", drag.Holds(body, true) && !drag.Released);
+        body.Frozen = true;
+        check("A frozen player keeps the grip without moving", !drag.Holds(body, false) && drag is { Released: false, Pulled: false });
+        body.Frozen = false;
+        check("A player who loses the footing lets the object go", !drag.Holds(body, false) && drag is { Released: true, Pulled: false });
     }
 }

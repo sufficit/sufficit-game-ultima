@@ -25,27 +25,29 @@ internal sealed partial class GraphicsGameScene
         return true;
     }
 
-    // Replaces the walking step while an object is held on the ground: engine x, z, body yaw and distance walked.
-    private double[]? DragStep(double forwardX, double forwardZ, double delta, bool tunnels)
+    // The solids around the held object, which the engine checks before moving it; nothing to check at rest.
+    private double[] SolidsAroundDrag()
     {
-        if (_held is not { Drag: { } drag } held) return null;
-        if (_sim.Frozen) return drag.Stay(_sim);
-        if (!BrowserExports.CanHandleCarry())
-        {
-            ReleaseDrag();
-            return drag.Stay(_sim);
-        }
-        var item = held.Item;
+        if (_held is not { Drag: { } drag, Item: var item }) return [];
         var place = item.Set.Current.Translation(item.Index);
         drag.Follow(place.X, place.Y, -place.Z);
         var radius = item.HalfX + item.HalfZ + .10;
-        var frame = BrowserExports.DragPlayer(_sim, drag, forwardX, forwardZ, delta, tunnels,
-            _sim.Moving ? SolidBounds(drag.X, drag.Z, radius, radius) : []);
-        if (drag.Slid) SlidePalms(held, frame);
-        if (!drag.Pulled) return drag.Step;
+        return _sim.Moving ? SolidBounds(drag.X, drag.Z, radius, radius) : [];
+    }
+
+    // Shows what the engine's step did to the held object.
+    private void ShowDrag()
+    {
+        if (_held is not { Drag: { } drag, Item: var item } held) return;
+        if (drag.Released)
+        {
+            ReleaseDrag();
+            return;
+        }
+        if (drag.Slid) SlidePalms(held, drag.Palms);
+        if (!drag.Pulled) return;
         item.Set.Place(item.Index, ToGraphics(drag.X, drag.Y, drag.Z), Turned(drag.Yaw), true);
         FollowRootBall(item);
-        return drag.Step;
     }
 
     // A click on the held object moves the grip towards that point.

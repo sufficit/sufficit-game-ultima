@@ -55,9 +55,9 @@ internal sealed partial class GraphicsGameScene
         return Array.TrueForAll(found, double.IsFinite) ? [Read(found, 0), Read(found, 3)] : [];
     }
 
-    private static void SlidePalms(Held held, double[] frame)
+    private static void SlidePalms(Held held, double[] places)
     {
-        if (held.Palms is { Length: 2 } palms) (palms[0], palms[1]) = (Read(frame, 12), Read(frame, 15));
+        if (held.Palms is { Length: 2 } palms) (palms[0], palms[1]) = (Read(places, 0), Read(places, 3));
     }
 
     // After the drawn body took its pose.

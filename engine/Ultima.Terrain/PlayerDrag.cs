@@ -29,6 +29,12 @@ internal sealed class PlayerDrag(double yaw, double halfX, double halfZ, double 
     /// <summary>The last step walked along the held face: the hands moved and the object stayed.</summary>
     internal bool Slid { get; private set; }
 
+    /// <summary>Places of the two palms on the object after a slide, x, y, z each, as the solver gives them.</summary>
+    internal double[] Palms { get; } = new double[6];
+
+    /// <summary>The player can no longer hold the object; the view has to let it go.</summary>
+    internal bool Released { get; private set; }
+
     /// <summary>The player's step: engine x, z, body yaw and distance walked.</summary>
     internal double[] Step { get; } = new double[4];
 
@@ -43,6 +49,18 @@ internal sealed class PlayerDrag(double yaw, double halfX, double halfZ, double 
         return Step;
     }
 
+    /// <summary>
+    /// Whether the object can move with the player this frame. Otherwise both stay where they are, and a player who
+    /// lost the footing to hold it lets go; a frozen player keeps the grip.
+    /// </summary>
+    internal bool Holds(PlayerSimulation body, bool canHandle)
+    {
+        Released = !body.Frozen && !canHandle;
+        if (!body.Frozen && canHandle) return true;
+        Stay(body);
+        return false;
+    }
+
     /// <summary>Applies one answer of MoveGardenDrag to the object and returns the player's step.</summary>
     internal double[] Take(PlayerSimulation body, double[] frame)
     {
@@ -52,7 +70,11 @@ internal sealed class PlayerDrag(double yaw, double halfX, double halfZ, double 
         if (frame[0] == 0 && frame[1] == 0) return Step;
         (Step[0], Step[1], Step[3]) = (body.X + frame[0], body.Z + frame[1], double.Hypot(frame[0], frame[1]));
         Slid = frame[11] != 0;
-        if (Slid) return Step;
+        if (Slid)
+        {
+            frame.AsSpan(12, 6).CopyTo(Palms);
+            return Step;
+        }
         Follow(X + frame[4], frame[2] - Bottom, Z + frame[5]);
         Yaw += frame[6];
         Pulled = Moved = true;
