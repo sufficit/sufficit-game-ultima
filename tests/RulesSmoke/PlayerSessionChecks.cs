@@ -116,8 +116,14 @@ internal static class PlayerSessionChecks
             gripped && holder.Drag.Active && !free.Drag.Active);
         check("A load beyond the player's strength is refused",
             !free.BeginDrag(free.CarryCapacity * 4, 0, .3, 0, 0, 0, 0, 0, .2) && !free.Drag.Active);
+        // Shoulder, elbow, wrist, wanted wrist and forward direction of each arm, in metres.
+        double[] arms =
+        [
+            -.2, 1.4, 0, -.2, 1.1, .02, -.2, .85, 0, -.2, 1.1, .35, 0, 0, 1,
+            .2, 1.4, 0, .2, 1.1, .02, .2, .85, 0, .2, 1.1, .35, 0, 0, 1
+        ];
         check("Each player keeps its own palm answers",
-            !ReferenceEquals(holder.SolvePalms(new double[30]), free.SolvePalms(new double[30])));
+            !ReferenceEquals(holder.SolvePalms(arms), free.SolvePalms(arms)));
         holder.EndDrag();
         check("Letting go frees the holder's hands", !holder.Drag.Active);
     }
