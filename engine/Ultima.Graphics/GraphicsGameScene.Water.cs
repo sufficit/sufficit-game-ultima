@@ -7,12 +7,13 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // Painted water: one translucent disc per water brush, 12 cm above the ground, with the engine's ripple normal
-    // map repeating every three metres, as the Babylon.js game draws it (game-water.js). The current does not scroll
-    // the ripples yet.
+    // map repeating every three metres, as the Babylon.js game draws it (game-water.js). The current of the
+    // ground's slope scrolls the ripples.
     private const double WaterLift = .12, WaterPeriod = 3;
     private const int WaterSides = 24, WaterTextureSize = 128;
     private readonly Dictionary<string, Node> _water = new(StringComparer.Ordinal);
     private readonly Dictionary<Node, WorldEditOp> _waterOps = [];
+    private readonly Dictionary<Node, (double East, double North)> _waterCurrents = [];
     private Texture? _ripples;
 
     /// <summary>Water surfaces drawn, for the measurement probe.</summary>
@@ -31,12 +32,29 @@ internal sealed partial class GraphicsGameScene
             if (!_water.TryGetValue(id, out var node)) node = _water[id] = Scene.Add(WaterDisc(id, (float)radius));
             node.Translation = ToGraphics(x, GroundHeight(x, z) + WaterLift, z);
             _waterOps[node] = op;
+            var current = WorldWaterFlow.At(_world.Ground.Surface, x, z, radius);
+            if (current == (0, 0)) _waterCurrents.Remove(node);
+            else _waterCurrents[node] = current;
         }
         foreach (var id in remaining)
         {
             _waterOps.Remove(_water[id]);
+            _waterCurrents.Remove(_water[id]);
             Scene.Nodes.Remove(_water[id]);
             _water.Remove(id);
+        }
+    }
+
+    // Still water is not in the list, so it uploads nothing. The offset moves the sampling window against the visible flow.
+    private void AdvanceWater(double delta)
+    {
+        foreach (var (node, current) in _waterCurrents)
+        {
+            if (!node.Visible || node.Mesh?.Primitives[0].Material?.NormalTexture is not { Transform: { } transform } ripples) continue;
+            var offset = new Vector2(
+                (float)((transform.Offset.X - current.East * delta / WaterPeriod) % 1),
+                (float)((transform.Offset.Y - current.North * delta / WaterPeriod) % 1));
+            ripples.Transform = transform with { Offset = offset };
         }
     }
 

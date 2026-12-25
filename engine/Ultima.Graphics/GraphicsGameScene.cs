@@ -97,6 +97,7 @@ internal sealed partial class GraphicsGameScene
                 AdvanceShrubs(delta);
             }
             AdvanceRainSplashes();
+            AdvanceWater(delta);
         }
         AdvanceCamera(delta);
         AdvanceCastStrands(delta);
