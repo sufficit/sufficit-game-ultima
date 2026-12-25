@@ -839,7 +839,7 @@
             if (await LoadTerrainAsync() is not { } world) return;
             var (environment, profile) = world;
             sceneId = environment.Id;
-            Models.ConfigurePlayerBody(profile);
+            Models.ConfigurePlayerBody(profile, environment.Content?.Models?.Player);
             await LoadLiveGraphicsAsync();
             motorOk = await StartEngineAsync(environment, profile);
         }

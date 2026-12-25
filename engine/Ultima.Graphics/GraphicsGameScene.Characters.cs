@@ -41,33 +41,38 @@ internal sealed partial class GraphicsGameScene
     private void AddCharacter(ModelDescriptor descriptor, Dictionary<string, Material> materials)
     {
         var model = _bodies[descriptor.Id] = new GraphicsCharacterModel(descriptor, materials, _faceInk);
-        switch (descriptor.Id)
+        // One model may serve several characters, so every role is checked.
+        var cast = WorldCast.Current;
+        if (descriptor.Id == cast.PlayerModel && _player is not null)
+            _player = Rebody(_player, PlayerName, model, new GraphicsCharacterRig(PlayerName, model, _packet.Body, _packet.Anatomy));
+        if (descriptor.Id == cast.CompanionModel) AddCompanion(model);
+        if (descriptor.Id == cast.GuideModel && WorldMechanics.Current.Guide) AddGuide(model);
+    }
+
+    // The remote players change to the companion's model; the companion itself walks only where the situation has one.
+    private void AddCompanion(GraphicsCharacterModel model)
+    {
+        foreach (var (remoteId, remote) in _remotes.ToArray())
         {
-            case var id when id == WorldCast.Current.PlayerModel:
-                if (_player is not null) _player = Rebody(_player, PlayerName, model, new GraphicsCharacterRig(PlayerName, model, _packet.Body, _packet.Anatomy));
-                break;
-            case var id when id == WorldCast.Current.CompanionModel:
-                foreach (var (remoteId, remote) in _remotes.ToArray())
-                {
-                    var node = Rebody(remote.Node, RemoteName(remoteId), model);
-                    _remotes[remoteId] = (remote.Serial, node);
-                    _remoteNodes[remote.Serial] = node;
-                }
-                if (!WorldMechanics.Current.Companion) break;
-                _wanderer = Body(WandererName, model);
-                PlaceCharacters();
-                break;
-            case var id when id == WorldCast.Current.GuideModel && WorldMechanics.Current.Guide:
-                _guardian = Body(GuideName, model);
-                var ring = new Material { Name = "npc-marker", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(.95f, .75f, .2f), MetallicFactor = 0, RoughnessFactor = 1 };
-                Scene.Add(new Node("npc-marker")
-                {
-                    Mesh = MeshBuilder.ToMesh("npc-marker", GraphicsShapes.Torus(1.5f, .08f, 32, ring)),
-                    Translation = ToGraphics(GuideX, GroundHeight(GuideX, GuideZ) + .06, GuideZ),
-                });
-                PlaceCharacters();
-                break;
+            var node = Rebody(remote.Node, RemoteName(remoteId), model);
+            _remotes[remoteId] = (remote.Serial, node);
+            _remoteNodes[remote.Serial] = node;
         }
+        if (!WorldMechanics.Current.Companion) return;
+        _wanderer = Body(WandererName, model);
+        PlaceCharacters();
+    }
+
+    private void AddGuide(GraphicsCharacterModel model)
+    {
+        _guardian = Body(GuideName, model);
+        var ring = new Material { Name = "npc-marker", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(.95f, .75f, .2f), MetallicFactor = 0, RoughnessFactor = 1 };
+        Scene.Add(new Node("npc-marker")
+        {
+            Mesh = MeshBuilder.ToMesh("npc-marker", GraphicsShapes.Torus(1.5f, .08f, 32, ring)),
+            Translation = ToGraphics(GuideX, GroundHeight(GuideX, GuideZ) + .06, GuideZ),
+        });
+        PlaceCharacters();
     }
 
     private Node Body(string name, GraphicsCharacterModel model)

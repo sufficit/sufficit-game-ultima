@@ -20,7 +20,7 @@ internal sealed class GraphicsCharacterModel
 
     internal GraphicsCharacterModel(ModelDescriptor descriptor, Dictionary<string, Material> materials, Material ink)
     {
-        Robed = descriptor.Id == WorldCast.Current.GuideModel;
+        Robed = descriptor.Groups.Any(group => group.Id == "robe");
         foreach (var group in descriptor.Groups)
         {
             var material = Materials[group.Id] = materials.GetValueOrDefault(group.Material);
@@ -38,7 +38,7 @@ internal sealed class GraphicsCharacterModel
         Shoe = ShoeMesh(LegRadius, Materials.GetValueOrDefault("shoes"));
     }
 
-    /// <summary>Whether the body is a robe without articulated legs and arms: the guide's.</summary>
+    /// <summary>Whether the body is a robe without articulated legs and arms: a model with a "robe" group.</summary>
     internal bool Robed { get; }
 
     /// <summary>The material of each descriptor group, for the articulated limbs that replace a group.</summary>

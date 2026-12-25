@@ -32,7 +32,8 @@ public partial class EnvironmentBrowser
             var authoredScene = JsonSerializer.Serialize(definition, EnvironmentJson.Default.SceneSettings);
             var body = profile is null ? "" : JsonSerializer.Serialize(profile, Ultima.Terrain.PlayerBodyJson.Default.HumanoidProfile);
             await _interiorGraphics.InvokeVoidAsync("startHost", "game-canvas", _interiorHost, _bridge,
-                _environment!.Id, 0, null, authoredScene, body, _environment.MechanicsJson());
+                _environment!.Id, 0, null, authoredScene, body, _environment.MechanicsJson(),
+                _environment.TerrainJson(), _environment.ContentJson());
             return true;
         }
         catch (JSException error)

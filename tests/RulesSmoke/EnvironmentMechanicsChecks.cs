@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Ultima.Environments;
+using Ultima.Models.Characters;
+using Ultima.Models.Core;
 using Ultima.Terrain;
 
 /// <summary>Each environment of the published catalog names its own mechanics.</summary>
@@ -53,5 +55,16 @@ internal static class EnvironmentMechanicsChecks
             !(garden with { Content = new(new(TalkRadius: -1)) }).IsValid() &&
             !(garden with { Content = new(Items: [new("prop.log", Size: 0)]) }).IsValid() &&
             !(garden with { Content = new(Items: [new("prop.log"), new("prop.log")]) }).IsValid());
+
+        var dressed = Find("office") with { Content = new(Models: new(Player: "character.wanderer", Guide: "character.wanderer")) };
+        var bodies = JsonSerializer.Deserialize(dressed.ContentJson(), EnvironmentJson.Default.ContentSettings)!.Apply(kind);
+        check("An environment changes only the character models it names",
+            dressed.IsValid() && bodies.Cast == cast with { PlayerModel = "character.wanderer", GuideModel = "character.wanderer" } &&
+            bodies.Rules == kind.Rules && content.Cast == cast);
+        check("A character model that is not an id is refused",
+            !(garden with { Content = new(Models: new(Guide: "")) }).IsValid() &&
+            !(garden with { Content = new(Models: new(Player: "../villager")) }).IsValid());
+        static bool Robed(ModelBase model) => model.Build(ModelParams.Default).Groups.Any(group => group.Id == "robe");
+        check("Only the Guardian's model is a robe without legs", Robed(new Guardian()) && !Robed(new Villager()) && !Robed(new Wanderer()));
     }
 }

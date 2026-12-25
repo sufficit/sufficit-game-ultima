@@ -27,11 +27,12 @@ public sealed class ModelLoader(HttpClient http, IJSRuntime js)
 
     public List<string> Log { get; } = [];
     private HumanoidBody? _playerBody;
+    private string _playerModelId = PlayerModelId;
 
-    internal void ConfigurePlayerBody(HumanoidProfile? profile) =>
-        _playerBody = profile is null ? null : Humanoid.ResolveBody(profile);
+    internal void ConfigurePlayerBody(HumanoidProfile? profile, string? modelId = null) =>
+        (_playerBody, _playerModelId) = (profile is null ? null : Humanoid.ResolveBody(profile), modelId ?? PlayerModelId);
 
-    private ModelParams ParametersFor(string id) => id == PlayerModelId && _playerBody is not null
+    private ModelParams ParametersFor(string id) => (id == PlayerModelId || id == _playerModelId) && _playerBody is not null
         ? new ModelParams { Body = _playerBody }
         : ModelParams.Default;
 

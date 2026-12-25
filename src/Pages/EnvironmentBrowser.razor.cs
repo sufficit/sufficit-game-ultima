@@ -55,11 +55,13 @@ public partial class EnvironmentBrowser : IAsyncDisposable
             _modelsRef = DotNetObjectReference.Create(new Ultima.Models.ModelsInterop(Models));
             var profile = await Live.LoadCharacterBodyAsync(CancellationToken.None) ?? _catalog?.PlayerBody;
             if (_disposed) return;
-            Models.ConfigurePlayerBody(profile);
+            Models.ConfigurePlayerBody(profile, _environment.Content?.Models?.Player);
             _sceneError = !await StartEnvironmentAsync(definition, profile);
             if (!_disposed && !_sceneError && definition.Walk is not null)
             {
-                foreach (var modelId in new[] { Ultima.Models.ModelLoader.PlayerModelId, "character.wanderer" })
+                // Babylon.js ignores the content of an environment and always needs the default bodies.
+                var bodies = _interiorGraphics is null ? null : _environment.Content?.Models;
+                foreach (var modelId in new[] { bodies?.Player ?? Ultima.Models.ModelLoader.PlayerModelId, bodies?.Companion ?? "character.wanderer" }.Distinct())
                 {
                     var avatar = await Models.DescribeAsync(modelId);
                     if (_disposed) return;
