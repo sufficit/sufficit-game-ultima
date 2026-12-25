@@ -9,6 +9,17 @@ internal sealed partial class GraphicsGameScene
     // tick with the player's position, the frame rate and who is within talking distance (WorldInteraction).
     private readonly Stopwatch _tickClock = Stopwatch.StartNew();
     private int _tickFrames;
+
+    // The scene may draw in a worker, whose frames the page cannot time: the interval is taken here.
+    private readonly WorldFramePace _framePace = new();
+    private long _frameStamp;
+
+    private void RecordFrame()
+    {
+        var now = Stopwatch.GetTimestamp();
+        if (_frameStamp != 0) _framePace.Add(Stopwatch.GetElapsedTime(_frameStamp, now).TotalMilliseconds);
+        _frameStamp = now;
+    }
     private double _epochAnchor = double.NaN;
 
     // The character the player talks to while frozen: "npc" (the Guardian), "wanderer" or none.

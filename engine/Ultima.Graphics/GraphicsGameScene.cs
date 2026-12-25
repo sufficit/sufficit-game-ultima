@@ -79,6 +79,7 @@ internal sealed partial class GraphicsGameScene
         delta = Math.Clamp(delta, 0, .05);
         _now += delta * 1000;
         _tickFrames++;
+        RecordFrame();
         if (_interior is null) SyncObstacles();
         MovePlayer(delta);
         MoveRemotes(delta);

@@ -19,6 +19,7 @@ export function timingReport(stats, page = {}) {
     return [
         `Placa: ${stats.adapter || 'n/d'}`,
         `Quadros/s: ${number(stats.fps)} (página ${number(page.fps)})`,
+        `Intervalo entre quadros da cena, ms: p95 ${number(stats.frameP95Ms)} em ${stats.frameCount ?? 0} quadros`,
         `Intervalo entre quadros da página, ms: p95 ${number(page.p95)} em ${page.frames ?? 0} quadros`,
         `Tempo por quadro, ms: C# ${number(stats.csharpMs)} | envio ${number(stats.encodeMs)} | placa ${number(stats.gpuMs)}`,
         `Etapas da placa, ms: ${passes || 'n/d'}`,

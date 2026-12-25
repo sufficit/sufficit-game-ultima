@@ -1,0 +1,23 @@
+using Ultima.Terrain;
+
+/// <summary>The frame pace the measurement panel shows: nearest rank over a sliding window, without reserving memory.</summary>
+internal static class WorldFramePaceChecks
+{
+    internal static void Run(Action<string, bool> check)
+    {
+        var pace = new WorldFramePace(100);
+        check("A frame pace without frames has no percentile", double.IsNaN(pace.P95()));
+        for (var i = 0; i < 100; i++) pace.Add(i < 5 ? 50 : 16);
+        check("Five slow frames in a hundred stay outside the p95", pace.P95() == 16 && pace.Count == 100);
+        for (var i = 0; i < 94; i++) pace.Add(16);
+        for (var i = 0; i < 6; i++) pace.Add(50);
+        check("Six slow frames in a hundred set the p95", pace.P95() == 50 && pace.Count == 100);
+        for (var i = 0; i < 100; i++) pace.Add(16);
+        pace.Add(double.NaN);
+        check("Old frames leave the frame pace window", pace.P95() == 16 && pace.Count == 100);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 1000; i++) pace.Add(16);
+        check("Recording a frame interval reserves no memory", GC.GetAllocatedBytesForCurrentThread() == before);
+    }
+}
