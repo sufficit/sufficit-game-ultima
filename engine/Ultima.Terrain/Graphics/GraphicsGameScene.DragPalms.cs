@@ -51,7 +51,7 @@ internal sealed partial class GraphicsGameScene
             Write(query, side * 3, Vector3.Transform(point - translation, Quaternion.Inverse(rotation)) / scale);
         }
         (query[6], query[7], query[8]) = (scale.X, scale.Y, scale.Z);
-        var found = BrowserExports.GardenPalmAnchors([.. vertices], [.. indices], query);
+        var found = _playerSession.BindPalms([.. vertices], [.. indices], query);
         return Array.TrueForAll(found, double.IsFinite) ? [Read(found, 0), Read(found, 3)] : [];
     }
 
@@ -78,14 +78,14 @@ internal sealed partial class GraphicsGameScene
         }
         var spine = _playerSkin?.Visual.Find("spine_01") ?? rig.UpperBody;
         var pivot = spine.WorldMatrix.Translation;
-        var bend = BrowserExports.GardenPalmBrace(_palmArms, pivot.X, pivot.Y, -pivot.Z, _sim.Yaw);
+        var bend = WorldPalmContact.Brace(_palmArms, Mirror(pivot), (float)_sim.Yaw);
         if (bend > 0)
         {
             var (lean, rise) = Math.SinCos(bend);
             Aim(spine, pivot + Vector3.UnitY, pivot + Mirror(new((float)(sin * lean), (float)rise, (float)(cos * lean))));
             ReadArms(rig);
         }
-        var solved = BrowserExports.SolveGardenPalms(_palmArms);
+        var solved = _playerSession.SolvePalms(_palmArms);
         for (var side = 0; side < 2; side++)
         {
             var forearm = ForearmOf(rig, side);

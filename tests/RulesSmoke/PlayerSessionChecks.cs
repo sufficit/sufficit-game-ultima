@@ -76,6 +76,7 @@ internal static class PlayerSessionChecks
             walkerRig.TargetX == 6 && walkerRig.TargetZ == 2 && idleRig.TargetX == -5 && idleRig.TargetZ == 1);
 
         CheckSteps(check, ground);
+        CheckGrip(check, ground);
         check("A floor without tunnels is the surface height", ground.FloorHeight(3, 4, 0, .5) == ground.Surface.Height(3, 4));
     }
 
@@ -99,6 +100,26 @@ internal static class PlayerSessionChecks
             walkerBody.Z > .5 && idleBody.X == 4 && idleBody.Z == 4 &&
             double.IsFinite(walkerBody.Feet) && double.IsFinite(idleBody.Feet));
         check("Each player keeps its own character frame", !ReferenceEquals(walkerFrame, idleFrame));
+    }
+
+    // One player grips a load; the other session's hands stay free and its palm answers are its own.
+    private static void CheckGrip(Action<string, bool> check, WorldGround ground)
+    {
+        PlayerSession holder = new(), free = new();
+        holder.Configure(PlayerSession.DefaultBody, ground.Surface);
+        free.Configure(PlayerSession.DefaultBody, ground.Surface);
+        holder.ResetPosture(1);
+        free.ResetPosture(1);
+        var mass = holder.CarryCapacity * 2;
+        var gripped = holder.BeginDrag(mass, 0, .3, 0, 0, 0, 0, 0, .2);
+        check("One player grips a heavy load and the other player's hands stay free",
+            gripped && holder.Drag.Active && !free.Drag.Active);
+        check("A load beyond the player's strength is refused",
+            !free.BeginDrag(free.CarryCapacity * 4, 0, .3, 0, 0, 0, 0, 0, .2) && !free.Drag.Active);
+        check("Each player keeps its own palm answers",
+            !ReferenceEquals(holder.SolvePalms(new double[30]), free.SolvePalms(new double[30])));
+        holder.EndDrag();
+        check("Letting go frees the holder's hands", !holder.Drag.Active);
     }
 
     private static double[] Step(PlayerSession player, PlayerSimulation body, WorldGround ground)

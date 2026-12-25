@@ -119,7 +119,8 @@ footsteps, lamps, build tool and draw pacing; a test keeps two worlds side by si
 The scene receives both sessions and reads the ground, edits and build tool from
 them. Lifting, holding and putting down objects, the remote players, the input, the
 camera, the dressed avatar (legs, cloth, poses, actions) and the whole step (walk, drag,
-gait, balance, support, jump) also come from the player session; its other calls still go through `BrowserExports`.
+gait, balance, support, jump) also come from the player session, as do the grip on a
+heavy load and the palms resting on it; its other calls still go through `BrowserExports`.
 `PlayerSession` owns the body, movement, feet, posture, ledge, outfit, balance,
 nearby characters, input, camera, carried load and drag of one player; a test keeps two players side by side
 and steps both in one world.

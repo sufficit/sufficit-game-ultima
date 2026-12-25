@@ -13,11 +13,11 @@ internal sealed partial class GraphicsGameScene
     {
         var (place, rotation) = (item.Set.Current.Translation(item.Index), item.Set.Current.Rotation(item.Index));
         var yaw = -2 * Math.Atan2(rotation.Y, rotation.W);
-        if (!BrowserExports.BeginGardenDrag(item.Mass, place.X, -place.Z, yaw, _sim.X, _sim.Z, _sim.Yaw, point.X, -point.Z)) return false;
+        if (!_playerSession.BeginDrag(item.Mass, place.X, -place.Z, yaw, _sim.X, _sim.Z, _sim.Yaw, point.X, -point.Z)) return false;
         _held = new(item)
         {
             // The engine's array is shared; this drag blends its own copy.
-            Drag = new(yaw, item.HalfX, item.HalfZ, item.Height, item.Bottom, (double[])BrowserExports.GardenDragPose().Clone()),
+            Drag = new(yaw, item.HalfX, item.HalfZ, item.Height, item.Bottom, [.. WorldDragSession.Pose]),
             Contact = picked ? point : null
         };
         _obstaclesDirty = true;
@@ -55,7 +55,7 @@ internal sealed partial class GraphicsGameScene
         var target = PickGarden(ray);
         if (held.Drag is not { } drag || target is not { } hit || ScatterOf(hit.Node) != held.Item.Set || hit.Instance != held.Item.Index) return;
         var place = held.Item.Set.Current.Translation(held.Item.Index);
-        BrowserExports.AimGardenGrip(hit.Point.X - place.X, place.Z - hit.Point.Z, drag.Yaw);
+        _playerSession.Drag.Aim(hit.Point.X - place.X, place.Z - hit.Point.Z, drag.Yaw);
     }
 
     private void ReleaseDrag()
