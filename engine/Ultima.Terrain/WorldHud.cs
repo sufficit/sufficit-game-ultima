@@ -70,7 +70,7 @@ internal static class WorldHud
         result[7] = windStrength > .001 ? 1 : 0;
     }
 
-    // RGBA tile of the radar terrain from elevation and trail samples (see BrowserExports.SampleRadar).
+    // RGBA tile of the radar terrain from elevation and trail samples (see WorldRadar.Sample).
     // Higher ground is lighter, an 8-unit contour step brightens the cell and the trail is earth coloured.
     internal static void RadarTile(ReadOnlySpan<byte> samples, Span<byte> rgba)
     {

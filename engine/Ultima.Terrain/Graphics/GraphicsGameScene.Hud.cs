@@ -16,18 +16,19 @@ internal sealed partial class GraphicsGameScene
         var epoch = double.IsFinite(_epochAnchor) ? WorldEpochMs + _now - _epochAnchor : WorldEpochMs;
         if (_interior is { Walk: null }) return "";
         var room = _interior?.Walk;
-        double[] readings;
+        var readings = new double[WorldHud.ReadingsSize];
         if (room is null)
         {
-            var wind = BrowserExports.SampleWind(_sim.X, _sim.Z, epoch / 1000, _light[WorldLighting.Wind]);
+            var wind = WorldWind.At(_sim.X, _sim.Z, epoch / 1000, _light[WorldLighting.Wind]);
             const int sky = WorldLighting.Sky;
-            readings = BrowserExports.HudReadings(_light[sky], _light[sky + 1], _light[sky + 2],
-                wind[0], wind[1], wind[2], double.NaN);
+            var strength = Math.Sqrt(wind.East * wind.East + wind.North * wind.North) / WorldWind.MetresPerSecondPerStrength;
+            WorldHud.Readings(_light[sky], _light[sky + 1], _light[sky + 2],
+                wind.East, wind.North, strength, double.NaN, readings);
         }
         else
         {
             var span = Math.Max(room.MaxX - room.MinX, room.MaxZ - room.MinZ);
-            readings = BrowserExports.HudReadings(0, double.NaN, 0, double.NaN, 0, 0, span);
+            WorldHud.Readings(0, double.NaN, 0, double.NaN, 0, 0, span, readings);
         }
         var json = new StringBuilder("{");
         json.Append("\"x\":").Append(N(_sim.X)).Append(",\"z\":").Append(N(_sim.Z)).Append(",\"yaw\":").Append(N(_sim.Yaw)).Append(",\"epoch\":").Append(N(epoch));
@@ -47,12 +48,12 @@ internal sealed partial class GraphicsGameScene
         if (_guardian is not null) Marker(GuideX, GuideZ, 0);
         if (_wanderer is not null) Marker(_wandererX, _wandererZ, 0);
         json.Append("],\"radar\":");
-        var refresh = room is null ? BrowserExports.RadarRefresh(_sim.X, _sim.Z, _radarX, _radarZ, _now, _nextRadar) : null;
-        if (refresh is null || double.IsNaN(refresh[0])) json.Append("null");
+        if (room is not null ||
+            !WorldHud.RadarRefresh(_sim.X, _sim.Z, _radarX, _radarZ, _now, _nextRadar, out var centreX, out var centreZ)) json.Append("null");
         else
         {
-            (_radarX, _radarZ, _nextRadar) = (refresh[0], refresh[1], refresh[2]);
-            json.Append('[').Append(N(_radarX)).Append(',').Append(N(_radarZ)).Append(",[").AppendJoin(',', BrowserExports.SampleRadarTile(_radarX, _radarZ)).Append("]]");
+            (_radarX, _radarZ, _nextRadar) = (centreX, centreZ, _now + WorldHud.RadarRefreshMs);
+            json.Append('[').Append(N(_radarX)).Append(',').Append(N(_radarZ)).Append(",[").AppendJoin(',', WorldRadar.Tile(_world.Ground.Surface, _radarX, _radarZ)).Append("]]");
         }
         json.Append(",\"windRadar\":null,\"room\":");
         if (room is null) json.Append("null");

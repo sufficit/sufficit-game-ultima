@@ -4,9 +4,6 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    private const int RadarSamples = WorldHud.RadarSamples;
-    private const double RadarSpacing = 4;
-
     [JSExport]
     internal static double[] SampleWind(double x, double z, double seconds, double strength)
     {
@@ -27,12 +24,8 @@ internal static partial class BrowserExports
 
     // RGBA radar tile, see WorldHud.RadarTile.
     [JSExport]
-    internal static byte[] SampleRadarTile(double x, double z)
-    {
-        var tile = new byte[RadarSamples * RadarSamples * 4];
-        WorldHud.RadarTile(SampleRadar(x, z), tile);
-        return tile;
-    }
+    internal static byte[] SampleRadarTile(double x, double z) =>
+        WorldRadar.Tile(_world.Ground.Surface, x, z);
 
     // Readings of the world HUD, see WorldHud.Readings. Absent sun or wind values are NaN.
     [JSExport]
@@ -41,26 +34,6 @@ internal static partial class BrowserExports
     {
         var result = new double[WorldHud.ReadingsSize];
         WorldHud.Readings(sunX, sunY, sunZ, windEast, windNorth, windStrength, roomSpan, result);
-        return result;
-    }
-
-    // The radar raster covers 96 metres, with north at the top and east at the right.
-    // Elevation in half metres uses a signed offset to fit into a compact byte sample.
-    // Each cell stores elevation followed by the main trail mask.
-    internal static byte[] SampleRadar(double x, double z)
-    {
-        var result = new byte[RadarSamples * RadarSamples * 2];
-        var half = (RadarSamples - 1) * RadarSpacing / 2;
-        for (var row = 0; row < RadarSamples; row++)
-        for (var column = 0; column < RadarSamples; column++)
-        {
-            var east = x + column * RadarSpacing - half;
-            var north = z + half - row * RadarSpacing;
-            var height = _world.Ground.Surface.Height(east, north);
-            var offset = (row * RadarSamples + column) * 2;
-            result[offset] = (byte)Math.Clamp(Math.Round(height * 2 + 64), 0, 255);
-            result[offset + 1] = (byte)(Math.Abs(east - TerrainSurface.PathOffset(north)) < 2 ? 1 : 0);
-        }
         return result;
     }
 }

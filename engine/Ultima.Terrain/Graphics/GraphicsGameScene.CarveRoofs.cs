@@ -21,7 +21,7 @@ internal sealed partial class GraphicsGameScene
         _carveRoofs.Clear();
         foreach (var op in _world.Ground.Edits.Carves)
         {
-            if (!double.IsFinite(op.X + op.Z + op.R + op.Y1) || op.R <= 0 || !BrowserExports.CanCoverCarve(op.X, op.Z, op.R, op.Y1)) continue;
+            if (!double.IsFinite(op.X + op.Z + op.R + op.Y1) || op.R <= 0 || !_world.Ground.Surface.CanCoverCarve(op.X, op.Z, op.R, op.Y1)) continue;
             _carveRock ??= CarveRock();
             var mesh = new Mesh { Name = "carve-ceil" };
             mesh.Primitives.Add(GraphicsShapes.SmoothCylinder(CarveRoofThickness, (float)op.R, (float)op.R, CarveRoofSides, _carveRock));

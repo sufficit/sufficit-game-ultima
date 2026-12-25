@@ -132,8 +132,8 @@ internal sealed partial class GraphicsGameScene
 
     private Vector3 MapPoint(long cx, long cz, double lift)
     {
-        var center = BrowserExports.MapCellCenter(cx, cz);
-        return ToGraphics(center[0], GroundHeight(center[0], center[1]) + lift, center[1]);
+        var (x, z) = TerrainMapGrid.CellCenter(cx, cz);
+        return ToGraphics(x, GroundHeight(x, z) + lift, z);
     }
 
     private static Vector4? MapTileColor(string type) => type switch

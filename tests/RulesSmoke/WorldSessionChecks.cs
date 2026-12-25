@@ -36,5 +36,13 @@ internal static class WorldSessionChecks
         var edited = changed.Ground.BuildChunk(0, 0);
         check("Each world builds its own chunk meshes",
             !edited.AsSpan().SequenceEqual(flat) && untouched.Ground.BuildChunk(0, 0).AsSpan().SequenceEqual(before));
+
+        var gardenRadar = WorldRadar.Tile(untouched.Ground.Surface, 16, 16);
+        var levelRadar = WorldRadar.Tile(changed.Ground.Surface, 16, 16);
+        changed.Ground.Surface.SetEdits([0, 16, 16, 12, 8]);
+        check("The radar of each world reads its own ground",
+            gardenRadar.Length == WorldHud.RadarSamples * WorldHud.RadarSamples * 4 &&
+            !WorldRadar.Tile(changed.Ground.Surface, 16, 16).AsSpan().SequenceEqual(levelRadar) &&
+            WorldRadar.Tile(untouched.Ground.Surface, 16, 16).AsSpan().SequenceEqual(gardenRadar));
     }
 }

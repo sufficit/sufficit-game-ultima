@@ -35,15 +35,15 @@ internal sealed partial class GraphicsGameScene
         // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
         if (_sim.Frozen || _held is not null) return;
         var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : GroundHeight(_sim.X, _sim.Z) + StandGap;
-        var refusal = BrowserExports.CollectionRefusal(PlayerPose.CanCollect(x - _sim.X, y - feet - PlayerHeight / 2, z - _sim.Z), false);
-        if (refusal.Length > 0)
+        var refusal = WorldInteraction.CollectionRefusal(PlayerPose.CanCollect(x - _sim.X, y - feet - PlayerHeight / 2, z - _sim.Z), false);
+        if (refusal is not null)
         {
             _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
             return;
         }
         if (BeginAction("dig") is not { } clip) return;
         static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-        var item = JavaScriptEncoder.Default.Encode(BrowserExports.SoilItem(x, y, z));
+        var item = JavaScriptEncoder.Default.Encode(_world.Ground.Palette.MaterialLabel(x, y, z));
         _actionTarget = $"{{\"resource\":{{\"item\":\"{item}\",\"kind\":\"soil\",\"x\":{N(x)},\"z\":{N(z)}}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
         (_action, _actionElapsed, _actionX, _actionZ) = (clip, 0, x, z);
     }
@@ -54,8 +54,8 @@ internal sealed partial class GraphicsGameScene
         // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
         if (_sim.Frozen || _held is not null) return;
         var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : GroundHeight(_sim.X, _sim.Z) + StandGap;
-        var refusal = BrowserExports.CollectionRefusal(PlayerPose.CanCollect(x - _sim.X, y - feet - PlayerHeight / 2, z - _sim.Z), _collected.Contains(id));
-        if (refusal.Length > 0)
+        var refusal = WorldInteraction.CollectionRefusal(PlayerPose.CanCollect(x - _sim.X, y - feet - PlayerHeight / 2, z - _sim.Z), _collected.Contains(id));
+        if (refusal is not null)
         {
             _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
             return;
@@ -82,7 +82,7 @@ internal sealed partial class GraphicsGameScene
             if (Text(entry, "kind") != "soil") continue;
             double x = Number(entry, "x"), z = Number(entry, "z");
             if (!double.IsFinite(x + z)) continue;
-            BrowserExports.AddDig(x, z);
+            _world.Ground.Surface.AddDig(x, z);
             pits.AddRange([x, z, SoilRadius, 1]);
         }
         CutScenery();
@@ -115,7 +115,7 @@ internal sealed partial class GraphicsGameScene
         _actionElapsed = frame[14];
         if (clip.Markers.Length > 0 && progress > previous)
         {
-            foreach (var index in BrowserExports.CrossedAnimationMarks(previous, progress, false, Array.ConvertAll(clip.Markers, marker => marker.Time)))
+            foreach (var index in AnimationTimeline.Crossed(previous, progress, false, Array.ConvertAll(clip.Markers, marker => marker.Time)))
             {
                 var mark = clip.Markers[index];
                 _events.Enqueue($"{{\"marker\":{{\"name\":\"{JavaScriptEncoder.Default.Encode(mark.Name)}\",\"payload\":\"{JavaScriptEncoder.Default.Encode(mark.Payload)}\",\"target\":{_actionTarget}}}}}");
