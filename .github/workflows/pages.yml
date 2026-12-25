@@ -10,6 +10,13 @@ on:
 permissions:
   contents: read
 
+# actions/checkout runs `git init` in a fresh directory on every job; without a configured initial branch git
+# falls back to `master` and prints a hint about it. Name the branch this repository uses.
+env:
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
 concurrency:
   group: pages-${{ github.event.pull_request.number || github.ref }}
   # A push to main must not cancel the publication already running: with several pushes an hour
@@ -27,7 +34,9 @@ jobs:
           dotnet-version: 10.0.x
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # Node 24: MockTimers (tests/graphics-telemetry.test.mjs) is no longer experimental there; Node 22
+          # printed an ExperimentalWarning on every run.
+          node-version: 24
       - name: Run the C# unit checks
         run: dotnet run --project tests/RulesSmoke -c Release
       - name: Build and validate the C# repository tools
@@ -116,7 +125,7 @@ jobs:
           path: ${{ runner.temp }}/garden-mission.png
           if-no-files-found: ignore
           overwrite: true
-          retention-days: 7
+          retention-days: 5
 
       - name: Verify the default renderer, its fallback and its exits
         if: matrix.check == 'renderer-default'

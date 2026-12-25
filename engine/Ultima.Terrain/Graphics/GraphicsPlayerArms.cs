@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Versioning;
 
 namespace Ultima.Terrain.Graphics;
 
@@ -8,6 +9,7 @@ namespace Ultima.Terrain.Graphics;
 /// when an arm would pass through the body, returns corrected upper arm and forearm rotations; the hand keeps the
 /// orientation it had.
 /// </summary>
+[SupportedOSPlatform("browser")]
 internal static class GraphicsPlayerArms
 {
     private static readonly double[] Frame = new double[46];

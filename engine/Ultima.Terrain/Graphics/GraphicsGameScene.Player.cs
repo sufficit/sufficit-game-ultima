@@ -21,7 +21,7 @@ internal sealed partial class GraphicsGameScene
     // (GraphicsGameScene.Characters).
     private void AddPlayer(Scene scene)
     {
-        var rig = new GraphicsCharacterRig("player", StandInModel(GraphicsStandIn.Villager(_packet.Body)), _packet.Body, _packet.Anatomy);
+        var rig = new GraphicsCharacterRig(PlayerName, StandInModel(GraphicsStandIn.Villager(_packet.Body)), _packet.Body, _packet.Anatomy);
         _rigs[rig.Root] = rig;
         _player = scene.Add(rig.Root);
         PlacePlayer();
@@ -52,7 +52,7 @@ internal sealed partial class GraphicsGameScene
         if (_player is not null && _rigs.TryGetValue(_player, out var rig))
         {
             var (partnerX, partnerZ) = PartnerPosition();
-            var frame = BrowserExports.SolvePlayerBody(_sim, new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, _player.Name.Length,
+            var frame = BrowserExports.SolvePlayerBody(_sim, new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, PlayerName.Length,
                 partnerX, partnerZ, _actionX, _actionZ, _actionElapsed, _action?.Duration ?? 0, _action?.Bend ?? 0, _action?.Reach ?? 0),
                 bodyY, result[3], delta, tunnels);
             PoseBody(rig, frame, true, _playerSkin is not null);

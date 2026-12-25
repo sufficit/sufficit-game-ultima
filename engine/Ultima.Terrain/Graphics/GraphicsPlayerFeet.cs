@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Versioning;
 using Sufficit.Graphics;
 
 namespace Ultima.Terrain.Graphics;
@@ -9,6 +10,7 @@ namespace Ultima.Terrain.Graphics;
 /// (PlayerSkinLegs) and the hip shift of the gait, each thigh and calf is aimed at its solved joint, and the foot
 /// keeps the orientation the retargeting gave it.
 /// </summary>
+[SupportedOSPlatform("browser")]
 internal sealed class GraphicsPlayerFeet
 {
     private readonly Node _actor, _visual;
