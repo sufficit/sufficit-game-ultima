@@ -14,11 +14,8 @@
     <Compile Include="../../src/Environments/*.cs" Link="Environments/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The WebGPU renderer runs only in the browser. -->
+    <!-- The scene types that need the browser declare it one by one; the environment records are plain data. -->
     <SupportedPlatform Include="browser" />
-    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
-      <_Parameter1>browser</_Parameter1>
-    </AssemblyAttribute>
     <InternalsVisibleTo Include="Ultima" />
     <InternalsVisibleTo Include="Ultima.Terrain" />
   </ItemGroup>
