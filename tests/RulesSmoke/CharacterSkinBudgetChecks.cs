@@ -88,7 +88,49 @@ internal static class CharacterSkinBudgetChecks
             danced && lay && posedLegs && highest - lowest > .1f);
         check("The dressed avatar has the arm bones and spine that carry and drag objects", armed && avatar.Arms.Spine is not null);
         check($"Sixteen seconds of posing the dressed avatar reserve no memory ({reserved} bytes)", reserved == 0);
+        CheckPalms(check, player, rig, avatar, body, Step);
         BrowserExports.Reset(true);
+    }
+
+    // Four seconds of walking and jumping with a load that drifts within and beyond the arms' reach.
+    private static void CheckPalms(Action<string, bool> check, PlayerSession player, GraphicsCharacterRig rig,
+        GraphicsPlayerAvatar avatar, PlayerSimulation body, Action step)
+    {
+        const int Walk = 240;
+        var palms = new GraphicsPlayerPalms();
+        int leaning = 0, resting = 0;
+        var worst = 0f;
+
+        void Rest(int index)
+        {
+            step();
+            var (sin, cos) = Math.SinCos(body.Yaw);
+            var reach = .4 + .25 * Math.Sin(index * .08);
+            var ahead = new Vector3((float)(sin * reach), -.25f, (float)(-cos * reach));
+            var left = GraphicsPlayerPalms.UpperArm(rig, avatar.Arms, 0).WorldMatrix.Translation + ahead;
+            var right = GraphicsPlayerPalms.UpperArm(rig, avatar.Arms, 1).WorldMatrix.Translation + ahead;
+            var upright = avatar.Arms.Spine!.Rotation;
+            palms.Rest(player, rig, avatar.Arms, left, right, body.Yaw);
+            if (avatar.Arms.Spine.Rotation != upright)
+            {
+                leaning++;
+                return;
+            }
+            resting++;
+            worst = Math.Max(worst, Math.Max(Vector3.Distance(GraphicsPlayerPalms.Palm(rig, avatar.Arms, 0), left),
+                Vector3.Distance(GraphicsPlayerPalms.Palm(rig, avatar.Arms, 1), right)));
+        }
+
+        // The same stretch once before, for the runtime to compile it; then the rest of the cycle, to start it again.
+        for (var i = 0; i < Walk; i++) Rest(i);
+        for (var i = Walk; i < Cycle; i++) step();
+        (leaning, resting, worst) = (0, 0, 0);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < Walk; i++) Rest(i);
+        var reserved = GC.GetAllocatedBytesForCurrentThread() - before;
+        check($"The drawn body leans only for a load beyond its arms ({leaning} leaning, {resting} resting)", leaning > 0 && resting > 0);
+        check($"The drawn palms meet a load within reach ({worst:0.0000} m away)", resting > 0 && worst < .01f);
+        check($"Four seconds of resting the drawn palms reserve no memory ({reserved} bytes)", reserved == 0);
     }
 }
 

@@ -132,9 +132,10 @@ internal sealed partial class GraphicsGameScene
     }
 
     // The drawn body's hand when it has one, the rig's own otherwise.
-    private Vector3 PalmOf(GraphicsCharacterRig rig, int side) => _playerAvatar?.Arms.Palm(side) ?? rig.Palm(side);
+    private Vector3 PalmOf(GraphicsCharacterRig rig, int side) => GraphicsPlayerPalms.Palm(rig, _playerAvatar?.Arms, side);
 
-    private Vector3 ShoulderOf(GraphicsCharacterRig rig, int side) => UpperArmOf(rig, side).WorldMatrix.Translation;
+    private Vector3 ShoulderOf(GraphicsCharacterRig rig, int side) =>
+        GraphicsPlayerPalms.UpperArm(rig, _playerAvatar?.Arms, side).WorldMatrix.Translation;
 
     // After the drawn body took its pose: the object sits between the palms.
     private void HoldCarry()
