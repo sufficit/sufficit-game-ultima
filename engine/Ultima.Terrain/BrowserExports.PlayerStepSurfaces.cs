@@ -16,7 +16,9 @@ internal static partial class BrowserExports
     /// </summary>
     [JSExport]
     internal static double StepSurfaceAt(double x, double z, double ground, double yaw) =>
-        StepSurfaces.At(x, z, ground, yaw, _body.Height, _kneeHeight + .01, _movement.CanStep);
+        StepSurfaces.At(x, z, ground, yaw, _body.Height, _kneeHeight + .01,
+            // A static lambda is created once; the method group of an instance would reserve a delegate on every call.
+            static (minY, maxY, floor) => _movement.CanStep(minY, maxY, floor));
 
     private static readonly double[] PlayerSupportResult = new double[3];
 

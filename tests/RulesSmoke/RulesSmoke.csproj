@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- The browser exports are source generated with unsafe code; the checks call their plain C# side. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
@@ -27,6 +29,7 @@
     <Compile Include="../../engine/Ultima.Terrain/Terrain*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../../app/Terrain/*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Terrain/ObstacleShape.cs" Link="Terrain/ObstacleShape.cs" />
+    <Compile Include="../../engine/Ultima.Terrain/BrowserExports*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Terrain/Player*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Terrain/World*.cs" Link="Terrain/%(Filename)%(Extension)" />
   </ItemGroup>
