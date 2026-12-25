@@ -26,6 +26,7 @@ internal static class PlayerSimulationChecks
         var second = Replay();
         check("The same recorded input ends at the same place",
             first.X == second.X && first.Z == second.Z && first.Yaw == second.Yaw && double.Hypot(first.X, first.Z) > 1);
+        PlayerReplayChecks.Run(check);
     }
 
     // Walk, turn, run and reverse on level ground.
