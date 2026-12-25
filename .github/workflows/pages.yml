@@ -85,7 +85,7 @@ jobs:
           overwrite: true
           retention-days: 2
 
-  # Test branch only: the office cast on the Sufficit.Graphics scene over software WebGPU. Never published.
+  # Test branch only: the conversation of an authored room on the Sufficit.Graphics scene over software WebGPU. Never published.
   graphics-scenario:
     needs: build
     runs-on: ubuntu-latest
@@ -99,4 +99,4 @@ jobs:
         with:
           name: release-wwwroot
           path: publish/wwwroot
-      - run: bash scripts/test-graphics-scenario.sh publish/wwwroot office-cast
+      - run: bash scripts/test-graphics-scenario.sh publish/wwwroot room-talk

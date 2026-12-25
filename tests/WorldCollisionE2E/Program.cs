@@ -175,6 +175,9 @@ try
         case "office-plant":
             await OfficePlantCollision.RunAsync(browser);
             break;
+        case "room-talk":
+            await RoomTalk.RunAsync(browser);
+            break;
         case "office-cast":
             await OfficeCast.RunAsync(browser);
             break;
