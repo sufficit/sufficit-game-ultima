@@ -104,18 +104,6 @@ internal sealed partial class GraphicsGameScene
         return node;
     }
 
-    // Poses a body from an engine character frame (AnimateCharacter layout); returns the feet height the frame solved.
-    private static double PoseBody(GraphicsCharacterRig rig, double[] frame, bool player, bool skinned = false)
-    {
-        (rig.Phase, rig.Weight, rig.Clock, rig.Speech) = (frame[0], frame[1], frame[12], frame[13]);
-        if (rig.HasAnatomy) rig.SolveLegs(frame, 17);
-        else rig.Legs(frame.AsSpan(18, 6));
-        rig.Upper(frame[2], player ? frame[45] : 0, frame[3], frame[4], frame[5], frame[6], frame[7], frame[8], frame[9], frame[10], frame[11]);
-        // With the dressed avatar the frame also carries the skinned gait (pelvis, chest, clavicles, elbows, wrists).
-        if (player && skinned) rig.SkinGait(frame, 46);
-        return frame[17];
-    }
-
     /// <summary>
     /// The player's body profile (JSON HumanoidProfile, or null for the default): the engine resolves the body and
     /// the player's rig is rebuilt with its anatomy when the villager model is already here.
@@ -144,7 +132,7 @@ internal sealed partial class GraphicsGameScene
         _guardianYaw = PlayerFacing.Yaw(_guardianYaw, GuideX, GuideZ, listening, listening ? _sim.X : double.NaN,
             listening ? _sim.Z : double.NaN, double.NaN, double.NaN, 0, delta);
         _guardian.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_guardianYaw);
-        PoseBody(rig, _playerSession.AnimateCharacter(_world.Ground, GuideX, y, GuideZ, _guardianYaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, 0, delta,
+        rig.Pose(_playerSession.AnimateCharacter(_world.Ground, GuideX, y, GuideZ, _guardianYaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, 0, delta,
             GuideName.Length, listening, false, 0, 0, false, false, false), false);
     }
 
@@ -173,7 +161,7 @@ internal sealed partial class GraphicsGameScene
         {
             // Talking to the player, the companion stops its patrol and turns to listen.
             _wandererYaw = PlayerFacing.Yaw(_wandererYaw, _wandererX, _wandererZ, true, _sim.X, _sim.Z, double.NaN, double.NaN, 0, delta);
-            var feet = PoseBody(rig, _playerSession.AnimateCharacter(_world.Ground, _wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
+            var feet = rig.Pose(_playerSession.AnimateCharacter(_world.Ground, _wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
                 rig.Speech, 0, 0, 0, delta, WandererName.Length, true, false, 0, 0, true, false, false), false);
             if (double.IsFinite(feet)) _wandererY = feet;
             PlaceWanderer(_wandererY);
@@ -182,7 +170,7 @@ internal sealed partial class GraphicsGameScene
         var frame = _playerSession.AnimateCompanion(_world.Ground, _wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
             rig.Speech, delta, WandererName.Length, WandererHomeX, WandererHomeZ, _wandererHeading);
         (_wandererX, _wandererZ, _wandererYaw, _wandererHeading) = (frame[24], frame[25], frame[26], frame[27]);
-        var solved = PoseBody(rig, frame, false);
+        var solved = rig.Pose(frame, false);
         _wandererY = double.IsFinite(solved) ? solved : GroundHeight(_wandererX, _wandererZ) + StandGap;
         PlaceWanderer(_wandererY);
     }

@@ -55,7 +55,7 @@ internal sealed partial class GraphicsGameScene
             var frame = _playerSession.SolveBody(_world.Ground, _sim, new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, PlayerName.Length,
                 partnerX, partnerZ, _actionX, _actionZ, _actionElapsed, _action?.Duration ?? 0, _action?.Bend ?? 0, _action?.Reach ?? 0),
                 bodyY, result[3], delta, tunnels);
-            PoseBody(rig, frame, true, _playerSkin is not null);
+            rig.Pose(frame, true, _playerSkin is not null);
             // Crouching, lying, sitting and the other postures blend into the rig after the gait.
             if (_playerSkin is not null) rig.Posture(_sim.Posture);
             PoseCarry(rig, delta);

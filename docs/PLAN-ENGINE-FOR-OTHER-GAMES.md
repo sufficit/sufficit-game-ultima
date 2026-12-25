@@ -41,7 +41,7 @@ numbers, so it stays unproven until every row has a result on named hardware.
 | Measure | Target | How it is measured | State |
 |---|---|---|---|
 | Frame time | 16.7 ms or less at p95 | [Desktop benchmark](USAGE-DESKTOP-BENCHMARK.md), same scene and window; the `?gpuTiming=1` panel shows the page's p95 over its last 600 frames | No p95 on the owner's GTX 1050 Ti |
-| Memory reserved by the simulation step | 0 bytes per frame | `EngineFrameBudgetChecks`, `PlayerStepBudgetChecks` and `WorldDragSessionChecks`, on every CI run | Core classes, the walking player's whole step and the drag step covered; the scene's rig is not |
+| Memory reserved by the simulation step | 0 bytes per frame | `EngineFrameBudgetChecks`, `PlayerStepBudgetChecks`, `CharacterRigBudgetChecks` and `WorldDragSessionChecks`, on every CI run | Core classes, the walking player's whole step, the drag step and the scene's character rig covered; the dressed avatar's skin and the rest of the scene are not |
 | Same input, same result | Identical body on every frame | `PlayerReplayChecks`, on every CI run | Walk, run, turn and jump over the generated relief, within one process and with the same jump seed; other machines and dragging are not compared |
 | Simulation without a renderer | No renderer type in the player's step | Code review of the step | Walk or drag choice, facing, gait, support, jump, camera and the held object run in the engine; the scene measures palms and obstacles |
 | Comparison with other engines | Equal or lower p95 for an equivalent scene | [Comparison protocol](PLAN-ENGINE-COMPARISON.md): same computer, browser, resolution and scene | Protocol proposed; nothing measured |
