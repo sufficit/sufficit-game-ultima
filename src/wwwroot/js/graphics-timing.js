@@ -21,11 +21,40 @@ export function timingReport(stats, page = {}) {
         `Quadros/s: ${number(stats.fps)} (página ${number(page.fps)})`,
         `Intervalo entre quadros da cena, ms: p95 ${number(stats.frameP95Ms)} em ${stats.frameCount ?? 0} quadros`,
         `Intervalo entre quadros da página, ms: p95 ${number(page.p95)} em ${page.frames ?? 0} quadros`,
+        `Página ocupada: ${number(page.busy)}% em tarefas longas, maior ${number(page.longest)} ms | atraso de resposta p95 ${number(page.lag)} ms`,
         `Tempo por quadro, ms: C# ${number(stats.csharpMs)} | envio ${number(stats.encodeMs)} | placa ${number(stats.gpuMs)}`,
         `Etapas da placa, ms: ${passes || 'n/d'}`,
         `Tela: ${page.width}x${page.height}, escala ${number(page.ratio)}, desenho ${number(stats.pixelRatio)}`,
         `Cena: ${stats.draws} desenhos, ${stats.chunks} blocos, ${stats.grass}+${stats.lawn} gramas, ${stats.placements} objetos, sombras ${stats.shadowPassEnabled ? 'sim' : 'não'}`,
     ].join('\n');
+}
+
+// Tells a busy page from a page the browser presents late: long tasks and late timers mean its thread is occupied, while
+// few page frames without either point at the presentation. read() sums up the time since the previous call.
+export function watchPage() {
+    const STEP = 50;
+    let busy = 0, longest = 0, lags = [], due = performance.now() + STEP, since = performance.now(), observer = null;
+    const add = (entries) => { for (const { duration } of entries) { busy += duration; longest = Math.max(longest, duration); } };
+    // Browsers without the measurement show n/d instead of an idle page.
+    if (globalThis.PerformanceObserver?.supportedEntryTypes?.includes('longtask')) {
+        observer = new PerformanceObserver((list) => add(list.getEntries()));
+        observer.observe({ type: 'longtask' });
+    }
+    const timer = setInterval(() => {
+        const now = performance.now();
+        if (!globalThis.document?.hidden) lags.push(Math.max(0, now - due));
+        due = now + STEP;
+    }, STEP);
+    return {
+        read() {
+            if (observer) add(observer.takeRecords());
+            const now = performance.now();
+            const result = { busy: observer ? Math.min(100, busy * 100 / Math.max(1, now - since)) : null, longest: observer ? longest : null, lag: frameP95(lags) };
+            [busy, longest, lags, since] = [0, 0, [], now];
+            return result;
+        },
+        stop() { clearInterval(timer); observer?.disconnect(); },
+    };
 }
 
 // Shows the panel over the page and refreshes it once a second; returns the function that removes it.
@@ -45,7 +74,7 @@ export function showTiming(canvas, readStats) {
     document.body.append(panel);
     text.textContent = timingReport(null);
     let frames = 0, since = performance.now(), waiting = false, request = 0, last = 0;
-    const intervals = [];
+    const intervals = [], watch = watchPage();
     const count = (now) => {
         // A hidden page draws nothing: the gap until it returns is not a slow frame.
         if (last && !document.hidden) intervals.push(now - last);
@@ -60,13 +89,14 @@ export function showTiming(canvas, readStats) {
     const timer = setInterval(async () => {
         const now = performance.now(), fps = frames * 1000 / (now - since);
         [frames, since] = [0, now];
+        const load = watch.read();
         // A slow worker answers late: one question at a time, so measuring does not add to the load.
         if (waiting) return;
         waiting = true;
         try {
             text.textContent = timingReport(await readStats(),
-                { fps, p95: frameP95(intervals), frames: intervals.length, width: canvas.clientWidth, height: canvas.clientHeight, ratio: globalThis.devicePixelRatio || 1 });
+                { ...load, fps, p95: frameP95(intervals), frames: intervals.length, width: canvas.clientWidth, height: canvas.clientHeight, ratio: globalThis.devicePixelRatio || 1 });
         } finally { waiting = false; }
     }, 1000);
-    return () => { clearInterval(timer); cancelAnimationFrame(request); document.removeEventListener('visibilitychange', visibility); panel.remove(); };
+    return () => { clearInterval(timer); watch.stop(); cancelAnimationFrame(request); document.removeEventListener('visibilitychange', visibility); panel.remove(); };
 }

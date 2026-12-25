@@ -102,13 +102,23 @@ test('a WebGPU adapter emulated on the processor does not start the scene unless
 });
 
 test('the on-screen measurement reports each side of a frame, slowest GPU pass first', async () => {
-    const { frameP95, timingReport } = await import(new URL('graphics-timing.js', scripts).href);
+    const { frameP95, timingReport, watchPage } = await import(new URL('graphics-timing.js', scripts).href);
     assert.match(timingReport(null), /Aguardando/);
     assert.equal(frameP95([]), null);
     assert.equal(frameP95([...Array(95).fill(16), ...Array(5).fill(50)]), 16, 'five slow frames in a hundred stay outside');
     assert.equal(frameP95([...Array(94).fill(16), ...Array(6).fill(50)]), 50);
     assert.match(timingReport({ passes: {} }, { p95: 16.7, frames: 600 }), /p95 16\.7 em 600 quadros/);
     assert.match(timingReport({ passes: {}, frameP95Ms: 17.2, frameCount: 580 }), /da cena, ms: p95 17\.2 em 580 quadros/);
+    assert.match(timingReport({ passes: {} }, { busy: 42, longest: 98.4, lag: 61 }), /ocupada: 42\.0% em tarefas longas, maior 98\.4 ms \| atraso de resposta p95 61\.0 ms/);
+    assert.match(timingReport({ passes: {} }, { busy: null, longest: null, lag: 0 }), /ocupada: n\/d% em tarefas longas/);
+    const watch = watchPage();
+    try {
+        await new Promise((resolve) => setTimeout(resolve, 70));
+        const until = performance.now() + 150;
+        while (performance.now() < until);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        assert.ok(watch.read().lag > 50, 'a blocked thread answers its timers late');
+    } finally { watch.stop(); }
     const report = timingReport({ adapter: 'amd rdna-2', fps: 7.25, csharpMs: 90, encodeMs: 3, gpuMs: null,
         pixelRatio: .5, draws: 361, passes: { output: 2, opaque: 9 } }, { fps: 60, width: 1920, height: 1080, ratio: 1 });
     assert.match(report, /amd rdna-2/);
