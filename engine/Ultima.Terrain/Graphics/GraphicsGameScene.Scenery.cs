@@ -44,6 +44,7 @@ internal sealed partial class GraphicsGameScene
                 WorldObstacleRules.IsSolid(id) ? GraphicsObstacleShape.From(mesh) : null),
         };
         PrepareShrubs(id, node, mesh);
+        RainSplashes.Register(mesh, _scatters[^1]);
         return node;
     }
 

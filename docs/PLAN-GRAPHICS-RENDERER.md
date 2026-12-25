@@ -201,7 +201,7 @@ until the maintainer says otherwise:
      waits for the tiles in both modes; the worker read 38 fps on the test
      GPU with the machine under load (no comparison before the grass).
    - Range fade and distant ring done (`GraphicsGameScene.FarGrass.cs`).
-     Not yet: wetness, the canopy.
+     Rain splashes on plants done (`GraphicsRainSplashes.cs`). Wetness comes from the library, slower than Babylon.js.
 9. In progress. Renderer-neutral test probes; every Chromium scenario passes on
    the Graphics path in worker or main mode as decided in checkpoint 2.
    - The game page runs over the Graphics scene with `/?renderer=graphics`

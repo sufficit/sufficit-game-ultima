@@ -18,6 +18,7 @@
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsObstacleShape.cs" Link="Graphics/GraphicsObstacleShape.cs" />
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsFootprints.cs" Link="Graphics/GraphicsFootprints.cs" />
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsStepDust.cs" Link="Graphics/GraphicsStepDust.cs" />
+    <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsRainSplashes.cs" Link="Graphics/GraphicsRainSplashes.cs" />
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsGrassPress.cs" Link="Graphics/GraphicsGrassPress.cs" />
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsShrubContact.cs" Link="Graphics/GraphicsShrubContact.cs" />
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsGrassTile.cs" Link="Graphics/GraphicsGrassTile.cs" />

@@ -30,6 +30,7 @@ internal sealed partial class GraphicsGameScene
                 tree[5] = descriptor.GroundSink;
                 Scene.Add(new Node("scatter-tree.pine") { Mesh = pine, Instances = Scatter("tree", "tree.pine", tree, "tree.pine", "pine:", "tree.pine",
                     Blocker(pine, descriptor), descriptor.CollisionRadius, GraphicsObstacleShape.From(trunk)) });
+                RainSplashes.Register(pine, _scatters[^1]);
                 break;
             case "rock.boulder":
                 foreach (var group in descriptor.Groups)
