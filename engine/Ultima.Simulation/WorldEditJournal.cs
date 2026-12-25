@@ -74,6 +74,10 @@ internal sealed partial class WorldEditJournal
         return [.. values];
     }
 
+    // The water brushes still in the world.
+    internal IEnumerable<WorldEditOp> Water(IReadOnlySet<string> collected) =>
+        _paints.Where(op => op.Material == "water" && !collected.Contains(op.ResourceId("water")));
+
     internal static bool TouchesChunk(int cx, int cz, double x, double z, double r)
     {
         var reach = Chunk / 2 + r + TextureMargin;

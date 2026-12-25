@@ -56,7 +56,7 @@ internal sealed partial class GraphicsGameScene
         if (mode == "collect")
         {
             // The nearest of the ground and the scattered objects under the pointer.
-            var target = PickGarden(ray);
+            var target = PickGarden(ray, water: true);
             if (target is not { } hit)
             {
                 LastClick = "collect: nothing under the pointer";
@@ -66,6 +66,8 @@ internal sealed partial class GraphicsGameScene
             if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0) CollectObject(set.ResourceId(hit.Instance), set.Asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
             else if (PlacementUid(hit.Node) is { } placed && _placementAssets.TryGetValue(placed, out var asset))
                 CollectObject("placed:" + placed, asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
+            else if (_waterOps.TryGetValue(hit.Node, out var water))
+                CollectObject(water.ResourceId("water"), "material.water", hit.Point.X, hit.Point.Y, -hit.Point.Z, water);
             else CollectSoil(hit.Point.X, hit.Point.Y, -hit.Point.Z);
             return "";
         }

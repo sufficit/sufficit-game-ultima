@@ -17,7 +17,7 @@ internal static partial class BrowserExports
 
     // Applies the painted ground materials, leaving out water already collected (resource ids).
     [JSExport]
-    internal static void SyncWorldPaints(string[] collected) => _world.Ground.Palette.SetPaints(_world.Ground.Edits.PaintValues(collected.ToHashSet()));
+    internal static void SyncWorldPaints(string[] collected) => _world.Ground.SyncPaints(collected.ToHashSet());
 
     [JSExport]
     internal static bool WorldEditTouchesChunk(int cx, int cz, double x, double z, double r) => WorldEditJournal.TouchesChunk(cx, cz, x, z, r);

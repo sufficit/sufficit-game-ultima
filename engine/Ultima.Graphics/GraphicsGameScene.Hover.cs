@@ -24,7 +24,7 @@ internal sealed partial class GraphicsGameScene
         ClearPreview();
         if (_renderer is null || x < 0 || _world.BuildTool.Mode != "collect" || _sim.Frozen) return;
         var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
-        var target = PickGarden(ray);
+        var target = PickGarden(ray, water: true);
         if (target is not { } hit) return;
         var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : GroundHeight(_sim.X, _sim.Z) + StandGap;
         if (!PlayerPose.CanCollect(hit.Point.X - _sim.X, hit.Point.Y - feet - PlayerHeight / 2, -hit.Point.Z - _sim.Z)) return;
@@ -44,6 +44,12 @@ internal sealed partial class GraphicsGameScene
             if (_collected.Contains("placed:" + uid)) return;
             _previewName = placement.Name;
             _previewObject = Scene.Add(GlowCopy(placement, "collect-preview:" + placement.Name));
+            _previewObject.Scale *= 1.03f;
+        }
+        else if (_waterOps.ContainsKey(hit.Node))
+        {
+            _previewName = hit.Node.Name;
+            _previewObject = Scene.Add(GlowCopy(hit.Node, "collect-preview:" + _previewName));
             _previewObject.Scale *= 1.03f;
         }
         else

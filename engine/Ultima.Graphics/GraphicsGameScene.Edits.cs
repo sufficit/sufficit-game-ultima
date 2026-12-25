@@ -18,6 +18,22 @@ internal sealed partial class GraphicsGameScene
     // marked for the streaming to rebuild in place, their grass is dropped, and water and hidden scenery follow the journal.
     private void RefreshEdited(double[] brushes)
     {
+        RepaintGround(brushes);
+        for (var i = 3; i < brushes.Length; i += 4)
+        {
+            if (brushes[i] == 0) continue;
+            SyncCarveRoofs();
+            break;
+        }
+        SettleMapMarks();
+        CutScenery();
+        EditRevision++;
+    }
+
+    // The ground colors, the chunks and grass under these brushes, and the water surfaces.
+    private void RepaintGround(double[] brushes)
+    {
+        _world.Ground.SyncPaints(_collected);
         foreach (var key in _chunks.Keys.ToArray())
         {
             for (var i = 0; i + 3 < brushes.Length; i += 4)
@@ -29,15 +45,6 @@ internal sealed partial class GraphicsGameScene
         }
         InvalidateGrass(brushes);
         SyncWater();
-        for (var i = 3; i < brushes.Length; i += 4)
-        {
-            if (brushes[i] == 0) continue;
-            SyncCarveRoofs();
-            break;
-        }
-        SettleMapMarks();
-        CutScenery();
-        EditRevision++;
     }
 
     /// <summary>How many edit lists the scene applied, for the measurement probe.</summary>

@@ -25,6 +25,17 @@ internal static class WorldEditJournalChecks
             journal.PaintValues(new HashSet<string>()).SequenceEqual([4, 5, 1.5, 5]) &&
             journal.PaintValues(new HashSet<string> { "water:7" }).Length == 0);
 
+        check("Collected water leaves the water surfaces",
+            journal.Water(new HashSet<string>()).Single().R == 1.5 && !journal.Water(new HashSet<string> { "water:7" }).Any());
+        var ground = new WorldGround(authored: true);
+        ground.ReplaceEdits("""[{"kind":"paint","x":4,"z":5,"r":3,"mat":"water","rev":7}]""");
+        var before = ground.Palette.MaterialLabel(4, 0, 5);
+        ground.SyncPaints(new HashSet<string>());
+        var painted = ground.Palette.MaterialLabel(4, 0, 5);
+        ground.SyncPaints(new HashSet<string> { "water:7" });
+        check("Painted water colors the ground until it is collected",
+            painted == "Água" && before != painted && ground.Palette.MaterialLabel(4, 0, 5) == before);
+
         using var second = JsonDocument.Parse("""[{"kind":"paint","x":-1.5,"z":0.25,"r":2,"mat":"water"}]""");
         var replaced = journal.Replace(second.RootElement);
         check("Replacing dirties the removed and the added edits, and resource ids follow JavaScript formatting",

@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Text.Json;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 
@@ -13,27 +12,29 @@ internal sealed partial class GraphicsGameScene
     private const double WaterLift = .12, WaterPeriod = 3;
     private const int WaterSides = 24, WaterTextureSize = 128;
     private readonly Dictionary<string, Node> _water = new(StringComparer.Ordinal);
+    private readonly Dictionary<Node, WorldEditOp> _waterOps = [];
     private Texture? _ripples;
 
     /// <summary>Water surfaces drawn, for the measurement probe.</summary>
     internal int WaterCount => _water.Count;
 
-    // Follows the journal's water paints: new brushes gain a disc, removed ones lose it, and all follow the ground.
+    // Follows the journal's water paints: new brushes gain a disc, removed or collected ones lose it, and all follow the ground.
     private void SyncWater()
     {
-        using var document = JsonDocument.Parse(_world.Ground.Edits.WaterPaintsJson());
         var remaining = new HashSet<string>(_water.Keys, StringComparer.Ordinal);
-        foreach (var op in document.RootElement.EnumerateArray())
+        foreach (var op in _world.Ground.Edits.Water(_collected))
         {
-            double x = Number(op, "x"), z = Number(op, "z"), radius = Number(op, "r");
+            var (x, z, radius) = (op.X, op.Z, op.R);
             if (!double.IsFinite(x + z + radius) || radius <= 0) continue;
-            var id = FormattableString.Invariant($"{x:0.###}|{z:0.###}|{radius:0.###}");
+            var id = op.ResourceId("water");
             remaining.Remove(id);
             if (!_water.TryGetValue(id, out var node)) node = _water[id] = Scene.Add(WaterDisc(id, (float)radius));
             node.Translation = ToGraphics(x, GroundHeight(x, z) + WaterLift, z);
+            _waterOps[node] = op;
         }
         foreach (var id in remaining)
         {
+            _waterOps.Remove(_water[id]);
             Scene.Nodes.Remove(_water[id]);
             _water.Remove(id);
         }
@@ -70,8 +71,8 @@ internal sealed partial class GraphicsGameScene
         }
         var primitive = new MeshPrimitive { Positions = positions, Normals = normals, Indices = indices, Material = material };
         primitive.TexCoords.Add(uvs);
-        var mesh = new Mesh { Name = "water-" + id };
+        var mesh = new Mesh { Name = id };
         mesh.Primitives.Add(primitive);
-        return new Node("water-" + id) { Mesh = mesh };
+        return new Node(id) { Mesh = mesh };
     }
 }

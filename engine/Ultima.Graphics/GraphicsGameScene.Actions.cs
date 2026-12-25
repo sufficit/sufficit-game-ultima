@@ -49,7 +49,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     // A click in collect mode on a scattered object: refuses with the engine's reason or gathers it.
-    private void CollectObject(string id, string asset, double x, double y, double z)
+    private void CollectObject(string id, string asset, double x, double y, double z, WorldEditOp? water = null)
     {
         // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
         if (_sim.Frozen || _held is not null) return;
@@ -63,42 +63,37 @@ internal sealed partial class GraphicsGameScene
         if (BeginAction("gather") is not { } clip) return;
         static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
         var item = JavaScriptEncoder.Default.Encode(WorldResourceLabels.Label(asset));
-        _actionTarget = $"{{\"resource\":{{\"id\":\"{JavaScriptEncoder.Default.Encode(id)}\",\"item\":\"{item}\",\"kind\":\"object\"}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
+        var brush = water is null ? "" : $",\"brush\":{{\"x\":{N(water.X)},\"z\":{N(water.Z)},\"r\":{N(water.R)}}}";
+        _actionTarget = $"{{\"resource\":{{\"id\":\"{JavaScriptEncoder.Default.Encode(id)}\",\"item\":\"{item}\",\"kind\":\"object\"{brush}}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
         (_action, _actionElapsed, _actionX, _actionZ) = (clip, 0, x, z);
     }
 
     /// <summary>
     /// The resources the world already gave (JSON array of {id, kind, x, z}): collected objects leave the scene and
-    /// collected soil leaves a pit in the ground.
+    /// collected soil leaves a pit in the ground. Collected water gives the painted ground its own color back.
     /// </summary>
     internal void SetCollected(string json)
     {
         using var document = System.Text.Json.JsonDocument.Parse(json);
         if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array) return;
-        var pits = new List<double>();
+        var brushes = new List<double>();
+        var water = _world.Ground.Edits.Water(_collected).ToLookup(op => op.ResourceId("water"), StringComparer.Ordinal);
         foreach (var entry in document.RootElement.EnumerateArray())
         {
-            if (Text(entry, "id") is { } id && !_collected.Add(id)) continue;
+            if (Text(entry, "id") is { } id)
+            {
+                if (!_collected.Add(id)) continue;
+                foreach (var op in water[id]) brushes.AddRange([op.X, op.Z, op.R, 0]);
+            }
             if (Text(entry, "kind") != "soil") continue;
             double x = Number(entry, "x"), z = Number(entry, "z");
             if (!double.IsFinite(x + z)) continue;
             _world.Ground.Surface.AddDig(x, z);
-            pits.AddRange([x, z, SoilRadius, 1]);
+            brushes.AddRange([x, z, SoilRadius, 1]);
         }
         CutScenery();
         HideCollectedPlacements();
-        if (pits.Count == 0) return;
-        double[] brushes = [.. pits];
-        foreach (var key in _chunks.Keys.ToArray())
-        {
-            for (var i = 0; i + 3 < brushes.Length; i += 4)
-            {
-                if (!WorldEditJournal.TouchesChunk(key.X, key.Z, brushes[i], brushes[i + 1], brushes[i + 2])) continue;
-                _staleChunks.Add(key);
-                break;
-            }
-        }
-        InvalidateGrass(brushes);
+        if (brushes.Count > 0) RepaintGround([.. brushes]);
     }
 
     // The engine resolves the clip (PlayerActions) and, for the dressed avatar, starts the authored clip whose

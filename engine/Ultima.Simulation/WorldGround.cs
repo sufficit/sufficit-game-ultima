@@ -56,6 +56,9 @@ internal sealed class WorldGround
         Volumes.Set(Edits.VolumeValues());
     }
 
+    // Carries the journal's paints to the ground colors; collected water no longer paints.
+    internal void SyncPaints(IReadOnlySet<string> collected) => Palette.SetPaints(Edits.PaintValues(collected));
+
     // Replaces the journal with the server's edit list (JSON array) and reshapes the ground.
     // Returns the dirtied brushes as [x, z, r, changes geometry (0 or 1)] each.
     internal double[] ReplaceEdits(string json)
