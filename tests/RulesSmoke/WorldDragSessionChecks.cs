@@ -50,5 +50,56 @@ internal static class WorldDragSessionChecks
         check("A held load is pushed, pulled and slid along without a renderer", pushed > .3 && slid > .3);
         check($"Eight seconds of dragging reserve no memory ({reserved} bytes)", reserved == 0);
         check("Releasing the load frees the session once", held.End() && !held.Active && !held.End());
+        CheckImpacts(check, surface, volumes, palette);
+    }
+
+    // The load meets a wall squarely, then a post with one corner; both run the whole contact search every frame.
+    private static void CheckImpacts(Action<string, bool> check, TerrainSurface surface, TerrainVolumes volumes, TerrainPalette palette)
+    {
+        var movement = new PlayerMovement(1.75, .5, .03);
+        var posture = new PlayerPosture();
+        var held = new WorldDragSession();
+        // Minimum and maximum X, minimum and maximum Z, bottom and top, in metres.
+        double[] wall = [-2, 2, .5, .9, 0, 1], post = [.3, .6, .5, .9, 0, 1];
+        var began = held.TryBegin(20, 40, 0, 0, 0, 0, -.85, 0, 0, -HalfZ);
+        int wallHits = 0, postTurns = 0;
+        var furthest = 0d;
+
+        void Push(double[] obstacle)
+        {
+            double x = 0, z = -.85, loadX = 0, loadZ = 0, loadYaw = 0;
+            for (var i = 0; i < 60; i++)
+            {
+                var frame = held.Move(movement, posture, surface, volumes, palette, .5, x, 0, z, loadX, loadZ, loadYaw,
+                    HalfX, HalfZ, Height, 0, 0, 1, 0, 1, 1d / 60, false, obstacle);
+                x += frame[0];
+                z += frame[1];
+                loadX += frame[4];
+                loadZ += frame[5];
+                loadYaw += frame[6];
+                if (obstacle == wall)
+                {
+                    if (held.Impact[0] != 0) wallHits++;
+                    furthest = Math.Max(furthest, loadZ);
+                }
+                else if (frame[6] != 0) postTurns++;
+            }
+        }
+
+        // One round first, for the runtime to compile both paths.
+        Push(wall);
+        Push(post);
+        (wallHits, postTurns) = (0, 0);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var round = 0; round < 4; round++)
+        {
+            Push(wall);
+            Push(post);
+        }
+        var reserved = GC.GetAllocatedBytesForCurrentThread() - before;
+        check($"A pushed load stops at a wall ({wallHits} contacts, {furthest:0.000} m)",
+            began && wallHits > 0 && furthest > .1 && furthest < .5 - HalfZ + .001);
+        check($"A pushed load turns around a post at its corner ({postTurns} turns)", postTurns > 0);
+        check($"Eight seconds of pushing against obstacles reserve no memory ({reserved} bytes)", reserved == 0);
     }
 }
