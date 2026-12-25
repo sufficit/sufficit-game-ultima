@@ -51,13 +51,10 @@ internal sealed partial class GraphicsGameScene
         if (_player is not null && _rigs.TryGetValue(_player, out var rig))
         {
             var (partnerX, partnerZ) = PartnerPosition();
-            var listening = double.IsFinite(partnerX);
-            // In a conversation the engine (PlayerFacing) turns the player to the partner.
-            _sim.Yaw = BrowserExports.CharacterFacingYaw(_sim.Yaw, _sim.X, _sim.Z, listening, partnerX, partnerZ, _actionX, _actionZ, result[3], delta);
-            var frame = BrowserExports.AnimateCharacter(_sim.X, bodyY, _sim.Z, _sim.Yaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, _actionElapsed,
-                _action?.Duration ?? 0, result[3], delta, _player.Name.Length, listening, _sim.Frozen, _action?.Bend ?? 0, _action?.Reach ?? 0, true, true, tunnels);
-            BrowserExports.AdvancePlayerJump(_sim, frame, bodyY, delta, tunnels);
-            _sim.Feet = PoseBody(rig, frame, true, _playerSkin is not null);
+            var frame = BrowserExports.SolvePlayerBody(_sim, new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, _player.Name.Length,
+                partnerX, partnerZ, _actionX, _actionZ, _actionElapsed, _action?.Duration ?? 0, _action?.Bend ?? 0, _action?.Reach ?? 0),
+                bodyY, result[3], delta, tunnels);
+            PoseBody(rig, frame, true, _playerSkin is not null);
             // Crouching, lying, sitting and the other postures blend into the rig after the gait.
             if (_playerSkin is not null) rig.Posture(_sim.Posture);
             PoseCarry(rig, delta);

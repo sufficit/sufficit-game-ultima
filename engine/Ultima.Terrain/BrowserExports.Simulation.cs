@@ -26,6 +26,24 @@ internal static partial class BrowserExports
         return frame;
     }
 
+    /// <summary>
+    /// Solves the body after its horizontal step, always in this order: facing, gait, support and jump, feet height.
+    /// <paramref name="previousGroundHeight"/> is the feet height before the step. Returns the shared character frame.
+    /// </summary>
+    internal static double[] SolvePlayerBody(PlayerSimulation body, in PlayerBodyStep step, double previousGroundHeight,
+        double distance, double delta, bool tunnels)
+    {
+        // In a conversation the engine (PlayerFacing) turns the player to the partner.
+        body.Yaw = CharacterFacingYaw(body.Yaw, body.X, body.Z, step.Listening, step.PartnerX, step.PartnerZ,
+            step.ActionX, step.ActionZ, distance, delta);
+        var frame = AnimateCharacter(body.X, previousGroundHeight, body.Z, body.Yaw, step.Phase, step.Weight, step.Clock, step.Speech,
+            step.ActionElapsed, step.ActionDuration, distance, delta, step.NameLength, step.Listening, body.Frozen,
+            step.ActionBend, step.ActionReach, true, true, tunnels);
+        AdvancePlayerJump(body, frame, previousGroundHeight, delta, tunnels);
+        body.Feet = frame[17];
+        return frame;
+    }
+
     // Ground support stays separate from jump displacement so the movement solver and
     // the ground-following camera avoid feeding the rendered height back into the jump.
     internal static void AdvancePlayerJump(PlayerSimulation body, double[] frame, double previousGroundHeight, double delta, bool tunnels)
