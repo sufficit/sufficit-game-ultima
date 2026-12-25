@@ -10,7 +10,7 @@ internal static class WorldGroundChecks
         var before = untouched.Surface.Height(1, 2);
         using var edits = JsonDocument.Parse("""
             [{"kind":"sculpt","x":1,"z":2,"r":3,"dh":0.5},
-             {"kind":"tunnel","radius":1.2,"points":[{"x":0,"y":0,"z":0},{"x":4,"y":-1,"z":0}]}]
+             {"kind":"tunnel","radius":2,"points":[{"x":0,"y":0,"z":0},{"x":4,"y":-1,"z":0}]}]
             """);
         edited.Edits.Replace(edits.RootElement);
         edited.SyncGeometry();
