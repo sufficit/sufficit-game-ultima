@@ -80,7 +80,7 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
 | Group | Files | Exports | Side | What ties it to Ultima |
 |---|---|---|---|---|
 | `Player*` | 86 | 0 | Engine | `PlayerCharacterSpace` names the Guardian and the wanderer |
-| `Terrain*` | 19 | 0 | Engine | `TerrainScatterPlan` holds the pine and plant settings |
+| `Terrain*` | 19 | 0 | Engine | `TerrainScatterPlan` reads its limits from the game's `WorldScenery` |
 | `World*` | 39 | 0 | Mixed | The content files listed below |
 | `app/Terrain` | 8 | 0 | Mixed | `TerrainPalette.Geology` fixes the garden's water level; the server compiles it too |
 | `Graphics/` | 107 | 20 | Mixed | Guardian rig, villager and wanderer, lantern, bush, lawn, skin assets |
@@ -91,8 +91,8 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
 
 - Item tables: sizes, density, blocking and names now come from one definition
   per item in `WorldGardenItems`, read through `WorldItemCatalog`. What is
-  scattered is in `WorldGardenScenery`, read through `WorldSceneryPlan`. Still
-  to move: the pine and loose stone limits in `TerrainScatterPlan`.
+  scattered is in `WorldGardenScenery`, read through `WorldSceneryPlan`,
+  with the limits of pines, loose stones and workshop items.
 - Rules: `WorldLanterns`, the proximity to the Guardian in `WorldInteraction`,
   and `GardenRange` in `WorldHud`.
 - Scene: the character ids in `GraphicsGameScene.Characters` and

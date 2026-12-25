@@ -22,5 +22,11 @@ internal static class WorldGardenScenery
         // Low-poly alternatives, scattered only in the low-poly scenery style.
         ["rock.boulder2"] = [26, .6, 2.2, 26, .9, -.18, 6],
         ["scenery.grass2"] = [420, .7, 1.5, 14, .55, 0, 4.5],
-    });
+    },
+        // Pines keep clear of the clearing and the summits, with a single scale; the count comes from the caller.
+        Pines: new(double.NaN, 6.5, 17, .5, .75, .75, 0), PineAttempts: 2400,
+        // Hand-sized stones, 20 to 35 cm across.
+        LooseStones: new(20, 5, 12, .55, .20, .35, 0),
+        // Catalog items placed from the workshop: a few, mid-sized, slightly sunk.
+        Workshop: new(3, 6, 16, .55, .85, 1.25, .02));
 }

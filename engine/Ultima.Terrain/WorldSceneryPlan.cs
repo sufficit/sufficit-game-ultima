@@ -12,6 +12,9 @@ internal static class WorldSceneryPlan
     /// <summary>Assets the standard scenery style scatters, in catalog order.</summary>
     internal static string[] Standard => Current.Standard;
 
+    /// <summary>The game's limits for pines, loose stones and workshop items (see <see cref="TerrainScatterPlan"/>).</summary>
+    internal static WorldScenery Limits => Current;
+
     /// <summary>Scatter settings of an asset, empty when it is not scattered.</summary>
     internal static double[] Settings(string id) => Current.Instances.GetValueOrDefault(id, []);
 

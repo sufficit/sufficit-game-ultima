@@ -2,7 +2,8 @@ namespace Ultima.Terrain;
 
 /// <summary>
 /// Settings of each scatter the renderer runs through <see cref="TerrainScatter"/>: the seed every client derives from
-/// the same id, the attempt budget and the placement limits of pines, workshop items and generic instances.
+/// the same id, the attempt budget and the placement limits. Those of pines, loose stones and workshop items are
+/// content of the game (<see cref="WorldScenery"/>).
 /// </summary>
 internal static class TerrainScatterPlan
 {
@@ -11,12 +12,14 @@ internal static class TerrainScatterPlan
         MaxScale = 7, Sink = 8, Tree = 9, Workshop = 10;
 
     /// <summary>Attempts per requested instance; pines get a fixed budget.</summary>
-    internal const int AttemptsPerInstance = 40, PineAttempts = 2400;
+    internal const int AttemptsPerInstance = 40;
 
     /// <summary>Loose stones use the source rock mesh scaled to a hand-sized span in metres.</summary>
     internal static void LooseStones(Span<double> plan, string seedId, double prototypeSize)
     {
-        Fill(plan, "instances", seedId, 20, 5, 12, .55, .20 / prototypeSize, .35 / prototypeSize, 0);
+        var stones = WorldSceneryPlan.Limits.LooseStones;
+        Fill(plan, "instances", seedId, stones.Count, stones.MinRadius, stones.MaxAltitude, stones.MaxSlope,
+            stones.MinScale / prototypeSize, stones.MaxScale / prototypeSize, stones.Sink);
     }
 
     /// <summary>32-bit FNV-1a over the UTF-16 code units of <paramref name="id"/>, as every client computes it.</summary>
@@ -44,20 +47,22 @@ internal static class TerrainScatterPlan
         switch (kind)
         {
             case "tree":
-                // Pines keep clear of the clearing and the summits, with a single scale.
+                var pines = WorldSceneryPlan.Limits.Pines;
                 plan[Tree] = 1;
-                Set(plan, count, PineAttempts, 6.5, 17, .5, .75, .75, Or(sink, 0));
+                Set(plan, count, WorldSceneryPlan.Limits.PineAttempts, pines.MinRadius, pines.MaxAltitude, pines.MaxSlope,
+                    pines.MinScale, pines.MaxScale, Or(sink, pines.Sink));
                 break;
             case "workshop":
-                // Catalog items placed from the workshop: a few, mid-sized, slightly sunk.
+                var shop = WorldSceneryPlan.Limits.Workshop;
                 plan[Workshop] = 1;
-                var items = Set(count, 3);
-                Set(plan, items, Math.Ceiling(items * AttemptsPerInstance), 6, 16, .55, Set(minScale, .85),
-                    Set(maxScale, 1.25), Or(sink, .02));
+                var items = Set(count, shop.Count);
+                Set(plan, items, Math.Ceiling(items * AttemptsPerInstance), shop.MinRadius, shop.MaxAltitude,
+                    shop.MaxSlope, Set(minScale, shop.MinScale), Set(maxScale, shop.MaxScale), Or(sink, shop.Sink));
                 break;
             default:
                 var low = Or(minScale, 1);
-                Set(plan, count, Math.Ceiling(count * AttemptsPerInstance), Set(minRadius, 5), Or(maxAltitude, double.PositiveInfinity),
+                Set(plan, count, Math.Ceiling(count * AttemptsPerInstance), Set(minRadius, 5), Or(maxAltitude,
+                    double.PositiveInfinity),
                     Set(maxSlope, .6), low, Set(maxScale, low), Set(sink, 0));
                 break;
         }
