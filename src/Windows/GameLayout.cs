@@ -6,6 +6,7 @@ namespace Ultima.Windows;
 public sealed record GameLayout(int Version, string Title, GameControl[] Controls)
 {
     public static GameLayout Conversation { get; } = Load("conversation");
+    public static GameLayout SceneConversation { get; } = Load("scene-conversation");
     public static GameLayout Journal { get; } = Load("journal");
 
     private static GameLayout Load(string name)

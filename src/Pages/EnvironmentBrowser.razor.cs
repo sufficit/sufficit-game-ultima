@@ -46,9 +46,13 @@ public partial class EnvironmentBrowser : IAsyncDisposable
         {
             _bridge = DotNetObjectReference.Create(new GameInterop
             {
-                Close = () => _ = InvokeAsync(() =>
+                NearChanged = near => SetNear(near, null),
+                WandererNearChanged = near => SetNear(null, near),
+                Interact = lantern => _ = InvokeAsync(InteractAsync),
+                Close = () => _ = InvokeAsync(async () =>
                 {
                     _panelOpen = false;
+                    await CloseTalkAsync();
                     StateHasChanged();
                 })
             });

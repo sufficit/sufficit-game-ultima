@@ -123,3 +123,7 @@
 @media (max-width: 480px) {
     .environment--walk .environment__header { gap: .35rem; }
 }
+
+/* Conversation in a room: the hint clears the header, and the touch movement controls leave the window free. */
+.environment__scene > .ultima-hint { top: calc(env(safe-area-inset-top, 0px) + 4rem); }
+.environment--talk .touch-stick, .environment--talk #touch-jump, .environment--talk .touch-poses { display: none; }

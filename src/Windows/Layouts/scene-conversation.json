@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "title": "Conversa",
+  "controls": [
+    { "type": "transcript" },
+    { "type": "dialogue-topics" },
+    { "type": "row", "children": [
+      { "type": "button", "bind": "advance", "action": "advance" },
+      { "type": "button", "text": "Fechar · Esc", "style": "outline", "action": "close" }
+    ] }
+  ]
+}

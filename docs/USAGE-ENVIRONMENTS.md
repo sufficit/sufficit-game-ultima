@@ -41,8 +41,12 @@ the centre of the companion's patrol. In an authored scene
 the same places are `scene.guide` and `scene.wanderer` (`x`, `z`). They are
 required when the matching switch is on, and need `scene.walk`: the guide, and
 the companion's whole 1.4 m patrol, must fit inside its bounds. Keep them clear
-of furniture, which is not checked. The scene page shows both characters but
-does not open a conversation with them yet.
+of furniture, which is not checked.
+`content.dialogue` gives them something to say in an authored scene: `guide` and
+`companion`, each with `lines` (1 to 12), optional `topics` (up to 8, each with
+`id`, `prompt` and `reply`) and an optional `name`. The player presses E near
+one to talk. A character without dialogue offers no conversation; dialogue for a
+terrain environment, or for a character that is off, is refused. No AI answers.
 The optional `content` object changes rules, items and character models for that environment, in
 the Sufficit.Graphics renderer only. `content.rules` accepts `talkRadius`,
 `lanternReach`, `lanternReachHeight`, `mapRange` (metres), `tooFar` and

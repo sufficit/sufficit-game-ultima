@@ -83,6 +83,20 @@ internal static class EnvironmentMechanicsChecks
         check("A character model that is not an id is refused",
             !(garden with { Content = new(Models: new(Guide: "")) }).IsValid() &&
             !(garden with { Content = new(Models: new(Player: "../villager")) }).IsValid());
+        const string said = """
+            {"dialogue":{"guide":{"name":"Recepção","lines":["Bom dia.","Como posso ajudar?"],
+             "topics":[{"id":"rooms","prompt":"Onde é a reunião?","reply":"Na sala de vidro."}]}}}
+            """;
+        var speaking = hosted with { Content = JsonSerializer.Deserialize(said, EnvironmentJson.Default.ContentSettings) };
+        var guide = speaking.Content!.Dialogue!.Guide!;
+        check("A room may write what its guide says", speaking.IsValid() && guide.Name == "Recepção" && guide.Lines.Length == 2 &&
+            guide.Topics!.Single() == new DialogueTopicSettings("rooms", "Onde é a reunião?", "Na sala de vidro."));
+        check("Dialogue for the garden, or for a character that is off, is refused",
+            !(garden with { Content = speaking.Content }).IsValid() &&
+            !(speaking with { Mechanics = new(Carry: false, Guide: false, Companion: true) }).IsValid());
+        check("Dialogue without lines, or with a repeated topic, is refused",
+            !(speaking with { Content = new(Dialogue: new(new CharacterDialogue([]))) }).IsValid() &&
+            !(speaking with { Content = new(Dialogue: new(guide with { Topics = [guide.Topics![0], guide.Topics[0]] })) }).IsValid());
         static bool Robed(ModelBase model) => model.Build(ModelParams.Default).Groups.Any(group => group.Id == "robe");
         check("Only the Guardian's model is a robe without legs", Robed(new Guardian()) && !Robed(new Villager()) && !Robed(new Wanderer()));
     }

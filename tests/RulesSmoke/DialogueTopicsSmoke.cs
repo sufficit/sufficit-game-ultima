@@ -48,5 +48,18 @@ internal static class DialogueTopicsSmoke
             scheduler.Submit(new DialogTopicSelected(1041, opening.Choices[0].Id));
             check($"{prefix} ignores topic events after closing", scheduler.Tick(snapshot).Count == 0);
         }
+
+        var room = new NpcScheduler(new AuthoredBrain("Recepção", ["Bom dia.", "Como posso ajudar?"],
+            [new("rooms", "Onde é a reunião?", "Na sala de vidro.")]), null);
+        room.Submit(new PlayerInteracted(2000));
+        check("A character without dialogue offers no conversation", room.Tick(trail).Count == 0);
+        room.Submit(new PlayerInteracted(2010));
+        var greeting = room.Tick(garden).Single().View!;
+        check("An authored character opens with its own name and lines",
+            greeting.Speaker == "Recepção" && greeting.Lines[0].Text == "Bom dia." && greeting.NpcId == NpcScheduler.GuardianId);
+        room.Submit(new DialogTopicSelected(2020, "rooms"));
+        check("An authored topic gives its written answer", room.Tick(garden).Single().View!.Lines[^1].Text == "Na sala de vidro.");
+        room.Submit(new PlayerInteracted(2030));
+        check("The conversation ends after its last line", room.Tick(garden).Single().Commands.Single() is CloseDialog);
     }
 }

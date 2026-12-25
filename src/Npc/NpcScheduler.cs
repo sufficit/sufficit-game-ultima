@@ -28,12 +28,17 @@ public sealed class NpcScheduler
     public const int MaxCommandsPerTick = 16;
 
     private readonly Queue<GameEvent> _events = new();
-    private readonly Dictionary<string, DialogBrain> _brains = new()
-    {
-        [GuardianId] = new GuardianBrain(),
-        [WandererId] = new WandererBrain()
-    };
+    private readonly Dictionary<string, DialogBrain> _brains = [];
     private string? _active;
+
+    public NpcScheduler() : this(new GuardianBrain(), new WandererBrain()) { }
+
+    /// <summary>The characters of one place; a character given no brain offers no conversation.</summary>
+    public NpcScheduler(DialogBrain? guide, DialogBrain? companion)
+    {
+        if (guide is not null) _brains[GuardianId] = guide;
+        if (companion is not null) _brains[WandererId] = companion;
+    }
 
     public IReadOnlyCollection<string> Npcs => _brains.Keys;
     public string SpeakerFor(string id) => _brains[id].Speaker;
@@ -85,8 +90,8 @@ public sealed class NpcScheduler
                 // Diálogo aberto tem prioridade (avança/encerra); senão, o NPC mais perto
                 // vira alvo — a Guardiã ganha quando os dois estão ao alcance.
                 var target = _active
-                    ?? (snapshot.PlayerNearGuardian ? GuardianId
-                    : snapshot.PlayerNearWanderer ? WandererId : null);
+                    ?? (snapshot.PlayerNearGuardian && _brains.ContainsKey(GuardianId) ? GuardianId
+                    : snapshot.PlayerNearWanderer && _brains.ContainsKey(WandererId) ? WandererId : null);
                 if (target is not null)
                 {
                     return Decide(target, snapshot, e);
@@ -109,7 +114,8 @@ public sealed class NpcScheduler
 
     private IReadOnlyList<NpcDecision> Decide(string id, WorldSnapshot snapshot, GameEvent e)
     {
-        var decision = _brains[id].Decide(snapshot, e);
+        if (!_brains.TryGetValue(id, out var brain)) return [];
+        var decision = brain.Decide(snapshot, e);
         if (decision.Commands.Any(c => c is OpenDialog)) { _active = id; }
         else if (decision.Commands.Any(c => c is CloseDialog)) { _active = null; }
         if (decision.View is { } view) decision = decision with { View = view with { NpcId = id } };
