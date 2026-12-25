@@ -90,8 +90,9 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
 **Ultima content inside engine files**, to become data a game supplies:
 
 - Item tables: sizes, density, blocking and names now come from one definition
-  per item in `WorldGardenItems`, read through `WorldItemCatalog`. Still to move:
-  `WorldSceneryPlan` and `TerrainScatterPlan` (what is scattered).
+  per item in `WorldGardenItems`, read through `WorldItemCatalog`. What is
+  scattered is in `WorldGardenScenery`, read through `WorldSceneryPlan`. Still
+  to move: the pine and loose stone limits in `TerrainScatterPlan`.
 - Rules: `WorldLanterns`, the proximity to the Guardian in `WorldInteraction`,
   and `GardenRange` in `WorldHud`.
 - Scene: the character ids in `GraphicsGameScene.Characters` and
