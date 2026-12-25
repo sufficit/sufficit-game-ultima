@@ -32,7 +32,7 @@ internal static class RoomTalk
         });
         var url = new UriBuilder(GameUrl());
         url.Path = url.Path.TrimEnd('/') + "/environments/";
-        url.Query = url.Query.TrimStart('?') + "&id=office&gpuTiming=1";
+        url.Query = url.Query.TrimStart('?') + "&id=office";
         await LightenSceneAsync(page);
         await page.GotoAsync(url.Uri.AbsoluteUri, new() { WaitUntil = WaitUntilState.DOMContentLoaded });
         await CheckBuildAsync(page);
