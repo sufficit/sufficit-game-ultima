@@ -129,8 +129,9 @@ internal sealed partial class GraphicsGameScene
                 if (set.IsShown(i) && !Holds(set, i)) Add(shape, place, set.Current.Rotation(i), set.Current.Scale(i));
             }
         }
+        // Shapes are only kept for the current placements: both lists are cleared together.
         foreach (var (node, shape) in _placementShapes)
-            if (node.Visible && _placements.ContainsValue(node)) Add(shape, node.Translation, node.Rotation, node.Scale);
+            if (node.Visible) Add(shape, node.Translation, node.Rotation, node.Scale);
         return System.Runtime.InteropServices.CollectionsMarshal.AsSpan(values);
     }
 }
