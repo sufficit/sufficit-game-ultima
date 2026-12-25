@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The rules, movement, terrain and world state of the engine. It references no renderer and no browser type, so
+       the compiler refuses either one here. The sources stay in ../Ultima.Terrain and ../../app/Terrain. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Ultima.Simulation</AssemblyName>
+    <RootNamespace>Ultima.Terrain</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Ultima.Terrain/AnimationTimeline.cs;../Ultima.Terrain/ObstacleShape.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../Ultima.Terrain/Player*.cs;../Ultima.Terrain/Terrain*.cs;../Ultima.Terrain/World*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../app/Terrain/*.cs" Link="Shared/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ultima" />
+    <InternalsVisibleTo Include="Ultima.Terrain" />
+    <InternalsVisibleTo Include="RulesSmoke" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.156]" />
+    <ProjectReference Include="../../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
+  </ItemGroup>
+</Project>

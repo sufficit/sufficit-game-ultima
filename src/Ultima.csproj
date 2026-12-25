@@ -30,19 +30,14 @@
     <Compile Include="../app/PlayerIdentity.cs" Link="Browser/PlayerIdentity.cs" />
     <Compile Include="../app/GuardianQuality.cs" Link="Telemetry/GuardianQuality.cs" />
     <Compile Include="../app/GuardianQuality.*.cs" Link="Telemetry/%(Filename)%(Extension)" />
-    <Compile Include="../engine/Ultima.Terrain/AnimationTimeline.cs" Link="Terrain/AnimationTimeline.cs" />
-    <Compile Include="../engine/Ultima.Terrain/Terrain*.cs" Link="Terrain/%(Filename)%(Extension)" />
-    <Compile Include="../app/Terrain/*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../engine/Ultima.Terrain/BrowserExports*.cs" Link="Terrain/%(Filename)%(Extension)" />
-    <Compile Include="../engine/Ultima.Terrain/ObstacleShape.cs" Link="Terrain/ObstacleShape.cs" />
-    <Compile Include="../engine/Ultima.Terrain/Player*.cs" Link="Terrain/%(Filename)%(Extension)" />
-    <Compile Include="../engine/Ultima.Terrain/World*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../engine/Ultima.Terrain/Graphics/*.cs" Link="Terrain/Graphics/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Contrato comum dos modelos 3D. Fica inteiro (sem trimming): os pacotes de modelos
        carregados em runtime usam partes do Core que o jogo em si não chama. -->
   <ItemGroup>
+    <ProjectReference Include="../engine/Ultima.Simulation/Ultima.Simulation.csproj" />
     <ProjectReference Include="../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
     <TrimmerRootAssembly Include="Ultima.Models.Core" />
   </ItemGroup>

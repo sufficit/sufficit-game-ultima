@@ -19,8 +19,10 @@
     <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.156]" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Compiled by Ultima.Simulation, which this project references. -->
+    <Compile Remove="AnimationTimeline.cs;ObstacleShape.cs;Player*.cs;Terrain*.cs;World*.cs" />
     <Compile Include="../../src/Environments/*.cs" Link="Environments/%(Filename)%(Extension)" />
-    <Compile Include="../../app/Terrain/*.cs" Link="Terrain/%(Filename)%(Extension)" />
+    <ProjectReference Include="../Ultima.Simulation/Ultima.Simulation.csproj" />
     <ProjectReference Include="../../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
   </ItemGroup>
 </Project>

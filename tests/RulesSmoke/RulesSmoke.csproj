@@ -25,19 +25,14 @@
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsShrubContact.cs" Link="Graphics/GraphicsShrubContact.cs" />
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsGrassTile.cs" Link="Graphics/GraphicsGrassTile.cs" />
     <Compile Include="../../engine/Ultima.Terrain/Graphics/GraphicsStandIn.cs" Link="Graphics/GraphicsStandIn.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/AnimationTimeline.cs" Link="Terrain/AnimationTimeline.cs" />
-    <Compile Include="../../engine/Ultima.Terrain/Terrain*.cs" Link="Terrain/%(Filename)%(Extension)" />
-    <Compile Include="../../app/Terrain/*.cs" Link="Terrain/%(Filename)%(Extension)" />
-    <Compile Include="../../engine/Ultima.Terrain/ObstacleShape.cs" Link="Terrain/ObstacleShape.cs" />
     <Compile Include="../../engine/Ultima.Terrain/BrowserExports*.cs" Link="Terrain/%(Filename)%(Extension)" />
-    <Compile Include="../../engine/Ultima.Terrain/Player*.cs" Link="Terrain/%(Filename)%(Extension)" />
-    <Compile Include="../../engine/Ultima.Terrain/World*.cs" Link="Terrain/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Sufficit.Graphics" Version="[1.0.156]" />
     <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.156]" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../engine/Ultima.Simulation/Ultima.Simulation.csproj" />
     <ProjectReference Include="../../models/Ultima.Models.Characters/Ultima.Models.Characters.csproj" />
   </ItemGroup>
 </Project>
