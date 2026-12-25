@@ -8,7 +8,7 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // The sun and the moon as glowing spheres 75 m from the camera along the engine's sky directions, with the sizes
-    // of the Babylon.js game. The renderer fogs them like any mesh and the moon shows no phase yet.
+    // of the Babylon.js game. The renderer fogs them like any mesh; the moon turns its lit face to the sun (GraphicsMoon).
     private const float SkyDistance = 75;
     private Node? _sunDisc, _moonDisc;
 
@@ -26,10 +26,12 @@ internal sealed partial class GraphicsGameScene
     {
         if (_renderer is null) return;
         _sunDisc ??= Scene.Add(Disc("sun-disc", .88f, new(1, .82f, .52f)));
-        _moonDisc ??= Scene.Add(Disc("moon", .96f, new(.88f, .91f, .96f)));
+        _moonDisc ??= Scene.Add(GraphicsMoon.Create("moon", .96f, new(.88f, .91f, .96f), 3));
         var eye = _renderer.Camera.Position;
         const int sky = WorldLighting.Sky;
-        _sunDisc.Translation = eye + ToGraphics(_light[sky], _light[sky + 1], _light[sky + 2]) * SkyDistance;
+        var sun = ToGraphics(_light[sky], _light[sky + 1], _light[sky + 2]);
+        _sunDisc.Translation = eye + sun * SkyDistance;
+        _moonDisc.Rotation = GraphicsMoon.Facing(sun);
         _moonDisc.Translation = eye + ToGraphics(_light[sky + 3], _light[sky + 4], _light[sky + 5]) * SkyDistance;
         _sunDisc.Visible = _light[WorldLighting.SunDisc] > .05;
         _moonDisc.Visible = _light[WorldLighting.Moon] > .05;

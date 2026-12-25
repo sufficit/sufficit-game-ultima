@@ -142,7 +142,7 @@ until the maintainer says otherwise:
    - Sun and moon discs done (`GraphicsGameScene.Sky.cs`): glowing spheres
      75 m from the camera along the engine's sky directions, shown by the
      engine's levels; `light-parity` checks the sun shows by day only. The
-     renderer fogs them and the moon has no phase yet.
+     renderer fogs them. The moon shows its phase (`GraphicsMoon.cs`).
    - Sun as a light of the scene done (2026-12-19): the renderer draws its default sun only while the scene has no
      light, so with the lanterns placed the day had lost its sun and shadows. The sun also travels as a directional
      light node (`GraphicsGameScene.Lighting.cs`, rotation from `WorldSun`) and the garden's lanterns cast no cube
@@ -151,7 +151,7 @@ until the maintainer says otherwise:
      frame had saturated the garden's lanterns; it is now `WorldLanterns.SceneCandela` (10), a shorter post gives less
      light by day and by night, and by day the light is three tenths of the night figure (`?lampScale=` and
      `?lampDayRatio=` override both). See [the decision](../decisions/lantern-light-calibration.md) and [the activity](activities/202612210400-lantern-light-peak-and-short-posts.md).
-   - Not yet: the sky dome, the moon's phase, wind on catalog
+   - Not yet: the sky dome, wind on catalog
      shrubs, and the GPU cost of the fog (not measured). The current
      scrolls the ripples of painted water.
 7. In progress. Camera and queries: camera mesh hits, picking for collection

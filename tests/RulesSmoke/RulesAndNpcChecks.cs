@@ -13,6 +13,7 @@ internal static class RulesAndNpcChecks
         GraphicsFootprintChecks.Run(Check);
         GraphicsStepDustChecks.Run(Check);
         GraphicsRainSplashChecks.Run(Check);
+        GraphicsMoonChecks.Run(Check);
         GraphicsGrassPressChecks.Run(Check);
         GraphicsShrubContactChecks.Run(Check);
         WorldLanternChecks.Run(Check);
