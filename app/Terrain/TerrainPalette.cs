@@ -106,7 +106,8 @@ internal sealed partial class TerrainPalette(TerrainSurface surface)
     {
         // O ruído está entre -2 e 2, e a neve satura antes de 14 m.
         // Sem pintura, cor e máscaras deixam de depender da inclinação nessa faixa.
-        if (y >= 14 && paints.Length == 0 && !surface.HasExcavation) return FullSnow;
+        // Uma escavação só muda a cor onde o corte passa de 4 cm.
+        if (y >= 14 && paints.Length == 0 && (cut <= .04 || !surface.HasExcavation)) return FullSnow;
 
         var slope = surface.Slope(x, z, false);
         var noise = TerrainSurface.Noise;

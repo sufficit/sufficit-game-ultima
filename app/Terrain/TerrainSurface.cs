@@ -79,12 +79,14 @@ internal sealed class TerrainSurface(double? flatHeight = null)
         var sculpted = 0.0;
         foreach (var (brush, height) in _sculpts)
         {
+            if (Outside(brush, x, z)) continue;
             var t = 1 - Length(x - brush.X, z - brush.Z) / brush.Radius;
             if (t > 0) sculpted += height * t * t * (3 - 2 * t);
         }
         var y = natural + sculpted;
         foreach (var (brush, height) in _carves)
         {
+            if (Outside(brush, x, z)) continue;
             var floor = height + sculpted;
             var inset = brush.Radius - Length(x - brush.X, z - brush.Z);
             if (inset > 0 && y > Math.Max(height, floor))
@@ -142,8 +144,10 @@ internal sealed class TerrainSurface(double? flatHeight = null)
         var radius = Length(x, z);
         if (radius <= 3.2) return 0.05;
 
-        var edge = radius + Noise.Sample(x * 0.07 - 51.7, z * 0.07 + 91.3) * 5;
-        var rim = Smooth(24, 45, edge);
+        // The noise stays within -2 and 2, so it moves the rim by at most 10 m: inside 14 m there is no rim and
+        // beyond 55 m it is complete, whatever the noise says.
+        var rim = radius < 14 ? 0 : radius > 55 ? 1
+            : Smooth(24, 45, radius + Noise.Sample(x * 0.07 - 51.7, z * 0.07 + 91.3) * 5);
         var y = 0.0;
         if (rim > 0)
         {
@@ -153,7 +157,8 @@ internal sealed class TerrainSurface(double? flatHeight = null)
         y += Noise.Sample(x * 0.03, z * 0.03) * 2.2;
         y += Noise.Sample(x * 0.085 + 40.2, z * 0.085 - 17.4) * 0.6;
         y += Noise.Sample(x * 0.3 - 9.3, z * 0.3 + 23.8) * 0.15;
-        if (radius < 34)
+        // The path strays at most 3.2 m from the axis and flattens 3.4 m to each side.
+        if (radius < 34 && Math.Abs(x) < 6.7)
         {
             var flat = (1 - Smooth(1.5, 3.4, Math.Abs(x - PathOffset(z)))) * (1 - Smooth(22, 34, radius));
             y = Lerp(y, Math.Max(0, y * 0.12), flat * 0.9);
@@ -164,6 +169,10 @@ internal sealed class TerrainSurface(double? flatHeight = null)
             ? Lerp(y, 0.05, Smooth(6, 3, Length(x, z + 14)) * 0.9)
             : y;
     }
+
+    // Cheap rejection by the brush's square, before the square root.
+    private static bool Outside(Brush brush, double x, double z)
+        => Math.Abs(x - brush.X) >= brush.Radius || Math.Abs(z - brush.Z) >= brush.Radius;
 
     private static int Bucket(double value) => (int)Math.Floor(value / 2);
     private static double Length(double x, double z) => Math.Sqrt(x * x + z * z);
