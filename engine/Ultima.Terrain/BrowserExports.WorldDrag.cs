@@ -4,15 +4,13 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    private static readonly WorldDragSession Drag = new();
-
-    private static bool DragActive => Drag.Active;
+    private static bool DragActive => _player.Drag.Active;
 
     [JSExport]
-    internal static void AimGardenGrip(double offsetX, double offsetZ, double yaw) => Drag.Aim(offsetX, offsetZ, yaw);
+    internal static void AimGardenGrip(double offsetX, double offsetZ, double yaw) => _player.Drag.Aim(offsetX, offsetZ, yaw);
 
     [JSExport]
-    internal static double[] GardenDragImpact() => Drag.Impact;
+    internal static double[] GardenDragImpact() => _player.Drag.Impact;
 
     [JSExport]
     internal static double[] GardenDragPose() => WorldDragSession.Pose;
@@ -24,7 +22,7 @@ internal static partial class BrowserExports
     internal static bool BeginGardenDrag(double mass, double objectX, double objectZ, double objectYaw,
         double playerX, double playerZ, double playerYaw, double contactX, double contactZ)
     {
-        if (Carry.Active || !Drag.TryBegin(mass, CarryCapacity(), objectX, objectZ, objectYaw,
+        if (_player.Carry.Active || !_player.Drag.TryBegin(mass, CarryCapacity(), objectX, objectZ, objectYaw,
             playerX, playerZ, playerYaw, contactX, contactZ)) return false;
         _player.Posture.CancelJumpInput();
         _player.Movement.Stop();
@@ -34,7 +32,7 @@ internal static partial class BrowserExports
 
     private static void EndGardenDrag()
     {
-        if (Drag.End()) _player.Movement.Stop();
+        if (_player.Drag.End()) _player.Movement.Stop();
     }
 
     /// <summary>Returns player delta X/Z, object base height, yaw facing the load, object delta X/Z and yaw delta, then torso, shoulder, elbow and finger angles in radians.</summary>
@@ -44,7 +42,7 @@ internal static partial class BrowserExports
         double delta, bool tunnels, double[] obstacles)
     {
         (fx, fz) = PlayerForward(fx, fz);
-        return Drag.Move(_player.Movement, _player.Posture, _ground.Surface, _ground.Volumes, _ground.Palette, _player.Body.KneeHeight, x, y, z, objectX, objectZ, objectYaw,
+        return _player.Drag.Move(_player.Movement, _player.Posture, _ground.Surface, _ground.Volumes, _ground.Palette, _player.Body.KneeHeight, x, y, z, objectX, objectZ, objectYaw,
             halfX, halfZ, height, bottom, fx, fz, inputX, inputZ, delta, tunnels, obstacles);
     }
 }

@@ -30,5 +30,16 @@ internal static class PlayerSessionChecks
         walker.ResetPosture(1);
         check("Resetting one player's posture leaves the other player's posture in place",
             walker.Posture.Target == PlayerPosture.Kind.Standing && ReferenceEquals(idle.Posture, idlePosture));
+
+        var idleView = idle.Camera.View;
+        walker.Input.SetKey("KeyW", true);
+        walker.Camera.Cycle(0);
+        var lifted = walker.Carry.TryBegin(1, 5, 100);
+        double[] walkerKeys = new double[7], idleKeys = new double[7];
+        walker.Input.Read(walkerKeys);
+        idle.Input.Read(idleKeys);
+        check("One player's keys, camera view and load stay out of the other player's session",
+            lifted && walker.Carry.Active && !idle.Carry.Active && walkerKeys[1] == 1 && idleKeys[1] == 0 &&
+            walker.Camera.View != idleView && idle.Camera.View == idleView);
     }
 }

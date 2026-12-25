@@ -13,14 +13,14 @@ internal static partial class BrowserExports
     // Otherwise it follows the travel heading smoothly.
     private static double PlayerBodyYaw(double facing, double heading, bool pivoting, double delta) =>
         !double.IsFinite(heading) ? facing
-        : pivoting || Camera.View == PlayerCameraView.Close ? heading
+        : pivoting || _player.Camera.View == PlayerCameraView.Close ? heading
         : PlayerTurn.Toward(facing, heading, delta, PlayerTurn.BodyRate);
 
     // In the close view the aim yaw replaces the camera's forward direction.
     private static (double X, double Z) PlayerForward(double forwardX, double forwardZ)
     {
-        if (Camera.View != PlayerCameraView.Close) return (forwardX, forwardZ);
-        var (sin, cos) = Math.SinCos(Camera.AimYaw);
+        if (_player.Camera.View != PlayerCameraView.Close) return (forwardX, forwardZ);
+        var (sin, cos) = Math.SinCos(_player.Camera.AimYaw);
         return (sin, cos);
     }
 }

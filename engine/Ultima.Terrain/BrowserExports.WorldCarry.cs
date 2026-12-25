@@ -4,7 +4,6 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    private static readonly WorldCarry Carry = new();
     private static readonly double[] CarryPose = new double[WorldCarry.PoseLength];
 
     [JSExport]
@@ -44,18 +43,18 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double BeginCarry(int kind, double mass, double grip, double span, double height)
     {
-        if (DragActive || !WorldCarry.LiftableSize(span, height) || !Carry.TryBegin(kind, mass, CarryCapacity(), grip)) return -1;
+        if (DragActive || !WorldCarry.LiftableSize(span, height) || !_player.Carry.TryBegin(kind, mass, CarryCapacity(), grip)) return -1;
         _player.AuthoredLayers.Gestures.Reset();
-        _player.Movement.CarryEffort = Carry.Effort;
-        _player.Posture.JumpLoadScale = WorldCarry.JumpScale(Carry.Effort);
-        return Carry.Effort;
+        _player.Movement.CarryEffort = _player.Carry.Effort;
+        _player.Posture.JumpLoadScale = WorldCarry.JumpScale(_player.Carry.Effort);
+        return _player.Carry.Effort;
     }
 
     [JSExport]
     internal static void EndCarry()
     {
         EndGardenDrag();
-        Carry.End();
+        _player.Carry.End();
         _player.Movement.CarryEffort = 0;
         _player.Posture.JumpLoadScale = 1;
     }
@@ -66,12 +65,12 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] AdvanceCarry(double delta)
     {
-        Carry.Advance(delta, CarryPose);
+        _player.Carry.Advance(delta, CarryPose);
         return CarryPose;
     }
 
     /// <summary>Advances the object in the player's hands; true while its arms still move.</summary>
-    internal static bool AdvanceCarry(PlayerCarry held, double delta) => held.Advance(Carry, delta);
+    internal static bool AdvanceCarry(PlayerCarry held, double delta) => held.Advance(_player.Carry, delta);
 
     /// <summary>Puts the held object down on the ground or tunnel floor under the site, when it fits there.</summary>
     internal static bool PutDownCarry(PlayerCarry held, double[] site, double feet, double knee, double[] obstacles)

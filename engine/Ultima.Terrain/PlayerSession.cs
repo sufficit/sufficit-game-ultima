@@ -24,6 +24,12 @@ internal sealed class PlayerSession
     internal PlayerBalance Balance { get; } = new();
     internal PlayerLimbPendulums LimbPendulums { get; } = new();
     internal PlayerStepSurfaces StepSurfaces { get; } = new();
+    internal PlayerInput Input { get; } = new();
+    internal PlayerGamepadButtons PadButtons { get; } = new();
+    internal PlayerCamera Camera { get; } = new();
+    internal PlayerCameraObstacles CameraObstacles { get; } = new();
+    internal WorldCarry Carry { get; } = new();
+    internal WorldDragSession Drag { get; } = new();
 
     internal double AnkleOffset => Body.AnkleHeight + HumanoidBody.SoleClearance;
 

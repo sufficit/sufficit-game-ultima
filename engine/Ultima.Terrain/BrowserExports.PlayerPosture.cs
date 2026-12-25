@@ -9,7 +9,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static void ResetPlayerPosture()
     {
-        _player.ResetPosture(WorldCarry.JumpScale(Carry.Effort));
+        _player.ResetPosture(WorldCarry.JumpScale(_player.Carry.Effort));
         Array.Clear(PostureFrame);
     }
 
@@ -39,18 +39,18 @@ internal static partial class BrowserExports
     [JSExport]
     internal static void ClearPlayerInput(bool keepPad)
     {
-        Input.Clear(keepPad);
+        _player.Input.Clear(keepPad);
         _player.Posture.CancelJumpInput();
     }
 
     internal static bool ApplyPlayerInputKey(string code, bool down, bool canJump = false)
-        => HandlePostureKey(code, down, canJump) || Input.SetKey(code, down);
+        => HandlePostureKey(code, down, canJump) || _player.Input.SetKey(code, down);
 
     private static bool HandlePostureKey(string code, bool down, bool canJump = false)
     {
         if (code is not ("Space" or "KeyC" or "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH")) return false;
         if (!(_player.Movement.NaturalGait || (canJump && code == "Space")) || (!down && code != "Space")) return true;
-        if ((Carry.Active || DragActive) && code is "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH") return true;
+        if ((_player.Carry.Active || DragActive) && code is "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH") return true;
         if (DragActive && code == "Space" && down && _player.Posture.Target != PlayerPosture.Kind.Fallen) return true;
         if (code == "KeyH")
         {

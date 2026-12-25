@@ -16,7 +16,7 @@ internal static partial class BrowserExports
             var anchor = WorldPalmContact.Anchor(point * scale, vertices, indices, scale);
             (result[i], result[i + 1], result[i + 2]) = (anchor.X, anchor.Y, anchor.Z);
         }
-        if (DragActive) Drag.HoldPalms(new(vertices, indices, scale, result));
+        if (DragActive) _player.Drag.HoldPalms(new(vertices, indices, scale, result));
         return result;
     }
 
@@ -29,7 +29,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] SolveGardenPalms(double[] arms)
     {
-        Drag.GripAt((arms[9] + arms[24]) * .5, (arms[11] + arms[26]) * .5);
+        _player.Drag.GripAt((arms[9] + arms[24]) * .5, (arms[11] + arms[26]) * .5);
         // Shoulder, elbow, palm, surface target and elbow pole for each arm, in world metres.
         for (var side = 0; side < 2; side++)
             PlayerSkinLegs.Solve(arms.AsSpan(side * 15, 15), PalmSolve.AsSpan(side * 6, 6));

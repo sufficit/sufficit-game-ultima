@@ -9,12 +9,9 @@ internal static partial class BrowserExports
     private static readonly PlayerSession _player = new();
     private static readonly double[] SpawnResult = new double[2];
     private static readonly double[] MovementResult = new double[5];
-    private static readonly PlayerInput Input = new();
     private static readonly double[] InputResult = new double[7];
 
     private static HumanoidBody DefaultBody => PlayerSession.DefaultBody;
-    private static readonly PlayerCamera Camera = new();
-    private static readonly PlayerCameraObstacles CameraObstacles = new();
     private static readonly double[] CameraResult = new double[12];
 
     [JSExport]
@@ -29,9 +26,9 @@ internal static partial class BrowserExports
         _player.Configure(body, _ground.Surface);
         EndCarry();
         ResetPlayerPosture();
-        Camera.SetDefaultRadius(PlayerCamera.DefaultRadius);
-        CameraObstacles.Set([], 0);
-        Input.Clear();
+        _player.Camera.SetDefaultRadius(PlayerCamera.DefaultRadius);
+        _player.CameraObstacles.Set([], 0);
+        _player.Input.Clear();
         return JsonSerializer.Serialize(new PlayerBodyFrame(body, PlayerAnatomy.Create("humano", body.Height, body)),
             PlayerBodyJson.Default.PlayerBodyFrame);
     }
@@ -45,7 +42,7 @@ internal static partial class BrowserExports
         (x, z) = _player.Movement.ClampPosition(x, z);
         (SpawnResult[0], SpawnResult[1]) = _player.Characters.Place(PlayerCharacterSpace.Player, x, y, z);
         _player.Characters.Set(PlayerCharacterSpace.Player, SpawnResult[0], y, SpawnResult[1]);
-        Camera.ResetFollow();
+        _player.Camera.ResetFollow();
         return SpawnResult;
     }
 
@@ -98,23 +95,23 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static void SetCameraObstacles(double[] bounds, double clearance)
-        => CameraObstacles.Set(bounds, clearance);
+        => _player.CameraObstacles.Set(bounds, clearance);
 
     [JSExport]
     internal static int[] QueryCameraObstacles(double minX, double minZ, double maxX, double maxZ)
-        => CameraObstacles.Query(minX, minZ, maxX, maxZ);
+        => _player.CameraObstacles.Query(minX, minZ, maxX, maxZ);
 
     [JSExport]
-    internal static int CycleCameraView(double facing) => (int)Camera.Cycle(facing);
+    internal static int CycleCameraView(double facing) => (int)_player.Camera.Cycle(facing);
 
     [JSExport]
-    internal static void ResetCamera(double facing) => Camera.Reset(facing);
+    internal static void ResetCamera(double facing) => _player.Camera.Reset(facing);
 
     [JSExport]
     internal static double[] AdvanceCamera(double alpha, double beta, double radius, double maxZoom,
         double delta, bool frozen, double lookX, double lookY, double dragX, double dragY, double wheel, double floor)
     {
-        Camera.Advance(CameraResult, alpha, beta, radius, maxZoom, delta, frozen, lookX, lookY, dragX, dragY, wheel, floor);
+        _player.Camera.Advance(CameraResult, alpha, beta, radius, maxZoom, delta, frozen, lookX, lookY, dragX, dragY, wheel, floor);
         CameraResult[11] = _player.Body.CameraTargetHeight;
         return CameraResult;
     }
@@ -128,7 +125,7 @@ internal static partial class BrowserExports
         _player.Movement.SetSceneBounds(bounds);
         _player.RemoteAvatars!.RecoverBlockedTargets = bounds.Length == 4;
         _player.Movement.SetSolidBoxes(boxes, stepSurfaceCount); Cast.SetScene(bounds, boxes);
-        Camera.SetDefaultRadius(orbitRadius);
+        _player.Camera.SetDefaultRadius(orbitRadius);
     }
 
     [JSExport]
@@ -146,16 +143,16 @@ internal static partial class BrowserExports
     internal static bool SetPlayerInputKey(string code, bool down) => ApplyPlayerInputKey(code, down);
 
     [JSExport]
-    internal static bool SetPlayerInputTouch(bool look, double x, double y) => Input.SetTouch(look, x, y);
+    internal static bool SetPlayerInputTouch(bool look, double x, double y) => _player.Input.SetTouch(look, x, y);
 
     [JSExport]
     internal static int SetPlayerInputPad(double x, double y, double lookX, double lookY, double dpadX, double dpadY)
-        => Input.SetGamepad(x, y, lookX, lookY, dpadX, dpadY);
+        => _player.Input.SetGamepad(x, y, lookX, lookY, dpadX, dpadY);
 
     [JSExport]
     internal static double[] ReadPlayerInput()
     {
-        Input.Read(InputResult);
+        _player.Input.Read(InputResult);
         return InputResult;
     }
 
@@ -165,7 +162,7 @@ internal static partial class BrowserExports
     {
         (forwardX, forwardZ) = PlayerForward(forwardX, forwardZ);
         (MovementResult[0], MovementResult[1], MovementResult[2], MovementResult[3]) = _player.Movement.Advance(
-            x, _player.Posture.FeetAt(y), z, facing, forwardX, forwardZ, keyX, keyZ, analogX, analogZ, sprint, delta, _ground.Surface, _ground.Volumes, hasTunnels, aimYaw: Camera.AimYaw);
+            x, _player.Posture.FeetAt(y), z, facing, forwardX, forwardZ, keyX, keyZ, analogX, analogZ, sprint, delta, _ground.Surface, _ground.Volumes, hasTunnels, aimYaw: _player.Camera.AimYaw);
         MovementResult[4] = _player.Movement.PivotProgress >= 0 ? 1 : 0;
         // [2] is the body yaw to apply this frame.
         MovementResult[2] = PlayerBodyYaw(facing, MovementResult[2], MovementResult[4] == 1, delta);
@@ -196,7 +193,7 @@ internal static partial class BrowserExports
     {
         AnimateCharacterFrame(CharacterFrame, x, y, z, yaw, phase, weight, clock, speech, elapsed, duration,
             distance, delta, nameLength, listening, frozen, bend, reach, hasLegs, isPlayer, hasTunnels,
-            aimed: isPlayer && Camera.View == PlayerCameraView.Close);
+            aimed: isPlayer && _player.Camera.View == PlayerCameraView.Close);
         return CharacterFrame;
     }
 
