@@ -23,6 +23,7 @@
     <Compile Include="../../engine/Ultima.Graphics/GraphicsStepDust.cs" Link="Graphics/GraphicsStepDust.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsRainSplashes.cs" Link="Graphics/GraphicsRainSplashes.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsMoon.cs" Link="Graphics/GraphicsMoon.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsSkyDome.cs" Link="Graphics/GraphicsSkyDome.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsFoliageWind.cs" Link="Graphics/GraphicsFoliageWind.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsGrassPress.cs" Link="Graphics/GraphicsGrassPress.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsShrubContact.cs" Link="Graphics/GraphicsShrubContact.cs" />

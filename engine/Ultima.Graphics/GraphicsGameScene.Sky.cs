@@ -10,7 +10,8 @@ internal sealed partial class GraphicsGameScene
     // The sun and the moon as glowing spheres 75 m from the camera along the engine's sky directions, with the sizes
     // of the Babylon.js game. The renderer fogs them like any mesh; the moon turns its lit face to the sun (GraphicsMoon).
     private const float SkyDistance = 75;
-    private Node? _sunDisc, _moonDisc;
+    private Node? _sunDisc, _moonDisc, _skyDome;
+    private double _skyLevel = -1;
 
     /// <summary>Whether the sun and the moon discs are showing, for the measurement probe.</summary>
     internal (bool Sun, bool Moon) SkyDiscs => (_sunDisc?.Visible == true, _moonDisc?.Visible == true);
@@ -27,7 +28,16 @@ internal sealed partial class GraphicsGameScene
         if (_renderer is null) return;
         _sunDisc ??= Scene.Add(Disc("sun-disc", .88f, new(1, .82f, .52f)));
         _moonDisc ??= Scene.Add(GraphicsMoon.Create("moon", .96f, new(.88f, .91f, .96f), 3));
+        _skyDome ??= Scene.Add(GraphicsSkyDome.Create("sky"));
         var eye = _renderer.Camera.Position;
+        _skyDome.Translation = eye;
+        if (_skyLevel != _light[WorldLighting.SkyLevel])
+        {
+            _skyLevel = _light[WorldLighting.SkyLevel];
+            _skyDome.Mesh!.Primitives[0].Material!.BaseColorFactor = GraphicsSkyDome.Tint(_skyLevel);
+            // The first frame has no light yet.
+            _skyDome.Visible = _skyLevel > 0;
+        }
         const int sky = WorldLighting.Sky;
         var sun = ToGraphics(_light[sky], _light[sky + 1], _light[sky + 2]);
         _sunDisc.Translation = eye + sun * SkyDistance;

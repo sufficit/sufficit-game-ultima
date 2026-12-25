@@ -151,8 +151,7 @@ until the maintainer says otherwise:
      frame had saturated the garden's lanterns; it is now `WorldLanterns.SceneCandela` (10), a shorter post gives less
      light by day and by night, and by day the light is three tenths of the night figure (`?lampScale=` and
      `?lampDayRatio=` override both). See [the decision](../decisions/lantern-light-calibration.md) and [the activity](activities/202612210400-lantern-light-peak-and-short-posts.md).
-   - Not yet: the sky dome and the GPU cost of the fog (not measured).
-     The current scrolls the ripples of painted water, and the leaves of
+   - Sky dome done (`GraphicsSkyDome.cs`). Fog GPU cost not measured. The current scrolls the ripples of painted water, and the leaves of
      catalog plants sway with the wind (`GraphicsFoliageWind`).
 7. In progress. Camera and queries: camera mesh hits, picking for collection
    and building, step surfaces and camera obstacles from the Graphics scene.
