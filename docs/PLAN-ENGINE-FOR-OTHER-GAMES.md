@@ -81,8 +81,10 @@ content stopped at its first type. Blockers, by how early they stop the work:
    and `Use`, `WorldItemCatalog`, `WorldItem`, `WorldItemBlocking`, `WorldRules`,
    `WorldCast`, `WorldScenery` and `WorldScatterLimits`. `Ultima.Content` lost its
    access to the engine's internals, so the compiler checks that this is enough.
-2. **The executable always registers the garden**, in `BrowserExports.Content.cs`
-   and `Ultima.Terrain.csproj`. The content project has to be a build choice.
+2. **The executable always registered the garden.** Now the build picks the content:
+   `-p:UltimaContentProject=<full path>` names a project with a public
+   `Ultima.Terrain.GameContent`, and the garden is the default. The CI builds the
+   engine with `tests/Fixtures/OtherGameContent` instead; that content was not played.
 3. **The page's catalog needs a default environment with terrain**
    (`EnvironmentCatalog.cs`), so an office alone is refused.
 4. **States share one posture.** Only `working` sits; waiting, queued and away

@@ -8,6 +8,9 @@
     <RootNamespace>Ultima</RootNamespace>
     <AssemblyName>Ultima</AssemblyName>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- The game's content: a project with a public Ultima.Terrain.GameContent. Another game passes the full path of
+         its own with -p:UltimaContentProject=...; the page and the worker must be built with the same one. -->
+    <UltimaContentProject Condition="'$(UltimaContentProject)' == ''">$(MSBuildThisFileDirectory)../content/Ultima.Content/Ultima.Content.csproj</UltimaContentProject>
     <!-- Ahead-of-time compile when published with -p:UltimaAot=true: the per-frame C# (movement, poses,
          camera, lighting) runs as compiled WebAssembly instead of the IL interpreter. Opt-in, so plain builds
          and RulesSmoke do not need the wasm-tools workload. -->
@@ -41,7 +44,7 @@
   <ItemGroup>
     <ProjectReference Include="../engine/Ultima.Simulation/Ultima.Simulation.csproj" />
     <ProjectReference Include="../engine/Ultima.Graphics/Ultima.Graphics.csproj" />
-    <ProjectReference Include="../content/Ultima.Content/Ultima.Content.csproj" />
+    <ProjectReference Include="$(UltimaContentProject)" />
     <ProjectReference Include="../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
     <TrimmerRootAssembly Include="Ultima.Models.Core" />
   </ItemGroup>
