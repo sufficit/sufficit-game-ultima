@@ -102,8 +102,12 @@ test('a WebGPU adapter emulated on the processor does not start the scene unless
 });
 
 test('the on-screen measurement reports each side of a frame, slowest GPU pass first', async () => {
-    const { timingReport } = await import(new URL('graphics-timing.js', scripts).href);
+    const { frameP95, timingReport } = await import(new URL('graphics-timing.js', scripts).href);
     assert.match(timingReport(null), /Aguardando/);
+    assert.equal(frameP95([]), null);
+    assert.equal(frameP95([...Array(95).fill(16), ...Array(5).fill(50)]), 16, 'five slow frames in a hundred stay outside');
+    assert.equal(frameP95([...Array(94).fill(16), ...Array(6).fill(50)]), 50);
+    assert.match(timingReport({ passes: {} }, { p95: 16.7, frames: 600 }), /p95 16\.7 em 600 quadros/);
     const report = timingReport({ adapter: 'amd rdna-2', fps: 7.25, csharpMs: 90, encodeMs: 3, gpuMs: null,
         pixelRatio: .5, draws: 361, passes: { output: 2, opaque: 9 } }, { fps: 60, width: 1920, height: 1080, ratio: 1 });
     assert.match(report, /amd rdna-2/);

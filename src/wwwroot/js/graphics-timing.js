@@ -2,6 +2,15 @@
 // the time each side takes and a button that copies the report, so a player can send it without the browser console.
 const number = (value) => Number.isFinite(value) ? value.toFixed(1) : 'n/d';
 
+// Page frames the percentile covers: ten seconds at 60 Hz.
+const WINDOW = 600;
+
+// The interval 95% of the frames stay within (nearest rank); null before the first one.
+export function frameP95(intervals) {
+    const sorted = intervals.filter(Number.isFinite).sort((a, b) => a - b);
+    return sorted.length ? sorted[Math.ceil(sorted.length * .95) - 1] : null;
+}
+
 // The report of one statistics sample; page holds what the browser itself knows.
 export function timingReport(stats, page = {}) {
     if (!stats) return 'Aguardando o primeiro quadro…';
@@ -10,6 +19,7 @@ export function timingReport(stats, page = {}) {
     return [
         `Placa: ${stats.adapter || 'n/d'}`,
         `Quadros/s: ${number(stats.fps)} (página ${number(page.fps)})`,
+        `Intervalo entre quadros da página, ms: p95 ${number(page.p95)} em ${page.frames ?? 0} quadros`,
         `Tempo por quadro, ms: C# ${number(stats.csharpMs)} | envio ${number(stats.encodeMs)} | placa ${number(stats.gpuMs)}`,
         `Etapas da placa, ms: ${passes || 'n/d'}`,
         `Tela: ${page.width}x${page.height}, escala ${number(page.ratio)}, desenho ${number(stats.pixelRatio)}`,
@@ -33,8 +43,18 @@ export function showTiming(canvas, readStats) {
     panel.append(text, copy);
     document.body.append(panel);
     text.textContent = timingReport(null);
-    let frames = 0, since = performance.now(), waiting = false, request = 0;
-    const count = () => { frames++; request = requestAnimationFrame(count); };
+    let frames = 0, since = performance.now(), waiting = false, request = 0, last = 0;
+    const intervals = [];
+    const count = (now) => {
+        // A hidden page draws nothing: the gap until it returns is not a slow frame.
+        if (last && !document.hidden) intervals.push(now - last);
+        if (intervals.length > WINDOW) intervals.shift();
+        last = document.hidden ? 0 : now;
+        frames++;
+        request = requestAnimationFrame(count);
+    };
+    const visibility = () => { last = 0; };
+    document.addEventListener('visibilitychange', visibility);
     request = requestAnimationFrame(count);
     const timer = setInterval(async () => {
         const now = performance.now(), fps = frames * 1000 / (now - since);
@@ -44,8 +64,8 @@ export function showTiming(canvas, readStats) {
         waiting = true;
         try {
             text.textContent = timingReport(await readStats(),
-                { fps, width: canvas.clientWidth, height: canvas.clientHeight, ratio: globalThis.devicePixelRatio || 1 });
+                { fps, p95: frameP95(intervals), frames: intervals.length, width: canvas.clientWidth, height: canvas.clientHeight, ratio: globalThis.devicePixelRatio || 1 });
         } finally { waiting = false; }
     }, 1000);
-    return () => { clearInterval(timer); cancelAnimationFrame(request); panel.remove(); };
+    return () => { clearInterval(timer); cancelAnimationFrame(request); document.removeEventListener('visibilitychange', visibility); panel.remove(); };
 }
