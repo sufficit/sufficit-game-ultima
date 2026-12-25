@@ -28,6 +28,12 @@ internal sealed class PlayerSimulation
     /// <summary>One input frame: [x, z, analog x, analog z, look x, look y, run].</summary>
     internal readonly double[] Input = new double[7];
 
+    /// <summary>Posture channels of the last solved frame (PlayerPosture): jump height, crouch and the rest.</summary>
+    internal readonly double[] Posture = new double[PlayerPosture.ChannelCount];
+
+    /// <summary>One movement axis of the input frame, silent while the player is frozen.</summary>
+    internal double Axis(int index) => Frozen ? 0 : Input[index];
+
     internal bool Moving => !Frozen && (Input[0] != 0 || Input[1] != 0 || Input[2] != 0 || Input[3] != 0);
 
     internal double HeightOnGround(Func<double, double, double> ground) => double.IsFinite(Feet) ? Feet : ground(X, Z) + StandGap;
