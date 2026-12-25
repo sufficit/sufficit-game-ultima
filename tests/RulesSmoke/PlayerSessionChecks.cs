@@ -125,8 +125,41 @@ internal static class PlayerSessionChecks
         ];
         check("Each player keeps its own palm answers",
             !ReferenceEquals(holder.SolvePalms(arms), free.SolvePalms(arms)));
+        CheckPalmBudget(check, holder, arms);
         holder.EndDrag();
         check("Letting go frees the holder's hands", !holder.Drag.Active);
+    }
+
+    // The load drifts within and beyond the arms' reach, so the body leans on some frames and not on others.
+    private static void CheckPalmBudget(Action<string, bool> check, PlayerSession holder, double[] arms)
+    {
+        int leaning = 0, resting = 0;
+        var worst = 0d;
+
+        void Step(int index)
+        {
+            var goal = .35 + .3 * Math.Sin(index * .05);
+            arms[11] = arms[26] = goal;
+            if (WorldPalmContact.Brace(arms, System.Numerics.Vector3.UnitY, 0) > 0) leaning++;
+            else
+            {
+                var solved = holder.SolvePalms(arms);
+                resting++;
+                worst = Math.Max(worst, Math.Max(Math.Abs(solved[5] - goal), Math.Abs(solved[11] - goal)));
+                return;
+            }
+            holder.SolvePalms(arms);
+        }
+
+        // One round first, for the runtime to compile both paths.
+        for (var i = 0; i < 240; i++) Step(i);
+        (leaning, resting, worst) = (0, 0, 0);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 600; i++) Step(i);
+        var reserved = GC.GetAllocatedBytesForCurrentThread() - before;
+        check($"The body leans only for a load beyond the arms ({leaning} leaning, {resting} resting)", leaning > 0 && resting > 0);
+        check($"Palms within reach meet the load ({worst:0.00000} m away)", worst < .001);
+        check($"Ten seconds of resting the palms reserve no memory ({reserved} bytes)", reserved == 0);
     }
 
     // A scene sets one player up from a profile and an authored room; the other session keeps its own.
