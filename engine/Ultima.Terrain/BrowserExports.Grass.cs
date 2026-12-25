@@ -6,10 +6,10 @@ internal static partial class BrowserExports
 {
     [JSExport]
     internal static byte[] UpdateGrassFootprints(int x, int z, double elapsed, double wetness, double[] feet)
-        => _ground.Footprints.Update(x, z, elapsed, wetness, feet, Height);
+        => _world.Ground.Footprints.Update(x, z, elapsed, wetness, feet, Height);
 
     [JSExport]
-    internal static double DirtCoverage(double x, double y, double z) => _ground.Palette.DirtCoverage(x, y, z);
+    internal static double DirtCoverage(double x, double y, double z) => _world.Ground.Palette.DirtCoverage(x, y, z);
 
     [JSExport]
     internal static double[] AdvanceDirtTrackWeather(double moisture, double rain, double seconds)
@@ -20,7 +20,7 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static double[] BuildGrassTile(int tileX, int tileZ, int subdivisions, double worldHalf, int tileSize)
-        => _ground.Palette.BuildGrassTile(tileX, tileZ, subdivisions, worldHalf, tileSize);
+        => _world.Ground.Palette.BuildGrassTile(tileX, tileZ, subdivisions, worldHalf, tileSize);
 
     // Near/horizon distances in metres, samples per tile edge, lawn range and samples, compact ribbon flag.
     [JSExport]

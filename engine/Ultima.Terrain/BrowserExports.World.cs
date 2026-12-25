@@ -4,7 +4,6 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    private static readonly WorldLighting Lighting = new();
     private static readonly double[] LightingFrame = new double[WorldLighting.FrameSize];
     private static readonly double[] GroundLightResult = new double[4];
 
@@ -25,11 +24,11 @@ internal static partial class BrowserExports
 
     /// <summary>Sets the weather the scene approaches; <paramref name="immediate"/> skips the blend.</summary>
     [JSExport]
-    internal static void SetWeather(string id, bool immediate) => Lighting.SetWeather(WorldWeather.Find(id), immediate);
+    internal static void SetWeather(string id, bool immediate) => _world.Lighting.SetWeather(WorldWeather.Find(id), immediate);
 
     /// <summary>Samples the sky again on the next frame, after the world clock changes.</summary>
     [JSExport]
-    internal static void ResetSky() => Lighting.ResetSky();
+    internal static void ResetSky() => _world.Lighting.ResetSky();
 
     /// <summary>
     /// Advances the weather blend and returns the lighting frame; see <see cref="WorldLighting"/> for the
@@ -38,7 +37,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] AdvanceLighting(double nowMs, double epochMs, double drawDeltaMs, double windX, double windZ)
     {
-        Lighting.Advance(nowMs, epochMs, drawDeltaMs, windX, windZ, LightingFrame);
+        _world.Lighting.Advance(nowMs, epochMs, drawDeltaMs, windX, windZ, LightingFrame);
         return LightingFrame;
     }
 
@@ -46,7 +45,7 @@ internal static partial class BrowserExports
     [JSExport]
     internal static double[] GroundLight()
     {
-        Lighting.WriteGround(GroundLightResult);
+        _world.Lighting.WriteGround(GroundLightResult);
         return GroundLightResult;
     }
 }

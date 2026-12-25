@@ -12,7 +12,7 @@ internal static partial class BrowserExports
         double guardianX, double guardianZ, double minRadius, double maxAltitude, double maxSlope,
         double minScale, double maxScale, double sink)
     {
-        TerrainScatter.Fill(ScatterResult, _ground.Surface, (uint)state, remaining, attempts, tree, workshop,
+        TerrainScatter.Fill(ScatterResult, _world.Ground.Surface, (uint)state, remaining, attempts, tree, workshop,
             guardianX, guardianZ, minRadius, maxAltitude, maxSlope, minScale, maxScale, sink);
         return ScatterResult;
     }
@@ -55,14 +55,12 @@ internal static partial class BrowserExports
     internal static byte[] PrepareMesh(byte[] positions, double[] effects)
         => TerrainMeshEffects.Prepare(positions, effects);
 
-    private static TerrainCrowd? _crowd;
-
     [JSExport]
     internal static double[] CreateCrowd(int count, double[] heights)
-        => (_crowd = new(_ground.Surface, count, heights)).Positions;
+        => (_world.Crowd = new(_world.Ground.Surface, count, heights)).Positions;
 
     [JSExport]
     internal static int[] CullCrowd(double x, double y, double z, double[] planes, int renderHeight,
         double fieldOfView, double fps)
-        => _crowd!.Cull(x, y, z, planes, renderHeight, fieldOfView, fps);
+        => _world.Crowd!.Cull(x, y, z, planes, renderHeight, fieldOfView, fps);
 }

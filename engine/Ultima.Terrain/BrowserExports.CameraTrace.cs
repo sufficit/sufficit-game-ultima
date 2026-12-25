@@ -9,11 +9,11 @@ internal static partial class BrowserExports
 
     /// <summary>Registers a chunk mesh loaded from the renderer's cache, in the <c>Build</c> layout.</summary>
     [JSExport]
-    internal static void RememberChunkMesh(int cx, int cz, byte[] bytes) => _ground.Visible.Remember(cx, cz, bytes);
+    internal static void RememberChunkMesh(int cx, int cz, byte[] bytes) => _world.Ground.Visible.Remember(cx, cz, bytes);
 
     /// <summary>Forgets a chunk mesh the renderer disposed.</summary>
     [JSExport]
-    internal static void ForgetChunkMesh(int cx, int cz) => _ground.Visible.Forget(cx, cz);
+    internal static void ForgetChunkMesh(int cx, int cz) => _world.Ground.Visible.Forget(cx, cz);
 
     /// <summary>
     /// Height of the drawn ground at (x, z). Tunnel chunks report the height field when
@@ -24,8 +24,8 @@ internal static partial class BrowserExports
     internal static double VisibleGroundHeight(double x, double z, bool exterior, double footY)
     {
         var (cx, cz) = TerrainVisibleGround.ChunkAt(x, z);
-        if (_ground.Volumes.InChunk(cx, cz).Length == 0) return _ground.Visible.Height(x, z);
-        return exterior ? _ground.Surface.Height(x, z) : Floor(x, z, footY, !double.IsNaN(footY));
+        if (_world.Ground.Volumes.InChunk(cx, cz).Length == 0) return _world.Ground.Visible.Height(x, z);
+        return exterior ? _world.Ground.Surface.Height(x, z) : Floor(x, z, footY, !double.IsNaN(footY));
     }
 
     /// <summary>
@@ -37,11 +37,11 @@ internal static partial class BrowserExports
         double length, double meshHit, bool tunnels, double footY)
     {
         var volumes = tunnels
-            ? _ground.Volumes.TraceCamera(x, y, z, dx, dy, dz, meshHit, PlayerCameraTrace.Clearance)
+            ? _world.Ground.Volumes.TraceCamera(x, y, z, dx, dy, dz, meshHit, PlayerCameraTrace.Clearance)
             : [];
         TunnelGround.FootY = footY;
         return PlayerCameraTrace.Limit(x, y, z, dx, dy, dz, length, meshHit, volumes,
-            tunnels ? TunnelGround : _ground.Visible);
+            tunnels ? TunnelGround : _world.Ground.Visible);
     }
 
     /// <summary>Clearance the renderer keeps around camera obstacles, in metres.</summary>

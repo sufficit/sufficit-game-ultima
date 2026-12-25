@@ -6,23 +6,21 @@ namespace Ultima.Terrain;
 
 internal static partial class BrowserExports
 {
-    private static readonly WorldBuildTool BuildTool = new();
-
     /// <summary>
     /// Selects the terrain tool mode and, when given, its settings (empty strings and zero keep the current value).
     /// Returns true when the mode changed, so the renderer clears the tunnel guide.
     /// </summary>
     [JSExport]
     internal static bool SelectBuildMode(string mode, string asset, double radius, double height, string material) =>
-        BuildTool.Select(mode, asset, radius, height, material);
+        _world.BuildTool.Select(mode, asset, radius, height, material);
 
     /// <summary>The current tool mode.</summary>
     [JSExport]
-    internal static string BuildMode() => BuildTool.Mode;
+    internal static string BuildMode() => _world.BuildTool.Mode;
 
     /// <summary>The answer to a click on the ground as JSON (op, buildMode, guide), or an empty string.</summary>
     [JSExport]
-    internal static string BuildClick(double x, double y, double z) => BuildTool.Click(x, y, z);
+    internal static string BuildClick(double x, double y, double z) => _world.BuildTool.Click(x, y, z);
 
     /// <summary>The tool settings as JSON (mode, asset, r, dh, mat, p1).</summary>
     [JSExport]
@@ -32,7 +30,7 @@ internal static partial class BrowserExports
         using (var json = new Utf8JsonWriter(stream))
         {
             json.WriteStartObject();
-            BuildTool.WriteState(json);
+            _world.BuildTool.WriteState(json);
             json.WriteEndObject();
         }
         return Encoding.UTF8.GetString(stream.ToArray());

@@ -393,7 +393,7 @@ PlayerPose.FootTargets(feet, Math.PI, 0, 1, 0, .091, .06, playerStride);
 Check("cruzamento de pernas levanta o pé e separa o apoio",
     contacts.Apply(feet, alignment, 0, .091, .06, .016) && feet[5] > 0.05 && alignment[1] - alignment[0] + 0.182 >= 0.17);
 
-CameraAndSceneryChecks.Run(Check);
+CameraAndSceneryChecks.Run(Check); WorldSessionChecks.Run(Check);
 GrassTileChecks.Run(Check); TerrainSnowChecks.Run(Check); StandInBodyChecks.Run(Check); GardenMissionChecks.Run(Check);
 
 Console.WriteLine(failures == 0 ? "\nTODOS OS TESTES PASSARAM" : $"\n{failures} FALHA(S)");

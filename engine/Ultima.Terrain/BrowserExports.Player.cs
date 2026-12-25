@@ -23,7 +23,7 @@ internal static partial class BrowserExports
     {
         // Resolve the catalog values once per scene. The physics state and renderer packet share this body.
         var body = Humanoid.ResolveBody(JsonSerializer.Deserialize(profile, PlayerBodyJson.Default.HumanoidProfile));
-        _player.Configure(body, _ground.Surface);
+        _player.Configure(body, _world.Ground.Surface);
         EndCarry();
         ResetPlayerPosture();
         _player.Camera.SetDefaultRadius(PlayerCamera.DefaultRadius);
@@ -124,13 +124,13 @@ internal static partial class BrowserExports
     {
         _player.Movement.SetSceneBounds(bounds);
         _player.RemoteAvatars!.RecoverBlockedTargets = bounds.Length == 4;
-        _player.Movement.SetSolidBoxes(boxes, stepSurfaceCount); Cast.SetScene(bounds, boxes);
+        _player.Movement.SetSolidBoxes(boxes, stepSurfaceCount); _world.Cast.SetScene(bounds, boxes);
         _player.Camera.SetDefaultRadius(orbitRadius);
     }
 
     [JSExport]
     internal static bool CanOccupyAuthoredSpawn(double x, double z)
-        => _player.Movement.CanOccupyScenePosition(x, z, _ground.Surface.Height(x, z));
+        => _player.Movement.CanOccupyScenePosition(x, z, _world.Ground.Surface.Height(x, z));
 
     [JSExport]
     internal static void SetPlayerPosition(double x, double y, double z)
@@ -162,7 +162,7 @@ internal static partial class BrowserExports
     {
         (forwardX, forwardZ) = PlayerForward(forwardX, forwardZ);
         (MovementResult[0], MovementResult[1], MovementResult[2], MovementResult[3]) = _player.Movement.Advance(
-            x, _player.Posture.FeetAt(y), z, facing, forwardX, forwardZ, keyX, keyZ, analogX, analogZ, sprint, delta, _ground.Surface, _ground.Volumes, hasTunnels, aimYaw: _player.Camera.AimYaw);
+            x, _player.Posture.FeetAt(y), z, facing, forwardX, forwardZ, keyX, keyZ, analogX, analogZ, sprint, delta, _world.Ground.Surface, _world.Ground.Volumes, hasTunnels, aimYaw: _player.Camera.AimYaw);
         MovementResult[4] = _player.Movement.PivotProgress >= 0 ? 1 : 0;
         // [2] is the body yaw to apply this frame.
         MovementResult[2] = PlayerBodyYaw(facing, MovementResult[2], MovementResult[4] == 1, delta);
@@ -234,7 +234,7 @@ internal static partial class BrowserExports
 
     [JSExport]
     internal static double[] UpdateRemoteAvatars(double delta, double playerX, double playerZ)
-        => Cast.Advance(_player.RemoteAvatars!, delta).Tick(delta, playerX, playerZ);
+        => _world.Cast.Advance(_player.RemoteAvatars!, delta).Tick(delta, playerX, playerZ);
 
     private static void AnimateCharacterFrame(Span<double> result, double x, double y, double z, double yaw,
         double phase, double weight, double clock, double speech, double elapsed, double duration,
@@ -368,5 +368,5 @@ internal static partial class BrowserExports
         if (naturalGait) PlayerGaitPose.DistributeSpineTwist(result, gait);
     }
     private static double Floor(double x, double z, double y, bool useVolume)
-        => useVolume ? _ground.Volumes.Floor(x, z, y, _player.Body.KneeHeight) : _ground.Surface.Height(x, z);
+        => useVolume ? _world.Ground.Volumes.Floor(x, z, y, _player.Body.KneeHeight) : _world.Ground.Surface.Height(x, z);
 }

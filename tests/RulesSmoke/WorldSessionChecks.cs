@@ -1,0 +1,33 @@
+using Ultima.Terrain;
+
+internal static class WorldSessionChecks
+{
+    internal static void Run(Action<string, bool> check)
+    {
+        var changed = new WorldSession();
+        var untouched = new WorldSession();
+        var otherGround = untouched.Ground;
+        var otherMode = untouched.BuildTool.Mode;
+
+        changed.Lighting.SetWeather(WorldWeather.Find("heavy-rain"), true);
+        changed.BuildTool.Select("sculpt", "", 3, .5, "");
+        changed.ShrubContacts.Add(new WorldShrubContact());
+        changed.LampReceivers.SetLamps([1, 0, 2, 3, 1]);
+        var lighting = changed.Lighting;
+        var firstGround = changed.Ground;
+        changed.ResetGround(authored: true);
+
+        check("Resetting the ground of a world keeps its light and registered scenery",
+            !ReferenceEquals(firstGround, changed.Ground) && ReferenceEquals(lighting, changed.Lighting) &&
+            changed.ShrubContacts.Count == 1 && changed.LampReceivers.Count == 1);
+        check("A second world side by side keeps its own ground, tool and scenery",
+            ReferenceEquals(otherGround, untouched.Ground) && untouched.BuildTool.Mode == otherMode &&
+            untouched.ShrubContacts.Count == 0 && untouched.LampReceivers.Count == 0);
+
+        var rainy = new double[WorldLighting.FrameSize];
+        var clear = new double[WorldLighting.FrameSize];
+        changed.Lighting.Advance(0, 0, 16, 0, 0, rainy);
+        untouched.Lighting.Advance(0, 0, 16, 0, 0, clear);
+        check("The weather of one world does not reach the other", !rainy.AsSpan().SequenceEqual(clear));
+    }
+}
