@@ -20,13 +20,12 @@ internal sealed partial class GraphicsGameScene
     private Task<Sufficit.Graphics.Scene?>? _variantAsset;
     private Task<byte[]?>? _skinImageBytes;
     private bool _skinImageApplied;
-    private GraphicsPlayerScarf? _playerScarf;
 
     /// <summary>The garment variant ("shirt", "hoodie" or "long-sleeve"), for the measurement probe.</summary>
     internal string PlayerVariant => _playerVariant;
 
     /// <summary>Whether the avatar wears a scarf, for the measurement probe.</summary>
-    internal bool PlayerScarf => _playerScarf is not null;
+    internal bool PlayerScarf => _playerAvatar?.Scarf is not null;
 
     /// <summary>The garment variant the address asks for; another file means another avatar.</summary>
     internal void SetOutfit(string json)
@@ -45,23 +44,21 @@ internal sealed partial class GraphicsGameScene
     // Right after the avatar binds, while it is still in its bind pose: hood, scarf and the complexion image.
     private void DressPlayer(GraphicsCharacterRig rig)
     {
-        if (_playerSkin is null) return;
+        if (_playerAvatar is null || _playerSkin is null) return;
         _playerSkin.ShowHood(_playerVariant == "hoodie");
         var outfit = PlayerOutfit.Select(_playerIdentity);
         // The hoodie replaces the scarf, as in the Babylon.js game.
-        _playerScarf = outfit[3] != 0 && _playerVariant != "hoodie" ? GraphicsPlayerScarf.Wear(rig.Root, _playerSkin.Visual, outfit[0]) : null;
+        _playerAvatar.Scarf = outfit[3] != 0 && _playerVariant != "hoodie" ? GraphicsPlayerScarf.Wear(rig.Root, _playerSkin.Visual, outfit[0]) : null;
         (_skinImageApplied, _eyesApplied) = (false, false);
         var image = NearestSkinImage();
         _skinImageBytes = image.File is { } file && image.Hash is { } hash ? VerifiedBytesAsync(file, hash) : null;
     }
 
-    // Each frame after the avatar's pose: the garment morphs, the scarf and a complexion image that arrived.
-    private void WearGarments(double[] placed, double[] cloth, double support)
+    // Each frame after the avatar's pose: the eye and complexion images that arrived.
+    private void WearGarments()
     {
         if (_playerSkin is null) return;
         PaintEyes();
-        _playerSkin.Fabric(placed);
-        _playerScarf?.Update(support, PlayerRenderedHeight, cloth[0]);
         if (_skinImageApplied || _skinImageBytes is not { IsCompletedSuccessfully: true, Result: { } bytes }) return;
         var image = NearestSkinImage();
         _playerSkin.UseSkinImage(bytes, image.Tone, image.Id);

@@ -26,6 +26,8 @@
     <Compile Include="../../engine/Ultima.Graphics/GraphicsGrassTile.cs" Link="Graphics/GraphicsGrassTile.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsStandIn.cs" Link="Graphics/GraphicsStandIn.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsCharacterRig*.cs" Link="Graphics/%(Filename)%(Extension)" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsCast*.cs" Link="Graphics/%(Filename)%(Extension)" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsPlayer*.cs" Link="Graphics/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsCharacterModel.cs" Link="Graphics/GraphicsCharacterModel.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsModelBuilder.cs" Link="Graphics/GraphicsModelBuilder.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsShapes.cs" Link="Graphics/GraphicsShapes.cs" />
@@ -33,6 +35,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Sufficit.Graphics" Version="[1.0.156]" />
+    <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.156]" />
     <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.156]" />
   </ItemGroup>
   <ItemGroup>

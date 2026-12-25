@@ -15,12 +15,14 @@ internal sealed class GraphicsPlayerPoses
     private static readonly Quaternion HalfTurnX = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI);
     private readonly Dictionary<string, int> _joints = new(StringComparer.OrdinalIgnoreCase);
     private readonly PlayerSession _session;
+    private readonly double[] _placement = new double[5];
     private double[] _frame = [];
 
     /// <summary>Hands the skin's bind rotations to the engine while the skeleton is still in its bind pose.</summary>
     internal GraphicsPlayerPoses(PlayerSession session, GraphicsCastSkin skin)
     {
         _session = session;
+        (Posing, PosingLeg) = (Pose, PoseLeg);
         var names = PlayerAuthoredPoses.Joints;
         var bind = new double[names.Length * 4];
         Array.Fill(bind, double.NaN);
@@ -44,7 +46,12 @@ internal sealed class GraphicsPlayerPoses
     internal void Advance(double delta, double actionProgress) => _frame = _session.AdvanceAuthoredPose(delta, actionProgress);
 
     /// <summary>(pose weight, pelvis weight, pelvis x, y, z) for the engine's skin placement.</summary>
-    internal double[] Placement() => _frame.Length == 0 ? new double[5] : [_frame[0], _frame[1], _frame[^3], _frame[^2], _frame[^1]];
+    internal double[] Placement()
+    {
+        if (_frame.Length > 0)
+            (_placement[0], _placement[1], _placement[2], _placement[3], _placement[4]) = (_frame[0], _frame[1], _frame[^3], _frame[^2], _frame[^1]);
+        return _placement;
+    }
 
     /// <summary>Turns a retargeted joint toward its authored rotation; legs wait for <see cref="PoseLeg"/>.</summary>
     internal Quaternion Pose(string bone, Quaternion rotation)
@@ -59,7 +66,11 @@ internal sealed class GraphicsPlayerPoses
     internal Quaternion PoseLeg(string bone, Quaternion rotation) =>
         _joints.TryGetValue(bone, out var joint) ? Blend(joint, rotation, _frame[2]) : rotation;
 
-    internal static IReadOnlyList<string> LegBones => Legs;
+    internal static ReadOnlySpan<string> LegBones => Legs;
+
+    /// <summary><see cref="Pose"/> and <see cref="PoseLeg"/> as delegates kept for the frame loop.</summary>
+    internal Func<string, Quaternion, Quaternion> Posing { get; }
+    internal Func<string, Quaternion, Quaternion> PosingLeg { get; }
 
     private Quaternion Blend(int joint, Quaternion rotation, double weight)
     {

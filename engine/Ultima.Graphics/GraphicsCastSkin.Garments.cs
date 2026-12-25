@@ -57,18 +57,30 @@ internal sealed partial class GraphicsCastSkin
     /// </summary>
     internal void Fabric(ReadOnlySpan<double> placed)
     {
-        foreach (var (node, original) in _meshes)
+        foreach (var (node, slot) in _fabrics)
         {
-            var slot = original.Primitives.Select(primitive => Array.IndexOf(FabricMaterials, primitive.Material?.Name)).FirstOrDefault(index => index >= 0, -1);
-            if (slot < 0 || original.Primitives.All(primitive => primitive.Targets.Count == 0)) continue;
             var weights = node.MorphWeights ??= new float[PlayerSkinPlacement.FabricTargets];
             for (var i = 0; i < weights.Length && i < PlayerSkinPlacement.FabricTargets; i++)
                 weights[i] = (float)placed[PlayerSkinPlacement.Fabric + slot * PlayerSkinPlacement.FabricTargets + i];
         }
     }
 
+    // The meshes that carry garment morphs and their fabric slot, found once: the weights change every frame.
+    private readonly (Node Node, int Slot)[] _fabrics;
+
+    private static (Node, int)[] FabricNodes((Node Node, Mesh Original)[] meshes)
+    {
+        var fabrics = new List<(Node, int)>();
+        foreach (var (node, original) in meshes)
+        {
+            var slot = original.Primitives.Select(primitive => Array.IndexOf(FabricMaterials, primitive.Material?.Name)).FirstOrDefault(index => index >= 0, -1);
+            if (slot >= 0 && original.Primitives.Any(primitive => primitive.Targets.Count > 0)) fabrics.Add((node, slot));
+        }
+        return fabrics.ToArray();
+    }
+
     /// <summary>The actor-space position of a bone by name, or null when the skeleton has no such bone.</summary>
-    internal Vector3? ActorTranslation(string bone) => _visual.Find(bone) is { } node ? Relative(node, _actor).Translation : null;
+    internal Vector3? ActorTranslation(string bone) => _bones.TryGetValue(bone, out var node) ? Relative(node, _actor).Translation : null;
 
     // The skin material for a style: the complexion image when one was given, and the tint relative to its tone.
     private (Texture? Image, Vector3 Reference) SkinImage => (_skinImage, LinearRgb(_skinImageTone));

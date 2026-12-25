@@ -17,6 +17,7 @@ internal sealed class GraphicsPlayerFeet
     private readonly Node _actor, _visual;
     private readonly (Node Hip, Node Knee, Node Ankle, Node Driver, float Rise)[] _legs;
     private readonly double[] _input = new double[30];
+    private readonly Matrix4x4[] _soles = new Matrix4x4[2];
 
     private GraphicsPlayerFeet(PlayerSession session, Node actor, Node visual, (Node, Node, Node, Node, float)[] legs) =>
         (_session, _actor, _visual, _legs) = (session, actor, visual, legs);
@@ -44,7 +45,7 @@ internal sealed class GraphicsPlayerFeet
     /// </summary>
     internal void Align(double rootY, double support, double weight, double delta, double yaw)
     {
-        var soles = new Matrix4x4[2];
+        var soles = _soles;
         for (var i = 0; i < 2; i++)
         {
             var (hip, knee, ankle, driver, rise) = _legs[i];

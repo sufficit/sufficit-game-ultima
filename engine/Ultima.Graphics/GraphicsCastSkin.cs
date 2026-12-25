@@ -12,6 +12,8 @@ internal sealed partial class GraphicsCastSkin
     private readonly (Node Target, Node Driver, Matrix4x4 Basis)[] _bindings;
     private readonly (Node Node, Mesh Original)[] _meshes;
     private readonly int[] _colors;
+    // The skeleton by name: the poses look bones up every frame, and a tree walk would reserve memory each time.
+    private readonly Dictionary<string, Node> _bones = new(StringComparer.Ordinal);
     private readonly Node _actor, _head;
     private readonly Matrix4x4 _bindToHead;
     private Node? _glasses;
@@ -29,6 +31,9 @@ internal sealed partial class GraphicsCastSkin
         (_actor, _visual, _bindings, _colors) = (actor, visual, bindings, colors);
         (_head, _bindToHead, _identity) = (head, bindToHead, identity);
         _meshes = visual.Traverse().Where(node => node.Mesh is not null).Select(node => (node, node.Mesh!)).ToArray();
+        _fabrics = FabricNodes(_meshes);
+        foreach (var node in visual.Traverse())
+            if (node.Name is { } name) _bones.TryAdd(name, node);
     }
 
     // height and the drivers default to the office cast's; the player passes its own body height and anatomy drivers.
@@ -116,14 +121,20 @@ internal sealed partial class GraphicsCastSkin
 
     /// <summary>The actor-space rotation of a bone by name, or null when the skeleton has no such bone.</summary>
     internal Quaternion? ActorRotation(string bone) =>
-        _visual.Find(bone) is { } node && Matrix4x4.Decompose(Relative(node, _actor), out _, out var rotation, out _) ? rotation : null;
+        _bones.TryGetValue(bone, out var node) && Matrix4x4.Decompose(Relative(node, _actor), out _, out var rotation, out _) ? rotation : null;
 
     /// <summary>Turns one bone's actor-space rotation in place, through its parent's current transform.</summary>
     internal void Turn(string bone, Func<string, Quaternion, Quaternion> change)
     {
-        if (_visual.Find(bone) is not { } node || !Matrix4x4.Decompose(Relative(node, _actor), out var size, out var rotation, out var place) ||
+        if (ActorRotation(bone) is { } rotation) Turn(bone, change(bone, rotation));
+    }
+
+    /// <summary>Gives one bone an actor-space rotation, through its parent's current transform.</summary>
+    internal void Turn(string bone, Quaternion rotation)
+    {
+        if (!_bones.TryGetValue(bone, out var node) || !Matrix4x4.Decompose(Relative(node, _actor), out var size, out _, out var place) ||
             !Matrix4x4.Invert(Relative(node.Parent, _actor), out var inverseParent)) return;
-        var posed = Matrix4x4.CreateScale(size) * Matrix4x4.CreateFromQuaternion(change(bone, rotation)) * Matrix4x4.CreateTranslation(place);
+        var posed = Matrix4x4.CreateScale(size) * Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(place);
         if (Matrix4x4.Decompose(posed * inverseParent, out _, out var local, out _)) node.Rotation = Quaternion.Normalize(local);
     }
 
