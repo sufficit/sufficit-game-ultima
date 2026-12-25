@@ -55,6 +55,20 @@ internal static class GraphicsObstacleChecks
             Math.Abs(down - 1.6) < 1e-4 && Math.Abs(doubled - 1.2) < 1e-4);
         check("The camera ray ignores a log beside it, behind it or past its reach", miss == 10 && behind == 10 && beyond == 1);
 
+        var obstacles = new PlayerObstacles();
+        obstacles.Add("prop.log", shape, null, 0, new(3, 1, -5), turn, Vector3.One);
+        obstacles.AddCameraBlocker(shape, new(20, 1, -5), turn, Vector3.One);
+        check("The engine list gives one log's circles and steps, and its camera ray",
+            obstacles.Count == 1 && obstacles.Colliders.Length == colliders.Count && obstacles.Steps.SequenceEqual(steps) &&
+            Math.Abs(obstacles.CameraHit(new(3, 3, -5.9f), -Vector3.UnitY, 10) - down) < 1e-6);
+        check("A roof stops the camera without blocking the player",
+            Math.Abs(obstacles.CameraHit(new(20, 3, -5.9f), -Vector3.UnitY, 10) - 1.6) < 1e-4 &&
+            obstacles.CameraHit(new(10, 3, -5), -Vector3.UnitY, 10) == 10);
+        obstacles.Clear();
+        check("A cleared list blocks neither the player nor the camera",
+            obstacles.Count == 0 && obstacles.Colliders.Length == 0 && obstacles.Steps.Length == 0 &&
+            obstacles.CameraHit(new(3, 3, -5.9f), -Vector3.UnitY, 10) == 10);
+
         var root = new Node { Translation = new(7, 2, 9), Rotation = turn, Scale = new(2) };
         root.AddChild(new Node { Mesh = mesh, Translation = new(0, .1f, 0) });
         List<double> placed = [], placedSteps = [];

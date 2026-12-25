@@ -52,7 +52,7 @@ internal sealed partial class GraphicsGameScene
     // [count, min scale, max scale, max altitude, max slope, sink, min radius], NaN where the kind's default applies.
     // idPrefix plus a copy's index is its resource id for collecting.
     private NodeInstances Scatter(string kind, string seedId, double[] settings, string key, string idPrefix, string asset,
-        GraphicsObstacleShape? shape = null, double radius = 0, GraphicsObstacleShape? cameraShape = null)
+        ObstacleShape? shape = null, double radius = 0, ObstacleShape? cameraShape = null)
     {
         Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
         TerrainScatterPlan.Fill(plan, kind, seedId, settings[0], settings[6], settings[3], settings[4], settings[1], settings[2], settings[5]);
@@ -73,7 +73,7 @@ internal sealed partial class GraphicsGameScene
 
     // bottom is the mesh's lowest point when the copies rest on it, or 0 to stand them on their origin.
     private NodeInstances Scatter(ReadOnlySpan<double> plan, string key, string idPrefix, string asset,
-        GraphicsObstacleShape? shape, double radius, double bottom, GraphicsObstacleShape? cameraShape = null)
+        ObstacleShape? shape, double radius, double bottom, ObstacleShape? cameraShape = null)
     {
         double state = plan[0], total = plan[1], remaining = plan[2];
         var translations = new List<Vector3>();

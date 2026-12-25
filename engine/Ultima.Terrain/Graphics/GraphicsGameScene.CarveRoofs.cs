@@ -9,7 +9,7 @@ internal sealed partial class GraphicsGameScene
     // It stops the camera, a click passes through it, and it leaves the scene once collected.
     private const float CarveRoofThickness = .5f;
     private const int CarveRoofSides = 24;
-    private readonly List<(string Id, Node Node, GraphicsObstacleShape Shape)> _carveRoofs = [];
+    private readonly List<(string Id, Node Node, ObstacleShape Shape)> _carveRoofs = [];
     private Material? _carveRock;
 
     /// <summary>Rock roofs drawn over closed excavations, for the measurement probe.</summary>
@@ -41,7 +41,7 @@ internal sealed partial class GraphicsGameScene
     private void AddCarveRoofBlockers()
     {
         foreach (var (_, node, shape) in _carveRoofs)
-            if (node.Visible) AddCameraBlocker(shape, node.Translation, node.Rotation, node.Scale);
+            if (node.Visible) _obstacles.AddCameraBlocker(shape, node.Translation, node.Rotation, node.Scale);
     }
 
     private static Material CarveRock()

@@ -49,6 +49,6 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    private static GraphicsObstacleShape? Blocker(Mesh mesh, ModelDescriptor descriptor) =>
+    private static ObstacleShape? Blocker(Mesh mesh, ModelDescriptor descriptor) =>
         descriptor.CollisionRadius > 0 ? GraphicsObstacleShape.From(mesh) : null;
 }

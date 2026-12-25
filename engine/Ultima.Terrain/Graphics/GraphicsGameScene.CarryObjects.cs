@@ -103,7 +103,7 @@ internal sealed partial class GraphicsGameScene
     private double[] SolidBounds(double x, double z, double halfX, double halfZ)
     {
         var values = new List<double>();
-        void Add(GraphicsObstacleShape shape, Vector3 translation, Quaternion rotation, Vector3 scale)
+        void Add(ObstacleShape shape, Vector3 translation, Quaternion rotation, Vector3 scale)
         {
             var (min, max) = shape.WorldBounds(translation, rotation, scale);
             if (min.X < x + halfX && max.X > x - halfX && -max.Z < z + halfZ && -min.Z > z - halfZ)
