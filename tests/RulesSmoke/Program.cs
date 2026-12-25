@@ -313,7 +313,7 @@ Check("inversão em ambos os sentidos alterna apoio com base compacta",
 PlayerSupportChecks.Run(Check);
 PlayerBalanceChecks.Run(Check);
 HumanoidBodyChecks.Run(Check);
-SceneCollisionChecks.Run(Check); PlayerMovementChecks.Run(Check); PlayerSimulationChecks.Run(Check); PlayerJumpChecks.Run(Check); PlayerPoseChecks.Run(Check); PlayerActionPoseChecks.Run(Check); PlayerInputMappingChecks.Run(Check); PlayerJumpBufferChecks.Run(Check); PlayerLedgeJumpChecks.Run(Check); EngineFrameBudgetChecks.Run(Check); PlayerLegRotationChecks.Run(Check); PlayerRestFitChecks.Run(Check); PlayerStepSurfaceChecks.Run(Check); PlayerGetUpChecks.Run(Check); PlayerSwingEaseChecks.Run(Check);
+SceneCollisionChecks.Run(Check); PlayerMovementChecks.Run(Check); PlayerSimulationChecks.Run(Check); PlayerDragChecks.Run(Check); PlayerJumpChecks.Run(Check); PlayerPoseChecks.Run(Check); PlayerActionPoseChecks.Run(Check); PlayerInputMappingChecks.Run(Check); PlayerJumpBufferChecks.Run(Check); PlayerLedgeJumpChecks.Run(Check); EngineFrameBudgetChecks.Run(Check); PlayerLegRotationChecks.Run(Check); PlayerRestFitChecks.Run(Check); PlayerStepSurfaceChecks.Run(Check); PlayerGetUpChecks.Run(Check); PlayerSwingEaseChecks.Run(Check);
 PlayerArmClearanceChecks.Run(Check);
 WorldWindChecks.Run(Check);
 WorldWaterFlowChecks.Run(Check);

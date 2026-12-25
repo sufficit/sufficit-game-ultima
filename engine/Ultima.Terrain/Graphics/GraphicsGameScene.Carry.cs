@@ -26,7 +26,7 @@ internal sealed partial class GraphicsGameScene
     // A click outside the build tools lifts the object under the pointer.
     private void PointCarry(Ray ray)
     {
-        if (_held is { DragPose: not null } dragged && !_sim.Frozen)
+        if (_held is { Drag: not null } dragged && !_sim.Frozen)
         {
             AimDrag(dragged, ray);
             return;
@@ -40,7 +40,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (_sim.Frozen || _interior is not null || _action is not null || BrowserExports.BuildMode() != "off" ||
             _player is null || !_rigs.TryGetValue(_player, out var rig) || !rig.CanCarry) return;
-        if (_held is { DragPose: not null })
+        if (_held is { Drag: not null })
         {
             ReleaseDrag();
             return;
@@ -98,9 +98,9 @@ internal sealed partial class GraphicsGameScene
             EndCarry();
             return;
         }
-        if (held.DragPose is { } dragged)
+        if (held.Drag is { } dragged)
         {
-            rig.Carry(dragged, held.Closure);
+            rig.Carry(dragged.Pose, held.Closure);
             return;
         }
         var pose = held.SettledPose ?? BrowserExports.AdvanceCarry(delta);
@@ -155,7 +155,7 @@ internal sealed partial class GraphicsGameScene
     private void HoldCarry()
     {
         if (_held is not { Attached: true } held || _player is null || !_rigs.TryGetValue(_player, out var rig)) return;
-        if (held.DragPose is not null)
+        if (held.Drag is not null)
         {
             RestPalms(rig, held);
             return;
@@ -214,7 +214,7 @@ internal sealed partial class GraphicsGameScene
     private void InterruptCarry()
     {
         if (_held is not { } held) return;
-        if (held.DragPose is not null)
+        if (held.Drag is not null)
         {
             ReleaseDrag();
             return;

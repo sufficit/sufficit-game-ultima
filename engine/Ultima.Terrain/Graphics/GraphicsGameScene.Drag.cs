@@ -6,9 +6,8 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Pushing and pulling an object too heavy to lift, the port of game-carry.js moveDrag: the engine (WorldDrag)
-    // decides grip, speed, slope and impact; the scene moves the player and the copy by what it answers.
-    private readonly double[] _dragStep = new double[4];
+    // Pushing and pulling an object too heavy to lift, the port of game-carry.js moveDrag: the engine
+    // decides grip, speed, slope and impact (WorldDrag) and keeps the object's state (PlayerDrag); the scene shows it.
 
     private bool BeginDrag(CarryItem item, Vector3 point, bool picked)
     {
@@ -19,8 +18,7 @@ internal sealed partial class GraphicsGameScene
         {
             Attached = true,
             // The engine's array is shared; this drag blends its own copy.
-            DragPose = (double[])BrowserExports.GardenDragPose().Clone(),
-            FromYaw = yaw,
+            Drag = new(yaw, item.HalfX, item.HalfZ, item.Height, item.Bottom, (double[])BrowserExports.GardenDragPose().Clone()),
             Contact = picked ? point : null
         };
         _obstaclesDirty = true;
@@ -30,61 +28,48 @@ internal sealed partial class GraphicsGameScene
     // Replaces the walking step while an object is held on the ground: engine x, z, body yaw and distance walked.
     private double[]? DragStep(double forwardX, double forwardZ, double delta, bool tunnels)
     {
-        if (_held is not { DragPose: { } pose } held) return null;
-        (_dragStep[0], _dragStep[1], _dragStep[2], _dragStep[3]) = (_sim.X, _sim.Z, _sim.Yaw, 0);
-        if (_sim.Frozen) return _dragStep;
+        if (_held is not { Drag: { } drag } held) return null;
+        if (_sim.Frozen) return drag.Stay(_sim);
         if (!BrowserExports.CanHandleCarry())
         {
             ReleaseDrag();
-            return _dragStep;
+            return drag.Stay(_sim);
         }
         var item = held.Item;
         var place = item.Set.Current.Translation(item.Index);
-        double x = place.X, z = -place.Z, inputX = _sim.Input[0] + _sim.Input[2], inputZ = _sim.Input[1] + _sim.Input[3];
+        drag.Follow(place.X, place.Y, -place.Z);
         var radius = item.HalfX + item.HalfZ + .10;
-        var frame = BrowserExports.MoveGardenDrag(_sim.X, PlayerHeightOnGround, _sim.Z, x, z, held.FromYaw, item.HalfX, item.HalfZ, item.Height,
-            place.Y + item.Bottom, forwardX, forwardZ, inputX, inputZ, delta, tunnels,
-            inputX != 0 || inputZ != 0 ? SolidBounds(x, z, radius, radius) : []);
-        // Torso, shoulder, elbow and finger curl.
-        (pose[1], pose[2], pose[3], pose[7]) = (frame[7], frame[8], frame[9], frame[10]);
-        _dragStep[2] = frame[3];
-        if (frame[0] == 0 && frame[1] == 0) return _dragStep;
-        (_dragStep[0], _dragStep[1], _dragStep[3]) = (_sim.X + frame[0], _sim.Z + frame[1], double.Hypot(frame[0], frame[1]));
-        if (frame[11] != 0)
-        {
-            // Walking along the held face: the hands move, the object stays.
-            SlidePalms(held, frame);
-            return _dragStep;
-        }
-        held.FromYaw += frame[6];
-        held.DragMoved = true;
-        item.Set.Place(item.Index, ToGraphics(x + frame[4], frame[2] - item.Bottom, z + frame[5]), Turned(held.FromYaw), true);
+        var frame = BrowserExports.DragPlayer(_sim, drag, forwardX, forwardZ, delta, tunnels,
+            _sim.Moving ? SolidBounds(drag.X, drag.Z, radius, radius) : []);
+        if (drag.Slid) SlidePalms(held, frame);
+        if (!drag.Pulled) return drag.Step;
+        item.Set.Place(item.Index, ToGraphics(drag.X, drag.Y, drag.Z), Turned(drag.Yaw), true);
         FollowRootBall(item);
-        return _dragStep;
+        return drag.Step;
     }
 
     // A click on the held object moves the grip towards that point.
     private void AimDrag(Held held, Ray ray)
     {
         var target = PickGarden(ray);
-        if (target is not { } hit || ScatterOf(hit.Node) != held.Item.Set || hit.Instance != held.Item.Index) return;
+        if (held.Drag is not { } drag || target is not { } hit || ScatterOf(hit.Node) != held.Item.Set || hit.Instance != held.Item.Index) return;
         var place = held.Item.Set.Current.Translation(held.Item.Index);
-        BrowserExports.AimGardenGrip(hit.Point.X - place.X, place.Z - hit.Point.Z, held.FromYaw);
+        BrowserExports.AimGardenGrip(hit.Point.X - place.X, place.Z - hit.Point.Z, drag.Yaw);
     }
 
     private void ReleaseDrag()
     {
-        if (_held is not { DragPose: not null } held) return;
+        if (_held is not { Drag: { } drag } held) return;
         var item = held.Item;
-        if (held.DragMoved)
+        if (drag.Moved)
         {
             var spot = item.Set.Current.Translation(item.Index);
             // The journal keeps millimetres; placing the same values keeps every client identical.
             double x = Math.Round((double)spot.X, 3), y = Math.Round((double)spot.Y, 3), z = Math.Round(-(double)spot.Z, 3);
-            var place = (Translation: ToGraphics(x, y, z), Rotation: Turned(held.FromYaw));
+            var place = (Translation: ToGraphics(x, y, z), Rotation: Turned(drag.Yaw));
             _relocations[item.Id] = place;
             item.Set.Place(item.Index, place.Translation, place.Rotation, true);
-            ShareRelocation(item, x, y, z, held.FromYaw);
+            ShareRelocation(item, x, y, z, drag.Yaw);
         }
         // Another player may have moved it while it was held here without moving.
         else if (_relocations.TryGetValue(item.Id, out var shared)) item.Set.Place(item.Index, shared.Translation, shared.Rotation, true);

@@ -2,7 +2,8 @@
 
 Status: step 1 in progress: [player state](activities/202612250001-player-simulation-state.md),
 [walking step and jump](activities/202612250005-player-simulation-step.md) and
-[obstacles](activities/202612250019-player-obstacles.md) moved; dragging and the frame order remain in the scene.
+[obstacles](activities/202612250019-player-obstacles.md) and
+[dragging](activities/202612250035-player-drag.md) moved; the frame order remains in the scene.
 Requested by the owner on 2026-12-24.
 
 ## Goal
