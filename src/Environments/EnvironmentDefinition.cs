@@ -15,6 +15,10 @@ public sealed record EnvironmentDefinition(string Id, string Name, string Descri
     internal string MechanicsJson() =>
         Mechanics is null ? "" : JsonSerializer.Serialize(Mechanics, EnvironmentJson.Default.WorldMechanics);
 
+    // What the scene receives: empty for an authored scene, which has no terrain.
+    internal string TerrainJson() =>
+        Terrain is null ? "" : JsonSerializer.Serialize(Terrain, EnvironmentJson.Default.TerrainSettings);
+
     internal bool IsValid() =>
         ValidId(Id) && !string.IsNullOrWhiteSpace(Name) && Name.Length <= 80 &&
         (Terrain is not null ? Scene is null && Terrain.IsValid() : Scene?.IsValid() == true);

@@ -22,5 +22,14 @@ internal static class EnvironmentMechanicsChecks
         check("A mechanic left out is off, and an environment without mechanics sends nothing",
             JsonSerializer.Deserialize("{\"carry\":true}", EnvironmentJson.Default.WorldMechanics) == new WorldMechanics(true, false, false) &&
             (stated with { Mechanics = null }).MechanicsJson().Length == 0);
+
+        var cast = WorldGardenContent.Create().Cast;
+        var garden = Find("garden");
+        check("The published garden keeps the guide and the companion where they stood", garden.Terrain!.Place(cast) == cast);
+        var moved = garden with { Terrain = garden.Terrain with { Guide = new(12, -3), Wanderer = new(-8, 20) } };
+        check("The places an environment states survive the way to the scene",
+            JsonSerializer.Deserialize(moved.TerrainJson(), EnvironmentJson.Default.TerrainSettings)!.Place(cast) ==
+            cast with { GuideX = 12, GuideZ = -3, CompanionHomeX = -8, CompanionHomeZ = 20 });
+        check("An authored scene sends no terrain", Find("office").TerrainJson().Length == 0);
     }
 }

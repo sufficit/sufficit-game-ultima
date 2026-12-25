@@ -40,7 +40,7 @@ public partial class Index
         try
         {
             await module.InvokeVoidAsync("startHost", "game-canvas", _graphicsHost, _bridge, environment.Id,
-                _liveGraphics.ViewportScale, _liveGraphics.GraphicsRendererLevels(), "", "", environment.MechanicsJson());
+                _liveGraphics.ViewportScale, _liveGraphics.GraphicsRendererLevels(), "", "", environment.MechanicsJson(), environment.TerrainJson());
         }
         catch (JSException error)
         {

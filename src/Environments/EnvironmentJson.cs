@@ -11,4 +11,5 @@ namespace Ultima.Environments;
 [JsonSerializable(typeof(EnvironmentCatalog))]
 [JsonSerializable(typeof(SceneSettings))]
 [JsonSerializable(typeof(WorldMechanics))]
+[JsonSerializable(typeof(TerrainSettings))]
 internal sealed partial class EnvironmentJson : JsonSerializerContext;

@@ -17,11 +17,13 @@ internal static partial class BrowserExports
     /// <paramref name="lampScale"/> and <paramref name="lampDayRatio"/> override the garden lanterns' light while
     /// calibrating; NaN keeps the scene's defaults. <paramref name="features"/> are the player's switches (GraphicsFeatures).
     /// <paramref name="mechanics"/> is the set the environment states; empty keeps the set of its kind (garden or room).
+    /// <paramref name="terrain"/> is the environment's terrain settings, which place the guide and the
+    /// companion; empty keeps the garden's places.
     /// </summary>
     [JSExport]
     internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio,
         bool gpuTiming, string assetBase, double epochMs, string authoredScene, string profile, double lampScale, double lampDayRatio,
-        int features, string? mechanics)
+        int features, string? mechanics, string? terrain)
     {
         var authored = authoredScene.Length == 0 ? null :
             JsonSerializer.Deserialize(authoredScene, EnvironmentJson.Default.SceneSettings);
@@ -31,6 +33,12 @@ internal static partial class BrowserExports
         var content = authored is null ? WorldGardenContent.Create() : WorldRoomContent.Create();
         if (!string.IsNullOrEmpty(mechanics))
             content = content with { Mechanics = JsonSerializer.Deserialize(mechanics, EnvironmentJson.Default.WorldMechanics) ?? content.Mechanics };
+        if (!string.IsNullOrEmpty(terrain))
+        {
+            var settings = JsonSerializer.Deserialize(terrain, EnvironmentJson.Default.TerrainSettings);
+            if (settings?.IsValid() != true) throw new InvalidDataException("Invalid terrain environment.");
+            content = content with { Cast = settings.Place(content.Cast) };
+        }
         WorldContent.Use(content);
         var scene = new GraphicsGameScene(_world, _player, authored) { AssetBase = assetBase };
         if (double.IsFinite(epochMs)) scene.WorldEpochMs = epochMs;
