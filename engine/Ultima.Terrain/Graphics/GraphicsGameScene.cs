@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Sufficit.Graphics;
 using Sufficit.Graphics.WebGpu;
 using Ultima.Environments;
@@ -9,6 +10,9 @@ namespace Ultima.Terrain.Graphics;
 /// player marker moved by the engine, the game camera and the engine's lighting. One host drives it: the rendering
 /// worker by default, or the Blazor page on the main thread.
 /// </summary>
+// Browser only, like BrowserExports it drives: the types it uses (GraphicsCharacterRig, the player helpers and the
+// cast skins) carry the same declaration.
+[SupportedOSPlatform("browser")]
 internal sealed partial class GraphicsGameScene
 {
     /// <summary>Renderer options shared by both hosts; <paramref name="gpuTiming"/> measures GPU time per pass.</summary>

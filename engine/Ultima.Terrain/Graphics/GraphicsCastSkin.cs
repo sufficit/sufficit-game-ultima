@@ -1,9 +1,11 @@
 using System.Numerics;
+using System.Runtime.Versioning;
 using Sufficit.Graphics;
 
 namespace Ultima.Terrain.Graphics;
 
 /// <summary>One skeleton driven by an office avatar's pose. Geometry and textures come from a shared, verified GLB.</summary>
+[SupportedOSPlatform("browser")]
 internal sealed partial class GraphicsCastSkin
 {
     private readonly Node _visual;

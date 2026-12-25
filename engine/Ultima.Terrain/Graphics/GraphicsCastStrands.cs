@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Versioning;
 using System.Text;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
@@ -6,6 +7,7 @@ using Sufficit.Graphics.Assets;
 namespace Ultima.Terrain.Graphics;
 
 /// <summary>Rooted hair ribbons in the Innerscene bind space, with +Z toward the face and distances in metres.</summary>
+[SupportedOSPlatform("browser")]
 internal sealed partial class GraphicsCastStrands
 {
     internal const int Count = 100_000;

@@ -12,6 +12,9 @@ internal sealed partial class GraphicsGameScene
     // character frames. The player takes the villager, remote players and the wandering companion the wanderer, and
     // the Guardian stands at the guide point with her marker ring.
     private const double WandererHomeX = 5, WandererHomeZ = 0, WandererRadius = 1.4;
+    // Body names: the engine varies each character's blink by the length of its name (PlayerPose.Animate), so the
+    // lengths passed to it come from these constants instead of the renderer's nullable Node.Name.
+    private const string PlayerName = "player", GuideName = "npc", WandererName = "wanderer";
     private readonly Dictionary<string, GraphicsCharacterModel> _bodies = new(StringComparer.Ordinal);
     private readonly Dictionary<Node, GraphicsCharacterRig> _rigs = [];
     private readonly Material _faceInk = new()
@@ -40,21 +43,21 @@ internal sealed partial class GraphicsGameScene
         switch (descriptor.Id)
         {
             case "character.villager":
-                if (_player is not null) _player = Rebody(_player, model, new GraphicsCharacterRig(_player.Name, model, _packet.Body, _packet.Anatomy));
+                if (_player is not null) _player = Rebody(_player, PlayerName, model, new GraphicsCharacterRig(PlayerName, model, _packet.Body, _packet.Anatomy));
                 break;
             case "character.wanderer":
                 foreach (var (id, remote) in _remotes.ToArray())
                 {
-                    var node = Rebody(remote.Node, model);
+                    var node = Rebody(remote.Node, RemoteName(id), model);
                     _remotes[id] = (remote.Serial, node);
                     _remoteNodes[remote.Serial] = node;
                 }
                 if (_interior is not null) break;
-                _wanderer = Body("wanderer", model);
+                _wanderer = Body(WandererName, model);
                 PlaceCharacters();
                 break;
             case "character.guardian" when _interior is null:
-                _guardian = Body("npc", model);
+                _guardian = Body(GuideName, model);
                 var ring = new Material { Name = "npc-marker", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(.95f, .75f, .2f), MetallicFactor = 0, RoughnessFactor = 1 };
                 Scene.Add(new Node("npc-marker")
                 {
@@ -75,8 +78,10 @@ internal sealed partial class GraphicsGameScene
 
     // The body a remote player shows: the wanderer model once it arrived, a stand-in in the wanderer's colours until then.
     private Node RemoteBody(string id) => _bodies.TryGetValue("character.wanderer", out var model)
-        ? Body("remote-" + id, model)
-        : Body("remote-" + id, StandInModel(GraphicsStandIn.Wanderer(Humanoid.ResolveBody(null))));
+        ? Body(RemoteName(id), model)
+        : Body(RemoteName(id), StandInModel(GraphicsStandIn.Wanderer(Humanoid.ResolveBody(null))));
+
+    private static string RemoteName(string id) => "remote-" + id;
 
     // The model of a stand-in body (GraphicsStandIn), with the materials and face marks the rig reads.
     private GraphicsCharacterModel StandInModel(GraphicsStandIn standIn)
@@ -86,12 +91,12 @@ internal sealed partial class GraphicsGameScene
         return new GraphicsCharacterModel(descriptor, materials, _faceInk);
     }
 
-    // The stand-in node gives way to a rigged body at the same place.
-    private Node Rebody(Node old, GraphicsCharacterModel model, GraphicsCharacterRig? rig = null)
+    // The stand-in node gives way to a rigged body at the same place, under the name the new body keeps.
+    private Node Rebody(Node old, string name, GraphicsCharacterModel model, GraphicsCharacterRig? rig = null)
     {
         Scene.Nodes.Remove(old);
         _rigs.Remove(old);
-        var node = rig is null ? Body(old.Name, model) : Scene.Add((_rigs[rig.Root] = rig).Root);
+        var node = rig is null ? Body(name, model) : Scene.Add((_rigs[rig.Root] = rig).Root);
         if (ReferenceEquals(old, _player)) ResetPlayerSkin();
         (node.Translation, node.Rotation) = (old.Translation, old.Rotation);
         MoveLabel(old, node);
@@ -124,7 +129,7 @@ internal sealed partial class GraphicsGameScene
         {
             // The villager when its package is already here, otherwise the stand-in rebuilt for the new body.
             var model = _bodies.TryGetValue("character.villager", out var villager) ? villager : StandInModel(GraphicsStandIn.Villager(_packet.Body));
-            _player = Rebody(_player, model, new GraphicsCharacterRig(_player.Name, model, _packet.Body, _packet.Anatomy));
+            _player = Rebody(_player, PlayerName, model, new GraphicsCharacterRig(PlayerName, model, _packet.Body, _packet.Anatomy));
         }
         if (_guardian is not null || _wanderer is not null) PlaceCharacters();
     }
@@ -139,7 +144,7 @@ internal sealed partial class GraphicsGameScene
             listening ? _z : double.NaN, double.NaN, double.NaN, 0, delta);
         _guardian.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_guardianYaw);
         PoseBody(rig, BrowserExports.AnimateCharacter(GuideX, y, GuideZ, _guardianYaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, 0, delta,
-            _guardian.Name.Length, listening, false, 0, 0, false, false, false), false);
+            GuideName.Length, listening, false, 0, 0, false, false, false), false);
     }
 
     // Tells the engine where the three characters stand, so the player collides with the Guardian and the companion.
@@ -168,13 +173,13 @@ internal sealed partial class GraphicsGameScene
             // Talking to the player, the companion stops its patrol and turns to listen.
             _wandererYaw = BrowserExports.CharacterFacingYaw(_wandererYaw, _wandererX, _wandererZ, true, _x, _z, double.NaN, double.NaN, 0, delta);
             var feet = PoseBody(rig, BrowserExports.AnimateCharacter(_wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
-                rig.Speech, 0, 0, 0, delta, _wanderer.Name.Length, true, false, 0, 0, true, false, false), false);
+                rig.Speech, 0, 0, 0, delta, WandererName.Length, true, false, 0, 0, true, false, false), false);
             if (double.IsFinite(feet)) _wandererY = feet;
             PlaceWanderer(_wandererY);
             return;
         }
         var frame = BrowserExports.AnimateCompanion(_wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
-            rig.Speech, delta, _wanderer.Name.Length, WandererHomeX, WandererHomeZ, _wandererHeading);
+            rig.Speech, delta, WandererName.Length, WandererHomeX, WandererHomeZ, _wandererHeading);
         (_wandererX, _wandererZ, _wandererYaw, _wandererHeading) = (frame[24], frame[25], frame[26], frame[27]);
         var solved = PoseBody(rig, frame, false);
         _wandererY = double.IsFinite(solved) ? solved : BrowserExports.Height(_wandererX, _wandererZ) + StandGap;

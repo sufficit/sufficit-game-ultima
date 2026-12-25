@@ -22,7 +22,7 @@ internal sealed partial class GraphicsGameScene
     // (GraphicsGameScene.Characters).
     private void AddPlayer(Scene scene)
     {
-        var rig = new GraphicsCharacterRig("player", StandInModel(GraphicsStandIn.Villager(_packet.Body)), _packet.Body, _packet.Anatomy);
+        var rig = new GraphicsCharacterRig(PlayerName, StandInModel(GraphicsStandIn.Villager(_packet.Body)), _packet.Body, _packet.Anatomy);
         _rigs[rig.Root] = rig;
         _player = scene.Add(rig.Root);
         PlacePlayer();
@@ -58,7 +58,7 @@ internal sealed partial class GraphicsGameScene
             // In a conversation the engine (PlayerFacing) turns the player to the partner.
             _yaw = BrowserExports.CharacterFacingYaw(_yaw, _x, _z, listening, partnerX, partnerZ, _actionX, _actionZ, result[3], delta);
             var frame = BrowserExports.AnimateCharacter(_x, bodyY, _z, _yaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, _actionElapsed,
-                _action?.Duration ?? 0, result[3], delta, _player.Name.Length, listening, _frozen, _action?.Bend ?? 0, _action?.Reach ?? 0, true, true, tunnels);
+                _action?.Duration ?? 0, result[3], delta, PlayerName.Length, listening, _frozen, _action?.Bend ?? 0, _action?.Reach ?? 0, true, true, tunnels);
             AdvancePlayerJump(frame, bodyY, delta, tunnels);
             _feet = PoseBody(rig, frame, true, _playerSkin is not null);
             // Crouching, lying, sitting and the other postures blend into the rig after the gait.

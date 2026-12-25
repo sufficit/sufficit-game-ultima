@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -11,6 +12,7 @@ namespace Ultima.Pages;
 /// The game scene drawn with Sufficit.Graphics (docs/PLAN-GRAPHICS-RENDERER.md). By default a dedicated worker draws it
 /// on an OffscreenCanvas (js/graphics-worker.js); <c>?render=main</c> draws it here on the main thread.
 /// </summary>
+[SupportedOSPlatform("browser")]
 public partial class GraphicsGame : IAsyncDisposable
 {
     private GraphicsGameScene? _main;

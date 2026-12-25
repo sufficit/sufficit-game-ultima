@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Versioning;
 
 namespace Ultima.Terrain.Graphics;
 
@@ -7,6 +8,7 @@ namespace Ultima.Terrain.Graphics;
 /// game blends them (character-skin-preview.js): the engine composes each joint's bind rotation with the clip
 /// (PlayerAuthoredLayers) and the retargeted actor-space rotation turns toward it by the pose, arm or leg weight.
 /// </summary>
+[SupportedOSPlatform("browser")]
 internal sealed class GraphicsPlayerPoses
 {
     private static readonly string[] Legs = ["thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"];

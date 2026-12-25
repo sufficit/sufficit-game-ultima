@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Versioning;
 using Sufficit.Graphics;
 using M = Ultima.Terrain.Graphics.GraphicsCharacterModel;
 
@@ -9,6 +10,7 @@ namespace Ultima.Terrain.Graphics;
 /// upper body, head, eyes, shoulders, elbows, wrists, hips, knees and ankles, with each descriptor group hanging from
 /// its joint. Joint positions and angles are the engine's (left-handed, z forward); they are mirrored for the renderer.
 /// </summary>
+[SupportedOSPlatform("browser")]
 internal sealed partial class GraphicsCharacterRig
 {
     private readonly Dictionary<Node, Vector3> _pivots = [];

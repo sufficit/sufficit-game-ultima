@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Versioning;
 using Sufficit.Graphics;
 
 namespace Ultima.Terrain.Graphics;
@@ -9,6 +10,7 @@ namespace Ultima.Terrain.Graphics;
 /// head and hands and an offset for the whole body, so the back rests on the ground and the head lies face up.
 /// The engine works in its left-handed world; positions and turns are mirrored on Z on the way in and out.
 /// </summary>
+[SupportedOSPlatform("browser")]
 internal sealed class GraphicsPlayerRest
 {
     private readonly Node _actor, _visual, _head, _neck;
