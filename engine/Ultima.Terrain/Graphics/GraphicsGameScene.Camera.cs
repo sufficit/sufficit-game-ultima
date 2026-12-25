@@ -2,87 +2,52 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Game defaults from game-core.js: behind the player, slightly above, 7.5 m away, zoom up to 40 m.
-    private const double PlayerHeight = 1.75, MaxZoom = 40;
-    private double _alpha = -Math.PI / 2, _beta = 1.12, _radius = 7.5;
-    private double _dragX, _dragY, _wheel;
-    private int _view;
+    private const double PlayerHeight = PlayerCameraRig.BodyHeight;
+    // The camera's state and rules belong to the engine; the scene copies the result to the renderer.
+    private readonly PlayerCameraRig _camera = new();
+    private PlayerCameraReach? _cameraReach;
 
     /// <summary>Pointer drag in CSS pixels, applied by the game camera on the next frame.</summary>
     internal void Drag(double dx, double dy)
     {
-        _dragX += dx;
-        _dragY += dy;
+        _camera.DragX += dx;
+        _camera.DragY += dy;
     }
 
     /// <summary>Wheel delta, applied by the game camera on the next frame.</summary>
-    internal void Wheel(double delta) => _wheel += delta;
+    internal void Wheel(double delta) => _camera.Wheel += delta;
 
-    // The engine's camera rules (PlayerCamera): orbit, pitch limits, zoom easing and the ground trace.
     private void AdvanceCamera(double delta)
     {
         if (_renderer is null) return;
-        // The floor under the player: the feet once the character frame solved them (a tunnel gallery), else the ground.
-        var tunnels = BrowserExports.WorldHasTunnels();
-        var floor = double.IsFinite(_sim.Feet) ? _sim.Feet - StandGap : BrowserExports.Height(_sim.X, _sim.Z);
-        var zoomLimit = _interior is null ? MaxZoom : Math.Max(3.8, _interior.Camera.Radius * 1.5);
-        var frame = BrowserExports.AdvanceCamera(_alpha, _beta, _radius, zoomLimit, delta, _sim.Frozen, _sim.Frozen ? 0 : _sim.Input[4], _sim.Frozen ? 0 : _sim.Input[5],
-            _dragX, _dragY, _wheel, floor);
-        (_dragX, _dragY, _wheel) = (0, 0, 0);
-        (_alpha, _beta, _radius) = (frame[0], frame[1], frame[6]);
-        double targetY = frame[8] + PlayerHeight / 2, offsetX = frame[3], offsetY = frame[4], offsetZ = frame[5];
-        var length = Math.Sqrt(offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ);
-        var distance = _radius;
-        if (length > 1e-6)
-            distance = Math.Min(distance, CameraReach(_sim.X, targetY, _sim.Z, offsetX, offsetY, offsetZ, length, tunnels, floor));
+        var zoomLimit = _interior is null ? PlayerCameraRig.MaxZoom : Math.Max(3.8, _interior.Camera.Radius * 1.5);
+        BrowserExports.AdvancePlayerCamera(_sim, _camera, zoomLimit, delta);
         var camera = _renderer.Camera;
         if (_interior is { Walk: null } interior)
         {
             camera.Target = ToGraphics(interior.Camera.TargetX, interior.Camera.TargetY, interior.Camera.TargetZ);
-            camera.Alpha = (float)-_alpha;
-            camera.Beta = (float)_beta;
-            camera.Radius = (float)_radius;
+            camera.Alpha = (float)-_camera.Alpha;
+            camera.Beta = (float)_camera.Beta;
+            camera.Radius = (float)_camera.Radius;
             return;
         }
-        var offset = ToGraphics(offsetX, offsetY, offsetZ);
-        if (_interior is not null && length > 1e-6)
-            distance = InteriorCameraReach(ToGraphics(_sim.X, targetY, _sim.Z), offset, distance);
+        BrowserExports.SolvePlayerCamera(_sim, _camera, _cameraReach ??= CameraReach);
         camera.Far = 400;
-        if (_player is not null) _player.Visible = true;
-        if (_view == 0)
+        if (_player is not null) _player.Visible = _camera.ShowsBody;
+        var target = ToGraphics(_camera.TargetX, _camera.TargetY, _camera.TargetZ);
+        if (_camera.View == PlayerCameraView.Rear)
         {
             camera.Near = .06f;
-            camera.Target = ToGraphics(_sim.X, targetY, _sim.Z);
+            camera.Target = target;
             // Babylon.js orbits with alpha in its left-handed frame; mirroring Z negates it.
-            camera.Alpha = (float)-_alpha;
-            camera.Beta = (float)_beta;
-            camera.Radius = (float)Math.Max(.12, distance);
+            camera.Alpha = (float)-_camera.Alpha;
+            camera.Beta = (float)_camera.Beta;
+            camera.Radius = (float)_camera.Distance;
             return;
         }
         camera.Near = .04f;
         camera.MinRadius = .01f;
-        var feet = floor + StandGap;
-        if (_view == 1)
-        {
-            // First person: the engine gives the eye height, the yaw and the pitch; the body is not drawn.
-            var first = BrowserExports.FirstPersonView(feet, _alpha, 0, 0);
-            double pitch = frame[9], yaw = first[1];
-            var eye = ToGraphics(_sim.X, first[0], _sim.Z);
-            var forward = ToGraphics(Math.Sin(yaw) * Math.Cos(pitch), -Math.Sin(pitch), Math.Cos(yaw) * Math.Cos(pitch));
-            Look(camera, eye, eye + forward);
-            if (_player is not null) _player.Visible = false;
-            return;
-        }
-        // Close view: over the shoulder, pulled in by the ground trace, hiding the body when the eye enters it.
-        double closeY = frame[8] + frame[11];
-        var reach = length;
-        if (length > 1e-6)
-            reach = CameraReach(_sim.X, closeY, _sim.Z, offsetX, offsetY, offsetZ, length, tunnels, floor);
-        var target = ToGraphics(_sim.X, closeY, _sim.Z);
-        if (_interior is not null && length > 1e-6) reach = InteriorCameraReach(target, offset, reach);
-        var fraction = length > 1e-6 ? Math.Min(1, reach / length) : 1;
-        Look(camera, target + ToGraphics(offsetX, offsetY, offsetZ) * (float)fraction, target);
-        if (_player is not null && BrowserExports.HidesPlayerBody(length * fraction)) _player.Visible = false;
+        Look(camera, ToGraphics(_camera.EyeX, _camera.EyeY, _camera.EyeZ), target);
     }
 
     // Points the orbit camera from an eye to a target (renderer coordinates): alpha π/2 is +Z, beta is from +Y.
@@ -97,13 +62,13 @@ internal sealed partial class GraphicsGameScene
     }
 
     /// <summary>The camera view: 0 orbit, 1 first person, 2 close, for the measurement probe.</summary>
-    internal int View => _view;
+    internal int View => (int)_camera.View;
 
     /// <summary>Switches to the next camera view (the engine's PlayerCamera cycle); frozen players keep theirs.</summary>
     internal void CycleView(bool capture = true)
     {
         if (_sim.Frozen) return;
-        _view = BrowserExports.CycleCameraView(_sim.Yaw);
-        _events.Enqueue($"{{\"cameraView\":{{\"view\":{_view},\"capture\":{(capture ? "true" : "false")}}}}}");
+        _camera.View = (PlayerCameraView)BrowserExports.CycleCameraView(_sim.Yaw);
+        _events.Enqueue($"{{\"cameraView\":{{\"view\":{View},\"capture\":{(capture ? "true" : "false")}}}}}");
     }
 }

@@ -1,0 +1,91 @@
+namespace Ultima.Terrain;
+
+/// <summary>
+/// The local player's camera, independent of any renderer: the look input it gathers, its orbit and the resulting eye
+/// and target. A view copies them to its own camera; the player walks along <see cref="ForwardX"/> and
+/// <see cref="ForwardZ"/>. Engine (left-handed) coordinates.
+/// </summary>
+internal sealed class PlayerCameraRig
+{
+    // Behind the player, slightly above, 7.5 m away.
+    internal const double DefaultAlpha = -Math.PI / 2, DefaultBeta = 1.12, DefaultRadius = 7.5;
+    internal const double BodyHeight = 1.75, MaxZoom = 40;
+
+    internal double Alpha = DefaultAlpha, Beta = DefaultBeta, Radius = DefaultRadius;
+    internal PlayerCameraView View;
+
+    /// <summary>Pointer drag in CSS pixels and wheel delta gathered since the last frame.</summary>
+    internal double DragX, DragY, Wheel;
+
+    /// <summary>The floor under the player on the last frame, without the foot gap.</summary>
+    internal double Floor { get; private set; }
+
+    internal double EyeX { get; private set; }
+    internal double EyeY { get; private set; }
+    internal double EyeZ { get; private set; }
+    internal double TargetX { get; private set; }
+    internal double TargetY { get; private set; }
+    internal double TargetZ { get; private set; }
+
+    /// <summary>Distance from the target in the orbit view, already shortened by what blocks it.</summary>
+    internal double Distance { get; private set; } = DefaultRadius;
+
+    /// <summary>False when the eye is inside the player's own body.</summary>
+    internal bool ShowsBody { get; private set; } = true;
+
+    /// <summary>Horizontal part of the last solved view, the direction the movement input follows.</summary>
+    internal double ForwardX { get; private set; }
+    internal double ForwardZ { get; private set; } = 1;
+
+    private double _offsetX, _offsetY, _offsetZ, _followFloor, _pitch, _closeHeight;
+
+    /// <summary>Back to the default orbit.</summary>
+    internal void Reset() => (Alpha, Beta, Radius, View) = (DefaultAlpha, DefaultBeta, DefaultRadius, PlayerCameraView.Rear);
+
+    /// <summary>Takes one frame of the camera rules (<see cref="PlayerCamera.Advance"/>) and spends the look input.</summary>
+    internal void Take(ReadOnlySpan<double> frame, double floor)
+    {
+        (DragX, DragY, Wheel) = (0, 0, 0);
+        (Alpha, Beta, Radius) = (frame[0], frame[1], frame[6]);
+        (_offsetX, _offsetY, _offsetZ) = (frame[3], frame[4], frame[5]);
+        (_followFloor, _pitch, _closeHeight) = (frame[8], frame[9], frame[11]);
+        Floor = floor;
+    }
+
+    /// <summary>
+    /// Places the eye and the target around the body. <paramref name="eyeHeight"/> is the first-person eye above the feet.
+    /// </summary>
+    internal void Solve(PlayerSimulation body, double eyeHeight, PlayerCameraReach reach)
+    {
+        ShowsBody = true;
+        if (View == PlayerCameraView.FirstPerson)
+        {
+            var yaw = PlayerCameraTrace.FirstPersonYaw(Alpha);
+            (EyeX, EyeY, EyeZ) = (body.X, Floor + PlayerSimulation.StandGap + eyeHeight, body.Z);
+            (TargetX, TargetY, TargetZ) = (EyeX + Math.Sin(yaw) * Math.Cos(_pitch), EyeY - Math.Sin(_pitch), EyeZ + Math.Cos(yaw) * Math.Cos(_pitch));
+            ShowsBody = false;
+        }
+        else
+        {
+            var length = Math.Sqrt(_offsetX * _offsetX + _offsetY * _offsetY + _offsetZ * _offsetZ);
+            var close = View == PlayerCameraView.Close;
+            (TargetX, TargetY, TargetZ) = (body.X, _followFloor + (close ? _closeHeight : BodyHeight / 2), body.Z);
+            var allowed = length > 1e-6 ? reach(TargetX, TargetY, TargetZ, _offsetX, _offsetY, _offsetZ, length) : double.PositiveInfinity;
+            if (close)
+            {
+                // Over the shoulder, pulled in by what blocks it.
+                var fraction = length > 1e-6 ? Math.Min(1, allowed / length) : 1;
+                (EyeX, EyeY, EyeZ) = (TargetX + _offsetX * fraction, TargetY + _offsetY * fraction, TargetZ + _offsetZ * fraction);
+                ShowsBody = length * fraction >= PlayerCameraTrace.HideBodyDistance;
+            }
+            else
+            {
+                Distance = Math.Max(PlayerCameraTrace.MinimumDistance, Math.Min(Radius, allowed));
+                var (sinBeta, cosBeta) = Math.SinCos(Beta);
+                var (sinAlpha, cosAlpha) = Math.SinCos(Alpha);
+                (EyeX, EyeY, EyeZ) = (TargetX + Distance * sinBeta * cosAlpha, TargetY + Distance * cosBeta, TargetZ + Distance * sinBeta * sinAlpha);
+            }
+        }
+        (ForwardX, ForwardZ) = (TargetX - EyeX, TargetZ - EyeZ);
+    }
+}

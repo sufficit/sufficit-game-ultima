@@ -52,7 +52,7 @@ internal sealed partial class GraphicsGameScene
         ResetPlayerJump();
         BrowserExports.StopPlayer();
         BrowserExports.ResetCamera(yaw);
-        if (_interior is not null) _alpha = -Math.PI / 2 - yaw;
+        if (_interior is not null) _camera.Alpha = -Math.PI / 2 - yaw;
         PlacePlayer();
     }
 
@@ -70,8 +70,7 @@ internal sealed partial class GraphicsGameScene
         ResetPlayerJump();
         BrowserExports.StopPlayer();
         BrowserExports.ResetCamera(0);
-        (_alpha, _beta, _radius) = (-Math.PI / 2, 1.12, 7.5);
-        _view = 0;
+        _camera.Reset();
         PlacePlayer();
     }
 

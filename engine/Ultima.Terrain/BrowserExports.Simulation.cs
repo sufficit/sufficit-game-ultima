@@ -80,4 +80,20 @@ internal static partial class BrowserExports
         body.JumpHeight = 0;
         ResetPlayerPosture();
     }
+
+    /// <summary>
+    /// Advances the camera after the body's step: orbit, pitch limits, zoom easing and the floor it follows. A view with
+    /// a fixed target stops here; the others continue with <see cref="SolvePlayerCamera"/>.
+    /// </summary>
+    internal static void AdvancePlayerCamera(PlayerSimulation body, PlayerCameraRig camera, double maxZoom, double delta)
+    {
+        // The floor under the player: the feet once the character frame solved them (a tunnel gallery), else the ground.
+        var floor = double.IsFinite(body.Feet) ? body.Feet - PlayerSimulation.StandGap : Height(body.X, body.Z);
+        camera.Take(AdvanceCamera(camera.Alpha, camera.Beta, camera.Radius, maxZoom, delta, body.Frozen, body.Axis(4), body.Axis(5),
+            camera.DragX, camera.DragY, camera.Wheel, floor), floor);
+    }
+
+    /// <summary>Places the camera's eye and target around the body, shortened by what <paramref name="reach"/> finds.</summary>
+    internal static void SolvePlayerCamera(PlayerSimulation body, PlayerCameraRig camera, PlayerCameraReach reach)
+        => camera.Solve(body, PlayerCameraTrace.EyeOffset(_body.EyeHeight, 0, 0), reach);
 }

@@ -41,7 +41,7 @@ internal sealed partial class GraphicsGameScene
             case "cameraFrame":
                 return CameraProbe();
             case "cameraState":
-                return $"{{\"alpha\":{N(_alpha)},\"beta\":{N(_beta)},\"radius\":{N(_renderer?.Camera.Radius ?? _radius)},\"zoom\":{N(_radius)},\"view\":{_view}}}";
+                return $"{{\"alpha\":{N(_camera.Alpha)},\"beta\":{N(_camera.Beta)},\"radius\":{N(_renderer?.Camera.Radius ?? _camera.Radius)},\"zoom\":{N(_camera.Radius)},\"view\":{View}}}";
             case "build.state":
                 var state = BrowserExports.BuildState().TrimEnd();
                 return state[..^1] + $",\"chunks\":{ChunkCount}}}";
@@ -120,7 +120,7 @@ internal sealed partial class GraphicsGameScene
                 if (args.GetArrayLength() > 0) _armMin = double.PositiveInfinity;
                 return double.IsFinite(_armMin) ? N(_armMin) : "null";
             case "setCameraBeta":
-                _beta = Argument(0);
+                _camera.Beta = Argument(0);
                 return "true";
             case "setPlayerPose":
                 // Scenarios place the player at a point and height (inside a tunnel, on a roof).

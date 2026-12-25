@@ -5,14 +5,14 @@ internal sealed partial class GraphicsGameScene
     // How far the camera may sit from a target (engine coordinates) along an offset: the nearest blocking mesh, then
     // the ground and tunnel march. The probe reaches one clearance past the eye, as in the Babylon.js game, so a
     // surface is met before the eye crosses it.
-    private double CameraReach(double x, double y, double z, double offsetX, double offsetY, double offsetZ, double length,
-        bool tunnels, double floor)
+    private double CameraReach(double x, double y, double z, double offsetX, double offsetY, double offsetZ, double length)
     {
         var probe = length + BrowserExports.CameraClearance();
         var origin = ToGraphics(x, y, z);
         var direction = ToGraphics(offsetX / length, offsetY / length, offsetZ / length);
         var hit = _obstacles.CameraHit(origin, direction, (float)probe);
-        return Math.Min(length, BrowserExports.TraceCameraGround(x, y, z, offsetX / length, offsetY / length, offsetZ / length,
-            probe, Math.Min(probe, hit), tunnels, floor));
+        var reach = Math.Min(length, BrowserExports.TraceCameraGround(x, y, z, offsetX / length, offsetY / length, offsetZ / length,
+            probe, Math.Min(probe, hit), BrowserExports.WorldHasTunnels(), _camera.Floor));
+        return _interior is null ? reach : InteriorCameraReach(origin, direction, reach);
     }
 }

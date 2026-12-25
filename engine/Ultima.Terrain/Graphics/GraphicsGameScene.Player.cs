@@ -41,7 +41,7 @@ internal sealed partial class GraphicsGameScene
         // One input frame from the engine: keys, touch sticks and gamepad already combined.
         BrowserExports.ReadPlayerInput(_sim);
         var moving = _sim.Moving;
-        var (forwardX, forwardZ) = moving ? CameraForward() : (0, 0);
+        var (forwardX, forwardZ) = moving ? (_camera.ForwardX, _camera.ForwardZ) : (0, 0);
         // With tunnels in the world the engine needs the body's own height to tell the gallery from the roof above it.
         var tunnels = BrowserExports.WorldHasTunnels();
         var bodyY = PlayerHeightOnGround;
@@ -64,13 +64,4 @@ internal sealed partial class GraphicsGameScene
         PlacePlayer();
         if (_interior is not null) BrowserExports.SetPlayerPosition(_sim.X, PlayerRenderedHeight, _sim.Z);
     }
-
-    // Horizontal view direction of the camera, in engine (left-handed) coordinates.
-    private (double X, double Z) CameraForward()
-    {
-        if (_renderer is null) return (0, 1);
-        var forward = _renderer.Camera.Target - _renderer.Camera.Position;
-        return (forward.X, -forward.Z);
-    }
-
 }

@@ -102,9 +102,9 @@ internal sealed partial class GraphicsGameScene
         var walk = interior.Walk;
         _sim.Place(walk?.X ?? 0, walk?.Z ?? 0, walk?.Yaw ?? 0);
         ResetPlayerJump();
-        (_alpha, _beta, _radius) = (walk is null ? interior.Camera.Alpha : -Math.PI / 2 - _sim.Yaw,
+        (_camera.Alpha, _camera.Beta, _camera.Radius) = (walk is null ? interior.Camera.Alpha : -Math.PI / 2 - _sim.Yaw,
             interior.Camera.Beta, interior.Camera.Radius);
-        _view = 0;
+        _camera.View = PlayerCameraView.Rear;
         BrowserExports.StopPlayer();
         BrowserExports.ResetCamera(_sim.Yaw);
     }

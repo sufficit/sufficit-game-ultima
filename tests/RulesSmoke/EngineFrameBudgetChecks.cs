@@ -12,6 +12,9 @@ internal static class EngineFrameBudgetChecks
         var movement = new PlayerMovement(1.75, .41, .03);
         var posture = new PlayerPosture(new Random(42));
         var camera = new PlayerCamera();
+        var rig = new PlayerCameraRig();
+        var body = new PlayerSimulation();
+        PlayerCameraReach reach = static (_, _, _, _, _, _, length) => length;
         var input = new PlayerInput();
         var avatars = new PlayerRemoteAvatars(surface, .03, .82, .39, .06, .16, .05);
         avatars.Add(7, 4, 2, .03, 2, 0);
@@ -53,7 +56,10 @@ internal static class EngineFrameBudgetChecks
             }
             PlayerLegRotations.Write(legInput, legRotations, 2);
             avatars.Tick(1d / 60, x, z);
-            camera.Advance(orbit, 0, 1.12, 7.5, 40, 1d / 60, false, keys[4], keys[5], 0, 0, 0, .03);
+            camera.Advance(orbit, rig.Alpha, rig.Beta, rig.Radius, 40, 1d / 60, false, keys[4], keys[5], 0, 0, 0, .03);
+            body.Advance(x, z, yaw, 1d / 60);
+            rig.Take(orbit, .03);
+            rig.Solve(body, 1.6, reach);
         }
         // Four seconds first: the runtime compiles the step and the objects create the buffers they keep.
         for (var i = 0; i < 240; i++) Step();
