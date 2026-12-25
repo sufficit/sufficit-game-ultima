@@ -34,6 +34,7 @@
     <Compile Include="../engine/Ultima.Terrain/Terrain*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../app/Terrain/*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../engine/Ultima.Terrain/BrowserExports*.cs" Link="Terrain/%(Filename)%(Extension)" />
+    <Compile Include="../engine/Ultima.Terrain/ObstacleShape.cs" Link="Terrain/ObstacleShape.cs" />
     <Compile Include="../engine/Ultima.Terrain/Player*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../engine/Ultima.Terrain/World*.cs" Link="Terrain/%(Filename)%(Extension)" />
     <Compile Include="../engine/Ultima.Terrain/Graphics/*.cs" Link="Terrain/Graphics/%(Filename)%(Extension)" />
