@@ -105,8 +105,8 @@ internal sealed partial class GraphicsGameScene
         (_camera.Alpha, _camera.Beta, _camera.Radius) = (walk is null ? interior.Camera.Alpha : -Math.PI / 2 - _sim.Yaw,
             interior.Camera.Beta, interior.Camera.Radius);
         _camera.View = PlayerCameraView.Rear;
-        BrowserExports.StopPlayer();
-        BrowserExports.ResetCamera(_sim.Yaw);
+        _playerSession.Movement.Stop();
+        _playerSession.Camera.Reset(_sim.Yaw);
     }
 
     private void SelectInteriorStation(string station)
@@ -120,7 +120,7 @@ internal sealed partial class GraphicsGameScene
     private double InteriorCameraReach(Vector3 target, Vector3 offset, double reach)
     {
         var ray = new Ray(target, Vector3.Normalize(offset));
-        var clearance = BrowserExports.CameraClearance();
+        var clearance = PlayerCameraTrace.Clearance;
         foreach (var bounds in _interiorCameraBoxes)
             if (ray.Intersects(bounds, out var distance) && distance > 0)
                 reach = Math.Min(reach, Math.Max(.12, distance - clearance));

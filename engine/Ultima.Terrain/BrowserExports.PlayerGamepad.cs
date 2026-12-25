@@ -9,5 +9,5 @@ internal static partial class BrowserExports
     internal static int SetPlayerInputButtons(int mask) => ApplyPlayerInputButtons(mask);
 
     internal static int ApplyPlayerInputButtons(int mask, bool canJump = false)
-        => (int)_player.PadButtons.Update(mask, (code, down) => ApplyPlayerInputKey(code, down, canJump));
+        => (int)_player.SetPadButtons(mask, canJump);
 }

@@ -21,7 +21,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (_renderer is null) return;
         var zoomLimit = _interior is null ? PlayerCameraRig.MaxZoom : Math.Max(3.8, _interior.Camera.Radius * 1.5);
-        BrowserExports.AdvancePlayerCamera(_sim, _camera, zoomLimit, delta);
+        _playerSession.AdvanceCamera(_sim, _camera, _world.Ground, zoomLimit, delta);
         var camera = _renderer.Camera;
         if (_interior is { Walk: null } interior)
         {
@@ -31,7 +31,7 @@ internal sealed partial class GraphicsGameScene
             camera.Radius = (float)_camera.Radius;
             return;
         }
-        BrowserExports.SolvePlayerCamera(_sim, _camera, _cameraReach ??= CameraReach);
+        _playerSession.SolveCamera(_sim, _camera, _cameraReach ??= CameraReach);
         camera.Far = 400;
         if (_player is not null) _player.Visible = _camera.ShowsBody;
         var target = ToGraphics(_camera.TargetX, _camera.TargetY, _camera.TargetZ);
@@ -68,7 +68,7 @@ internal sealed partial class GraphicsGameScene
     internal void CycleView(bool capture = true)
     {
         if (_sim.Frozen) return;
-        _camera.View = (PlayerCameraView)BrowserExports.CycleCameraView(_sim.Yaw);
+        _camera.View = _playerSession.Camera.Cycle(_sim.Yaw);
         _events.Enqueue($"{{\"cameraView\":{{\"view\":{View},\"capture\":{(capture ? "true" : "false")}}}}}");
     }
 }

@@ -49,6 +49,22 @@ internal static class PlayerSessionChecks
         walker.EndCarry();
         check("Putting the object down frees the player",
             !walker.Carry.Active && walker.Movement.CarryEffort == 0 && walker.Posture.JumpLoadScale == 1);
+        walker.ClearInput(false);
+        walker.SetKey("KeyD", true);
+        walker.Input.Read(walkerKeys);
+        idle.Input.Read(idleKeys);
+        check("Clearing the input releases the held keys and new keys reach only their player",
+            walkerKeys[1] == 0 && walkerKeys[0] == 1 && idleKeys[0] == 0);
+
+        PlayerSimulation walkerBody = new() { X = 6, Z = 2 }, idleBody = new() { X = -5, Z = 1 };
+        PlayerCameraRig walkerRig = new(), idleRig = new();
+        walker.AdvanceCamera(walkerBody, walkerRig, ground, PlayerCameraRig.MaxZoom, 1 / 60d);
+        idle.AdvanceCamera(idleBody, idleRig, ground, PlayerCameraRig.MaxZoom, 1 / 60d);
+        walker.SolveCamera(walkerBody, walkerRig, static (_, _, _, _, _, _, length) => length);
+        idle.SolveCamera(idleBody, idleRig, static (_, _, _, _, _, _, length) => length);
+        check("Each camera follows its own player",
+            walkerRig.TargetX == 6 && walkerRig.TargetZ == 2 && idleRig.TargetX == -5 && idleRig.TargetZ == 1);
+
         check("A floor without tunnels is the surface height", ground.FloorHeight(3, 4, 0, .5) == ground.Surface.Height(3, 4));
     }
 }

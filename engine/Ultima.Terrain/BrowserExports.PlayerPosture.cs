@@ -37,46 +37,8 @@ internal static partial class BrowserExports
     }
 
     [JSExport]
-    internal static void ClearPlayerInput(bool keepPad)
-    {
-        _player.Input.Clear(keepPad);
-        _player.Posture.CancelJumpInput();
-    }
+    internal static void ClearPlayerInput(bool keepPad) => _player.ClearInput(keepPad);
 
     internal static bool ApplyPlayerInputKey(string code, bool down, bool canJump = false)
-        => HandlePostureKey(code, down, canJump) || _player.Input.SetKey(code, down);
-
-    private static bool HandlePostureKey(string code, bool down, bool canJump = false)
-    {
-        if (code is not ("Space" or "KeyC" or "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH")) return false;
-        if (!(_player.Movement.NaturalGait || (canJump && code == "Space")) || (!down && code != "Space")) return true;
-        if ((_player.Carry.Active || DragActive) && code is "KeyX" or "KeyZ" or "KeyF" or "KeyG" or "KeyH") return true;
-        if (DragActive && code == "Space" && down && _player.Posture.Target != PlayerPosture.Kind.Fallen) return true;
-        if (code == "KeyH")
-        {
-            _player.Posture.StopDancing();
-            _player.AuthoredLayers.Gestures.Next();
-            return true;
-        }
-        if (code == "Space")
-        {
-            var fallen = _player.Posture.Target == PlayerPosture.Kind.Fallen;
-            _player.Posture.SetJumpInput(down);
-            if (fallen && _player.Posture.Target == PlayerPosture.Kind.Standing)
-            {
-                _player.Balance.ResetDynamics();
-                _player.LimbPendulums.Reset();
-            }
-        }
-        else _player.Posture.Toggle(code switch
-        {
-            "KeyC" => PlayerPosture.Kind.Crouching,
-            "KeyX" => PlayerPosture.Kind.Crawling,
-            "KeyZ" => PlayerPosture.Kind.Lying,
-            "KeyG" => PlayerPosture.Kind.Dancing,
-            _ => PlayerPosture.Kind.Sitting
-        });
-        _player.Movement.SpeedScale = _player.Posture.SpeedScale;
-        return true;
-    }
+        => _player.SetKey(code, down, canJump);
 }

@@ -4,9 +4,6 @@ namespace Ultima.Terrain;
 // the horizontal direction it looks at and reads the resulting PlayerSimulation.
 internal static partial class BrowserExports
 {
-    /// <summary>Copies the combined keys, touch and gamepad frame into the simulation.</summary>
-    internal static void ReadPlayerInput(PlayerSimulation body) => ReadPlayerInput().CopyTo(body.Input, 0);
-
     /// <summary>
     /// Resolves the horizontal step of the frame: with an object held on the ground the player moves with it, otherwise
     /// the player walks. Returns engine x, z, body yaw and distance walked, not applied to the body yet.
@@ -80,20 +77,4 @@ internal static partial class BrowserExports
         body.JumpHeight = 0;
         ResetPlayerPosture();
     }
-
-    /// <summary>
-    /// Advances the camera after the body's step: orbit, pitch limits, zoom easing and the floor it follows. A view with
-    /// a fixed target stops here; the others continue with <see cref="SolvePlayerCamera"/>.
-    /// </summary>
-    internal static void AdvancePlayerCamera(PlayerSimulation body, PlayerCameraRig camera, double maxZoom, double delta)
-    {
-        // The floor under the player: the feet once the character frame solved them (a tunnel gallery), else the ground.
-        var floor = double.IsFinite(body.Feet) ? body.Feet - PlayerSimulation.StandGap : Height(body.X, body.Z);
-        camera.Take(AdvanceCamera(camera.Alpha, camera.Beta, camera.Radius, maxZoom, delta, body.Frozen, body.Axis(4), body.Axis(5),
-            camera.DragX, camera.DragY, camera.Wheel, floor), floor);
-    }
-
-    /// <summary>Places the camera's eye and target around the body, shortened by what <paramref name="reach"/> finds.</summary>
-    internal static void SolvePlayerCamera(PlayerSimulation body, PlayerCameraRig camera, PlayerCameraReach reach)
-        => camera.Solve(body, PlayerCameraTrace.EyeOffset(_player.Body.EyeHeight, 0, 0), reach);
 }

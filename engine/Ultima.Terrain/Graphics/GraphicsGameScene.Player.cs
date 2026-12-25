@@ -39,7 +39,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (delta <= 0 || _interior is { Walk: null }) return;
         // One input frame from the engine: keys, touch sticks and gamepad already combined.
-        BrowserExports.ReadPlayerInput(_sim);
+        _playerSession.Input.Read(_sim.Input);
         var moving = _sim.Moving;
         var (forwardX, forwardZ) = moving ? (_camera.ForwardX, _camera.ForwardZ) : (0, 0);
         // With tunnels in the world the engine needs the body's own height to tell the gallery from the roof above it.
@@ -62,6 +62,6 @@ internal sealed partial class GraphicsGameScene
             AdvanceAction(frame);
         }
         PlacePlayer();
-        if (_interior is not null) BrowserExports.SetPlayerPosition(_sim.X, PlayerRenderedHeight, _sim.Z);
+        if (_interior is not null) _playerSession.Characters.Set(PlayerCharacterSpace.Player, _sim.X, PlayerRenderedHeight, _sim.Z);
     }
 }

@@ -26,8 +26,8 @@ internal sealed partial class GraphicsGameScene
         _sim.Frozen = values.ValueKind == JsonValueKind.Array && values.GetArrayLength() > 0 && values[0].ValueKind == JsonValueKind.True;
         var speaker = _sim.Frozen && values.GetArrayLength() > 1 && values[1].ValueKind == JsonValueKind.String ? values[1].GetString() : null;
         _partner = string.IsNullOrEmpty(speaker) ? null : speaker == WorldCast.Current.CompanionSpeaker ? "wanderer" : "npc";
-        BrowserExports.StopPlayer();
-        if (_sim.Frozen) BrowserExports.ClearPlayerInput(true);
+        _playerSession.Movement.Stop();
+        if (_sim.Frozen) _playerSession.ClearInput(true);
     }
 
     /// <summary>A spoken line animates its speaker's mouth; JSON [speaker, text length], WorldCast.PlayerSpeaker being the player.</summary>
@@ -46,12 +46,12 @@ internal sealed partial class GraphicsGameScene
         using var document = JsonDocument.Parse(json);
         double x = Number(document.RootElement, "x"), z = Number(document.RootElement, "z"), yaw = Number(document.RootElement, "ry");
         if (!double.IsFinite(x + z + yaw) || _interior is { Walk: null } ||
-            _interior is not null && !BrowserExports.CanOccupyAuthoredSpawn(x, z)) return;
+            _interior is not null && !_playerSession.Movement.CanOccupyScenePosition(x, z, _world.Ground.Surface.Height(x, z))) return;
         InterruptCarry();
         _sim.Place(x, z, yaw);
         ResetPlayerJump();
-        BrowserExports.StopPlayer();
-        BrowserExports.ResetCamera(yaw);
+        _playerSession.Movement.Stop();
+        _playerSession.Camera.Reset(yaw);
         if (_interior is not null) _camera.Alpha = -Math.PI / 2 - yaw;
         PlacePlayer();
     }
@@ -68,8 +68,8 @@ internal sealed partial class GraphicsGameScene
         InterruptCarry();
         _sim.Place(0, 0, 0);
         ResetPlayerJump();
-        BrowserExports.StopPlayer();
-        BrowserExports.ResetCamera(0);
+        _playerSession.Movement.Stop();
+        _playerSession.Camera.Reset(0);
         _camera.Reset();
         PlacePlayer();
     }
@@ -100,8 +100,8 @@ internal sealed partial class GraphicsGameScene
         return
         [
             _sim.X, PlayerRenderedHeight, _sim.Z, fps,
-            _guardian is not null && BrowserExports.IsNear(_sim.X, _sim.Z, GuideX, GuideZ) ? 1 : 0,
-            _wanderer is not null && BrowserExports.IsNear(_sim.X, _sim.Z, _wandererX, _wandererZ) ? 1 : 0,
+            _guardian is not null && WorldInteraction.Near(_sim.X, _sim.Z, GuideX, GuideZ) ? 1 : 0,
+            _wanderer is not null && WorldInteraction.Near(_sim.X, _sim.Z, _wandererX, _wandererZ) ? 1 : 0,
         ];
     }
 }

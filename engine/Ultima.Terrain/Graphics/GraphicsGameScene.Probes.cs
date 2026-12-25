@@ -126,14 +126,14 @@ internal sealed partial class GraphicsGameScene
                 // Scenarios place the player at a point and height (inside a tunnel, on a roof).
                 (_sim.X, _sim.Feet, _sim.Z) = (Argument(0), Argument(1), Argument(2));
                 ResetPlayerJump();
-                BrowserExports.StopPlayer();
+                _playerSession.Movement.Stop();
                 PlacePlayer();
                 return "true";
             case "teleportToGuardian":
                 // Two metres in front of the Guardian, facing her, as the Babylon.js game places the player.
                 _sim.Place(GuideX, GuideZ + 2, Math.PI);
                 ResetPlayerJump();
-                BrowserExports.StopPlayer();
+                _playerSession.Movement.Stop();
                 PlacePlayer();
                 return "true";
             default:

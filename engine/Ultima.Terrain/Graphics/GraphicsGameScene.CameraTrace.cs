@@ -7,7 +7,7 @@ internal sealed partial class GraphicsGameScene
     // surface is met before the eye crosses it.
     private double CameraReach(double x, double y, double z, double offsetX, double offsetY, double offsetZ, double length)
     {
-        var probe = length + BrowserExports.CameraClearance();
+        var probe = length + PlayerCameraTrace.Clearance;
         var origin = ToGraphics(x, y, z);
         var direction = ToGraphics(offsetX / length, offsetY / length, offsetZ / length);
         var hit = _obstacles.CameraHit(origin, direction, (float)probe);
