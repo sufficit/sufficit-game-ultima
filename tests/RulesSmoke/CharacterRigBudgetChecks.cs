@@ -1,4 +1,5 @@
 using Sufficit.Graphics;
+using Sufficit.Graphics.Assets;
 using Ultima.Models.Core;
 using Ultima.Terrain;
 using Ultima.Terrain.Graphics;
