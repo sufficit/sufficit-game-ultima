@@ -56,6 +56,16 @@ internal static class PlayerSessionChecks
         check("Clearing the input releases the held keys and new keys reach only their player",
             walkerKeys[1] == 0 && walkerKeys[0] == 1 && idleKeys[0] == 0);
 
+        walker.UseNaturalGait();
+        check("Only the dressed player walks with the natural gait", walker.Movement.NaturalGait && !idle.Movement.NaturalGait);
+        var walkerCloth = walker.AdvanceOutfit(3, 0, 1, 0, .5, 1 / 60d, 0);
+        var clothBefore = walkerCloth.ToArray();
+        idle.AdvanceOutfit(0, 0, 0, 0, 0, 1 / 60d, 0);
+        check("One player's cloth stays as it was when another player's cloth moves",
+            walkerCloth.Any(value => value != 0) && walkerCloth.SequenceEqual(clothBefore));
+        check("An action resolves its clip and an unknown one gives none",
+            walker.BeginAction("dig", null, false) is { Duration: .50 } && walker.BeginAction("unknown", null, false) is null);
+
         PlayerSimulation walkerBody = new() { X = 6, Z = 2 }, idleBody = new() { X = -5, Z = 1 };
         PlayerCameraRig walkerRig = new(), idleRig = new();
         walker.AdvanceCamera(walkerBody, walkerRig, ground, PlayerCameraRig.MaxZoom, 1 / 60d);

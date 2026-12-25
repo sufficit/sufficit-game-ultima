@@ -13,6 +13,7 @@ namespace Ultima.Terrain.Graphics;
 internal static class GraphicsPlayerArms
 {
     private static readonly double[] Frame = new double[46];
+    private static readonly double[] Corrected = new double[PlayerArmClearance.OutputLength];
 
     internal static void Clear(GraphicsCastSkin skin)
     {
@@ -40,7 +41,8 @@ internal static class GraphicsPlayerArms
             }
             hands[arm] = skin.ActorRotation(points[2]);
         }
-        var result = BrowserExports.CorrectPlayerArmClearance(Frame);
+        var result = Corrected;
+        PlayerArmClearance.Correct(Frame, result);
         if (result[0] == 0 && result[1] == 0 && result[2] == 0 && result[3] == 0) return;
         for (var arm = 0; arm < 2; arm++)
         {

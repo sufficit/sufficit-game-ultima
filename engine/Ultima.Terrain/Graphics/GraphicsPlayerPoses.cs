@@ -14,12 +14,14 @@ internal sealed class GraphicsPlayerPoses
     private static readonly string[] Legs = ["thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"];
     private static readonly Quaternion HalfTurnX = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI);
     private readonly Dictionary<string, int> _joints = new(StringComparer.OrdinalIgnoreCase);
+    private readonly PlayerSession _session;
     private double[] _frame = [];
 
     /// <summary>Hands the skin's bind rotations to the engine while the skeleton is still in its bind pose.</summary>
-    internal GraphicsPlayerPoses(GraphicsCastSkin skin)
+    internal GraphicsPlayerPoses(PlayerSession session, GraphicsCastSkin skin)
     {
-        var names = BrowserExports.AuthoredPoseJoints();
+        _session = session;
+        var names = PlayerAuthoredPoses.Joints;
         var bind = new double[names.Length * 4];
         Array.Fill(bind, double.NaN);
         for (var i = 0; i < names.Length; i++)
@@ -29,7 +31,7 @@ internal sealed class GraphicsPlayerPoses
             var engine = Convert(rotation);
             (bind[i * 4], bind[i * 4 + 1], bind[i * 4 + 2], bind[i * 4 + 3]) = (engine.X, engine.Y, engine.Z, engine.W);
         }
-        BrowserExports.SetSkinBindRotations(bind);
+        session.AuthoredLayers.SetBind(bind);
     }
 
     /// <summary>Pose weight of the frame: above zero an authored pose shows.</summary>
@@ -39,7 +41,7 @@ internal sealed class GraphicsPlayerPoses
     internal double LegWeight => _frame.Length > 2 ? _frame[2] : 0;
 
     /// <summary>Advances the engine's authored layers; actionProgress is 0 to 1, or -1 without an action.</summary>
-    internal void Advance(double delta, double actionProgress) => _frame = BrowserExports.AdvancePlayerAuthoredPose(delta, actionProgress);
+    internal void Advance(double delta, double actionProgress) => _frame = _session.AdvanceAuthoredPose(delta, actionProgress);
 
     /// <summary>(pose weight, pelvis weight, pelvis x, y, z) for the engine's skin placement.</summary>
     internal double[] Placement() => _frame.Length == 0 ? new double[5] : [_frame[0], _frame[1], _frame[^3], _frame[^2], _frame[^1]];

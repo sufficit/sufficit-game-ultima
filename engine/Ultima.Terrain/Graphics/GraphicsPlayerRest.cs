@@ -17,6 +17,7 @@ internal sealed class GraphicsPlayerRest
     private readonly Node[] _nodes, _segments, _hands;
     private readonly Quaternion _neckRest;
     private readonly double[] _input = new double[PlayerRestFit.InputLength];
+    private readonly double[] _output = new double[PlayerRestFit.OutputLength];
 
     private GraphicsPlayerRest(Node actor, Node visual, Node[] nodes, Node[] segments, Node head, Node neck, Node[] hands) =>
         (_actor, _visual, _nodes, _segments, _head, _neck, _hands, _neckRest) = (actor, visual, nodes, segments, head, neck, hands, neck.Rotation);
@@ -48,7 +49,8 @@ internal sealed class GraphicsPlayerRest
         var actor = _actor.Translation;
         (_input[extras], _input[extras + 1], _input[extras + 2], _input[extras + 3], _input[extras + 4]) = (yaw + actorYaw, weight, actor.X, actor.Y, -actor.Z);
         (_input[extras + 5], _input[extras + 6], _input[extras + 7]) = (actorYaw, support, _visual.Scale.Y);
-        var output = BrowserExports.SolveRestFit(_input);
+        var output = _output;
+        PlayerRestFit.Solve(_input, output);
         // The head keeps its face-up world orientation while the neck below it bends.
         var head = World(_head);
         var offset = 0;

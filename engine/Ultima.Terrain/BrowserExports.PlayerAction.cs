@@ -15,8 +15,7 @@ internal static partial class BrowserExports
     {
         var model = string.IsNullOrEmpty(modelClip) ? null
             : JsonSerializer.Deserialize(modelClip, PlayerActionJson.Default.ActionClip);
-        var authored = dressed ? _player.AuthoredLayers.BeginAction(name, _player.Movement.NaturalGait) : 0;
-        return PlayerActions.Resolve(name, model, authored) is { } clip
+        return _player.BeginAction(name, model, dressed) is { } clip
             ? JsonSerializer.Serialize(clip, PlayerActionJson.Default.ActionClip) : "";
     }
 }

@@ -12,6 +12,7 @@ internal sealed partial class GraphicsCharacterRig
     // engine's solved rotations (PlayerLegRotations), as the Babylon.js rig does.
     private readonly Node?[] _hipRolls = new Node?[2];
     private readonly double[] _legInput = new double[16];
+    private readonly double[] _legRotations = new double[2 * PlayerLegRotations.OutputStride];
     private readonly double _femur, _tibia;
 
     internal GraphicsCharacterRig(string name, GraphicsCharacterModel model, HumanoidBody body, AnatomyJoint[] anatomy)
@@ -77,7 +78,8 @@ internal sealed partial class GraphicsCharacterRig
             (_legInput[o + 3], _legInput[o + 4], _legInput[o + 5]) = (frame[37 + leg], frame[39 + leg], frame[43 + leg]);
             (_legInput[o + 6], _legInput[o + 7]) = (_femur, _tibia);
         }
-        var rotations = BrowserExports.LegRotations(_legInput, 2);
+        var rotations = _legRotations;
+        PlayerLegRotations.Write(_legInput, rotations, 2);
         for (var leg = 0; leg < 2; leg++)
         {
             var o = leg * 8;

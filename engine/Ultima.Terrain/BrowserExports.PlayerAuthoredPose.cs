@@ -9,7 +9,7 @@ internal static partial class BrowserExports
     /// <param name="actionProgress">Progress of the player's action from 0 to 1, or -1 without one.</param>
     [JSExport]
     internal static double[] AdvancePlayerAuthoredPose(double delta, double actionProgress)
-        => _player.AuthoredLayers.Advance(delta, actionProgress, _player.Posture, _player.Movement.Speed);
+        => _player.AdvanceAuthoredPose(delta, actionProgress);
 
     [JSExport]
     internal static string[] AuthoredPoseJoints() => PlayerAuthoredPoses.Joints;

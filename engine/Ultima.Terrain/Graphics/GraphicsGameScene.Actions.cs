@@ -104,8 +104,7 @@ internal sealed partial class GraphicsGameScene
     // The engine resolves the clip (PlayerActions) and, for the dressed avatar, starts the authored clip whose
     // duration replaces the procedural one, as the Babylon.js game does through BeginPlayerAction.
     private ActionClip? BeginAction(string name) =>
-        BrowserExports.BeginPlayerAction(name, "", _playerSkin is not null) is { Length: > 0 } json
-            ? System.Text.Json.JsonSerializer.Deserialize(json, PlayerActionJson.Default.ActionClip) : null;
+        _playerSession.BeginAction(name, null, _playerSkin is not null);
 
     // After the player's character frame: sends the markers the action crossed and ends it when the clip is over.
     private void AdvanceAction(double[] frame)

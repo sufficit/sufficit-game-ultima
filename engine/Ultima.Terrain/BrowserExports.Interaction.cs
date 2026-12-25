@@ -10,28 +10,14 @@ internal static partial class BrowserExports
         double partnerZ, double actionX, double actionZ, double distance, double delta) =>
         PlayerFacing.Yaw(yaw, x, z, listening, partnerX, partnerZ, actionX, actionZ, distance, delta);
 
-    private static readonly double[] SkinPlacementResult = new double[PlayerSkinPlacement.OutputSize];
-
     /// <summary>
     /// Dressed avatar placement and garment morph weights for a frame; see <see cref="PlayerSkinPlacement"/> for the
     /// inputs and the output layout.
     /// </summary>
     [JSExport]
     internal static double[] PlaceSkin(double[] posture, double support, double rootY, double floorOffset, double scaleY,
-        double height, double[] authored, double[] cloth)
-    {
-        PlayerSkinPlacement.Apply(posture, support, rootY, floorOffset, scaleY, height, authored, cloth, SkinPlacementResult);
-        // Airborne poses keep the skinned ankles following the continuous driver targets.
-        if (_player.Posture.Airborne && posture[2] < PlayerSkinPlacement.FootThreshold && posture[3] < PlayerSkinPlacement.FootThreshold)
-            SkinPlacementResult[3] = 1;
-        if (DragActive)
-        {
-            // Brace over the planted feet before the leg and palm solvers run.
-            SkinPlacementResult[1] -= height * .07;
-            SkinPlacementResult[2] += height * .105;
-        }
-        return SkinPlacementResult;
-    }
+        double height, double[] authored, double[] cloth) =>
+        _player.PlaceSkin(posture, support, rootY, floorOffset, scaleY, height, authored, cloth);
 
     private static readonly double[] PostureBlendResult = new double[PlayerPostureBlend.OutputSize];
 

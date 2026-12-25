@@ -43,6 +43,7 @@ internal sealed partial class GraphicsCharacterRig
 
     // Pitches last applied, which the posture blend starts from: torso, then shoulder, elbow, hip and knee per side.
     private readonly double[] _pitches = new double[9];
+    private readonly double[] _blended = new double[PlayerPostureBlend.OutputSize];
     private double _torsoY, _torsoZ;
 
     /// <summary>
@@ -52,7 +53,8 @@ internal sealed partial class GraphicsCharacterRig
     internal void Posture(double[] pose)
     {
         if (!HasAnatomy) return;
-        var result = BrowserExports.BlendPosture(pose, _pitches);
+        var result = _blended;
+        PlayerPostureBlend.Apply(pose, _pitches, result);
         _upper.Rotation = Euler(result[0], _torsoY, _torsoZ);
         // The carrying pose blends from these.
         _pitches[0] = result[0];

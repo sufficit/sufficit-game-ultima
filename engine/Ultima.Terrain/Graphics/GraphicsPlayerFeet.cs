@@ -13,15 +13,16 @@ namespace Ultima.Terrain.Graphics;
 [SupportedOSPlatform("browser")]
 internal sealed class GraphicsPlayerFeet
 {
+    private readonly PlayerSession _session;
     private readonly Node _actor, _visual;
     private readonly (Node Hip, Node Knee, Node Ankle, Node Driver, float Rise)[] _legs;
     private readonly double[] _input = new double[30];
 
-    private GraphicsPlayerFeet(Node actor, Node visual, (Node, Node, Node, Node, float)[] legs) =>
-        (_actor, _visual, _legs) = (actor, visual, legs);
+    private GraphicsPlayerFeet(PlayerSession session, Node actor, Node visual, (Node, Node, Node, Node, float)[] legs) =>
+        (_session, _actor, _visual, _legs) = (session, actor, visual, legs);
 
     /// <summary>Binds the legs while the skin is still in its bind pose; null when the skeleton lacks a leg joint.</summary>
-    internal static GraphicsPlayerFeet? Bind(Node actor, Node visual, GraphicsCharacterRig rig, double floorOffset)
+    internal static GraphicsPlayerFeet? Bind(PlayerSession session, Node actor, Node visual, GraphicsCharacterRig rig, double floorOffset)
     {
         var legs = new (Node, Node, Node, Node, float)[2];
         for (var i = 0; i < 2; i++)
@@ -34,7 +35,7 @@ internal sealed class GraphicsPlayerFeet
             var rise = Relative(ankle, actor).Translation.Y - (float)floorOffset - rig.AnkleRestHeight(i) + .020f * visual.Scale.Y;
             legs[i] = (hip, knee, ankle, rig.Ankle(i), rise);
         }
-        return new(actor, visual, legs);
+        return new(session, actor, visual, legs);
     }
 
     /// <summary>
@@ -55,7 +56,7 @@ internal sealed class GraphicsPlayerFeet
             Write(target, i * 15 + 9);
             (_input[i * 15 + 12], _input[i * 15 + 13], _input[i * 15 + 14]) = (Math.Sin(yaw), 0, Math.Cos(yaw));
         }
-        var solved = BrowserExports.SolvePlayerSkinLegs(_input, rootY, support, weight, delta);
+        var solved = _session.SolveSkinLegs(_input, rootY, support, weight, delta);
         _visual.Translation += new Vector3(0, (float)solved[12], 0);
         for (var i = 0; i < 2; i++)
         {

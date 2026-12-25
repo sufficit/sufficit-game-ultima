@@ -44,9 +44,9 @@ internal sealed partial class GraphicsGameScene
                 // The dressed avatar walks with the natural gait, as when the Babylon.js game binds it.
                 if (_playerSkin is not null)
                 {
-                    BrowserExports.UseNaturalGait();
-                    _playerFeet = GraphicsPlayerFeet.Bind(rig.Root, _playerSkin.Visual, rig, _packet.Body.FloorOffset);
-                    _playerPoses = new GraphicsPlayerPoses(_playerSkin);
+                    _playerSession.UseNaturalGait();
+                    _playerFeet = GraphicsPlayerFeet.Bind(_playerSession, rig.Root, _playerSkin.Visual, rig, _packet.Body.FloorOffset);
+                    _playerPoses = new GraphicsPlayerPoses(_playerSession, _playerSkin);
                     _playerFingers = GraphicsPlayerFingers.Bind(rig.Root, _playerSkin.Visual);
                     _playerRest = GraphicsPlayerRest.Bind(rig.Root, _playerSkin.Visual);
                     DressPlayer(rig);
@@ -62,10 +62,10 @@ internal sealed partial class GraphicsGameScene
         // floor they sat 3 cm low and the knees stayed bent.
         var support = PlayerStandingHeight;
         double[] posture = [_sim.Posture[1], _sim.Posture[2], _sim.Posture[3], _sim.Posture[4], _sim.Posture[6], _sim.Posture[7], _sim.Posture[8]];
-        var cloth = BrowserExports.AdvancePlayerOutfit(_sim.VelocityX, _sim.VelocityZ, _light[WorldLighting.Wind], _sim.Yaw, rig.Phase, delta, 0);
+        var cloth = _playerSession.AdvanceOutfit(_sim.VelocityX, _sim.VelocityZ, _light[WorldLighting.Wind], _sim.Yaw, rig.Phase, delta, 0);
         // Authored poses (dance, gestures, actions) advance with the player's action, if one is playing.
         _playerPoses?.Advance(delta, _action is { Duration: > 0 } action ? Math.Clamp(_actionElapsed / action.Duration, 0, 1) : -1);
-        var placed = BrowserExports.PlaceSkin(posture, support, PlayerRenderedHeight, body.FloorOffset, body.Height / 1.6803, body.Height,
+        var placed = _playerSession.PlaceSkin(posture, support, PlayerRenderedHeight, body.FloorOffset, body.Height / 1.6803, body.Height,
             _playerPoses?.Placement() ?? new double[5], cloth);
         // The skeleton is retargeted upright (last frame's lying pitch would otherwise be cancelled joint by joint),
         // at the gait's sway and the authored pelvis travel; a low posture tilts the whole body afterwards.
