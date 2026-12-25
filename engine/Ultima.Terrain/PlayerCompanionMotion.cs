@@ -4,12 +4,15 @@ internal static class PlayerCompanionMotion
 {
     internal readonly record struct Frame(double X, double Z, double Yaw, double Phase, double Distance);
 
+    /// <summary>Radius of the patrol circle around the home, in metres.</summary>
+    internal const double PatrolRadius = 1.4;
+
     internal static Frame Patrol(double x, double z, double yaw, double homeX, double homeZ, double phase, double delta)
     {
         phase = (phase + delta * 0.65) % Math.Tau;
         var (sin, cos) = Math.SinCos(phase);
-        var nextX = homeX + sin * 1.4;
-        var nextZ = homeZ + cos * 1.4;
+        var nextX = homeX + sin * PatrolRadius;
+        var nextZ = homeZ + cos * PatrolRadius;
         var nextYaw = Turn(yaw, phase + Math.PI / 2, 1 - Math.Exp(-7 * delta));
         return new(nextX, nextZ, nextYaw, phase, Distance(nextX - x, nextZ - z));
     }

@@ -10,6 +10,9 @@ internal static class WorldInteractionChecks
             WorldInteraction.Near(0, 0, 3.1, 0) && !WorldInteraction.Near(0, 0, 3.2, 0) && WorldInteraction.Near(1, 1, 3, 2));
         check("The garden rules keep Ultima's distances: 3.2 m to talk, 2 m to a lantern, a 36 m map",
             WorldRules.Current is { TalkRadius: 3.2, LanternReach: 2, LanternReachHeight: 2, MapRange: 36 });
+        check("The garden cast keeps Ultima's characters: the guide at (0, -14), the companion around (5, 0)",
+            WorldCast.Current is { GuideX: 0, GuideZ: -14, CompanionHomeX: 5, CompanionHomeZ: 0, PlayerModel: "character.villager",
+                GuideModel: "character.guardian", CompanionModel: "character.wanderer", PlayerSpeaker: "Você", CompanionSpeaker: "Andarilho" });
         check("The action button inspects a lantern, or an object when no NPC is near, and never while frozen",
             WorldInteraction.Inspects(false, true, true, false) && WorldInteraction.Inspects(false, false, false, true) &&
             !WorldInteraction.Inspects(false, false, true, true) && !WorldInteraction.Inspects(true, true, false, true));

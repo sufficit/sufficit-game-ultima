@@ -79,8 +79,8 @@ internal static partial class BrowserExports
         double px, double py, double pz, double gx, double gy, double gz, double wx, double wy, double wz)
     {
         _characters.Set(PlayerCharacterSpace.Player, px, py, pz);
-        _characters.Set(PlayerCharacterSpace.Guardian, gx, gy, gz);
-        _characters.Set(PlayerCharacterSpace.Wanderer, wx, wy, wz);
+        _characters.Set(PlayerCharacterSpace.Guide, gx, gy, gz);
+        _characters.Set(PlayerCharacterSpace.Companion, wx, wy, wz);
     }
 
     [JSExport]
@@ -231,11 +231,11 @@ internal static partial class BrowserExports
         double homeX, double homeZ, double heading)
     {
         var motion = PlayerCompanionMotion.Patrol(x, z, yaw, homeX, homeZ, heading, delta);
-        var allowed = _characters.Move(PlayerCharacterSpace.Wanderer, x, y, z, motion.X, motion.Z);
+        var allowed = _characters.Move(PlayerCharacterSpace.Companion, x, y, z, motion.X, motion.Z);
         var travelled = double.Hypot(allowed.X - x, allowed.Z - z);
         AnimateCharacterFrame(CompanionFrame, allowed.X, y, allowed.Z, motion.Yaw, phase, weight, clock, speech,
             0, 0, travelled, delta, nameLength, false, false, 0, 0, true, false, false);
-        _characters.Set(PlayerCharacterSpace.Wanderer, allowed.X, CompanionFrame[17], allowed.Z);
+        _characters.Set(PlayerCharacterSpace.Companion, allowed.X, CompanionFrame[17], allowed.Z);
         CompanionFrame[24] = allowed.X;
         CompanionFrame[25] = allowed.Z;
         CompanionFrame[26] = motion.Yaw;

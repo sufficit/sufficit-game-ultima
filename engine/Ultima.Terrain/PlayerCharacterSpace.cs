@@ -5,7 +5,7 @@ namespace Ultima.Terrain;
 
 internal sealed partial class PlayerCharacterSpace
 {
-    internal const int Player = -1, Guardian = -2, Wanderer = -3;
+    internal const int Player = -1, Guide = -2, Companion = -3;
 
     /// <summary>Characters within this horizontal distance of the player, in metres, take part in limb contacts.</summary>
     internal const double ContactRange = 4;
@@ -133,12 +133,12 @@ internal sealed partial class PlayerCharacterSpace
     internal double[] ResolveAnimatedContacts()
     {
         _corrections.Clear();
-        // A Guardiã é fixa. Resolve primeiro os remotos para preservar o apoio do jogador.
+        // O guia é fixo. Resolve primeiro os remotos para preservar o apoio do jogador.
         foreach (var (id, body) in _bodies)
         {
             if (id >= 0) ResolveAnimatedBody(id, body);
         }
-        if (_bodies.TryGetValue(Wanderer, out var wanderer)) ResolveAnimatedBody(Wanderer, wanderer);
+        if (_bodies.TryGetValue(Companion, out var companion)) ResolveAnimatedBody(Companion, companion);
         if (_bodies.TryGetValue(Player, out var player)) ResolveAnimatedBody(Player, player);
         return _corrections.Count == 0 ? [] : _corrections.ToArray();
     }

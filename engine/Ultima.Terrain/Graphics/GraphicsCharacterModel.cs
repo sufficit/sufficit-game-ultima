@@ -20,7 +20,7 @@ internal sealed class GraphicsCharacterModel
 
     internal GraphicsCharacterModel(ModelDescriptor descriptor, Dictionary<string, Material> materials, Material ink)
     {
-        Guardian = descriptor.Id == "character.guardian";
+        Robed = descriptor.Id == WorldCast.Current.GuideModel;
         foreach (var group in descriptor.Groups)
         {
             var material = Materials[group.Id] = materials.GetValueOrDefault(group.Material);
@@ -29,7 +29,7 @@ internal sealed class GraphicsCharacterModel
         Eye = Mark("eye", .023, .018, ink);
         Brow = Mark("brow", .038, .009, ink);
         Mouth = Mark("mouth", .048, .008, ink);
-        if (Guardian) return;
+        if (Robed) return;
         var pants = Materials.GetValueOrDefault("legs");
         var shirt = Materials.GetValueOrDefault("arm-left");
         Leg = Limb("leg", LegSegment, LegSegment + .085, LegRadius, pants);
@@ -38,7 +38,8 @@ internal sealed class GraphicsCharacterModel
         Shoe = ShoeMesh(LegRadius, Materials.GetValueOrDefault("shoes"));
     }
 
-    internal bool Guardian { get; }
+    /// <summary>Whether the body is a robe without articulated legs and arms: the guide's.</summary>
+    internal bool Robed { get; }
 
     /// <summary>The material of each descriptor group, for the articulated limbs that replace a group.</summary>
     internal Dictionary<string, Material?> Materials { get; } = new(StringComparer.Ordinal);

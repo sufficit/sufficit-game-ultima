@@ -320,7 +320,7 @@ WorldWaterFlowChecks.Run(Check);
 
 const double minimumGap = PlayerCharacterSpace.TorsoDepth * 2;
 var occupied = new PlayerCharacterSpace();
-occupied.Set(PlayerCharacterSpace.Guardian, 0, 0, 2);
+occupied.Set(PlayerCharacterSpace.Guide, 0, 0, 2);
 var blockedByActor = occupied.Move(PlayerCharacterSpace.Player, 0, 0, 0, 0, 6);
 Check("varredura impede atravessar personagem em alta velocidade",
     blockedByActor.Blocked && Math.Abs(blockedByActor.Z - (2 - minimumGap - 0.002)) < 1e-5);
@@ -333,7 +333,7 @@ var tangent = occupied.Move(PlayerCharacterSpace.Player, 0, 0, 1.65, 1, 2.15);
 Check("contato deixa avançar pela tangente", tangent.Blocked && tangent.X > 0.8);
 occupied.Set(PlayerCharacterSpace.Player, 0, 0, 0);
 occupied.SetHitboxes([
-    PlayerCharacterSpace.Guardian, 0.25, 0.40, 0, 0.07, 0, 0, 0, 0.35, 0, 0, 0, 0.07,
+    PlayerCharacterSpace.Guide, 0.25, 0.40, 0, 0.07, 0, 0, 0, 0.35, 0, 0, 0, 0.07,
     PlayerCharacterSpace.Player, 0.25, 0.40, 0, 0.07, 0, 0, 0, 0.35, 0, 0, 0, 0.07
 ]);
 var legsOnly = occupied.Move(PlayerCharacterSpace.Player, 0, 0, 0, 0, 3);
@@ -342,7 +342,7 @@ Check("duas malhas finas aproximam até o contato real de suas caixas",
 Check("partes desencontradas deixam passagem",
     !occupied.Move(PlayerCharacterSpace.Player, 0.2, 0, 0, 0.2, 3).Blocked);
 occupied.SetHitboxes([
-    PlayerCharacterSpace.Guardian, 0, .90, 0, 0, 0, -.23, 0, .79, 0, .17, 0, 0,
+    PlayerCharacterSpace.Guide, 0, .90, 0, 0, 0, -.23, 0, .79, 0, .17, 0, 0,
     PlayerCharacterSpace.Player, 0, .90, 0, .23, 0, 0, 0, .79, 0, 0, 0, .17
 ]);
 var sideBody = occupied.Move(PlayerCharacterSpace.Player, 0, 0, 0, 0, 3);

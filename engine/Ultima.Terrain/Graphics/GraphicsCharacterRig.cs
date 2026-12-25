@@ -23,13 +23,13 @@ internal sealed partial class GraphicsCharacterRig
     {
         Root = new Node(name);
         _pivots[Root] = Vector3.Zero;
-        _limbs = !model.Guardian;
-        var head = (float)(model.Guardian ? 1.7 * .075 : M.Height * .07);
-        var headBase = (float)(model.Guardian ? 1.7 * .82 : M.Height - 2 * head);
-        _upper = Joint("upper-body", Root, 0, model.Guardian ? 1.7 * .52 : M.HipHeight);
+        _limbs = !model.Robed;
+        var head = (float)(model.Robed ? 1.7 * .075 : M.Height * .07);
+        var headBase = (float)(model.Robed ? 1.7 * .82 : M.Height - 2 * head);
+        _upper = Joint("upper-body", Root, 0, model.Robed ? 1.7 * .52 : M.HipHeight);
         _head = Joint("head-pivot", _upper, 0, headBase);
         _eyes = Joint("eye-pivot", _head, 0, headBase + 1.1 * head);
-        if (model.Guardian)
+        if (model.Robed)
         {
             foreach (var side in new[] { -1, 1 }) Hang(_eyes, "eye", model.Eye, new(side * head * .36f, 0, head * .94f));
         }

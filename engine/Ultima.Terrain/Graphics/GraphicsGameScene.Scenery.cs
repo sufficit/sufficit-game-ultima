@@ -15,7 +15,8 @@ internal sealed partial class GraphicsGameScene
     private readonly Dictionary<string, double[]> _firstScatter = new(StringComparer.Ordinal);
 
     // The garden guide stands at the default environment's position; only tree and workshop scatters read it.
-    private const double GuideX = 0, GuideZ = -14;
+    private static double GuideX => WorldCast.Current.GuideX;
+    private static double GuideZ => WorldCast.Current.GuideZ;
 
     private readonly List<GraphicsScatterSet> _scatters = [];
     private readonly HashSet<string> _collected = new(StringComparer.Ordinal);

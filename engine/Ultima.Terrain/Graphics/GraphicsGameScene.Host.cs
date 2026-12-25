@@ -17,7 +17,7 @@ internal sealed partial class GraphicsGameScene
 
     /// <summary>
     /// Freezes the player's movement while a conversation or a window is open; JSON [frozen, speaker], where the
-    /// speaker ("Andarilho", otherwise the Guardian) names the dialogue partner the characters turn to.
+    /// speaker (WorldCast.CompanionSpeaker, otherwise the guide) names the dialogue partner the characters turn to.
     /// </summary>
     internal void SetFrozen(string json)
     {
@@ -25,18 +25,18 @@ internal sealed partial class GraphicsGameScene
         var values = document.RootElement;
         _sim.Frozen = values.ValueKind == JsonValueKind.Array && values.GetArrayLength() > 0 && values[0].ValueKind == JsonValueKind.True;
         var speaker = _sim.Frozen && values.GetArrayLength() > 1 && values[1].ValueKind == JsonValueKind.String ? values[1].GetString() : null;
-        _partner = string.IsNullOrEmpty(speaker) ? null : speaker == "Andarilho" ? "wanderer" : "npc";
+        _partner = string.IsNullOrEmpty(speaker) ? null : speaker == WorldCast.Current.CompanionSpeaker ? "wanderer" : "npc";
         BrowserExports.StopPlayer();
         if (_sim.Frozen) BrowserExports.ClearPlayerInput(true);
     }
 
-    /// <summary>A spoken line animates its speaker's mouth; JSON [speaker, text length], "Você" being the player.</summary>
+    /// <summary>A spoken line animates its speaker's mouth; JSON [speaker, text length], WorldCast.PlayerSpeaker being the player.</summary>
     internal void Speak(string json)
     {
         using var document = JsonDocument.Parse(json);
         var values = document.RootElement;
         if (values.ValueKind != JsonValueKind.Array || values.GetArrayLength() < 2) return;
-        var node = values[0].GetString() == "Você" ? _player : _partner == "wanderer" ? _wanderer : _partner == "npc" ? _guardian : null;
+        var node = values[0].GetString() == WorldCast.Current.PlayerSpeaker ? _player : _partner == "wanderer" ? _wanderer : _partner == "npc" ? _guardian : null;
         if (node is not null && _rigs.TryGetValue(node, out var rig)) rig.Speech = Math.Clamp(values[1].GetDouble() * .038, .65, 3.2);
     }
 

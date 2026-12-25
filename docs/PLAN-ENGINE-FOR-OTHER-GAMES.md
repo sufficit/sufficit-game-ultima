@@ -79,7 +79,7 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
 
 | Group | Files | Exports | Side | What ties it to Ultima |
 |---|---|---|---|---|
-| `Player*` | 86 | 0 | Engine | `PlayerCharacterSpace` names the Guardian and the wanderer |
+| `Player*` | 86 | 0 | Engine | `PlayerCharacterSpace` reserves ids for one guide and one companion |
 | `Terrain*` | 19 | 0 | Engine | `TerrainScatterPlan` reads its limits from the game's `WorldScenery` |
 | `World*` | 39 | 0 | Mixed | The content files listed below |
 | `app/Terrain` | 8 | 0 | Mixed | `TerrainPalette.Geology` fixes the garden's water level; the server compiles it too |
@@ -96,8 +96,10 @@ methods. "Mixed" means a general rule and Ultima's data share the file.
 - Rules: the talking distance, the lantern reach, the map range and the
   collection messages are in `WorldGardenRules`, read through `WorldRules`.
   `WorldLanterns` still takes its ranges from the lantern model.
-- Scene: the character ids in `GraphicsGameScene.Characters` and
-  `GraphicsCharacterModel`, and the lantern and bush files.
+- Characters: the models, places and dialogue names of the player, the guide
+  and the companion are in `WorldGardenCast`, read through `WorldCast`. The
+  scene still draws exactly one guide and one companion.
+- Scene: the lantern and bush files.
 
 `WorldItemCatalog.Current` still defaults to the garden's items. That reference
 goes away when the content becomes its own project and supplies the catalog.

@@ -11,7 +11,8 @@ internal sealed partial class GraphicsGameScene
     // Character bodies from the C# model descriptors, on the joints of GraphicsCharacterRig and posed by the engine's
     // character frames. The player takes the villager, remote players and the wandering companion the wanderer, and
     // the Guardian stands at the guide point with her marker ring.
-    private const double WandererHomeX = 5, WandererHomeZ = 0, WandererRadius = 1.4;
+    private static double WandererHomeX => WorldCast.Current.CompanionHomeX;
+    private static double WandererHomeZ => WorldCast.Current.CompanionHomeZ;
     // Body names: the engine varies each character's blink by the length of its name (PlayerPose.Animate), so the
     // lengths passed to it come from these constants instead of the renderer's nullable Node.Name.
     private const string PlayerName = "player", GuideName = "npc", WandererName = "wanderer";
@@ -25,7 +26,7 @@ internal sealed partial class GraphicsGameScene
     private Node? _guardian, _wanderer;
     // The player's resolved body and anatomy joints (ConfigurePlayer), for the player's rig.
     private PlayerBodyFrame _packet;
-    private double _wandererX = WandererHomeX, _wandererZ = WandererHomeZ + WandererRadius, _wandererYaw = Math.PI / 2, _wandererHeading;
+    private double _wandererX = WandererHomeX, _wandererZ = WandererHomeZ + PlayerCompanionMotion.PatrolRadius, _wandererYaw = Math.PI / 2, _wandererHeading;
     private double _wandererY = double.NaN;
 
     /// <summary>Characters drawn with a body from a model descriptor, for the measurement probe.</summary>
@@ -42,21 +43,21 @@ internal sealed partial class GraphicsGameScene
         var model = _bodies[descriptor.Id] = new GraphicsCharacterModel(descriptor, materials, _faceInk);
         switch (descriptor.Id)
         {
-            case "character.villager":
+            case var id when id == WorldCast.Current.PlayerModel:
                 if (_player is not null) _player = Rebody(_player, PlayerName, model, new GraphicsCharacterRig(PlayerName, model, _packet.Body, _packet.Anatomy));
                 break;
-            case "character.wanderer":
-                foreach (var (id, remote) in _remotes.ToArray())
+            case var id when id == WorldCast.Current.CompanionModel:
+                foreach (var (remoteId, remote) in _remotes.ToArray())
                 {
-                    var node = Rebody(remote.Node, RemoteName(id), model);
-                    _remotes[id] = (remote.Serial, node);
+                    var node = Rebody(remote.Node, RemoteName(remoteId), model);
+                    _remotes[remoteId] = (remote.Serial, node);
                     _remoteNodes[remote.Serial] = node;
                 }
                 if (_interior is not null) break;
                 _wanderer = Body(WandererName, model);
                 PlaceCharacters();
                 break;
-            case "character.guardian" when _interior is null:
+            case var id when id == WorldCast.Current.GuideModel && _interior is null:
                 _guardian = Body(GuideName, model);
                 var ring = new Material { Name = "npc-marker", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(.95f, .75f, .2f), MetallicFactor = 0, RoughnessFactor = 1 };
                 Scene.Add(new Node("npc-marker")
@@ -77,7 +78,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     // The body a remote player shows: the wanderer model once it arrived, a stand-in in the wanderer's colours until then.
-    private Node RemoteBody(string id) => _bodies.TryGetValue("character.wanderer", out var model)
+    private Node RemoteBody(string id) => _bodies.TryGetValue(WorldCast.Current.CompanionModel, out var model)
         ? Body(RemoteName(id), model)
         : Body(RemoteName(id), StandInModel(GraphicsStandIn.Wanderer(Humanoid.ResolveBody(null))));
 
@@ -128,7 +129,7 @@ internal sealed partial class GraphicsGameScene
         if (_player is not null)
         {
             // The villager when its package is already here, otherwise the stand-in rebuilt for the new body.
-            var model = _bodies.TryGetValue("character.villager", out var villager) ? villager : StandInModel(GraphicsStandIn.Villager(_packet.Body));
+            var model = _bodies.TryGetValue(WorldCast.Current.PlayerModel, out var villager) ? villager : StandInModel(GraphicsStandIn.Villager(_packet.Body));
             _player = Rebody(_player, PlayerName, model, new GraphicsCharacterRig(PlayerName, model, _packet.Body, _packet.Anatomy));
         }
         if (_guardian is not null || _wanderer is not null) PlaceCharacters();
