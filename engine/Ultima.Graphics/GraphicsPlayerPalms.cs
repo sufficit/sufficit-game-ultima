@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Versioning;
 using Sufficit.Graphics;
 
 namespace Ultima.Terrain.Graphics;
@@ -7,6 +8,7 @@ namespace Ultima.Terrain.Graphics;
 /// Rests the drawn palms on two points of a load: the body leans when the arms are too short, then each arm bends to
 /// its point. Bones come from the avatar when it has them and from the rig otherwise. Reserves no memory per frame.
 /// </summary>
+[SupportedOSPlatform("browser")]
 internal sealed class GraphicsPlayerPalms
 {
     // Shoulder, elbow, palm, goal and elbow pole of each arm, in engine space.
