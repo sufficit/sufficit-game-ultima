@@ -88,7 +88,7 @@ internal sealed partial class GraphicsGameScene
             pixels = TerrainGroundComposer.Compose(pixels, PaletteTexels + 2 * PaletteGutter, _groundTiles, _tileSize,
                 GroundMaterials, size, origin, metresPerTexel);
         }
-        var image = new Image { Name = $"palette-{cx}-{cz}", MimeType = "image/png", Data = TerrainPng.Encode(pixels, size, size) };
+        var image = Image.FromPixels(size, size, pixels.AsSpan(0, size * size * 4), name: $"palette-{cx}-{cz}");
         var texture = new Texture
         {
             Name = image.Name,

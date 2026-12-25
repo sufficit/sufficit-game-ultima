@@ -44,7 +44,7 @@ internal sealed partial class GraphicsGameScene
         _ripples ??= new Texture
         {
             Name = "water-ripples",
-            Image = new Image { Name = "water-ripples", MimeType = "image/png", Data = TerrainPng.Encode(TerrainSceneryTextures.Water(WaterTextureSize), WaterTextureSize, WaterTextureSize) },
+            Image = Image.FromPixels(WaterTextureSize, WaterTextureSize, TerrainSceneryTextures.Water(WaterTextureSize), name: "water-ripples"),
         };
         var repeat = (float)(2 * radius / WaterPeriod);
         var material = new Material

@@ -111,7 +111,8 @@ internal static class GraphicsModelBuilder
             _ => null,
         };
         if (pixels is null) return material;
-        var image = new Image { Name = def.Texture, MimeType = "image/png", Data = TerrainPng.Encode(pixels, TextureSize, TextureSize) };
+        // Bark and rock carry their height map after the colours, which the texture does not use.
+        var image = Image.FromPixels(TextureSize, TextureSize, pixels.AsSpan(0, TextureSize * TextureSize * 4), name: def.Texture);
         material.BaseColorTexture = new TextureReference
         {
             Texture = new Texture { Name = def.Texture, Image = image },

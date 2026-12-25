@@ -66,7 +66,7 @@ internal sealed partial class GraphicsGameScene
                     (pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]) = ((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
             }
         }
-        var image = new Image { Name = "label-" + text, MimeType = "image/png", Data = TerrainPng.Encode(pixels, width, height) };
+        var image = Image.FromPixels(width, height, pixels, name: "label-" + text);
         return LabelPlane(image, worldWidth ?? tall * width / height, tall);
     }
 
