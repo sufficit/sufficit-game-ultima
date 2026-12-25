@@ -25,7 +25,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     // The solids around the held object, which the engine checks before moving it; nothing to check at rest.
-    private double[] SolidsAroundDrag()
+    private ReadOnlySpan<double> SolidsAroundDrag()
     {
         if (_held is not { Drag: { } drag, Item: var item }) return [];
         var place = item.Set.Current.Translation(item.Index);

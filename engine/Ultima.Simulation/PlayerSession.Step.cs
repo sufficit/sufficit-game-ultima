@@ -10,7 +10,7 @@ internal sealed partial class PlayerSession
     /// <paramref name="obstacles"/> are the solids around the held object.
     /// </summary>
     internal double[] Step(WorldGround world, PlayerSimulation body, PlayerDrag? drag, double forwardX, double forwardZ, double delta,
-        bool tunnels, double[] obstacles)
+        bool tunnels, ReadOnlySpan<double> obstacles)
     {
         if (drag is null) return Walk(world, body, forwardX, forwardZ, delta, tunnels);
         if (drag.Holds(body, CanHandleCarry)) DragLoad(world, body, drag, forwardX, forwardZ, delta, tunnels, obstacles);
@@ -27,7 +27,7 @@ internal sealed partial class PlayerSession
     /// in <see cref="PlayerDrag.Step"/>, and the palms' new places in <see cref="PlayerDrag.Palms"/> after a slide.
     /// </summary>
     private void DragLoad(WorldGround world, PlayerSimulation body, PlayerDrag drag, double forwardX, double forwardZ, double delta,
-        bool tunnels, double[] obstacles)
+        bool tunnels, ReadOnlySpan<double> obstacles)
     {
         var frame = MoveDrag(world, body.X, body.HeightOnGround(world), body.Z, drag.X, drag.Z, drag.Yaw, drag.HalfX, drag.HalfZ,
             drag.Height, drag.Y + drag.Bottom, forwardX, forwardZ, body.Input[0] + body.Input[2], body.Input[1] + body.Input[3],

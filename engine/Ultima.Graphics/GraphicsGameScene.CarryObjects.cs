@@ -99,15 +99,24 @@ internal sealed partial class GraphicsGameScene
         return met is not { } hit || ScatterOf(hit.Node) == item.Set && hit.Instance == item.Index;
     }
 
+    private readonly List<double> _solidBounds = [];
+
     // World bounds (engine x, z and height ranges) of the solid objects touching a rectangle, without the held copy.
-    private double[] SolidBounds(double x, double z, double halfX, double halfZ)
+    // The answer is reused by the next call: a drag asks every frame.
+    private ReadOnlySpan<double> SolidBounds(double x, double z, double halfX, double halfZ)
     {
-        var values = new List<double>();
+        var values = _solidBounds;
+        values.Clear();
         void Add(ObstacleShape shape, Vector3 translation, Quaternion rotation, Vector3 scale)
         {
             var (min, max) = shape.WorldBounds(translation, rotation, scale);
-            if (min.X < x + halfX && max.X > x - halfX && -max.Z < z + halfZ && -min.Z > z - halfZ)
-                values.AddRange([min.X, max.X, -max.Z, -min.Z, min.Y, max.Y]);
+            if (min.X >= x + halfX || max.X <= x - halfX || -max.Z >= z + halfZ || -min.Z <= z - halfZ) return;
+            values.Add(min.X);
+            values.Add(max.X);
+            values.Add(-max.Z);
+            values.Add(-min.Z);
+            values.Add(min.Y);
+            values.Add(max.Y);
         }
         foreach (var set in _scatters)
         {
@@ -122,6 +131,6 @@ internal sealed partial class GraphicsGameScene
         }
         foreach (var (node, shape) in _placementShapes)
             if (node.Visible && _placements.ContainsValue(node)) Add(shape, node.Translation, node.Rotation, node.Scale);
-        return [.. values];
+        return System.Runtime.InteropServices.CollectionsMarshal.AsSpan(values);
     }
 }

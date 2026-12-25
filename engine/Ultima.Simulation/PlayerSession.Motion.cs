@@ -20,7 +20,7 @@ internal sealed partial class PlayerSession
     /// <summary>One step with the gripped load; see <see cref="WorldDragSession"/> for the layout.</summary>
     internal double[] MoveDrag(WorldGround world, double x, double y, double z, double objectX, double objectZ, double objectYaw,
         double halfX, double halfZ, double height, double bottom, double fx, double fz, double inputX, double inputZ,
-        double delta, bool tunnels, double[] obstacles)
+        double delta, bool tunnels, ReadOnlySpan<double> obstacles)
     {
         (fx, fz) = Forward(fx, fz);
         return Drag.Move(Movement, Posture, world.Surface, world.Volumes, world.Palette, Body.KneeHeight, x, y, z,

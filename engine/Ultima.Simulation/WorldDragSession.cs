@@ -68,7 +68,7 @@ internal sealed class WorldDragSession
     internal double[] Move(PlayerMovement movement, PlayerPosture posture, TerrainSurface surface, TerrainVolumes volumes,
         TerrainPalette palette, double kneeHeight, double x, double y, double z, double objectX, double objectZ, double objectYaw,
         double halfX, double halfZ, double height, double bottom, double fx, double fz, double inputX, double inputZ,
-        double delta, bool tunnels, double[] obstacles)
+        double delta, bool tunnels, ReadOnlySpan<double> obstacles)
     {
         Array.Clear(_result);
         Array.Clear(_impact);

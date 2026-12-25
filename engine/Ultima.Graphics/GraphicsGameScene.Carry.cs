@@ -160,7 +160,7 @@ internal sealed partial class GraphicsGameScene
         var item = held.Item;
         var site = WorldCarry.DropSite(_sim.X, _sim.Z, _sim.Yaw, item.HalfX, item.HalfZ);
         var solids = SolidBounds(site[0], site[1], site[3], site[4]);
-        if (!PlayerSession.PutDown(carry, _world.Ground, site, PlayerHeightOnGround, _packet.Body.KneeHeight, solids))
+        if (!PlayerSession.PutDown(carry, _world.Ground, site, PlayerHeightOnGround, _packet.Body.KneeHeight, solids.ToArray()))
         {
             Notice("Não há espaço para colocar o objeto aqui.");
             return;
