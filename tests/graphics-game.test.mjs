@@ -77,6 +77,13 @@ test('the game page reports the CSS size, the native ratio and the scene scale f
     assert.deepEqual(page.sent.slice(5).map((message) => message.type), ['settings'], 'an unchanged scale resizes nothing');
 });
 
+test('the mechanics the environment states reach the worker', async (t) => {
+    const page = await openPage(t);
+    page.scene.start(canvas(), { invokeMethodAsync() {} }, true, {}, 0, '', '', 511, '{"carry":false}');
+    assert.equal(page.sent[0].mechanics, '{"carry":false}');
+    page.answer({ type: 'ready' }); // Ends the start, whose time limit would keep the process open.
+});
+
 test('the standalone scene page starts at the native ratio', async (t) => {
     const page = await openPage(t);
     page.scene.start(canvas(), { invokeMethodAsync() {} });

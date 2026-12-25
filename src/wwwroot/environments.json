@@ -5,6 +5,7 @@
       "id": "garden",
       "name": "Jardim",
       "description": "Clareira, trilhas e oficina do mundo",
+      "mechanics": { "carry": true, "guide": true, "companion": true },
       "terrain": {
         "halfSize": 400,
         "spawn": {
@@ -26,6 +27,7 @@
       "id": "office",
       "name": "Escritório",
       "description": "Recepção, área de trabalho e sala de reunião",
+      "mechanics": { "carry": false, "guide": false, "companion": false },
       "scene": {
         "camera": {
           "alpha": -1.91637,

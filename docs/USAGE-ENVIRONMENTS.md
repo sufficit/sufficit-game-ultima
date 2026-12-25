@@ -32,6 +32,12 @@ settings or an object scene. The latter specifies camera, background, geometry,
 and optional stations. A scene may also declare walking bounds, a spawn point,
 solid furniture, material finishes, signs, and lights. Add another record to make it selectable in **Ambientes**.
 `defaultEnvironment` names the one the first page opens: terrain or a scene.
+The optional `mechanics` object turns on `carry` (loose objects), `guide` (the
+Guardian) and `companion` (the wanderer) for that environment. One left out of
+the object is off. Without the object, terrain has all three and a scene has
+none. Only the Sufficit.Graphics renderer reads it. The guide and the companion
+still stand at their garden positions, and the scene page does not load the
+guide's model, so these switches are useful in terrain environments for now.
 Use `solid: true` on visible boxes for ordinary collision and low step
 support. The optional `scene.colliders` array adds invisible
 movement barriers with center `x, y, z` and `width, height, depth` in metres.

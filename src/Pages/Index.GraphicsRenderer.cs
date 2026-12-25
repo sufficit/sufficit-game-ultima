@@ -25,10 +25,10 @@ public partial class Index
     // Starts the renderer chosen: Babylon.js through window.game, or the Graphics scene.
     private async Task<bool> StartEngineAsync(Ultima.Environments.EnvironmentDefinition environment, Ultima.Models.Core.HumanoidProfile? profile) =>
         await UseGraphicsRendererAsync()
-            ? await StartGraphicsRendererAsync(environment.Id, profile)
+            ? await StartGraphicsRendererAsync(environment, profile)
             : await JS.InvokeAsync<bool>("game.init", "game-canvas", _bridge, _modelsRef, environment.Id, environment.Terrain, null, profile, _liveGraphics.ToInterop());
 
-    private async Task<bool> StartGraphicsRendererAsync(string environment, Ultima.Models.Core.HumanoidProfile? profile)
+    private async Task<bool> StartGraphicsRendererAsync(Ultima.Environments.EnvironmentDefinition environment, Ultima.Models.Core.HumanoidProfile? profile)
     {
         var module = _graphicsModule!;
         Live.View = new GraphicsWorldView((kind, json) => module.InvokeVoidAsync("world", kind, json));
@@ -39,8 +39,8 @@ public partial class Index
         _graphicsHost = DotNetObjectReference.Create(new GraphicsHost(_bridge!.Value));
         try
         {
-            await module.InvokeVoidAsync("startHost", "game-canvas", _graphicsHost, _bridge, environment,
-                _liveGraphics.ViewportScale, _liveGraphics.GraphicsRendererLevels());
+            await module.InvokeVoidAsync("startHost", "game-canvas", _graphicsHost, _bridge, environment.Id,
+                _liveGraphics.ViewportScale, _liveGraphics.GraphicsRendererLevels(), "", "", environment.MechanicsJson());
         }
         catch (JSException error)
         {

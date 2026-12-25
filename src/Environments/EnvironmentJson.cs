@@ -3,10 +3,12 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 using Ultima.Models.Core;
+using Ultima.Terrain;
 
 namespace Ultima.Environments;
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(EnvironmentCatalog))]
 [JsonSerializable(typeof(SceneSettings))]
+[JsonSerializable(typeof(WorldMechanics))]
 internal sealed partial class EnvironmentJson : JsonSerializerContext;

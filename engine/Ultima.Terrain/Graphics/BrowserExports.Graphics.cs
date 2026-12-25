@@ -16,18 +16,22 @@ internal static partial class BrowserExports
     /// <paramref name="hostModuleUrl"/> is the absolute URL of the library's worker host module.
     /// <paramref name="lampScale"/> and <paramref name="lampDayRatio"/> override the garden lanterns' light while
     /// calibrating; NaN keeps the scene's defaults. <paramref name="features"/> are the player's switches (GraphicsFeatures).
+    /// <paramref name="mechanics"/> is the set the environment states; empty keeps the set of its kind (garden or room).
     /// </summary>
     [JSExport]
     internal static async Task StartGraphics(JSObject canvas, string hostModuleUrl, double width, double height, double pixelRatio,
         bool gpuTiming, string assetBase, double epochMs, string authoredScene, string profile, double lampScale, double lampDayRatio,
-        int features)
+        int features, string? mechanics)
     {
         var authored = authoredScene.Length == 0 ? null :
             JsonSerializer.Deserialize(authoredScene, EnvironmentJson.Default.SceneSettings);
         if (authoredScene.Length > 0 && authored?.IsValid() != true)
             throw new InvalidDataException("Invalid authored environment.");
-        // The environment chooses the mechanics: an authored room has its own, the open world has the garden's.
-        WorldContent.Use(authored is null ? WorldGardenContent.Create() : WorldRoomContent.Create());
+        // The environment names its mechanics; one that names none takes the room's set or the garden's.
+        var content = authored is null ? WorldGardenContent.Create() : WorldRoomContent.Create();
+        if (!string.IsNullOrEmpty(mechanics))
+            content = content with { Mechanics = JsonSerializer.Deserialize(mechanics, EnvironmentJson.Default.WorldMechanics) ?? content.Mechanics };
+        WorldContent.Use(content);
         var scene = new GraphicsGameScene(_world, _player, authored) { AssetBase = assetBase };
         if (double.IsFinite(epochMs)) scene.WorldEpochMs = epochMs;
         if (double.IsFinite(lampScale)) scene.LampScale = (float)lampScale;

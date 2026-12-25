@@ -55,11 +55,12 @@ numbers, so it stays unproven until every row has a result on named hardware.
 4. In progress. **Office states.** Blockers 4 and 5 are published. The `office-cast` browser scenario passed on the
    Graphics scene with emulated WebGPU (run 51813734929, 2026-12-25): it proves the label over the desk and its
    time, not the look or the stance of each state.
-5. In progress. **Mechanics per situation.** `WorldMechanics` states carrying, the guide and the companion. The
-   Graphics scene takes the garden's set in the open world and the room's set in an authored room. Rooms still
-   share one set; the content is still one value per program, replaced when the scene starts. Babylon.js is unchanged.
+5. In progress. **Mechanics per situation.** `WorldMechanics` states carrying, the guide and the companion. Each
+   environment names its own set in the catalog (`mechanics`); one that names none takes the garden's or the room's.
+   Items, rules, characters and their places are still the garden's in every room. The content is still one value per
+   program, replaced when the scene starts. Babylon.js ignores `mechanics`.
 
-Next action: finish checkpoint 5 (the environment names its own mechanics), and see checkpoint 4 on a real GPU.
+Next action: let an environment place its own guide and companion, and see checkpoint 4 on a real GPU.
 
 ## Friction run (2026-12-25)
 
