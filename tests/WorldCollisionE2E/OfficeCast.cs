@@ -89,6 +89,7 @@ internal static partial class OfficeCast
                 game.setCast(officeCast);
             }, { once:true });
             """);
+        await LightenSceneAsync(page);
         await page.GotoAsync(office.Uri.AbsoluteUri, new() { WaitUntil = WaitUntilState.DOMContentLoaded });
         var build = await CheckBuildAsync(page);
         await WaitAsync(async () => await page.EvaluateAsync<bool>("async graphics => (await game.coreId() === 'graphics') === graphics && !!await game.coreId()", GraphicsRenderer),
