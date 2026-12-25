@@ -1,9 +1,10 @@
-# The engine as a base for other games
+# One game, several mechanics
 
-Objective: make Ultima's engine something another game can be built on, by an
-agent, through code and through the API, and prove it with a second small game.
-The maintainer stated on 2026-11-30 that this is the project's main purpose:
-an easy and efficient engine for other games, built with AI and via API.
+Objective: Ultima is a single game whose engine runs a different set of
+mechanics for each kind of situation, such as exploring the garden or walking
+through an office of AI agents. The maintainer decided on 2026-12-25 that there
+is no second game and no second repository. This replaces the 2026-11-30 goal of
+an engine for other games.
 
 ## Where it stands (measured 2026-12-01)
 
@@ -15,23 +16,22 @@ an easy and efficient engine for other games, built with AI and via API.
   browser side calls 138 of them from 9,117 lines of JavaScript in 48 files.
 - 22 engine files name the garden or the Guardian. Movement, pose, camera and
   contacts do not; terrain content, scatter and world rules do.
-- It is source in this repository, not a package. Another game has to copy it.
+- It is source in this repository, not a package.
 - The HTTP API is the garden's: sessions, map, edits, events, commands, the
   character body and the Guardian dialogue. There is no route to define a game:
   entities, rules, goals, characters.
 - The renderer is moving from Babylon.js to Sufficit.Graphics
   ([plan](PLAN-GRAPHICS-RENDERER.md)), and JavaScript logic is moving to C#
-  ([plan](PLAN-JS-REMAINDER.md)). Both reduce what a second game has to copy.
+  ([plan](PLAN-JS-REMAINDER.md)).
 
 ## Acceptance criteria
 
-1. A second game, in its own repository, runs on the engine without copying
-   engine source: it references packages or a submodule with a stated boundary.
-2. An agent with the `game-development` skill builds that game from a one
-   paragraph brief. The record lists every point where it stopped or guessed.
-3. The game defines its own world, rules and characters through documented
-   entry points, in C# or through the API, not by editing engine files.
-4. Ultima itself runs on the same boundary, with its content outside it.
+1. The garden and the office run in the same build and the same site, and the
+   player can go from one to the other.
+2. Each situation states its own mechanics, rules and characters; adding one
+   does not edit the others.
+3. Mechanics that situations share (walking, camera, collision, network) exist once.
+4. The engine keeps the measures below in every situation.
 
 ## Measures of "best and most efficient" (2026-12-25)
 
@@ -40,7 +40,7 @@ numbers, so it stays unproven until every row has a result on named hardware.
 
 | Measure | Target | How it is measured | State |
 |---|---|---|---|
-| Frame time | 16.7 ms or less at p95 | [Desktop benchmark](USAGE-DESKTOP-BENCHMARK.md), same scene and window; the `?gpuTiming=1` panel shows the p95 of the scene's last 600 frames, timed where the scene draws, and the page's | No scene p95 yet on the owner's GTX 1050 Ti. On 2026-12-25 (`04c18d5`, still scene, 1536x730, shadows on) it averaged 60 fps with 14.8 to 17.3 ms of GPU time |
+| Frame time | 16.7 ms or less at p95 | [Desktop benchmark](USAGE-DESKTOP-BENCHMARK.md), same scene and window; the `?gpuTiming=1` panel shows the p95 of the scene's last 600 frames, timed where the scene draws, and the page's | 16.8 ms on the owner's GTX 1050 Ti on 2026-12-25 (still scene, 1536x674, shadows and light fog on), 0.1 ms over the target; the page's own p95 was 109.5 ms, cause unknown; movement not measured. Earlier that day (`04c18d5`, still scene, 1536x730, shadows on) it averaged 60 fps with 14.8 to 17.3 ms of GPU time |
 | Memory reserved by the simulation step | 0 bytes per frame | `EngineFrameBudgetChecks`, `PlayerStepBudgetChecks`, `CharacterRigBudgetChecks`, `CharacterSkinBudgetChecks`, `WorldDragSessionChecks`, `WorldTileWindowChecks` and `WorldFramePaceChecks`, on every CI run | Core classes, the walking player's whole step, the drag step, the search for the next ground or grass tile, the scene's character rig and the player's dressed avatar covered; the rest of the scene is not |
 | Same input, same result | Identical body on every frame | `PlayerReplayChecks`, on every CI run | Walk, run, turn and jump over the generated relief, within one process and with the same jump seed; other machines and dragging are not compared |
 | Simulation without a renderer | No renderer type in the player's step | Code review of the step | Walk or drag choice, facing, gait, support, jump, camera and the held object run in the engine; the scene measures palms and obstacles |
@@ -48,52 +48,28 @@ numbers, so it stays unproven until every row has a result on named hardware.
 
 ## Checkpoints
 
-1. Proposed 2026-12-25. **Boundary.** The [table and project split](#boundary-proposed-2026-12-25)
-   below come from a scan of names, asset ids and declared types. The compiler
-   has not confirmed them; checkpoint 3 does.
-2. Done 2026-12-25 by reading only, on `c2f797a`. **Friction run.** An agent
-   followed the brief below through the code without building anything. Output:
-   the [ordered blockers](#friction-run-2026-12-25).
-3. Pending. **Split.** Move the engine side into its own project, with Ultima's
-   content in a second one that depends on it. No behaviour change; RulesSmoke
-   and the browser scenarios stay green.
-4. Pending. **Entry points.** Replace the content the engine assumes (the
-   garden catalog, the scatter, the Guardian) with registration: a game supplies
-   its environment, assets, characters and rules.
-5. Pending. **Distribution.** Publish the engine side as packages, as
-   Sufficit.Graphics is, or document the submodule path if packages are not
-   wanted yet.
-6. Pending. **Second game.** Repeat the friction run against the split engine
-   and ship the result as a public demonstration.
-7. Pending. **API.** Decide with the maintainer which game definition belongs
-   in the HTTP API (for agents working remotely) and which stays in code.
+1. Done 2026-12-25 by reading only, on `c2f797a`: the [friction run](#friction-run-2026-12-25).
+2. Done 2026-12-25: public content contract (`f768c7a`). Choosing the content
+   at build time (`38829ba`) was reverted unpublished: it served a second game.
+3. In progress. **Open a situation directly.** `?world=office` opens the office.
+4. Pending. **Office states.** Blockers 4 and 5 of the friction run.
+5. Pending. **Mechanics per situation.** `WorldContent.Current` is one value for
+   the whole program. List what the garden and the office each need, then let
+   the environment choose it.
 
-Next action: blocker 4 of the friction run. Checkpoint 6 still needs the
-maintainer to say where the game's repository lives and who may see it.
+Next action: test checkpoint 3, then blocker 4.
 
 ## Friction run (2026-12-25)
 
-A game made only of data (an authored scene and a cast) gets as far as the
-characters' states, with the garden still built in. A game with its own C#
-content stopped at its first type. Blockers, by how early they stop the work:
+Made for the former second-game goal. What still matters to the single game:
 
-1. **No engine type was public.** Now the content contract is: `WorldContent`
-   and `Use`, `WorldItemCatalog`, `WorldItem`, `WorldItemBlocking`, `WorldRules`,
-   `WorldCast`, `WorldScenery` and `WorldScatterLimits`. `Ultima.Content` lost its
-   access to the engine's internals, so the compiler checks that this is enough.
-2. **The executable always registered the garden.** Now the build picks the content:
-   `-p:UltimaContentProject=<full path>` names a project with a public
-   `Ultima.Terrain.GameContent`, and the garden is the default. The CI builds the
-   engine with `tests/Fixtures/OtherGameContent` instead; that content was not played.
-3. **The page's catalog needed a default environment with terrain.** Now the
-   default can be an authored scene, and the first page opens it.
-4. **States share one posture.** Only `working` sits; waiting, queued and away
-   stand alike and differ by the colour of the dot.
-5. **The task label has no "since when"** and follows the body, not the desk.
+- **Blocker 3, the catalog refused a scene as the default environment.** Now it
+  is accepted, and the first page opens it.
+- **Blocker 4, states share one posture.** Only `working` sits; waiting, queued
+  and away stand alike and differ by the colour of the dot.
+- **Blocker 5, the task label has no "since when"** and follows the body, not the desk.
 
-Not blockers, but guessed: the list of files a page needs, `start` against
-`startHost`, and the `desk`, `station`, `lounge`, `reception`, `slide` and `spot`
-fields of a scene. `WorldCast` still requires one guide and one companion.
+Blockers 1 and 2 concerned outside content; see checkpoint 2.
 
 ## Boundary (proposed 2026-12-25)
 
@@ -130,7 +106,7 @@ engine has no default content. The content is one per process.
 
 **Static state** sits in `BrowserExports`: one `WorldSession` and one
 `PlayerSession`, plus reused result buffers. It allows one world and one player
-per process. A second game can run with that, but a test cannot run two worlds
+per process. The game can run with that, but a test cannot run two worlds
 side by side until the state belongs to an object. The drag is the first part
 moved: `WorldDragSession` owns one grip and its palms.
 `WorldGround` owns the surface, tunnels, palette, edit journal, visible ground and
@@ -168,9 +144,9 @@ and steps both in one world.
 Order inside checkpoint 3: item tables first, because they have tests and no
 state; then character ids; then the static state; the project files last.
 
-## Brief for the second game (maintainer, 2026-12-01)
+## The office situation (maintainer, 2026-12-01)
 
-The second game is the operator's office: a walkable office where the
+The office is one situation of the game: a walkable office where the
 operator's AI agents are the characters. Walking in, the operator sees which
 agents are working, what each is working on, and which are talking to each other.
 
@@ -199,7 +175,7 @@ What this needs that Ultima does not have, which is the point of the exercise:
 Status (2026-12-02): needs 1 to 3 have a first form in the engine, the
 [scene cast](USAGE-ENVIRONMENTS.md#characters-from-outside-data): a roster handed in as data, seats and
 meeting places declared by the scene, the engine walking characters around the furniture, and a task label
-under each name. The office game embeds the engine in a frame and hands it the cast, so it copies no engine
+under each name. The office page embeds the engine in a frame and hands it the cast, so it copies no engine
 source. Sitting while working, the link between two characters and the realistic avatar came later; what is still
 missing is in the [friction run](#friction-run-2026-12-25). [Record](activities/202612020330-scene-cast.md)
 
@@ -210,5 +186,4 @@ Ultima already has a walkable office environment with a mission board
 
 - Checkpoints 3 and 4 touch files that the renderer and JavaScript migrations
   are also changing. They should follow the state of those plans, not race them.
-- A second game that only reuses the walking character proves little. The
-  brief should need at least one thing Ultima does not have.
+- Mechanics of one situation can leak into another through shared static state.

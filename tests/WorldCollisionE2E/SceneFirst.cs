@@ -4,8 +4,8 @@ using Microsoft.Playwright;
 using static BrowserTest;
 
 /// <summary>
-/// A game with no terrain: the catalog holds only the office and names it as the default. The first page must open
-/// the office and keep the session options (docs/PLAN-ENGINE-FOR-OTHER-GAMES.md, blocker 3 of the friction run).
+/// An authored scene as the first page: the catalog holds only the office and names it as the default. The first page must open
+/// the office and keep the session options (docs/PLAN-ONE-GAME-MECHANICS.md, blocker 3 of the friction run).
 /// </summary>
 internal static class SceneFirst
 {

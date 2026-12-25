@@ -62,7 +62,7 @@ workload when comparing the two results.
 - [JavaScript to C#](../PLAN-JS-REMAINDER.md) follows the renderer migration.
   The renderer change, multitasking experiments and native desktop executor
   have their own pending checkpoints in the [Graphics plan](../PLAN-GRAPHICS-RENDERER.md).
-- [Engine extraction](../PLAN-ENGINE-FOR-OTHER-GAMES.md), local Guardian model work,
+- [Engine extraction](../PLAN-ONE-GAME-MECHANICS.md), local Guardian model work,
   and creature AI are tracked in the [plan index](../README.md). An embedded
   office cast exercises an entry point for outside game data. The engine split
   and packaging remain planned.

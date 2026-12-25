@@ -39,11 +39,6 @@ jobs:
           node-version: 24
       - name: Run the C# unit checks
         run: dotnet run --project tests/RulesSmoke -c Release
-      - name: Build the engine with another game's content
-        run: |
-          dotnet build engine/Ultima.Terrain -c Release -o "$RUNNER_TEMP/other-game" "-p:UltimaContentProject=$GITHUB_WORKSPACE/tests/Fixtures/OtherGameContent/OtherGameContent.csproj"
-          test -f "$RUNNER_TEMP/other-game/OtherGameContent.dll"
-          test ! -e "$RUNNER_TEMP/other-game/Ultima.Content.dll"
       - name: Build and validate the C# repository tools
         run: |
           dotnet build tools/Ultima.Tools -c Release -p:RestoreLockedMode=true

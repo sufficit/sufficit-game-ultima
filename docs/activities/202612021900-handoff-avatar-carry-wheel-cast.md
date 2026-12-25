@@ -13,7 +13,7 @@ record is, what is live, and what is open. It adds no change of its own.
 | Shared world | `relocate` command: a carried object and its bare patch are seen by every player | [shared carried objects](202612011530-shared-carried-objects.md), [backend rollout](202612012300-relocate-backend-on-run.md) |
 | Avatar | Closed 32,000-triangle body, skin image, eyes, eyebrows, eyelashes, hair, profile colours, cloth surface, three complexions | [skin and eyes](202612011700-avatar-skin-and-eyes.md), [hair and colours](202612011900-avatar-hair-and-colours.md), [cloth](202612012000-avatar-cloth-surface.md), [complexions](202612012100-avatar-complexions.md) |
 | Touch | One **Ações** button with a radial wheel of seven actions | [touch action wheel](202612012200-touch-action-wheel.md) |
-| Engine for other games | Scene cast: characters, seats and meetings from outside data, walked around furniture | [scene cast](202612020330-scene-cast.md), [engine plan](../PLAN-ENGINE-FOR-OTHER-GAMES.md) |
+| Engine for other games | Scene cast: characters, seats and meetings from outside data, walked around furniture | [scene cast](202612020330-scene-cast.md), [engine plan](../PLAN-ONE-GAME-MECHANICS.md) |
 
 ## Live
 
