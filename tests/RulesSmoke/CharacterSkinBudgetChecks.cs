@@ -32,7 +32,7 @@ internal static class CharacterSkinBudgetChecks
         var body = new PlayerSimulation();
         Func<double, double, double> ground = (x, z) => world.Surface.Height(x, z);
         float lowest = float.MaxValue, highest = float.MinValue;
-        bool danced = false, posedLegs = false, lay = false;
+        bool danced = false, posedLegs = false, lay = false, armed = true;
         var frames = 0;
 
         void Keys(int frame)
@@ -72,6 +72,10 @@ internal static class CharacterSkinBudgetChecks
             danced |= at is > 300 and < 420 && avatar.Poses.Weight > 0;
             posedLegs |= avatar.Poses.LegWeight > 0;
             lay |= placed[4] > 0;
+            // What carrying and dragging ask of the drawn arms every frame.
+            for (var side = 0; side < 2; side++)
+                armed &= avatar.Arms.Palm(side) is { } palm && avatar.Arms.UpperArm(side) is { } upper && avatar.Arms.Forearm(side) is not null &&
+                    Vector3.Distance(palm, upper.WorldMatrix.Translation) is > .1f and < 1.2f;
         }
 
         // One whole cycle first: the runtime compiles every pose and the objects create the buffers they keep.
@@ -82,6 +86,7 @@ internal static class CharacterSkinBudgetChecks
         var reserved = GC.GetAllocatedBytesForCurrentThread() - before;
         check($"The dressed avatar walks, dances, lies down and gets up (dance {danced}, lying {lay}, getting up {posedLegs}, stride {highest - lowest:0.00} m)",
             danced && lay && posedLegs && highest - lowest > .1f);
+        check("The dressed avatar has the arm bones and spine that carry and drag objects", armed && avatar.Arms.Spine is not null);
         check($"Sixteen seconds of posing the dressed avatar reserve no memory ({reserved} bytes)", reserved == 0);
         BrowserExports.Reset(true);
     }

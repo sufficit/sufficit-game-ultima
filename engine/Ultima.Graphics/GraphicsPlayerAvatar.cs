@@ -30,10 +30,12 @@ internal sealed class GraphicsPlayerAvatar
         Poses = new GraphicsPlayerPoses(session, skin);
         _fingers = GraphicsPlayerFingers.Bind(rig.Root, skin.Visual);
         _rest = GraphicsPlayerRest.Bind(rig.Root, skin.Visual);
+        Arms = new GraphicsPlayerArmBones(skin.Visual);
     }
 
     internal GraphicsCastSkin Skin { get; }
     internal GraphicsPlayerPoses Poses { get; }
+    internal GraphicsPlayerArmBones Arms { get; }
     internal GraphicsPlayerScarf? Scarf { get; set; }
 
     /// <summary>

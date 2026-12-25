@@ -18,10 +18,10 @@ internal sealed partial class GraphicsGameScene
     private static Vector3 Read(double[] values, int at) => new((float)values[at], (float)values[at + 1], (float)-values[at + 2]);
 
     private Node UpperArmOf(GraphicsCharacterRig rig, int side) =>
-        _playerSkin?.Visual.Find(side == 0 ? "upperarm_l" : "upperarm_r") ?? rig.Shoulder(side);
+        _playerAvatar?.Arms.UpperArm(side) ?? rig.Shoulder(side);
 
     private Node ForearmOf(GraphicsCharacterRig rig, int side) =>
-        _playerSkin?.Visual.Find(side == 0 ? "lowerarm_l" : "lowerarm_r") ?? rig.Elbow(side);
+        _playerAvatar?.Arms.Forearm(side) ?? rig.Elbow(side);
 
     // Surface points in the mesh's own renderer space, chosen once when the grip begins.
     private Vector3[] BindPalms(GraphicsCharacterRig rig, Held held)
@@ -76,7 +76,7 @@ internal sealed partial class GraphicsGameScene
             var sign = side == 0 ? -1 : 1;
             (_palmArms[side * 15 + 12], _palmArms[side * 15 + 13], _palmArms[side * 15 + 14]) = (sign * cos, -.2, -sign * sin);
         }
-        var spine = _playerSkin?.Visual.Find("spine_01") ?? rig.UpperBody;
+        var spine = _playerAvatar?.Arms.Spine ?? rig.UpperBody;
         var pivot = spine.WorldMatrix.Translation;
         var bend = WorldPalmContact.Brace(_palmArms, Mirror(pivot), (float)_sim.Yaw);
         if (bend > 0)

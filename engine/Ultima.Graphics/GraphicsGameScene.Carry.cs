@@ -132,16 +132,9 @@ internal sealed partial class GraphicsGameScene
     }
 
     // The drawn body's hand when it has one, the rig's own otherwise.
-    private Vector3 PalmOf(GraphicsCharacterRig rig, int side)
-    {
-        var suffix = side == 0 ? "_l" : "_r";
-        if (_playerSkin?.Visual.Find("hand" + suffix) is { } hand && _playerSkin.Visual.Find("middle_01" + suffix) is { } knuckle)
-            return (hand.WorldMatrix.Translation + knuckle.WorldMatrix.Translation) / 2;
-        return rig.Palm(side);
-    }
+    private Vector3 PalmOf(GraphicsCharacterRig rig, int side) => _playerAvatar?.Arms.Palm(side) ?? rig.Palm(side);
 
-    private Vector3 ShoulderOf(GraphicsCharacterRig rig, int side) =>
-        (_playerSkin?.Visual.Find(side == 0 ? "upperarm_l" : "upperarm_r") ?? rig.Shoulder(side)).WorldMatrix.Translation;
+    private Vector3 ShoulderOf(GraphicsCharacterRig rig, int side) => UpperArmOf(rig, side).WorldMatrix.Translation;
 
     // After the drawn body took its pose: the object sits between the palms.
     private void HoldCarry()
