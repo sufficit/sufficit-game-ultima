@@ -37,9 +37,12 @@ Guardian) and `companion` (the wanderer) for that environment. One left out of
 the object is off. Without the object, terrain has all three and a scene has
 none. Only the Sufficit.Graphics renderer reads it. In a terrain
 environment, `terrain.guide` is where the guide stands and `terrain.wanderer` is
-the centre of the companion's patrol. An authored scene has no such places yet,
-and its page does not load the guide's model, so these switches are useful in
-terrain environments for now.
+the centre of the companion's patrol. In an authored scene
+the same places are `scene.guide` and `scene.wanderer` (`x`, `z`). They are
+required when the matching switch is on, and need `scene.walk`: the guide, and
+the companion's whole 1.4 m patrol, must fit inside its bounds. Keep them clear
+of furniture, which is not checked. The scene page shows both characters but
+does not open a conversation with them yet.
 The optional `content` object changes rules, items and character models for that environment, in
 the Sufficit.Graphics renderer only. `content.rules` accepts `talkRadius`,
 `lanternReach`, `lanternReachHeight`, `mapRange` (metres), `tooFar` and

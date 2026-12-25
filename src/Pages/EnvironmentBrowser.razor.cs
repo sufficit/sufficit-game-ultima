@@ -61,7 +61,9 @@ public partial class EnvironmentBrowser : IAsyncDisposable
             {
                 // Babylon.js ignores the content of an environment and always needs the default bodies.
                 var bodies = _interiorGraphics is null ? null : _environment.Content?.Models;
-                foreach (var modelId in new[] { bodies?.Player ?? Ultima.Models.ModelLoader.PlayerModelId, bodies?.Companion ?? "character.wanderer" }.Distinct())
+                List<string> modelIds = [bodies?.Player ?? Ultima.Models.ModelLoader.PlayerModelId, bodies?.Companion ?? "character.wanderer"];
+                if (_interiorGraphics is not null && _environment.Mechanics?.Guide == true) modelIds.Add(bodies?.Guide ?? "character.guardian");
+                foreach (var modelId in modelIds.Distinct())
                 {
                     var avatar = await Models.DescribeAsync(modelId);
                     if (_disposed) return;

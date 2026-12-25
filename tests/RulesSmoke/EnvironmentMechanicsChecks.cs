@@ -34,6 +34,25 @@ internal static class EnvironmentMechanicsChecks
             cast with { GuideX = 12, GuideZ = -3, CompanionHomeX = -8, CompanionHomeZ = 20 });
         check("An authored scene sends no terrain", Find("office").TerrainJson().Length == 0);
 
+        var office = Find("office");
+        check("The published office places no guide or companion", office.IsValid() && office.Scene!.Place(cast) == cast);
+        var hosted = office with
+        {
+            Mechanics = new(Carry: false, Guide: true, Companion: true),
+            Scene = office.Scene! with { Guide = new(2, 5), Wanderer = new(2, -5) },
+        };
+        var room = JsonSerializer.Deserialize(JsonSerializer.Serialize(hosted.Scene, EnvironmentJson.Default.SceneSettings),
+            EnvironmentJson.Default.SceneSettings)!;
+        check("The places a room states survive the way to the scene",
+            hosted.IsValid() && room.Place(cast) == cast with { GuideX = 2, GuideZ = 5, CompanionHomeX = 2, CompanionHomeZ = -5 });
+        check("A room with a guide or a companion must say where they stand",
+            !(hosted with { Scene = hosted.Scene with { Guide = null } }).IsValid() &&
+            !(hosted with { Scene = hosted.Scene with { Wanderer = null } }).IsValid());
+        check("A place outside the room, or a patrol that leaves it, is refused",
+            !(hosted with { Scene = hosted.Scene with { Guide = new(0, -14) } }).IsValid() &&
+            !(hosted with { Scene = hosted.Scene with { Wanderer = new(8, 0) } }).IsValid() &&
+            !(hosted with { Scene = hosted.Scene with { Walk = null } }).IsValid());
+
         var kind = WorldGardenContent.Create();
         check("The published garden and office change no rule or item",
             garden.ContentJson().Length == 0 && Find("office").ContentJson().Length == 0);

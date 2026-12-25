@@ -32,6 +32,7 @@ internal static partial class BrowserExports
             throw new InvalidDataException("Invalid authored environment.");
         // The environment names its mechanics; one that names none takes the room's set or the garden's.
         var content = authored is null ? WorldGardenContent.Create() : WorldRoomContent.Create();
+        if (authored is not null) content = content with { Cast = authored.Place(content.Cast) };
         if (!string.IsNullOrEmpty(mechanics))
             content = content with { Mechanics = JsonSerializer.Deserialize(mechanics, EnvironmentJson.Default.WorldMechanics) ?? content.Mechanics };
         if (!string.IsNullOrEmpty(terrain))

@@ -149,6 +149,9 @@ internal sealed partial class GraphicsGameScene
         if (_guardian is not null) _guardian.Translation = ToGraphics(GuideX, guardianY, GuideZ);
         PlaceWanderer(wandererY);
         _playerSession.SetCharacterPositions(_sim.X, GroundHeight(_sim.X, _sim.Z) + StandGap, _sim.Z, GuideX, guardianY, GuideZ, _wandererX, wandererY, _wandererZ);
+        // A character the situation does not have must not block the player.
+        if (!WorldMechanics.Current.Guide) _playerSession.Characters.Remove(PlayerCharacterSpace.Guide);
+        if (!WorldMechanics.Current.Companion) _playerSession.Characters.Remove(PlayerCharacterSpace.Companion);
     }
 
     private void PlaceWanderer(double y)

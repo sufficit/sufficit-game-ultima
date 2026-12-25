@@ -26,7 +26,11 @@ public sealed record EnvironmentDefinition(string Id, string Name, string Descri
 
     internal bool IsValid() =>
         ValidId(Id) && !string.IsNullOrWhiteSpace(Name) && Name.Length <= 80 && Content?.IsValid() != false &&
-        (Terrain is not null ? Scene is null && Terrain.IsValid() : Scene?.IsValid() == true);
+        (Terrain is not null ? Scene is null && Terrain.IsValid() : Scene?.IsValid() == true && PlacesItsCharacters(Scene));
+
+    // A room has no default places: the garden's would fall outside it or in the furniture.
+    private bool PlacesItsCharacters(SceneSettings scene) =>
+        (Mechanics?.Guide != true || scene.Guide is not null) && (Mechanics?.Companion != true || scene.Wanderer is not null);
 
     internal static bool ValidId(string? value) => value is { Length: >= 1 and <= 64 } &&
         value.All(character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character is '-' or '_');
