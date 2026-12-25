@@ -1,6 +1,7 @@
 # Plan: one engine, three views
 
-Status: step 1 started, see the [player state record](activities/202612250001-player-simulation-state.md).
+Status: step 1 in progress: [player state](activities/202612250001-player-simulation-state.md) and
+[walking step and jump](activities/202612250005-player-simulation-step.md) moved; obstacles remain in the scene.
 Requested by the owner on 2026-12-24.
 
 ## Goal

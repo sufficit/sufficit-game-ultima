@@ -39,14 +39,13 @@ internal sealed partial class GraphicsGameScene
     {
         if (delta <= 0 || _interior is { Walk: null }) return;
         // One input frame from the engine: keys, touch sticks and gamepad already combined.
-        BrowserExports.ReadPlayerInput().CopyTo(_sim.Input, 0);
+        BrowserExports.ReadPlayerInput(_sim);
         var moving = _sim.Moving;
         var (forwardX, forwardZ) = moving ? CameraForward() : (0, 0);
         // With tunnels in the world the engine needs the body's own height to tell the gallery from the roof above it.
         var tunnels = BrowserExports.WorldHasTunnels();
         var bodyY = PlayerHeightOnGround;
-        var result = DragStep(forwardX, forwardZ, delta, tunnels) ?? BrowserExports.MovePlayer(_sim.X, bodyY, _sim.Z, _sim.Yaw, forwardX, forwardZ, _sim.Frozen ? 0 : _sim.Input[0],
-            _sim.Frozen ? 0 : _sim.Input[1], _sim.Frozen ? 0 : _sim.Input[2], _sim.Frozen ? 0 : _sim.Input[3], _sim.Input[6] != 0, delta, tunnels);
+        var result = DragStep(forwardX, forwardZ, delta, tunnels) ?? BrowserExports.WalkPlayer(_sim, forwardX, forwardZ, delta, tunnels);
         _sim.Advance(result[0], result[1], result[2], delta);
         // With a rigged body, the engine's character frame gives the gait, the arm swing and the feet height.
         if (_player is not null && _rigs.TryGetValue(_player, out var rig))
@@ -57,10 +56,10 @@ internal sealed partial class GraphicsGameScene
             _sim.Yaw = BrowserExports.CharacterFacingYaw(_sim.Yaw, _sim.X, _sim.Z, listening, partnerX, partnerZ, _actionX, _actionZ, result[3], delta);
             var frame = BrowserExports.AnimateCharacter(_sim.X, bodyY, _sim.Z, _sim.Yaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, _actionElapsed,
                 _action?.Duration ?? 0, result[3], delta, _player.Name.Length, listening, _sim.Frozen, _action?.Bend ?? 0, _action?.Reach ?? 0, true, true, tunnels);
-            AdvancePlayerJump(frame, bodyY, delta, tunnels);
+            BrowserExports.AdvancePlayerJump(_sim, frame, bodyY, delta, tunnels);
             _sim.Feet = PoseBody(rig, frame, true, _playerSkin is not null);
             // Crouching, lying, sitting and the other postures blend into the rig after the gait.
-            if (_playerSkin is not null) rig.Posture(_posture);
+            if (_playerSkin is not null) rig.Posture(_sim.Posture);
             PoseCarry(rig, delta);
             AdvanceAction(frame);
         }

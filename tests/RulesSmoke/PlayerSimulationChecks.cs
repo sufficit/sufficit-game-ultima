@@ -20,7 +20,7 @@ internal static class PlayerSimulationChecks
         body.Input[1] = 1;
         var moving = body.Moving;
         body.Frozen = true;
-        check("A frozen player ignores the movement input", moving && !body.Moving);
+        check("A frozen player ignores the movement input", moving && !body.Moving && body.Axis(1) == 0);
 
         var first = Replay();
         var second = Replay();

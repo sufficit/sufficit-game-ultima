@@ -13,8 +13,6 @@ internal sealed partial class GraphicsGameScene
     private GraphicsPlayerPoses? _playerPoses;
     private GraphicsPlayerFingers? _playerFingers;
     private GraphicsPlayerRest? _playerRest;
-    // The engine's posture frame of this frame (AdvancePlayerPosture) and the player's ground velocity.
-    private readonly double[] _posture = new double[PlayerPosture.ChannelCount];
     private string _playerIdentity = "";
 
     /// <summary>"loading", "ready" or "error", as the Babylon.js game reports its skinned avatar.</summary>
@@ -63,7 +61,7 @@ internal sealed partial class GraphicsGameScene
         // The hips hang from the standing height, foot gap included, as in the Babylon.js game: measured from the bare
         // floor they sat 3 cm low and the knees stayed bent.
         var support = PlayerStandingHeight;
-        double[] posture = [_posture[1], _posture[2], _posture[3], _posture[4], _posture[6], _posture[7], _posture[8]];
+        double[] posture = [_sim.Posture[1], _sim.Posture[2], _sim.Posture[3], _sim.Posture[4], _sim.Posture[6], _sim.Posture[7], _sim.Posture[8]];
         var cloth = BrowserExports.AdvancePlayerOutfit(_sim.VelocityX, _sim.VelocityZ, _light[WorldLighting.Wind], _sim.Yaw, rig.Phase, delta, 0);
         // Authored poses (dance, gestures, actions) advance with the player's action, if one is playing.
         _playerPoses?.Advance(delta, _action is { Duration: > 0 } action ? Math.Clamp(_actionElapsed / action.Duration, 0, 1) : -1);
