@@ -68,7 +68,7 @@ numbers, so it stays unproven until every row has a result on named hardware.
 7. Pending. **API.** Decide with the maintainer which game definition belongs
    in the HTTP API (for agents working remotely) and which stays in code.
 
-Next action: blocker 2 of the friction run. Checkpoint 6 still needs the
+Next action: blocker 4 of the friction run. Checkpoint 6 still needs the
 maintainer to say where the game's repository lives and who may see it.
 
 ## Friction run (2026-12-25)
@@ -85,8 +85,8 @@ content stopped at its first type. Blockers, by how early they stop the work:
    `-p:UltimaContentProject=<full path>` names a project with a public
    `Ultima.Terrain.GameContent`, and the garden is the default. The CI builds the
    engine with `tests/Fixtures/OtherGameContent` instead; that content was not played.
-3. **The page's catalog needs a default environment with terrain**
-   (`EnvironmentCatalog.cs`), so an office alone is refused.
+3. **The page's catalog needed a default environment with terrain.** Now the
+   default can be an authored scene, and the first page opens it.
 4. **States share one posture.** Only `working` sits; waiting, queued and away
    stand alike and differ by the colour of the dot.
 5. **The task label has no "since when"** and follows the body, not the desk.

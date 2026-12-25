@@ -115,6 +115,9 @@ try
         case "garden-mission":
             await GardenMissionPlay.RunAsync(browser);
             break;
+        case "scene-first":
+            await SceneFirst.RunAsync(browser);
+            break;
         case "renderer-default":
             await RendererDefault.RunAsync(browser);
             break;

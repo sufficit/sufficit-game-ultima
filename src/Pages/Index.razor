@@ -836,7 +836,8 @@
         var (motorOk, sceneId) = (false, "");
         try
         {
-            var (environment, profile) = await LoadTerrainAsync();
+            if (await LoadTerrainAsync() is not { } world) return;
+            var (environment, profile) = world;
             sceneId = environment.Id;
             Models.ConfigurePlayerBody(profile);
             await LoadLiveGraphicsAsync();

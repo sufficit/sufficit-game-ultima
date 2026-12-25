@@ -14,7 +14,7 @@ public sealed record EnvironmentCatalog(string DefaultEnvironment, EnvironmentDe
         if (catalog?.Environments is not { Length: >= 1 and <= 100 } ||
             catalog.Environments.Any(environment => environment is null || !environment.IsValid()) ||
             catalog.Environments.Select(environment => environment.Id).Distinct().Count() != catalog.Environments.Length ||
-            !catalog.Environments.Any(environment => environment.Id == catalog.DefaultEnvironment && environment.Terrain is not null))
+            !catalog.Environments.Any(environment => environment.Id == catalog.DefaultEnvironment))
             throw new InvalidDataException("Invalid environment catalog.");
         try { _ = Humanoid.ResolveBody(catalog.PlayerBody); }
         catch (ArgumentException error) { throw new InvalidDataException("Invalid player body profile.", error); }

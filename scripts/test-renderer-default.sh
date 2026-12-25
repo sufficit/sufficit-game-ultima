@@ -2,6 +2,7 @@
 # The default renderer of a published site (tests/WorldCollisionE2E, scenario renderer-default): opened without
 # ?renderer=, the game page starts the Sufficit.Graphics scene and asks for none of the Babylon.js scene files;
 # without a WebGPU adapter it reloads onto Babylon.js; ?renderer=babylon, render=main and gpu=0 keep Babylon.js.
+# Then scenario scene-first: a catalog with no terrain opens its default scene from the first page.
 # CI passes its published wwwroot so the check exercises the deployable artifact. With no argument, the site is
 # published first. Software rendering: the scenario needs no WebGPU.
 set -euo pipefail
@@ -38,3 +39,4 @@ export ULTIMA_SITE="http://127.0.0.1:$port/" ULTIMA_MODE=worker
 export ULTIMA_CHROMIUM="${ULTIMA_CHROMIUM:-$(command -v google-chrome || command -v chromium)}"
 export ULTIMA_CHROMIUM_ARGS="${ULTIMA_CHROMIUM_ARGS:---no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader}"
 dotnet run --project tests/WorldCollisionE2E -c Release -- renderer-default
+dotnet run --project tests/WorldCollisionE2E -c Release --no-build -- scene-first
