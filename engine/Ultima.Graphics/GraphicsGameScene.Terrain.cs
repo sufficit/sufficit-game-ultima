@@ -115,15 +115,16 @@ internal sealed partial class GraphicsGameScene
     {
         var centreX = (int)Math.Floor(_sim.X / TerrainSurface.Chunk + .5);
         var centreZ = (int)Math.Floor(_sim.Z / TerrainSurface.Chunk + .5);
-        foreach (var key in _chunks.Keys.Where(k => Math.Max(Math.Abs(k.X - centreX), Math.Abs(k.Z - centreZ)) > ChunkView + 1).ToArray())
-            RemoveChunk(key);
+        // Removing entries keeps a dictionary's enumeration valid, so the frame needs no copy of the keys.
+        foreach (var (key, _) in _chunks)
+            if (Math.Max(Math.Abs(key.X - centreX), Math.Abs(key.Z - centreZ)) > ChunkView + 1) RemoveChunk(key);
 
         // An edited chunk keeps its old mesh until the new one is built, so the ground never has a hole in it
         // (a click or a camera ray in that frame still meets terrain).
-        _staleChunks.RemoveWhere(key => !_chunks.ContainsKey(key));
+        if (_staleChunks.Count > 0) _staleChunks.RemoveWhere(key => !_chunks.ContainsKey(key));
         if (_staleChunks.Count > 0)
         {
-            var stale = _staleChunks.MinBy(key => (key.X - centreX) * (key.X - centreX) + (key.Z - centreZ) * (key.Z - centreZ));
+            var stale = NearestStaleChunk(centreX, centreZ);
             _staleChunks.Remove(stale);
             var old = _chunks[stale];
             var rebuilt = ChunkMesh(_world.Ground.BuildChunk(stale.X, stale.Z), ChunkMaterial(stale.X, stale.Z), $"ground-{stale.X}-{stale.Z}");
@@ -159,6 +160,10 @@ internal sealed partial class GraphicsGameScene
         RefreshGrassForChunk(chunk.X, chunk.Z);
         return true;
     }
+
+    // Apart from StreamTerrain, whose every call would otherwise allocate the captured centre.
+    private (int X, int Z) NearestStaleChunk(int centreX, int centreZ) =>
+        _staleChunks.MinBy(key => (key.X - centreX) * (key.X - centreX) + (key.Z - centreZ) * (key.Z - centreZ));
 
     // Removing the node and its mesh lets the renderer release the GPU buffers.
     private readonly HashSet<(int X, int Z)> _staleChunks = [];

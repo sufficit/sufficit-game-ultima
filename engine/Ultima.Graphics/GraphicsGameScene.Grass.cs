@@ -73,7 +73,8 @@ internal sealed partial class GraphicsGameScene
             if (distance > reach || distance >= nearest || tiles.ContainsKey((x, z))) continue;
             (next, nearest) = ((x, z), distance);
         }
-        foreach (var (key, node) in tiles.ToArray())
+        // Removing entries keeps a dictionary's enumeration valid, so the frame needs no copy of the tiles.
+        foreach (var (key, node) in tiles)
         {
             var distance = double.Hypot((key.X + .5) * size - _sim.X, (key.Z + .5) * size - _sim.Z);
             if (distance > reach + (lawn ? size : 6)) RemoveGroundCover(tiles, key);

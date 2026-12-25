@@ -32,7 +32,7 @@ internal sealed partial class GraphicsGameScene
             if (distance > reach || distance >= nearest || _farGrass.ContainsKey((x, z))) continue;
             (next, nearest) = ((x, z), distance);
         }
-        foreach (var (key, node) in _farGrass.ToArray())
+        foreach (var (key, node) in _farGrass)
         {
             if (FarGrassDistance(key) > reach + 6) RemoveGroundCover(_farGrass, key);
             else if (node is not null) node.Visible = FarGrassShows(key, near * .64, range);
