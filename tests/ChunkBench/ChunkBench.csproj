@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../engine/Ultima.Simulation/Ultima.Simulation.csproj" />
+    <ProjectReference Include="../../engine/Ultima.Graphics/Ultima.Graphics.csproj" />
   </ItemGroup>
 </Project>

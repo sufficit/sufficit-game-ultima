@@ -16,6 +16,7 @@
     <!-- The scene types that need the browser declare it one by one; the environment records are plain data. -->
     <SupportedPlatform Include="browser" />
     <InternalsVisibleTo Include="Ultima" />
+    <InternalsVisibleTo Include="RulesSmoke" />
     <InternalsVisibleTo Include="Ultima.Terrain" />
   </ItemGroup>
   <ItemGroup>
