@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Sufficit.Graphics;
@@ -24,7 +25,19 @@ internal static class GraphicsGrassTile
     }
 
     internal static Node BuildLawn(string name, TerrainLawnTemplate template, double[] samples, Material material,
-        Func<double, double, double> groundAt) => Decode(name, TerrainLawn.Build(template, samples, groundAt), material, true);
+        Func<double, double, double> groundAt)
+    {
+        // The tile's bytes only live until they are decoded: over a megabyte each, so walking reuses one buffer.
+        var size = TerrainLawn.ByteCount(template, samples.Length / 6);
+        var buffer = ArrayPool<byte>.Shared.Rent(size);
+        try
+        {
+            var bytes = buffer.AsSpan(0, size);
+            TerrainLawn.Write(template, samples, groundAt, bytes);
+            return Decode(name, bytes, material, true);
+        }
+        finally { ArrayPool<byte>.Shared.Return(buffer); }
+    }
 
     internal static TerrainLawnTemplate PrepareLawn(MeshPrimitive primitive, Vector2[] uvs)
     {

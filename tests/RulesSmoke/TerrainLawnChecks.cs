@@ -41,6 +41,17 @@ internal static class TerrainLawnChecks
         check("Lawn tiles preserve 32-bit indices past 65535 vertices",
             BitConverter.ToUInt32(wide, 8) == 4 && wideIndices[^1] == 65537);
 
+        // Three indices leave two padding bytes, which a reused buffer must not leak.
+        var single = samples[..6];
+        var reused = new byte[TerrainLawn.ByteCount(source, 1)];
+        Array.Fill(reused, (byte)0xA5);
+        TerrainLawn.Write(source, single, Ground, reused);
+        var reusedPair = new byte[TerrainLawn.ByteCount(source, 2)];
+        Array.Fill(reusedPair, (byte)0xA5);
+        TerrainLawn.Write(source, samples, Ground, reusedPair);
+        check("A reused buffer yields the same lawn tile as a new one",
+            reused.AsSpan().SequenceEqual(TerrainLawn.Build(source, single, Ground)) && reusedPair.AsSpan().SequenceEqual(bytes));
+
         var template = TerrainLawnTemplate.From([0, 0, 0, 1, 1, 1, 2, .9, 2, 0, 0, 0, 4, 4, 4, 5, 3, 5],
             [0, 0, .4, 0, .4, 1, 0, 0, .63, 0, .63, 1], [0, 1, 2, 3, 4, 5]);
         check("The pinned atlas keeps leaf blades and tightens them around their roots",
