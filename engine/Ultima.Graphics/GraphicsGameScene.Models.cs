@@ -45,6 +45,7 @@ internal sealed partial class GraphicsGameScene
                 break;
             default:
                 if (descriptor.Category == "character") AddCharacter(descriptor, materials);
+                AddCrowdBody(descriptor);
                 break;
         }
     }

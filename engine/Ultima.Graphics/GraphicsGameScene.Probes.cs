@@ -56,6 +56,8 @@ internal sealed partial class GraphicsGameScene
             case "glb.get":
                 return args.GetArrayLength() > 0 && args[0].GetString() is { } wanted && AssetLoaded(wanted)
                     ? $"{{\"id\":\"{JsonEncodedText.Encode(wanted)}\"}}" : "null";
+            case "crowdStatus":
+                return CrowdStatus();
             case "skyStatus":
                 return "[" + string.Join(',', _light.AsSpan(WorldLighting.Sky, WorldLighting.SkySize).ToArray().Select(N)) + "]";
             case "lightingStatus":

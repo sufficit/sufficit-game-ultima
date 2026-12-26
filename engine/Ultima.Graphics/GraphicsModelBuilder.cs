@@ -14,7 +14,7 @@ internal static class GraphicsModelBuilder
 {
     private const int TextureSize = 128;
 
-    internal static MeshPrimitive Group(PartGroup group, Material? material)
+    internal static MeshPrimitive Group(PartGroup group, Material? material, bool coarse = false)
     {
         var positions = new List<Vector3>();
         var normals = new List<Vector3>();
@@ -22,7 +22,7 @@ internal static class GraphicsModelBuilder
         var indices = new List<uint>();
         foreach (var part in group.Parts)
         {
-            var shape = Shape(part);
+            var shape = Shape(part, coarse);
             var scale = new Vector3((float)Unit(part.ScaleX), (float)Unit(part.ScaleY), (float)Unit(part.ScaleZ));
             // The descriptor positions a part by its base; a vertical scale keeps the centre and lowers the base.
             var offset = new Vector3((float)part.X, (float)(part.BaseY + part.Height / 2 * scale.Y), (float)part.Z);
@@ -65,20 +65,22 @@ internal static class GraphicsModelBuilder
         return primitive;
     }
 
-    private static MeshPrimitive Shape(PartDef part)
+    private static MeshPrimitive Shape(PartDef part, bool coarse)
     {
+        // Coarse shapes serve the distant walkers of a crowd.
+        var (sides, subdivisions) = coarse ? (4, 1) : (part.Tessellation, part.Subdivisions);
         var height = (float)part.Height;
         switch (part.Shape)
         {
             case "cylinder":
-                return GraphicsShapes.SmoothCylinder(height, (float)part.DiameterBottom / 2, (float)part.DiameterTop / 2, Math.Max(3, part.Tessellation), null);
+                return GraphicsShapes.SmoothCylinder(height, (float)part.DiameterBottom / 2, (float)part.DiameterTop / 2, Math.Max(3, sides), null);
             case "sphere":
-                return MeshBuilder.Sphere((float)part.Diameter / 2, Math.Max(6, part.Tessellation), Math.Max(4, part.Tessellation / 2));
+                return MeshBuilder.Sphere((float)part.Diameter / 2, Math.Max(6, sides), Math.Max(4, sides / 2));
             case "icosphere":
                 // The library has no icosphere; a UV sphere of similar density takes the same jitter.
-                return MeshBuilder.Sphere((float)part.Diameter / 2, 6 * Math.Max(1, part.Subdivisions), 4 * Math.Max(1, part.Subdivisions));
+                return MeshBuilder.Sphere((float)part.Diameter / 2, 6 * Math.Max(1, subdivisions), 4 * Math.Max(1, subdivisions));
             case "capsule":
-                var capsule = MeshBuilder.Capsule((float)(part.DiameterBottom > 0 ? part.DiameterBottom : part.Diameter) / 2, height, 12, 4);
+                var capsule = MeshBuilder.Capsule((float)(part.DiameterBottom > 0 ? part.DiameterBottom : part.Diameter) / 2, height, coarse ? 6 : 12, coarse ? 2 : 4);
                 capsule.Positions = Array.ConvertAll(capsule.Positions, p => p - new Vector3(0, height / 2, 0));
                 return capsule;
             default:

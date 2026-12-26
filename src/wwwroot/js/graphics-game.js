@@ -115,6 +115,9 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
     if (!authoredScene && weatherPreference() !== 'clear') globalThis.ultimaGraphicsWorld('weather', weatherPreference());
     // The dust settings this browser saved (game.dust); later changes arrive through hostCall.
     if (!authoredScene && globalThis.game?.dust) globalThis.ultimaGraphicsWorld('dust', JSON.stringify(globalThis.game.dust.get()));
+    // ?crowd=<walkers>, up to 300: the animated crowd used to measure many characters.
+    const crowd = Math.floor(Number(new URLSearchParams(location.search).get('crowd')) || 0);
+    if (!authoredScene && crowd > 0) globalThis.ultimaGraphicsWorld('crowd', String(Math.min(300, crowd)));
     globalThis.ultimaGraphicsStats = () => new Promise((resolve) => {
         const id = ++statsId;
         pendingStats.set(id, resolve);

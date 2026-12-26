@@ -100,6 +100,7 @@ internal sealed partial class GraphicsGameScene
             AdvanceWater(delta);
         }
         AdvanceCamera(delta);
+        AdvanceCrowd(delta);
         AdvanceCastStrands(delta);
         if (_interior is null) PlaceSky();
         PlaceLabels();

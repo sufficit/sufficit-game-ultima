@@ -119,7 +119,7 @@ until the maintainer says otherwise:
      [the player avatar activity](activities/202612041945-graphics-player-avatar.md).
    - Garments done: variants, hood, complexion images, fabric morphs and scarf (same activity).
    - Finger curls, arm clearance and the supine rest fit done (same activity).
-   - Eye colour done (`GraphicsGameScene.PlayerEyes.cs`). Carry poses done (`GraphicsGameScene.Carry.cs`). Not yet: the crowd.
+   - Eye colour done (`GraphicsGameScene.PlayerEyes.cs`). Carry poses done (`GraphicsGameScene.Carry.cs`). Crowd done (`?crowd=`, `GraphicsCrowd.cs`).
 6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet
    ground, from `WorldLighting`; water and wind.
    - Weather done: each frame the engine's lighting frame sets the library's
