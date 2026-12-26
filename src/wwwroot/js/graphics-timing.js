@@ -30,7 +30,7 @@ export function timingReport(stats, page = {}) {
         `Intervalo entre quadros da página, ms: p95 ${number(page.p95)} em ${page.frames ?? 0} quadros`,
         `Página ocupada: ${number(page.busy)}% em tarefas longas, maior ${number(page.longest)} ms | atraso de resposta p95 ${number(page.lag)} ms`,
         `Tempo por quadro, ms: C# ${number(stats.csharpMs)} | envio ${number(stats.encodeMs)} | placa ${number(stats.gpuMs)}`,
-        `Dentro do C#, ms: jogo ${number(stats.advanceMs)} | preparo do desenho ${number(drawing)}`,
+        `Dentro do C#, ms: jogo ${number(stats.advanceMs)} | preparo do desenho ${number(drawing)} (céu ${number(stats.skyMs)})`,
         `Etapas do jogo, ms: ${parts || 'n/d'}`,
         `Etapas da placa, ms: ${passes || 'n/d'}`,
         `Tela: ${page.width}x${page.height}, escala ${number(page.ratio)}, desenho ${number(stats.pixelRatio)}`,
