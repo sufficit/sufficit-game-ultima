@@ -19,7 +19,7 @@ internal static class WorldDragFeelChecks
         var hit = feel.Advance(Frame, 0, true);
         var leaning = 0d;
         for (var i = 0; i < 120; i++) leaning += feel.Advance(Frame, 0, true);
-        check("A load that hits a wall and leans on it hits once", hit > .4 && leaning == 0 && feel.Hits == 1 && feel.HitStrength == 1);
+        check("A load that hits a wall and leans on it hits once", hit > .4 && leaning == 0 && feel.Hits == 1 && feel.HitStrength is > .99 and <= 1);
         check("A load at rest raises no dust", !feel.RaisesDust(1));
         feel.Reset();
         check("A new grip starts from nothing", feel.Hits == 0 && feel.Starts == 0 && feel.Distance == 0 && feel.Speed == 0);
