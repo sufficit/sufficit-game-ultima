@@ -47,6 +47,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"ambientOcclusion\":").Append(Number(_renderer?.Lighting.AmbientOcclusion));
         json.Append(",\"sharpness\":").Append(Number(_renderer?.Lighting.Sharpness));
         json.Append(",\"bloom\":").Append(Number(_renderer?.Lighting.Bloom));
+        json.Append(",\"depthOfField\":").Append(Number(_renderer?.Lighting.DepthOfField));
         json.Append(",\"frozen\":").Append(_sim.Frozen ? "true" : "false").Append(",\"partner\":\"").Append(_partner).Append('"');
         json.Append(",\"clock\":").Append(double.IsFinite(_epochAnchor) ? "true" : "false");
         json.Append(",\"labels\":").Append(LabelCount);
