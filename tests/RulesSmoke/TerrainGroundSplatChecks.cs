@@ -37,6 +37,11 @@ internal static class TerrainGroundSplatChecks
             TerrainGroundSplat.GrainTile([0, 0, 0, 255, 255, 255, 255, 255]).SequenceEqual(
                 new byte[] { 103, 103, 103, 255, 255, 255, 255, 255 }));
 
+        var (shiftU, shiftV) = TerrainGroundSplat.GrainShift(2);
+        check("The stone grain moves .57 by .83 metres for each metre of height",
+            Math.Abs(shiftU * TerrainSurface.Chunk - 1.14) < 1e-9 && Math.Abs(shiftV * TerrainSurface.Chunk - 1.66) < 1e-9
+            && TerrainGroundSplat.GrainShift(0) == (0, 0));
+
         // The pattern at a chunk's far edge must be the one its neighbour starts with.
         check("The ground tiles continue across chunks", Enumerable.Range(-40, 80).All(chunk =>
             new[] { TerrainGroundSplat.GrainMetres, TerrainGroundSplat.LawnMetres, TerrainGroundSplat.StonyMetres, TerrainGroundSplat.TileMetres }.All(metres =>

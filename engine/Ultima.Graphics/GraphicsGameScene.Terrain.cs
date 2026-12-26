@@ -34,6 +34,16 @@ internal sealed partial class GraphicsGameScene
         words.Slice(3 + vertices * 8, count).CopyTo(indices);
         var primitive = new MeshPrimitive { Positions = positions, Normals = normals, Indices = indices, Material = material };
         primitive.TexCoords.Add(uvs);
+        if (material.Terrain is { } terrain && terrain.Layers.Exists(layer => layer.Detail))
+        {
+            var shifted = new Vector2[vertices];
+            for (var i = 0; i < vertices; i++)
+            {
+                var (u, v) = TerrainGroundSplat.GrainShift(positions[i].Y);
+                shifted[i] = uvs[i] + new Vector2((float)u, (float)v);
+            }
+            primitive.TexCoords.Add(shifted);
+        }
         var mesh = new Mesh { Name = name };
         mesh.Primitives.Add(primitive);
         return mesh;
@@ -120,6 +130,7 @@ internal sealed partial class GraphicsGameScene
         {
             var stones = TileLayer(_groundGrain!, cx, cz, TerrainGroundSplat.GrainMetres);
             stones.Detail = true;
+            stones.BaseColor!.TexCoord = 1; // Shifted with height by ChunkMesh.
             stones.Color = new(3.13f); // 1.68, the grain tile's divisor, in linear light.
             layers.Layers.Add(stones);
         }

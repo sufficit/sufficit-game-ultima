@@ -19,6 +19,13 @@ internal static class TerrainGroundSplat
     /// <summary>Metres one repeat of the stone grain on dug ground covers, as in the Babylon.js game.</summary>
     internal const double GrainMetres = .65;
 
+    /// <summary>
+    /// How far the stone grain moves across a chunk (in chunk widths) at a height, as in the Babylon.js game, so a cut
+    /// wall shows stones instead of the streaks of a pattern laid from above.
+    /// </summary>
+    internal static (double U, double V) GrainShift(double height) =>
+        (.57 * height / TerrainSurface.Chunk, .83 * height / TerrainSurface.Chunk);
+
     /// <summary>Whether the chunk has dug ground, which the blue channel of the grass plane marks.</summary>
     internal static bool HasCuts(ReadOnlySpan<byte> planes, int samples)
     {

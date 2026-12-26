@@ -70,7 +70,7 @@ until the maintainer says otherwise:
      light calibration against Babylon.js.
    - Ground layers done (`TerrainGroundSplat`): the GPU repeats the grass, stony
      dirt and lawn tiles over the palette by a splat per chunk, with stone grain
-     on dug chunks. Not yet: the grain's shift with height on cut walls.
+     on dug chunks, shifted with height on cut walls.
 4. In progress. Placements and props: catalog glTF assets, instancing, lanterns
    and point lights, collectible highlights.
    - Done so far, with evidence in [the placements and props activity](activities/202612020330-graphics-renderer-placements-and-props.md):
