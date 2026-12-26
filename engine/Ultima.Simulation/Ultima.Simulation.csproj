@@ -20,7 +20,7 @@
     <InternalsVisibleTo Include="RulesSmoke" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.174]" />
+    <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.176]" />
     <ProjectReference Include="../../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
   </ItemGroup>
 </Project>
