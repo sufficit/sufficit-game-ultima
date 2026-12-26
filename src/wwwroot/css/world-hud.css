@@ -110,19 +110,28 @@
 .ultima-world-hud__wind-key span:nth-child(2) { color: #f2e48d; }
 .ultima-world-hud__wind-key span:nth-child(3) { color: #ffae77; }
 
-/* Beside the radar, so it shares the place and the hiding rules of the world HUD. */
+/* A see-through wheel around the player. It never takes the pointer, and it stays under the panels. */
 .ultima-push-gauge {
     position: absolute;
-    inset: 0 calc(100% + .5rem) auto auto;
-    box-sizing: border-box;
-    width: 11rem;
+    inset: 50% auto auto 50%;
+    z-index: 2;
+    width: min(30rem, 74vh, 88vw);
     margin: 0;
-    padding: .3rem;
-    border: 1px solid var(--ultima-glass-border, #567562);
-    border-radius: .62rem;
-    background: #101d17ea;
-    font-size: .70rem;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    user-select: none;
+    color: #f3fbf4;
+    font-size: .8rem;
+    font-weight: 650;
     text-align: center;
+    text-shadow: 0 0 .25rem #07100b, 0 0 .25rem #07100b;
 }
 
+.ultima-push-gauge[hidden],
+.viewport:has(.ultima-panel) > .ultima-push-gauge,
+.ultima-window-open .ultima-push-gauge,
+.environment--walk:has(> .ultima-panel) .ultima-push-gauge,
+.ultima-menu-open .ultima-push-gauge { display: none; }
+
 .ultima-push-gauge canvas { display: block; width: 100%; }
+.ultima-push-gauge figcaption { position: absolute; inset: 78% 0 auto; opacity: .8; }

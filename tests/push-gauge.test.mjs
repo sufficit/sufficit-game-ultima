@@ -10,7 +10,7 @@ function page() {
         get: (own, name) => name in own ? own[name] : name === 'fillText' ? text => texts.push(text) : () => {},
         set: (own, name, value) => { own[name] = value; return true; }
     });
-    const caption = { textContent: '' }, element = { hidden: true, querySelector: name => name === 'canvas' ? { getContext: () => ctx } : caption };
+    const caption = { textContent: '' }, element = { hidden: true, style: {}, querySelector: name => name === 'canvas' ? { getContext: () => ctx } : caption };
     const window = {
         requestAnimationFrame: next => { queue.set(++id, next); return id; },
         cancelAnimationFrame: old => queue.delete(old)
@@ -61,6 +61,16 @@ test('one frame loop runs while a load is held and none after the release', () =
     assert.equal(element.hidden, false);
     draw([]);
     run(2);
+    draw([]);
+    assert.equal(element.hidden, false, 'the wheel is still flying away');
+    run(30);
     assert.equal(queue.size, 0);
     assert.equal(element.hidden, true);
+    draw([]);
+    draw(gauge());
+    draw([]);
+    draw(gauge());
+    run(40);
+    assert.equal(queue.size, 1);
+    assert.equal(element.hidden, false, 'a load taken again keeps its wheel');
 });
