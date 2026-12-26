@@ -2,6 +2,9 @@
 // the time each side takes and a button that copies the report, so a player can send it without the browser console.
 const number = (value) => Number.isFinite(value) ? value.toFixed(1) : 'n/d';
 
+const PARTS = { player: 'jogador', characters: 'personagens', terrain: 'terreno', grass: 'grama', effects: 'efeitos', camera: 'câmera',
+    crowd: 'multidão', light: 'luz', labels: 'rótulos' };
+
 // Page frames the percentile covers: ten seconds at 60 Hz.
 const WINDOW = 600;
 
@@ -16,6 +19,10 @@ export function timingReport(stats, page = {}) {
     if (!stats) return 'Aguardando o primeiro quadro…';
     const passes = Object.entries(stats.passes ?? {}).sort((a, b) => b[1] - a[1])
         .map(([name, ms]) => `${name} ${number(ms)}`).join(', ');
+    // C# time = the game's own update, by part, plus the frame the renderer prepares (and the wait to reach C#).
+    const parts = Object.entries(stats.advance ?? {}).sort((a, b) => b[1] - a[1])
+        .map(([name, ms]) => `${PARTS[name] ?? name} ${number(ms)}`).join(', ');
+    const drawing = Number.isFinite(stats.csharpMs) && Number.isFinite(stats.advanceMs) ? Math.max(0, stats.csharpMs - stats.advanceMs) : null;
     return [
         `Placa: ${stats.adapter || 'n/d'}`,
         `Quadros/s: ${number(stats.fps)} (página ${number(page.fps)})`,
@@ -23,6 +30,8 @@ export function timingReport(stats, page = {}) {
         `Intervalo entre quadros da página, ms: p95 ${number(page.p95)} em ${page.frames ?? 0} quadros`,
         `Página ocupada: ${number(page.busy)}% em tarefas longas, maior ${number(page.longest)} ms | atraso de resposta p95 ${number(page.lag)} ms`,
         `Tempo por quadro, ms: C# ${number(stats.csharpMs)} | envio ${number(stats.encodeMs)} | placa ${number(stats.gpuMs)}`,
+        `Dentro do C#, ms: jogo ${number(stats.advanceMs)} | preparo do desenho ${number(drawing)}`,
+        `Etapas do jogo, ms: ${parts || 'n/d'}`,
         `Etapas da placa, ms: ${passes || 'n/d'}`,
         `Tela: ${page.width}x${page.height}, escala ${number(page.ratio)}, desenho ${number(stats.pixelRatio)}`,
         `Cena: ${stats.draws} desenhos, ${stats.chunks} blocos, ${stats.grass}+${stats.lawn} gramas, ${stats.placements} objetos, sombras ${stats.shadowPassEnabled ? 'sim' : 'não'}`,

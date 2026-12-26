@@ -14,6 +14,11 @@ internal sealed partial class GraphicsGameScene
     private readonly WorldFramePace _framePace = new();
     private long _frameStamp;
 
+    // What Advance spends its time on; the rest of the renderer's C# time is the frame packet.
+    private const int PartPlayer = 0, PartCharacters = 1, PartTerrain = 2, PartGrass = 3, PartEffects = 4, PartCamera = 5,
+        PartCrowd = 6, PartLight = 7, PartLabels = 8;
+    private readonly WorldFrameParts _frameParts = new("player", "characters", "terrain", "grass", "effects", "camera", "crowd", "light", "labels");
+
     private void RecordFrame()
     {
         var now = Stopwatch.GetTimestamp();

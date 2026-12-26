@@ -22,6 +22,10 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"sampleCount\":").Append(_renderer?.Quality.SampleCount ?? 0);
         json.Append(",\"draws\":").Append(stats.Draws);
         json.Append(",\"csharpMs\":").Append(Number(stats.CSharpMs));
+        json.Append(",\"advanceMs\":").Append(Number(_frameParts.Total)).Append(",\"advance\":{");
+        for (var part = 0; part < _frameParts.Names.Count; part++)
+            json.Append(part == 0 ? "\"" : ",\"").Append(_frameParts.Names[part]).Append("\":").Append(Number(_frameParts[part]));
+        json.Append('}');
         json.Append(",\"encodeMs\":").Append(Number(stats.EncodeMs));
         json.Append(",\"gpuMs\":").Append(Number(stats.GpuMs));
         json.Append(",\"pixelRatio\":").Append(Number(stats.PixelRatio));

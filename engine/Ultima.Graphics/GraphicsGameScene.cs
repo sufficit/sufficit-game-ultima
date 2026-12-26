@@ -80,18 +80,23 @@ internal sealed partial class GraphicsGameScene
         _now += delta * 1000;
         _tickFrames++;
         RecordFrame();
+        _frameParts.Begin();
         if (_interior is null) SyncObstacles();
         MovePlayer(delta);
+        _frameParts.Mark(PartPlayer);
         MoveRemotes(delta);
         PosePlayerSkin(delta);
         HoldCarry();
         MoveWanderer(delta);
         AnimateGuardian(delta);
+        _frameParts.Mark(PartCharacters);
         if (_interior is null)
         {
             // A chunk still being painted keeps its raster; without one, the frame built a whole chunk.
             var builtChunk = StreamTerrain() && _raster is null;
+            _frameParts.Mark(PartTerrain);
             if (Has(GraphicsFeatures.Grass)) StreamGrass(hold: builtChunk);
+            _frameParts.Mark(PartGrass);
             if (Has(GraphicsFeatures.Footprints))
             {
                 AdvanceFootprints(delta);
@@ -99,16 +104,23 @@ internal sealed partial class GraphicsGameScene
             }
             AdvanceRainSplashes();
             AdvanceWater(delta);
+            _frameParts.Mark(PartEffects);
         }
         AdvanceCamera(delta);
+        _frameParts.Mark(PartCamera);
         AdvanceCrowd(delta);
         AdvanceCastStrands(delta);
+        _frameParts.Mark(PartCrowd);
         if (_interior is null) PlaceSky();
+        _frameParts.Mark(PartLight);
         PlaceLabels();
         PlaceCastTasks();
         TurnMapLabels();
         PlaceCastLinks();
+        _frameParts.Mark(PartLabels);
         UpdateLanterns();
         if (_interior is null) ApplyLighting(_now, delta);
+        _frameParts.Mark(PartLight);
+        _frameParts.End();
     }
 }
