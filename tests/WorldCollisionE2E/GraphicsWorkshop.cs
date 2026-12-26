@@ -39,6 +39,12 @@ internal static class GraphicsWorkshop
                 return !!b && Math.abs(Math.max(b[3]-b[0], b[4]-b[1], b[5]-b[2]) - 2) < .01;
             }
             """), "Placed workshop asset has the size supplied by the catalog");
+        Check(await page.EvaluateAsync<bool>("""
+            async id => {
+                const status = await game.glb.status();
+                return status.instances[id] === 1 && status.loaded.includes(id + ' (runtime)') && (await game.glb.get(id))?.id === id;
+            }
+            """, id), "The build list offers the workshop asset and counts its placement");
         await page.CloseAsync();
 
         var fallback = await browser.NewPageAsync();

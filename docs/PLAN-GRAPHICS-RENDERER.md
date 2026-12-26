@@ -77,7 +77,7 @@ until the maintainer says otherwise:
      catalog placements (signed catalog, canonical size, parity with
      Babylon.js), garden lanterns with point lights, scattered catalog
      scenery, pines and boulders from the C# descriptors, tint.
-   - Collectible highlights done (`GraphicsGameScene.Hover.cs`). Not yet: uploaded assets.
+   - Collectible highlights done (`GraphicsGameScene.Hover.cs`); uploaded assets done (`GraphicsGameScene.Workshop.cs`).
 5. In progress. Characters: skinned player and NPCs, authored poses, garments,
    faces, name labels, remote avatars and the crowd.
    - Remote players done, stand-in bodies until the wanderer model: the live session's joins, leaves and
@@ -119,7 +119,7 @@ until the maintainer says otherwise:
      [the player avatar activity](activities/202612041945-graphics-player-avatar.md).
    - Garments done: variants, hood, complexion images, fabric morphs and scarf (same activity).
    - Finger curls, arm clearance and the supine rest fit done (same activity).
-   - Eye colour done (`GraphicsGameScene.PlayerEyes.cs`). Not yet: carry poses and the crowd.
+   - Eye colour done (`GraphicsGameScene.PlayerEyes.cs`). Carry poses done (`GraphicsGameScene.Carry.cs`). Not yet: the crowd.
 6. In progress. Lighting and weather: sun and moon, sky, fog, rain, wet
    ground, from `WorldLighting`; water and wind.
    - Weather done: each frame the engine's lighting frame sets the library's

@@ -23,6 +23,22 @@ internal sealed partial class GraphicsGameScene
         return true;
     }
 
+    private bool AssetLoaded(string id) =>
+        _assets.TryGetValue(id, out var asset) && asset.IsCompletedSuccessfully && asset.Result is not null;
+
+    // The shape of the Babylon.js game: models registered at run time carry a suffix in "loaded", and the keys of
+    // "instances" are the models the workshop offers for building, with how many shared placements use each.
+    private string AssetStatus()
+    {
+        static string Quote(string value) => '"' + JsonEncodedText.Encode(value).ToString() + '"';
+        var ids = _assets.Keys.Where(AssetLoaded).ToArray();
+        var loaded = ids.Select(id => Quote(_workshopSizes.ContainsKey(id) ? id + " (runtime)" : id));
+        var instances = ids.Where(id => id != "flora.lawn-strip")
+            .Select(id => $"{Quote(id)}:{_placementList.Values.Count(p => (string?)p["asset"] == id)}");
+        return $"{{\"loaded\":[{string.Join(',', loaded)}],\"errors\":[],\"queued\":{_assets.Values.Count(asset => !asset.IsCompleted)}," +
+            $"\"loaders\":\"done\",\"instances\":{{{string.Join(',', instances)}}}}}";
+    }
+
     private bool ScatterWorkshopAsset(JsonElement args)
     {
         if (args.GetArrayLength() < 1 || args[0].GetString() is not { } id ||
