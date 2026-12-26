@@ -213,7 +213,7 @@ internal static partial class CameraViews
         }
 
         Task<int> FramesAsync() =>
-            page.EvaluateAsync<int>("async () => (await globalThis.ultimaGraphicsStats?.())?.frames ?? 0");
+            page.EvaluateAsync<int>("async () => (await globalThis.ultimaGraphicsStats?.())?.frameTotal ?? 0");
 
         async Task VerifyCloseMouseLookAsync(bool office, bool captured = false)
         {
