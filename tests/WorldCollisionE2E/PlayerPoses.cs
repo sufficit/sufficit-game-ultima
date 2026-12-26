@@ -141,7 +141,10 @@ internal static partial class PlayerPoses
             "Standing up from lying passes through a seated rise and ends at standing height.", new { lying, lowest, rising, stood });
 
         // Digging kneels with the planting clip: one knee reaches the ground near the hit marker.
-        await page.EvaluateAsync("async () => { const p = await game.playerState(); game.characterAction('dig', { x: p.x, z: p.z + 1 }); }");
+        // The Graphics scene has no direct call for it: a player digs there with a click in collect mode. The soil taken
+        // leaves a pit, so heights are measured from the feet.
+        if (GraphicsRenderer) await ClickToDigAsync();
+        else await page.EvaluateAsync("async () => { const p = await game.playerState(); game.characterAction('dig', { x: p.x, z: p.z + 1 }); }");
         var lowestKnee = double.PositiveInfinity;
         var lowestHead = double.PositiveInfinity;
         for (var i = 0; i < 25; i++)
@@ -149,11 +152,12 @@ internal static partial class PlayerPoses
             await PlayAsync(100);
             var pose = await SampleAsync(page);
             lowestKnee = Math.Min(lowestKnee, pose.KneeY - pose.FootY.Min());
-            lowestHead = Math.Min(lowestHead, pose.HeadWorldY);
+            lowestHead = Math.Min(lowestHead, Height(pose));
         }
         var risen = await SettledAsync();
-        Check(lowestKnee < .12 && stand.HeadWorldY - lowestHead > .35 && Math.Abs(risen.HeadWorldY - stand.HeadWorldY) < .05,
+        Check(lowestKnee < .12 && Height(stand) - lowestHead > .35 && Math.Abs(Height(risen) - Height(stand)) < .05,
             "Digging kneels to the ground and stands up again.", new { lowestKnee, lowestHead, stand, risen });
+        if (GraphicsRenderer) await page.EvaluateAsync("() => game.build.mode('off')");
 
         await page.Keyboard.PressAsync("c");
         await SettledAsync();
@@ -173,6 +177,15 @@ internal static partial class PlayerPoses
         Check(Math.Abs(uncrouched.HeadY - stand.HeadY) < .05, "Leaving the walking crouch restores standing height.", uncrouched);
         Check(errors.IsEmpty, "Browser errors in the pose scenario.", errors);
         Log(new { build, mode = Mode, stand, crouch, handTravel, after, folded, released, lowestKnee, lowestHead, swing });
+
+        async Task ClickToDigAsync()
+        {
+            await page.EvaluateAsync("() => game.build.mode('collect')");
+            await WaitAsync(async () => await page.EvaluateAsync<string?>(
+                "async () => (await globalThis.ultimaGraphicsStats?.())?.buildMode") == "collect", "Collect mode did not reach the scene.", 15_000);
+            var box = await page.Locator("#game-canvas").BoundingBoxAsync();
+            await page.Mouse.ClickAsync((float)(box!.X + box.Width * .5), (float)(box.Y + box.Height * .66));
+        }
 
         // Lets the game play for the given time. A frame advances the animation by at most 50 ms, so a slow
         // software renderer also has to draw enough frames to cover it.
@@ -206,6 +219,8 @@ internal static partial class PlayerPoses
             return pose;
         }
     }
+
+    private static double Height(Pose pose) => pose.HeadWorldY - pose.FootY.Min();
 
     private static bool HandsDown(Pose pose) => pose.ArmGap > .16 &&
         pose.LeftHand[0] < -.10 && pose.RightHand[0] > .10 &&
