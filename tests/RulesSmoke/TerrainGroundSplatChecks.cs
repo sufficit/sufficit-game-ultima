@@ -26,9 +26,20 @@ internal static class TerrainGroundSplatChecks
         check("The ground weights always add up to one", Enumerable.Range(0, 4).All(i =>
             plain.Skip(i * 4).Take(4).Sum(w => w) == 255 && lawn.Skip(i * 4).Take(4).Sum(w => w) == 255));
 
+        check("Ground nobody dug has no stone grain", !TerrainGroundSplat.HasCuts(planes, samples));
+        for (var i = 0; i < 4; i++) planes[plane + i * 4 + 2] = 255;
+        var dug = TerrainGroundSplat.Weights(planes, samples, lawn: true, grain: true);
+        check("Dug ground gets the stone grain where neither dirt nor lawn covers it", TerrainGroundSplat.HasCuts(planes, samples)
+            && dug[0] == 255 && dug[1] == 255 && dug[5] == 18 && dug[4] == 18);
+        check("The stone grain stays out of the sum of the ground weights", Enumerable.Range(0, 4).All(i =>
+            dug[i * 4] + dug[i * 4 + 2] + dug[i * 4 + 3] == 255));
+        check("The stone grain multiplies the ground by .68 to 1.68",
+            TerrainGroundSplat.GrainTile([0, 0, 0, 255, 255, 255, 255, 255]).SequenceEqual(
+                new byte[] { 103, 103, 103, 255, 255, 255, 255, 255 }));
+
         // The pattern at a chunk's far edge must be the one its neighbour starts with.
         check("The ground tiles continue across chunks", Enumerable.Range(-40, 80).All(chunk =>
-            new[] { TerrainGroundSplat.LawnMetres, TerrainGroundSplat.StonyMetres, TerrainGroundSplat.TileMetres }.All(metres =>
+            new[] { TerrainGroundSplat.GrainMetres, TerrainGroundSplat.LawnMetres, TerrainGroundSplat.StonyMetres, TerrainGroundSplat.TileMetres }.All(metres =>
             {
                 var end = TerrainGroundSplat.Phase(chunk, metres) + TerrainSurface.Chunk / metres;
                 var gap = end - TerrainGroundSplat.Phase(chunk + 1, metres);

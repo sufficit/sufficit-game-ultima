@@ -67,10 +67,19 @@ internal sealed partial class GraphicsGameScene
             var image = Image.FromPixels(tileSize, tileSize, tiles.AsSpan(i * bytes, bytes), name: names[i]);
             textures[i] = new Texture { Name = names[i], Image = image, Sampler = new Sampler() };
         }
+        var grain = TerrainGroundSplat.GrainTile(tiles.AsSpan(bytes, bytes));
+        _groundGrain = new Texture
+        {
+            Name = "ground-grain",
+            Image = Image.FromPixels(tileSize, tileSize, grain, name: "ground-grain"),
+            Sampler = new Sampler(),
+        };
         _groundTiles = textures;
         foreach (var key in _chunks.Keys.ToArray()) RemoveChunk(key);
         FillTerrain();
     }
+
+    private Texture? _groundGrain;
 
     /// <summary>Chunks currently in the scene.</summary>
     internal int ChunkCount => _chunks.Count;
@@ -100,12 +109,21 @@ internal sealed partial class GraphicsGameScene
         }
 
         var lawn = tiles.Length > 2;
+        // A splat has four channels: on dug chunks the stone grain takes the grass tile's, which the lawn mostly covers.
+        var grain = lawn && _groundGrain is not null && TerrainGroundSplat.HasCuts(planes, size);
         var layers = new TerrainLayers
         {
-            Splat = ChunkTexture($"splat-{cx}-{cz}", TerrainGroundSplat.Weights(planes, size, lawn), TextureWrap.ClampToEdge),
+            Splat = ChunkTexture($"splat-{cx}-{cz}", TerrainGroundSplat.Weights(planes, size, lawn, grain), TextureWrap.ClampToEdge),
         };
         layers.Layers.Add(new TerrainLayer { Name = "palette", BaseColor = palette, Roughness = GroundRoughness });
-        layers.Layers.Add(TileLayer(tiles[0], cx, cz, TerrainGroundSplat.TileMetres));
+        if (grain)
+        {
+            var stones = TileLayer(_groundGrain!, cx, cz, TerrainGroundSplat.GrainMetres);
+            stones.Detail = true;
+            stones.Color = new(3.13f); // 1.68, the grain tile's divisor, in linear light.
+            layers.Layers.Add(stones);
+        }
+        else layers.Layers.Add(TileLayer(tiles[0], cx, cz, TerrainGroundSplat.TileMetres));
         layers.Layers.Add(TileLayer(tiles[1], cx, cz, TerrainGroundSplat.StonyMetres));
         if (lawn)
         {

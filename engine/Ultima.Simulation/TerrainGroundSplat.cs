@@ -16,7 +16,37 @@ internal static class TerrainGroundSplat
     /// <summary>Metres one repeat of the grass tile covers.</summary>
     internal const double TileMetres = 4;
 
-    internal static byte[] Weights(ReadOnlySpan<byte> planes, int samples, bool lawn)
+    /// <summary>Metres one repeat of the stone grain on dug ground covers, as in the Babylon.js game.</summary>
+    internal const double GrainMetres = .65;
+
+    /// <summary>Whether the chunk has dug ground, which the blue channel of the grass plane marks.</summary>
+    internal static bool HasCuts(ReadOnlySpan<byte> planes, int samples)
+    {
+        var plane = samples * samples * 4;
+        for (var i = plane + 2; i < 2 * plane; i += 4)
+            if (planes[i] != 0) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// The stone grain made from the stony dirt tile: its luminance darkens or lightens the ground by .68 to 1.68, stored
+    /// divided by 1.68 so it fits a byte (the layer's colour multiplies it back).
+    /// </summary>
+    internal static byte[] GrainTile(ReadOnlySpan<byte> stony)
+    {
+        var result = new byte[stony.Length];
+        for (var i = 0; i < stony.Length; i += 4)
+        {
+            var luminance = (stony[i] * .30 + stony[i + 1] * .55 + stony[i + 2] * .15) / 255;
+            result[i] = result[i + 1] = result[i + 2] = (byte)Math.Round((.68 + luminance) / 1.68 * 255);
+            result[i + 3] = 255;
+        }
+        return result;
+    }
+
+    // With grain, green is the strength of the stone grain instead of the grass tile, whose share goes to the palette.
+    // The grain multiplies the finished blend, so it fades where dirt or lawn cover the palette.
+    internal static byte[] Weights(ReadOnlySpan<byte> planes, int samples, bool lawn, bool grain = false)
     {
         var plane = samples * samples * 4;
         if (planes.Length < plane * 3) throw new ArgumentException("The palette planes are too short.", nameof(planes));
@@ -30,7 +60,13 @@ internal static class TerrainGroundSplat
             var top = (int)Math.Round(cover * 255);
             var middle = Math.Min(255 - top, (int)Math.Round((1 - cover) * dirt * 255));
             var low = Math.Min(255 - top - middle, (int)Math.Round((1 - cover) * (1 - dirt) * grass * 255));
-            result[i] = (byte)(255 - top - middle - low);
+            if (grain)
+            {
+                var bare = 255 - top - middle;
+                result[i] = (byte)bare;
+                low = (int)Math.Round(planes[plane + i + 2] * bare / 255d);
+            }
+            else result[i] = (byte)(255 - top - middle - low);
             result[i + 1] = (byte)low;
             result[i + 2] = (byte)middle;
             result[i + 3] = (byte)top;
