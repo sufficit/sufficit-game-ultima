@@ -1,7 +1,7 @@
 namespace Ultima.Terrain;
 
 /// <summary>One load held by one player: the grip, the push and the sliding palms, from the first touch to the release.</summary>
-internal sealed class WorldDragSession
+internal sealed partial class WorldDragSession
 {
     internal static readonly double[] Pose = [0, .38, -.40, -.43, .88, 0, .07, .44, 0, .12];
 
@@ -30,6 +30,7 @@ internal sealed class WorldDragSession
         if (!WorldDrag.CanGrip(mass, capacity) ||
             !WorldDrag.CanReachContact(playerX - contactX, playerZ - contactZ)) return false;
         _initialGripYaw = playerYaw;
+        _pulling = _stalled = false;
         _localContact = new WorldDrag.Point(contactX - objectX, contactZ - objectZ).Rotate(-objectYaw);
         (_mass, _capacity) = (mass, capacity);
         return true;
@@ -84,6 +85,8 @@ internal sealed class WorldDragSession
         if (length < .01) (awayX, awayZ) = Math.SinCos(yaw + Math.PI);
         else (awayX, awayZ) = (awayX / length, awayZ / length);
         var input = WorldDrag.GripInput(awayX, awayZ, fx, fz, inputX, inputZ);
+        LookFrom(fx, fz);
+        if (Math.Abs(input) >= .001) _pulling = input > 0;
         // Blend into a forward brace with extended arms and open fingers, including against a blocked load.
         _pushBlend += (Math.Max(0, -input) - _pushBlend) * (1 - Math.Exp(-12 * Math.Clamp(delta, 0, .1)));
         _result[7] = Pose[1] + .18 * _pushBlend;
@@ -112,14 +115,19 @@ internal sealed class WorldDragSession
                 !_slidingPalms.TrySlide(localStep, _result.AsSpan(12)))
             {
                 _slideTarget = null;
-                return StopDragMove();
+                // At the end of the face a push that is partly across the grip keeps moving the load.
+                if (Math.Abs(input) < .3) return StopDragMove();
             }
-            _localContact = next;
-            movement.CommitGripTravel(x, feet, z, step.X, step.Z, delta);
-            _result[0] = step.X;
-            _result[1] = step.Z;
-            _result[11] = 1;
-            return _result;
+            else
+            {
+                _localContact = next;
+                _stalled = false;
+                movement.CommitGripTravel(x, feet, z, step.X, step.Z, delta);
+                _result[0] = step.X;
+                _result[1] = step.Z;
+                _result[11] = 1;
+                return _result;
+            }
         }
         if (Math.Abs(input) < .001) return StopDragMove();
         var pushing = input < 0;
@@ -129,8 +137,11 @@ internal sealed class WorldDragSession
         var floor = Floor(objectX, objectZ);
         var previousSupport = Support(objectX, objectZ);
         var grade = (Support(objectX + awayX * WorldDrag.SlopeProbe, objectZ + awayZ * WorldDrag.SlopeProbe) - previousSupport) / WorldDrag.SlopeProbe;
-        var speed = WorldDrag.Speed(_mass, _capacity, WorldDrag.Friction(palette.MaterialIndex(objectX, floor, objectZ)), grade);
-        if (!(speed > 0)) return StopDragMove();
+        var center = new WorldDrag.Point(objectX, objectZ);
+        var share = WorldDrag.WeightShare(contact - center, new(awayX, awayZ), halfX, halfZ);
+        var speed = WorldDrag.Speed(_mass * share, _capacity, WorldDrag.Friction(palette.MaterialIndex(objectX, floor, objectZ)), grade);
+        _stalled = !(speed > 0);
+        if (_stalled) return StopDragMove();
 
         var scale = movement.SpeedScale;
         movement.SpeedScale = Math.Min(scale, speed / movement.WalkingSpeed);
@@ -144,7 +155,19 @@ internal sealed class WorldDragSession
         var nz = objectZ + dz;
         var turn = 0d;
         var baseY = bottom + Support(nx, nz) - previousSupport;
-        if (!WorldDrag.Clear(objectX, objectZ, nx, nz, baseY, baseY + height, objectYaw, halfX, halfZ, obstacles))
+        // Off the centre of weight the load turns as it goes. Without room to turn it moves straight or meets the obstacle.
+        var swing = WorldDrag.Swing(center, new(x, z), contact, new(dx, dz), halfX, halfZ);
+        var swungY = bottom + WorldDrag.Support(swing.Center.X, swing.Center.Z, objectYaw + swing.Turn, halfX, halfZ, _floor) - previousSupport;
+        if (Math.Abs(swing.Turn) > 1e-7 && Math.Abs(swungY - bottom) <= .075 &&
+            WorldDrag.ClearTurn(objectX, objectZ, objectYaw, swing.Center.X, swing.Center.Z, objectYaw + swing.Turn,
+                swungY, swungY + height, halfX, halfZ, obstacles) &&
+            movement.CanFollowGrip(x, posture.FeetAt(y), z, swing.Player.X, swing.Player.Z, Floor(x, z), volumes, tunnels))
+        {
+            (turn, baseY) = (swing.Turn, swungY);
+            (dx, dz) = (swing.Player.X - x, swing.Player.Z - z);
+            (nx, nz) = (swing.Center.X, swing.Center.Z);
+        }
+        else if (!WorldDrag.Clear(objectX, objectZ, nx, nz, baseY, baseY + height, objectYaw, halfX, halfZ, obstacles))
         {
             if (!pushing) return StopDragMove();
             var player = new WorldDrag.Point(x, z);

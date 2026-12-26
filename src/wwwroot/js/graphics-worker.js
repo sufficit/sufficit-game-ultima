@@ -36,6 +36,13 @@ self.addEventListener('message', async (e) => {
                 const events = ready.GraphicsEvents();
                 if (events) self.postMessage({ type: 'events', json: events });
             }, 200);
+            // The push gauge follows the hands along the load, so it is read more often; an empty one is sent once.
+            let gauged = false;
+            setInterval(() => {
+                const gauge = ready.GraphicsPushGauge?.() ?? [];
+                if (gauge.length || gauged) self.postMessage({ type: 'pushGauge', gauge: Array.from(gauge) });
+                gauged = gauge.length > 0;
+            }, 50);
             if (msg.authoredScene) return;
             // The detailed ground follows once the tiles decode; the palette ground shows meanwhile.
             const { loadGroundTiles, tileSize } = await import('./graphics-ground-tiles.js');

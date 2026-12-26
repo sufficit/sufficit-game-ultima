@@ -88,6 +88,7 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
             pendingStats.delete(msg.id);
         }
         else if (msg.type === 'hud' && host) globalThis.UltimaWorldHud?.draw(JSON.parse(msg.json));
+        else if (msg.type === 'pushGauge' && host) globalThis.UltimaPushGauge?.draw(msg.gauge);
         else if (msg.type === 'events' && host) {
             for (const event of JSON.parse(msg.json)) {
                 if (event.status) page?.invokeMethodAsync('BackpackStatus', event.status);

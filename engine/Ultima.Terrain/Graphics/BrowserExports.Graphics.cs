@@ -117,6 +117,10 @@ internal static partial class BrowserExports
     [JSExport]
     internal static string GraphicsQuery(string method, string argsJson) => _graphicsScene?.Query(method, argsJson) ?? "null";
 
+    /// <summary>The push gauge of the held load, see GraphicsGameScene.PushGauge; empty when none is held.</summary>
+    [JSExport]
+    internal static double[] GraphicsPushGauge() => _graphicsScene?.PushGauge() ?? [];
+
     /// <summary>The world HUD's sample as JSON, see GraphicsGameScene.HudSample.</summary>
     [JSExport]
     internal static string GraphicsHud() => _graphicsScene?.HudSample() ?? "";

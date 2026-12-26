@@ -15,7 +15,7 @@ internal static class WorldDragSessionChecks
         var posture = new PlayerPosture();
         var held = new WorldDragSession();
         var other = new WorldDragSession();
-        double x = 0, z = -.85, loadX = 0, loadZ = 0, pushed = 0, slid = 0;
+        double x = 0, z = -.85, loadX = 0, loadZ = 0, loadYaw = 0, pushed = 0, slid = 0;
 
         check("One player's grip leaves another player's hands free",
             held.TryBegin(20, 40, 0, 0, 0, x, z, 0, 0, -HalfZ) && held.Active && !other.Active && !other.End());
@@ -29,16 +29,19 @@ internal static class WorldDragSessionChecks
         {
             var phase = index / 60 % 4;
             double inputX = phase == 1 ? 1 : phase == 3 ? -1 : 0, inputZ = phase == 0 ? 1 : phase == 2 ? -1 : 0;
-            var frame = held.Move(movement, posture, surface, volumes, palette, .5, x, 0, z, loadX, loadZ, 0,
-                HalfX, HalfZ, Height, 0, 0, 1, inputX, inputZ, 1d / 60, false, noObstacles);
+            // The view turns with the load, so each phase keeps its meaning on the held face.
+            var (forwardX, forwardZ) = Math.SinCos(loadYaw);
+            var frame = held.Move(movement, posture, surface, volumes, palette, .5, x, 0, z, loadX, loadZ, loadYaw,
+                HalfX, HalfZ, Height, 0, forwardX, forwardZ, inputX, inputZ, 1d / 60, false, noObstacles);
             x += frame[0];
             z += frame[1];
-            if (frame[11] != 0) slid += Math.Abs(frame[0]);
+            if (frame[11] != 0) slid += double.Hypot(frame[0], frame[1]);
             else
             {
                 loadX += frame[4];
                 loadZ += frame[5];
-                pushed += Math.Abs(frame[5]);
+                loadYaw += frame[6];
+                pushed += double.Hypot(frame[4], frame[5]);
             }
         }
 
