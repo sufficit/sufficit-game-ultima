@@ -13,24 +13,41 @@ internal static class TerrainLawn
     /// </summary>
     internal static byte[] Build(TerrainLawnTemplate source, ReadOnlySpan<double> samples, Func<double, double, double> groundAt)
     {
+        var bytes = new byte[ByteCount(source, samples.Length / 6)];
+        Write(source, samples, groundAt, bytes);
+        return bytes;
+    }
+
+    /// <summary>Exact size of a tile with that many strips.</summary>
+    internal static int ByteCount(TerrainLawnTemplate source, int count)
+    {
+        var total = count * (source.Positions.Length / 3);
+        var indexCount = count * source.Indices.Length;
+        return 12 + total * 60 + (total > ushort.MaxValue ? indexCount * 4 : (indexCount * 2 + 3) & ~3);
+    }
+
+    /// <summary>Writes the tile over a buffer of exactly <see cref="ByteCount"/> bytes, whatever it held before.</summary>
+    internal static void Write(TerrainLawnTemplate source, ReadOnlySpan<double> samples, Func<double, double, double> groundAt,
+        Span<byte> bytes)
+    {
         var count = samples.Length / 6;
         var vertexCount = source.Positions.Length / 3;
         var total = count * vertexCount;
         var indexCount = count * source.Indices.Length;
         var wide = total > ushort.MaxValue;
-        var indexBytes = wide ? indexCount * 4 : (indexCount * 2 + 3) & ~3;
-        var bytes = new byte[12 + total * 60 + indexBytes];
-        var header = MemoryMarshal.Cast<byte, uint>(bytes.AsSpan(0, 12));
+        // The index padding is the only part the loops below leave unwritten.
+        bytes[^4..].Clear();
+        var header = MemoryMarshal.Cast<byte, uint>(bytes[..12]);
         header[0] = (uint)total;
         header[1] = (uint)indexCount;
         header[2] = wide ? 4u : 2u;
-        var attributes = MemoryMarshal.Cast<byte, float>(bytes.AsSpan(12, total * 60));
+        var attributes = MemoryMarshal.Cast<byte, float>(bytes.Slice(12, total * 60));
         var positions = attributes[..(total * 3)];
         var normals = attributes.Slice(total * 3, total * 3);
         var colors = attributes.Slice(total * 6, total * 4);
         var roots = attributes.Slice(total * 10, total * 3);
         var uvs = attributes[(total * 13)..];
-        var indices = bytes.AsSpan(12 + total * 60);
+        var indices = bytes[(12 + total * 60)..];
         var narrowIndices = MemoryMarshal.Cast<byte, ushort>(indices);
         var wideIndices = MemoryMarshal.Cast<byte, int>(indices);
         double scaleX = source.Scale[0], scaleY = source.Scale[1], scaleZ = source.Scale[2];
@@ -93,6 +110,5 @@ internal static class TerrainLawn
                 else narrowIndices[offset] = (ushort)index;
             }
         }
-        return bytes;
     }
 }
