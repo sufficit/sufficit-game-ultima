@@ -153,9 +153,9 @@ In Graphics, the office draws articulated roster members, the name and task plat
 the status dot and the inline JPEG badge (up to 512 pixels on either axis). Its
 cast uses the same C# seat and exchange navigation as Babylon. Graphics verifies
 the Innerscene GLB before binding it to each actor's office pose. It supports the
-explicit `skin`, `jawWidth`, `noseProjection`, and `lipFullness` controls.
+`skin` color, every `profile.features` control above, `faceStyle` and the same stable defaults.
 A compatible PNG crop (up to 512 pixels on either axis) can estimate jaw width,
-lip fullness, haircut, hair color and eyewear when the profile omits the related
+nose width, lip fullness, haircut, hair color and eyewear when the profile omits the related
 controls. Graphics draws the short and bob haircuts with the GLB's skinned hair
 mesh. It also supports all four `hairPattern` values and both `hairOil` and `hairDryness` controls.
 Graphics shapes the skinned locks and changes the material's roughness and root-to-tip tones.

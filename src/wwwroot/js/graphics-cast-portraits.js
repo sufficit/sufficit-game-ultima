@@ -30,7 +30,7 @@ export async function castPortraits(snapshot, analyze) {
                     : longHair ? 'bob' : hair ? 'short' : undefined,
                 eyewear: ['glasses', 'none'].includes(appearance.eyewear) ? appearance.eyewear
                     : glasses ? 'glasses' : undefined,
-                features: { jawWidth: features.jawWidth, lipFullness: features.lipFullness, ...appearance.features }
+                features: { jawWidth: features.jawWidth, noseWidth: features.noseWidth, lipFullness: features.lipFullness, ...appearance.features }
             } };
         } catch { return { ...character, profile: appearance }; }
     }));

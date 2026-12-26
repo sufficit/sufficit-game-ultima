@@ -49,7 +49,8 @@ internal sealed partial class GraphicsCastSkin
                 "outfit-shirt" or "outfit-hood" => 0, "outfit-trousers" => 1, "outfit-boots" => 2, "avatar-skin" => 3,
                 "avatar-hair" or "avatar-brows" => 4, _ => -1,
             };
-            var shape = slot == 3 && (style.Jaw != 0 || style.Nose != 0 || style.Lips != 0);
+            var shape = slot == 3 && (style.Jaw != 0 || style.Nose != 0 || style.NoseWidth != 0 || style.Lips != 0);
+            var accent = Accent(material?.Name, style);
             var hair = material?.Name == "avatar-hair";
             var styledHair = hair && (style.Haircut is not null || style.HairPattern is not null || style.HairOil != 0 || style.HairDryness != 0);
             if (slot >= 0 && material is not null)
@@ -73,14 +74,16 @@ internal sealed partial class GraphicsCastSkin
             var primitive = new MeshPrimitive
             {
                 Topology = source.Topology, Positions = shape ? Array.ConvertAll(source.Positions, point => Shape(point, style))
-                    : styledHair ? Array.ConvertAll(source.Positions, point => ShapeHair(point, style)) : source.Positions,
+                    : styledHair ? Array.ConvertAll(source.Positions, point => ShapeHair(point, style))
+                    : accent is not null ? Array.ConvertAll(source.Positions, accent) : source.Positions,
                 Normals = source.Normals, Tangents = source.Tangents, Colors = styledHair && (style.HairOil != 0 || style.HairDryness != 0) ? HairColors(source, style) : source.Colors, Joints = source.Joints,
                 Weights = source.Weights, Indices = source.Indices, Material = material,
             };
             primitive.TexCoords.AddRange(source.TexCoords);
             // The garment morph targets travel with the clone; the player's avatar weighs them every frame.
             primitive.Targets.AddRange(source.Targets);
-            if (shape || styledHair && (style.HairPattern is not null || style.HairOil != 0 || style.HairDryness != 0))
+            // The face moves by millimetres: it keeps the authored normals, which stay smooth across the UV seams.
+            if (styledHair && (style.HairPattern is not null || style.HairOil != 0 || style.HairDryness != 0))
             {
                 primitive.ComputeNormals();
                 primitive.Tangents = null;
@@ -99,6 +102,15 @@ internal sealed partial class GraphicsCastSkin
         return srgb <= .04045f ? srgb / 12.92f : MathF.Pow((srgb + .055f) / 1.055f, 2.4f);
     }
 
+    // The eyes, brows and lashes are separate meshes: they move whole, and the lashes grow away from the lid.
+    private static Converter<Vector3, Vector3>? Accent(string? material, GraphicsCastStyle style) => material switch
+    {
+        "avatar-eyes" when style.Eyes != 0 => point => point with { Z = point.Z + .0018f * style.Eyes },
+        "avatar-brows" when style.Brows != 0 => point => point with { Y = point.Y + .003f * style.Brows },
+        "avatar-lashes" when style.Lashes != 0 => point => point + style.Lashes * new Vector3(0, (point.Y - 1.574f) * .12f, (point.Z - .128f) * .15f),
+        _ => null,
+    };
+
     // Soft masks in the asset's bind space (metres, face toward +Z), leaving the neck and surrounding face fixed.
     private static Vector3 Shape(Vector3 point, GraphicsCastStyle style)
     {
@@ -106,7 +118,8 @@ internal sealed partial class GraphicsCastSkin
         var jaw = Falloff((point.Y - 1.493f) / .04f) * Math.Clamp((point.Z - .024f) / .070f, 0, 1);
         var nose = point.Z > .12f ? Falloff(point.X / .019f, (point.Y - 1.54f) / .018f) : 0;
         var lips = point.Z > .12f ? Falloff(point.X / .031f, (point.Y - 1.508f) / .015f) : 0;
-        return point + new Vector3(point.X * .18f * style.Jaw * jaw, (point.Y - 1.508f) * .18f * style.Lips * lips,
+        var nostrils = point.Z > .12f ? Falloff(point.X / .019f, (point.Y - 1.541f) / .015f) : 0;
+        return point + new Vector3(point.X * (.18f * style.Jaw * jaw + .22f * style.NoseWidth * nostrils), (point.Y - 1.508f) * .18f * style.Lips * lips,
             .006f * style.Nose * nose + .004f * style.Lips * lips);
     }
 

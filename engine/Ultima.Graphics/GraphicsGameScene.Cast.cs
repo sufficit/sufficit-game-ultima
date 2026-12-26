@@ -59,7 +59,7 @@ internal sealed partial class GraphicsGameScene
             if (member.NextStance.FacesOut && seat.Slide == 0) seat = seat with { Yaw = seat.Yaw + Math.PI };
             (member.StanceX, member.StanceZ, member.StanceYaw) = (seat.X, seat.Z, seat.Yaw);
             (homes[i * 3], homes[i * 3 + 1], homes[i * 3 + 2]) = (seat.X, seat.Z, seat.Yaw);
-            member.Style = GraphicsCastStyle.Read(entry);
+            member.Style = GraphicsCastStyle.Read(entry, RemoteName(key));
             UpdateCastLabel(node, member, name, entry);
             member.Desk = CastDesk(layout, entry, i, host, member.Task) is { } desk
                 ? ToGraphics(desk.X, GroundHeight(desk.X, desk.Z) + StandGap, desk.Z) : null;
@@ -236,7 +236,9 @@ internal sealed partial class GraphicsGameScene
                 .Append(",\"styledHair\":").Append(member.Skin?.Haircut is not null ? "true" : "false")
                 .Append(",\"hairStyle\":\"").Append(member.Skin?.Haircut).Append('"');
             if (member.Skin?.Appearance is { } appearance)
-                json.Append(FormattableString.Invariant($",\"hairPattern\":\"{appearance.HairPattern ?? "straight"}\",\"hairOil\":{appearance.HairOil},\"hairDryness\":{appearance.HairDryness},\"hairWetness\":{member.Skin.HairWetness}"));
+                json.Append(FormattableString.Invariant($",\"hairPattern\":\"{appearance.HairPattern ?? "straight"}\",\"hairOil\":{appearance.HairOil},\"hairDryness\":{appearance.HairDryness},\"hairWetness\":{member.Skin.HairWetness}"))
+                    .Append(FormattableString.Invariant($",\"face\":{{\"jawWidth\":{appearance.Jaw},\"noseWidth\":{appearance.NoseWidth},\"noseProjection\":{appearance.Nose},\"lipFullness\":{appearance.Lips}"))
+                    .Append(FormattableString.Invariant($",\"eyeDepth\":{appearance.Eyes},\"browLift\":{appearance.Brows},\"lashLength\":{appearance.Lashes}}}"));
             json.Append(FormattableString.Invariant($",\"hairStrands\":{member.Skin?.StrandCount ?? 0},\"hairMotion\":{member.Skin?.StrandMotion ?? 0}"));
             json.Append('}');
         }

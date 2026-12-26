@@ -125,6 +125,21 @@ internal static partial class OfficeCast
             if (!fallback)
                 Check(await page.EvaluateAsync<bool>("async () => (await game.castStatus()).map(actor => actor.hairStyle).join(',') === 'short,bob'"),
                     "Graphics renders the short and bob haircuts.");
+            if (!fallback)
+                Check(await page.EvaluateAsync<bool>("""
+                    async () => {
+                        const [host, desk] = await game.castStatus();
+                        const stable = (id, control) => {
+                            let hash = 2166136261;
+                            for (const unit of `remote-cast:${id}|${control}`) hash = Math.imul(hash ^ unit.charCodeAt(0), 16777619);
+                            return ((hash >>> 0) / 4294967295 - .5) * .85;
+                        };
+                        const near = (a, b) => Math.abs(a - b) < 1e-4;
+                        return near(host.face.jawWidth, .4) && near(host.face.noseProjection, .3) &&
+                            ['eyeDepth', 'browLift', 'lashLength'].every(control =>
+                                near(host.face[control], stable('host', control)) && near(desk.face[control], stable('desk', control)));
+                    }
+                    """), "Explicit face controls apply and omitted ones keep the defaults of the cast ID.");
             Check(await page.EvaluateAsync<bool>("""
                 () => {
                     const [host, desk] = globalThis.castToWorker.characters;
