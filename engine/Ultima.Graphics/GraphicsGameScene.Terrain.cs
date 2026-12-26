@@ -85,6 +85,7 @@ internal sealed partial class GraphicsGameScene
             Sampler = new Sampler(),
         };
         _groundTiles = textures;
+        _raster = null;
         foreach (var key in _chunks.Keys.ToArray()) RemoveChunk(key);
         FillTerrain();
     }
@@ -97,17 +98,17 @@ internal sealed partial class GraphicsGameScene
     // Fills the whole window at once, so the first frame already has ground under the player.
     private void FillTerrain()
     {
-        while (StreamTerrain()) { }
+        while (StreamTerrain(whole: true)) { }
     }
 
     // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour and,
     // once the tiles are loaded, the tiles layered over it by a splat of the same size.
     // The first image row is the chunk's smallest Z, where V is 0, so V is not mirrored.
-    private Material ChunkMaterial(int cx, int cz)
+    private Material ChunkMaterial(int cx, int cz, byte[]? painted = null)
     {
         const int size = PaletteTexels + 2 * PaletteGutter;
         var tiles = _groundTiles;
-        var planes = _world.Ground.Palette.Rasterize(cx, cz, PaletteTexels, PaletteGutter, tiles is not null);
+        var planes = painted ?? _world.Ground.Palette.Rasterize(cx, cz, PaletteTexels, PaletteGutter, tiles is not null);
         var material = new Material { Name = $"ground-{cx}-{cz}", MetallicFactor = 0, RoughnessFactor = GroundRoughness };
         // The layers share the sampler of layer 0, which must repeat; the gutter keeps the palette's own edges apart.
         var palette = ChunkTexture($"palette-{cx}-{cz}", planes.AsSpan(0, size * size * 4),
@@ -181,7 +182,9 @@ internal sealed partial class GraphicsGameScene
 
     // Keeps the window centred on the player: drops chunks that left it and builds the nearest missing chunk.
     // Returns whether it built one; the frame loop calls it once per frame so building never stalls a frame for long.
-    private bool StreamTerrain()
+    // The colours are most of a chunk's cost, so a chunk at the rim of the window is painted over several frames before
+    // it is built; edited chunks and the ground next to the player are built at once.
+    private bool StreamTerrain(bool whole = false)
     {
         var centreX = (int)Math.Floor(_sim.X / TerrainSurface.Chunk + .5);
         var centreZ = (int)Math.Floor(_sim.Z / TerrainSurface.Chunk + .5);
@@ -209,11 +212,30 @@ internal sealed partial class GraphicsGameScene
             return true;
         }
 
-        if (WorldTileWindow.NearestMissingInSquare(_chunks, centreX, centreZ, ChunkView) is not { } chunk) return false;
+        if (WorldTileWindow.NearestMissingInSquare(_chunks, centreX, centreZ, ChunkView) is not { } chunk)
+        {
+            _raster = null;
+            return false;
+        }
+
+        byte[]? painted = null;
+        if (!whole && Math.Max(Math.Abs(chunk.X - centreX), Math.Abs(chunk.Z - centreZ)) >= ChunkView)
+        {
+            // The nearest missing chunk may change while the player walks: finish the one started if it is still wanted.
+            if (_raster is not null && !_chunks.ContainsKey((_raster.X, _raster.Z)) &&
+                Math.Max(Math.Abs(_raster.X - centreX), Math.Abs(_raster.Z - centreZ)) <= ChunkView)
+                chunk = (_raster.X, _raster.Z);
+            else
+                _raster = new(_world.Ground.Palette, chunk.X, chunk.Z, PaletteTexels, PaletteGutter, _groundTiles is not null);
+            if (!_raster.Advance(RasterRows)) return true;
+            painted = _raster.Data;
+            _raster = null;
+        }
+
         // The engine's shared surface, with the world edits, sculpts and tunnels; Build also registers the rendered
         // triangles for the camera trace (TerrainVisibleGround), as in the Babylon.js game.
         var bytes = _world.Ground.BuildChunk(chunk.X, chunk.Z);
-        var mesh = ChunkMesh(bytes, ChunkMaterial(chunk.X, chunk.Z), $"ground-{chunk.X}-{chunk.Z}");
+        var mesh = ChunkMesh(bytes, ChunkMaterial(chunk.X, chunk.Z, painted), $"ground-{chunk.X}-{chunk.Z}");
         AddExcavation(mesh, chunk.X, chunk.Z);
         Scene.Meshes.Add(mesh);
         _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });
@@ -221,6 +243,10 @@ internal sealed partial class GraphicsGameScene
         RefreshGrassForChunk(chunk.X, chunk.Z);
         return true;
     }
+
+    // The chunk being painted; an edit of the ground discards it. 136 rows take eight frames.
+    private TerrainPalette.Raster? _raster;
+    private const int RasterRows = 17;
 
     // Apart from StreamTerrain, whose every call would otherwise allocate the captured centre.
     private (int X, int Z) NearestStaleChunk(int centreX, int centreZ) =>

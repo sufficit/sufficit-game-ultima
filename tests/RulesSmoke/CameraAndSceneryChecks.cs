@@ -160,6 +160,10 @@ internal static class CameraAndSceneryChecks
 
         var leftPalette = palette.Rasterize(0, 0, 128, 4, detailed: true);
         var rightPalette = palette.Rasterize(1, 0, 128, 4, detailed: true);
+        var sliced = new TerrainPalette.Raster(palette, 1, 0, 128, 4, detailed: true);
+        var slices = 1;
+        while (!sliced.Advance(17)) slices++;
+        Check("a paleta pintada em partes é igual à pintada de uma vez", slices == 8 && sliced.Data.SequenceEqual(rightPalette));
         const int paletteSide = 136;
         const int row = paletteSide * 4;
         var edgeMatches = true;

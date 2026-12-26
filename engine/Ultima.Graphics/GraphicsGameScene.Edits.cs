@@ -34,6 +34,7 @@ internal sealed partial class GraphicsGameScene
     private void RepaintGround(double[] brushes)
     {
         _world.Ground.SyncPaints(_collected);
+        _raster = null;
         foreach (var key in _chunks.Keys.ToArray())
         {
             for (var i = 0; i + 3 < brushes.Length; i += 4)
