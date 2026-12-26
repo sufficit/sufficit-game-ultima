@@ -1,10 +1,10 @@
-// Decodes the ground material tiles (grass, dirt, lawn) for the Sufficit.Graphics game scene: the browser decodes WebP,
+// Decodes the ground material tiles (grass, stony dirt, lawn) for the Sufficit.Graphics game scene: the browser decodes WebP,
 // the GPU repeats and blends them over each chunk (TerrainGroundSplat). Works in the rendering worker and on the main thread.
-// Tiles are 256 by 256 texels, the size of the grass and dirt files.
+// Tiles are 256 by 256 texels, the size of the grass file.
 export const tileSize = 256;
 
 export async function loadGroundTiles(base) {
-    const names = ['grass', 'dirt', 'lawn'];
+    const names = ['grass', 'path-stony', 'lawn'];
     const tiles = new Uint8Array(names.length * tileSize * tileSize * 4);
     const canvas = new OffscreenCanvas(tileSize, tileSize);
     const context = canvas.getContext('2d', { willReadFrequently: true });

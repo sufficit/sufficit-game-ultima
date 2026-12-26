@@ -106,7 +106,7 @@ internal sealed partial class GraphicsGameScene
         };
         layers.Layers.Add(new TerrainLayer { Name = "palette", BaseColor = palette, Roughness = GroundRoughness });
         layers.Layers.Add(TileLayer(tiles[0], cx, cz, TerrainGroundSplat.TileMetres));
-        layers.Layers.Add(TileLayer(tiles[1], cx, cz, TerrainGroundSplat.TileMetres));
+        layers.Layers.Add(TileLayer(tiles[1], cx, cz, TerrainGroundSplat.StonyMetres));
         if (lawn)
         {
             // The Babylon.js tint (.95, 1.12, .94), there applied to sRGB values, in linear light.

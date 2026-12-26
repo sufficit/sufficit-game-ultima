@@ -15,6 +15,11 @@ internal static class TerrainGroundSplatChecks
             (ReadOnlySpan<byte>)[255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0]));
         check("A half mask mixes the palette and the tile", plain[12] == 127 && plain[13] == 128);
 
+        planes[2 * plane + 3] = 128;
+        var path = TerrainGroundSplat.Weights(planes, samples, lawn: false);
+        check("A half dirt mask shows mostly stones, as in the Babylon.js game", path[2] is > 205 and < 218 && path[0] + path[2] == 255);
+        planes[2 * plane + 3] = 0;
+
         var lawn = TerrainGroundSplat.Weights(planes, samples, lawn: true);
         check("The lawn follows the grass coverage and leaves bare ground alone",
             lawn[3] == 0 && lawn[7] == 237 && lawn[15] is > 140 and < 170);
@@ -23,7 +28,7 @@ internal static class TerrainGroundSplatChecks
 
         // The pattern at a chunk's far edge must be the one its neighbour starts with.
         check("The ground tiles continue across chunks", Enumerable.Range(-40, 80).All(chunk =>
-            new[] { TerrainGroundSplat.LawnMetres, TerrainGroundSplat.TileMetres }.All(metres =>
+            new[] { TerrainGroundSplat.LawnMetres, TerrainGroundSplat.StonyMetres, TerrainGroundSplat.TileMetres }.All(metres =>
             {
                 var end = TerrainGroundSplat.Phase(chunk, metres) + TerrainSurface.Chunk / metres;
                 var gap = end - TerrainGroundSplat.Phase(chunk + 1, metres);

@@ -68,9 +68,9 @@ until the maintainer says otherwise:
    - Done so far, with evidence in [the terrain activity](activities/202612041900-graphics-renderer-terrain.md): the streamed
      chunk window, palette and detailed ground textures, surface edits and the
      light calibration against Babylon.js.
-   - Ground layers done (`TerrainGroundSplat`): the GPU repeats the grass, dirt
-     and lawn tiles over the palette by a splat per chunk. Not yet: the stony
-     surface that `game-ground-lawn.js` adds in Babylon.js.
+   - Ground layers done (`TerrainGroundSplat`): the GPU repeats the grass, stony
+     dirt and lawn tiles over the palette by a splat per chunk. Not yet: the
+     stone grain that `game-ground-lawn.js` adds on some lawn-mask areas.
 4. In progress. Placements and props: catalog glTF assets, instancing, lanterns
    and point lights, collectible highlights.
    - Done so far, with evidence in [the placements and props activity](activities/202612020330-graphics-renderer-placements-and-props.md):
