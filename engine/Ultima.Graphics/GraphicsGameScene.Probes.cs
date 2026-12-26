@@ -40,6 +40,8 @@ internal sealed partial class GraphicsGameScene
                 return $"{{\"x\":{N(eye.X)},\"y\":{N(eye.Y)},\"z\":{N(-eye.Z)}}}";
             case "cameraFrame":
                 return CameraProbe();
+            case "skeleton":
+                return SkeletonProbe(args);
             case "cameraState":
                 return $"{{\"alpha\":{N(_camera.Alpha)},\"beta\":{N(_camera.Beta)},\"radius\":{N(_renderer?.Camera.Radius ?? _camera.Radius)},\"zoom\":{N(_camera.Radius)},\"view\":{View}}}";
             case "build.state":
