@@ -90,8 +90,8 @@ internal static partial class BrowserExports
 
     /// <summary>Applies the host's grass and lighting preferences to the current scene.</summary>
     [JSExport]
-    internal static bool ApplyGraphicsOptions(int density, int near, int shadows, int ambient, int occlusion, int features, int sharpness) =>
-        _graphicsScene?.ApplyGraphicsOptions(density, near, shadows, ambient, occlusion, features, sharpness) ?? false;
+    internal static bool ApplyGraphicsOptions(int density, int near, int shadows, int ambient, int occlusion, int features, int sharpness, int bloom) =>
+        _graphicsScene?.ApplyGraphicsOptions(density, near, shadows, ambient, occlusion, features, sharpness, bloom) ?? false;
 
     /// <summary>Hands live world updates to the scene, see GraphicsGameScene.ApplyWorldAsync.</summary>
     [JSExport]

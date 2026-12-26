@@ -98,6 +98,7 @@ internal static class GraphicsResolution
         await SetAsync("Intensidade da luz ambiente", "Home", "graphicsAmbient", 0);
         await SetAsync("Oclusão de contato (SSAO)", "End", "graphicsOcclusion", 100);
         await SetAsync("Nitidez", "End", "graphicsSharpness", 100);
+        await SetAsync("Intensidade do brilho", "End", "graphicsBloomStrength", 200);
         await WaitAsync(async () => await SceneHasOptionsAsync(page, customized: true), "Live grass and lighting options reached Graphics");
 
         async Task SetAsync(string label, string key, string option, int level)
@@ -135,8 +136,9 @@ internal static class GraphicsResolution
         var hemisphere = stats.GetProperty("hemisphereIntensity").GetDouble();
         var occlusion = stats.GetProperty("ambientOcclusion").GetDouble();
         var sharpness = stats.GetProperty("sharpness").GetDouble();
+        var bloom = stats.GetProperty("bloom").GetDouble();
         return customized
-            ? near < 10 && divisions == 13 && !shadows && ambient == 0 && hemisphere == 0 && occlusion == 1 && sharpness == 1
-            : near > 15 && divisions == 17 && shadows && ambient > 0 && hemisphere > 0 && occlusion == 0 && sharpness == 0;
+            ? near < 10 && divisions == 13 && !shadows && ambient == 0 && hemisphere == 0 && occlusion == 1 && sharpness == 1 && Math.Abs(bloom - .1) < .001
+            : near > 15 && divisions == 17 && shadows && ambient > 0 && hemisphere > 0 && occlusion == 0 && sharpness == 0 && Math.Abs(bloom - .05) < .001;
     }
 }

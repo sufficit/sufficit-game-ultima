@@ -52,7 +52,7 @@ public sealed record LiveGraphicsSettings(int Resolution, string Density, bool S
     internal LiveGraphicsSettings ResetGraphicsRenderer()
     {
         var updated = new Dictionary<string, int>(Levels);
-        foreach (var option in GraphicsLevel.GraphicsTerrain.Concat(GraphicsLevel.GraphicsLighting).Concat(GraphicsLevel.Switches).Append(GraphicsLevel.GraphicsSharpness))
+        foreach (var option in GraphicsLevel.GraphicsTerrain.Concat(GraphicsLevel.GraphicsLighting).Concat(GraphicsLevel.Switches).Append(GraphicsLevel.GraphicsSharpness).Append(GraphicsLevel.GraphicsBloomStrength))
             updated.Remove(option.Key);
         return this with { Resolution = 0, Levels = updated };
     }
@@ -61,7 +61,7 @@ public sealed record LiveGraphicsSettings(int Resolution, string Density, bool S
         [Level(GraphicsLevel.GraphicsGrassDensity), Level(GraphicsLevel.GraphicsGrassNear),
             Level(GraphicsLevel.GraphicsShadows), Level(GraphicsLevel.GraphicsAmbient), Level(GraphicsLevel.GraphicsOcclusion),
             GraphicsLevel.Switches.Select((option, bit) => Level(option) << bit).Sum(),
-            Level(GraphicsLevel.GraphicsSharpness)];
+            Level(GraphicsLevel.GraphicsSharpness), Level(GraphicsLevel.GraphicsBloomStrength)];
 
     // The switches the renderer reads only when it starts.
     internal int ReloadSwitches => GraphicsLevel.GraphicsReload.Select((option, bit) => Level(option) << bit).Sum();

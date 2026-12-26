@@ -2,14 +2,16 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Density preset (0–2), near range (%), projected shadows (0/1), ambient light (%), SSAO (%), the switches and sharpening (%).
-    internal bool ApplyGraphicsOptions(int density, int near, int shadows, int ambient, int occlusion, int features, int sharpness)
+    // Density preset (0–2), near range (%), projected shadows (0/1), ambient light (%), SSAO (%), the switches, sharpening (%)
+    // and bloom (%, 100 is the standard glow).
+    internal bool ApplyGraphicsOptions(int density, int near, int shadows, int ambient, int occlusion, int features, int sharpness, int bloom)
     {
         if (density is < 0 or > 2 || near is < 20 or > 150 || shadows is < 0 or > 1 ||
-            ambient is < 0 or > 150 || occlusion is < 0 or > 100 || sharpness is < 0 or > 100 ||
+            ambient is < 0 or > 150 || occlusion is < 0 or > 100 || sharpness is < 0 or > 100 || bloom is < 0 or > 200 ||
             features < 0 || features > (int)GraphicsFeatures.All)
             return false;
 
+        _bloomPercent = bloom;
         ApplyFeatures((GraphicsFeatures)features);
         if (_renderer is { } renderer) renderer.Lighting.Sharpness = sharpness / 100f;
         ApplyGrassOptions(density * 50, near);
