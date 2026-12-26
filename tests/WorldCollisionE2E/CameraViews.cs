@@ -187,14 +187,29 @@ internal static partial class CameraViews
 
             var still = await ReadLookAsync();
             var since = await FramesAsync();
-            await WaitAsync(async () =>
+            var last = since;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var trace = new List<string> { FormattableString.Invariant($"0s frame {since} ({still.X:F3}, {still.Z:F3})") };
+            try
             {
-                var look = await ReadLookAsync();
-                var frames = await FramesAsync();
-                if (double.Hypot(look.X - still.X, look.Z - still.Z) > .001)
-                    (still, since) = (look, frames);
-                return frames - since >= 3;
-            }, "The player comes to rest after the walk key is released.", 15_000, 25);
+                await WaitAsync(async () =>
+                {
+                    var look = await ReadLookAsync();
+                    var frames = await FramesAsync();
+                    if (frames != last)
+                        trace.Add(FormattableString.Invariant(
+                            $"{clock.Elapsed.TotalSeconds:F1}s frame {frames} ({look.X:F3}, {look.Z:F3})"));
+                    last = frames;
+                    if (double.Hypot(look.X - still.X, look.Z - still.Z) > .001)
+                        (still, since) = (look, frames);
+                    return frames - since >= 3;
+                }, "The player comes to rest after the walk key is released.", 15_000, 25);
+            }
+            catch (InvalidOperationException)
+            {
+                Check(false, "The player comes to rest after the walk key is released.",
+                    new { seconds = clock.Elapsed.TotalSeconds, last, since, samples = trace.Count, trace = trace.TakeLast(40) });
+            }
         }
 
         Task<int> FramesAsync() =>
