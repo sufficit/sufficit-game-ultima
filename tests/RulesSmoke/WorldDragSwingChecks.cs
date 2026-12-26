@@ -15,8 +15,8 @@ internal static class WorldDragSwingChecks
             left.Yaw > .05 && left.Left > 2 * left.Middle && left.Middle > 0 && left.Right < 0);
         check("Both ends answer alike", Math.Abs(left.Yaw + right.Yaw) < 1e-6 && Math.Abs(left.Middle - right.Middle) < 1e-6);
         check("The hands keep their point of the log", left.GripSlip < 1e-6 && right.GripSlip < 1e-6);
-        // 110 kg for a 40 kg capacity: too much friction as a whole, less when the other end holds part of it.
-        check("A log too heavy at its middle still moves by an end", Push(0, 110).Middle == 0 && Push(-1.4, 110).Left > .02);
+        // 120 kg, the most a 40 kg capacity can hold, on the dirt path: too much friction as a whole, less by an end.
+        check("A log too heavy at its middle still moves by an end", Push(0, 120).Middle == 0 && Push(-1.4, 120).Left > .02);
         check("The gauge tells what the push does",
             center.Gauge[25] == 0 && double.IsNaN(center.Gauge[20]) && left.Gauge[25] == 1 && right.Gauge[25] == -1 &&
             left.Gauge[22] > .9 && left.Gauge[24] < 0 && left.Gauge[20] > 0 && right.Gauge[20] < 0);
