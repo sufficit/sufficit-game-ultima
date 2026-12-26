@@ -20,16 +20,33 @@ internal sealed partial class WorldEditJournal
 
     internal IReadOnlyList<WorldEditOp> Carves => _carves;
 
-    // Replaces the journal; returns every edit removed or added, which are the ones that dirty chunks.
+    // Replaces the journal; returns the edits removed or added, which are the ones that dirty chunks. A reloaded map
+    // repeats most edits: those stay clean, so the ground and the grass over them are not rebuilt.
     internal List<WorldEditOp> Replace(JsonElement edits)
     {
-        var dirty = new List<WorldEditOp>(_sculpts.Count + _paints.Count + _carves.Count + _tunnels.Count);
-        dirty.AddRange(_sculpts); dirty.AddRange(_paints); dirty.AddRange(_carves); dirty.AddRange(_tunnels);
+        WorldEditOp[] sculpts = [.. _sculpts], paints = [.. _paints], carves = [.. _carves], tunnels = [.. _tunnels];
         _sculpts.Clear(); _paints.Clear(); _carves.Clear(); _tunnels.Clear();
         if (edits.ValueKind == JsonValueKind.Array)
             foreach (var element in edits.EnumerateArray())
-                if (WorldEditOp.Parse(element) is { } op && Record(op)) dirty.Add(op);
+                if (WorldEditOp.Parse(element) is { } op) Record(op);
+        var dirty = new List<WorldEditOp>();
+        AddChanged(dirty, sculpts, _sculpts);
+        AddChanged(dirty, paints, _paints);
+        AddChanged(dirty, carves, _carves);
+        AddChanged(dirty, tunnels, _tunnels);
         return dirty;
+    }
+
+    // Edits of one kind apply in order, so only the equal start and the equal end of both lists count as unchanged.
+    private static void AddChanged(List<WorldEditOp> dirty, WorldEditOp[] before, List<WorldEditOp> after)
+    {
+        var shared = Math.Min(before.Length, after.Count);
+        var start = 0;
+        while (start < shared && before[start].Json == after[start].Json) start++;
+        var end = 0;
+        while (end < shared - start && before[^(end + 1)].Json == after[^(end + 1)].Json) end++;
+        for (var i = start; i < before.Length - end; i++) dirty.Add(before[i]);
+        for (var i = start; i < after.Count - end; i++) dirty.Add(after[i]);
     }
 
     internal bool Record(WorldEditOp op)

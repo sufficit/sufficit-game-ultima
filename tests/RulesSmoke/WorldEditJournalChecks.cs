@@ -43,6 +43,21 @@ internal static class WorldEditJournalChecks
             WorldEditOp.Parse(second.RootElement[0])!.ResourceId("water") == "water:-1.5,0.25,2" &&
             journal.WaterPaintsJson().Contains("\"mat\":\"water\""));
 
+        const string hill = """{"kind":"sculpt","x":1,"z":2,"r":3,"dh":0.5}""", sand = """{"kind":"paint","x":4,"z":5,"r":2,"mat":"sand"}""",
+            rock = """{"kind":"paint","x":5,"z":5,"r":2,"mat":"rock"}""", snow = """{"kind":"paint","x":9,"z":9,"r":1,"mat":"snow"}""";
+        var reloaded = new WorldGround(authored: true);
+        reloaded.ReplaceEdits($"[{hill},{sand},{rock}]");
+        check("Reloading the same map dirties nothing and keeps its edits",
+            reloaded.ReplaceEdits($"[{hill},{sand},{rock}]").Length == 0 && reloaded.Edits.HasGeometry &&
+            reloaded.Edits.PaintValues(new HashSet<string>()).Length == 8);
+        check("A reloaded map dirties only the edit added or removed",
+            reloaded.ReplaceEdits($"[{hill},{sand},{rock},{snow}]").SequenceEqual([9, 9, 1, 0]) &&
+            reloaded.ReplaceEdits($"[{hill},{rock},{snow}]").SequenceEqual([4, 5, 2, 0]));
+        check("Paints that change order are dirty, because the last one covers the others",
+            reloaded.ReplaceEdits($"[{hill},{snow},{rock}]").Length == 16);
+        check("An emptied map dirties every edit it had",
+            reloaded.ReplaceEdits("[]").Length == 12 && !reloaded.Edits.HasGeometry);
+
         check("An edit touches chunks within half a chunk, its radius and the texture margin",
             WorldEditJournal.TouchesChunk(0, 0, 17.9, 0, 0) && !WorldEditJournal.TouchesChunk(0, 0, 18, 0, 0) &&
             !WorldEditJournal.TouchesChunk(1, 0, 0, 0, 1) && WorldEditJournal.TouchesChunk(1, 0, 0, 0, 14.1) &&
