@@ -18,6 +18,7 @@ internal sealed partial class GraphicsGameScene
         json.Append("\"adapter\":\"").Append(stats.Adapter.Replace("\\", "\\\\").Replace("\"", "\\\"")).Append('"');
         json.Append(",\"fps\":").Append(Number(stats.Fps));
         json.Append(",\"frameP95Ms\":").Append(Number(_framePace.P95())).Append(",\"frameCount\":").Append(_framePace.Count);
+        json.Append(",\"frameTotal\":").Append(_framePace.Total);
         json.Append(",\"sampleCount\":").Append(_renderer?.Quality.SampleCount ?? 0);
         json.Append(",\"draws\":").Append(stats.Draws);
         json.Append(",\"csharpMs\":").Append(Number(stats.CSharpMs));

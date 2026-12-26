@@ -85,13 +85,13 @@ internal static partial class PlayerPoses
             "Dragging up and to the right selects Dançar on the action wheel.");
         await wheel.DispatchEventAsync("pointerup", new { pointerId = 7, pointerType = "touch", bubbles = true, clientX = 378, clientY = 238 });
         Check(await page.Locator("#touch-wheel-menu").IsHiddenAsync(), "The action wheel closes when the finger lifts.");
-        await page.WaitForTimeoutAsync(1200);
+        await PlayAsync(1200);
         var first = await SampleAsync(page);
         var handTravel = 0d;
         var danceClearance = first.ArmGap;
         for (var i = 0; i < 8; i++)
         {
-            await page.WaitForTimeoutAsync(120);
+            await PlayAsync(120);
             var pose = await SampleAsync(page);
             danceClearance = Math.Min(danceClearance, pose.ArmGap);
             handTravel = Math.Max(handTravel, Distance(pose.LeftHand, first.LeftHand) + Distance(pose.RightHand, first.RightHand));
@@ -99,26 +99,27 @@ internal static partial class PlayerPoses
         Check(handTravel > .08 && danceClearance > .045, "The dance moves the hands without crossing through the other arm.", new { handTravel, danceClearance });
 
         await page.Keyboard.DownAsync("w");
-        await page.WaitForTimeoutAsync(600);
+        await PlayAsync(600);
         await page.Keyboard.UpAsync("w");
         var after = await SettledAsync();
         Check(Math.Abs(after.HeadY - stand.HeadY) < .05, "Walking ends the dance and returns to a standing height.", new { stand, after });
 
         // H starts the first gesture, folded arms, which brings both hands toward the chest.
         await page.Keyboard.PressAsync("h");
-        await page.WaitForTimeoutAsync(1000);
-        var folded = await SettledAsync();
+        // The gesture loops and keeps moving the head: wait for its blend, not for a still head.
+        await PlayAsync(1400);
+        var folded = await SampleAsync(page);
         Check(Math.Abs(folded.LeftHand[0]) < Math.Abs(stand.LeftHand[0]) - .08 &&
             Math.Abs(folded.RightHand[0]) < Math.Abs(stand.RightHand[0]) - .08 && folded.LeftHand[1] > stand.LeftHand[1] + .15,
             "Folded arms bring both hands toward the chest.", new { stand, folded });
         Check(folded.ArmGap > .055 && folded.LeftHand[2] > .05 && folded.RightHand[2] > .05,
             "The folded arms stay in front of the chest with space between them.", folded);
         await page.Keyboard.PressAsync("h");
-        await page.WaitForTimeoutAsync(950);
+        await PlayAsync(950);
         var talking = await SampleAsync(page);
         Check(talking.ArmGap > .045, "Talking gestures keep the forearms and hands apart.", talking);
         await page.Keyboard.DownAsync("w");
-        await page.WaitForTimeoutAsync(500);
+        await PlayAsync(500);
         await page.Keyboard.UpAsync("w");
         var released = await SettledAsync();
         Check(Math.Abs(released.LeftHand[1] - stand.LeftHand[1]) < .06, "Walking ends the gesture.", new { stand, released });
@@ -130,7 +131,7 @@ internal static partial class PlayerPoses
         var rising = new List<double>();
         for (var i = 0; i < 30; i++)
         {
-            await page.WaitForTimeoutAsync(100);
+            await PlayAsync(100);
             var pose = await SampleAsync(page);
             rising.Add(pose.HeadWorldY);
             lowest = Math.Min(lowest, pose.HeadWorldY);
@@ -145,7 +146,7 @@ internal static partial class PlayerPoses
         var lowestHead = double.PositiveInfinity;
         for (var i = 0; i < 25; i++)
         {
-            await page.WaitForTimeoutAsync(100);
+            await PlayAsync(100);
             var pose = await SampleAsync(page);
             lowestKnee = Math.Min(lowestKnee, pose.KneeY - pose.FootY.Min());
             lowestHead = Math.Min(lowestHead, pose.HeadWorldY);
@@ -160,7 +161,7 @@ internal static partial class PlayerPoses
         var swing = new double[10];
         for (var i = 0; i < swing.Length; i++)
         {
-            await page.WaitForTimeoutAsync(130);
+            await PlayAsync(130);
             var step = await SampleAsync(page);
             Check(HandsDown(step), "The arms stay down and apart while walking crouched.", step);
             swing[i] = step.LeftHand[2] - step.RightHand[2];
@@ -172,6 +173,19 @@ internal static partial class PlayerPoses
         Check(Math.Abs(uncrouched.HeadY - stand.HeadY) < .05, "Leaving the walking crouch restores standing height.", uncrouched);
         Check(errors.IsEmpty, "Browser errors in the pose scenario.", errors);
         Log(new { build, mode = Mode, stand, crouch, handTravel, after, folded, released, lowestKnee, lowestHead, swing });
+
+        // Lets the game play for the given time. A frame advances the animation by at most 50 ms, so a slow
+        // software renderer also has to draw enough frames to cover it.
+        async Task PlayAsync(int milliseconds)
+        {
+            var target = GraphicsRenderer ? await FramesAsync() + (milliseconds + 49) / 50 : 0;
+            await page.WaitForTimeoutAsync(milliseconds);
+            if (GraphicsRenderer)
+                await WaitAsync(async () => await FramesAsync() >= target, "The scene stopped drawing frames.", 30_000, 50);
+        }
+
+        Task<double> FramesAsync() =>
+            page.EvaluateAsync<double>("async () => (await globalThis.ultimaGraphicsStats?.())?.frameTotal ?? 0");
 
         // Waits until the head stops moving between two samples.
         async Task<Pose> SettledAsync()
