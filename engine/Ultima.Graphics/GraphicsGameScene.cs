@@ -89,8 +89,9 @@ internal sealed partial class GraphicsGameScene
         AnimateGuardian(delta);
         if (_interior is null)
         {
-            StreamTerrain();
-            if (Has(GraphicsFeatures.Grass)) StreamGrass();
+            // A chunk still being painted keeps its raster; without one, the frame built a whole chunk.
+            var builtChunk = StreamTerrain() && _raster is null;
+            if (Has(GraphicsFeatures.Grass)) StreamGrass(hold: builtChunk);
             if (Has(GraphicsFeatures.Footprints))
             {
                 AdvanceFootprints(delta);

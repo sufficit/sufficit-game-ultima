@@ -41,7 +41,8 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Procedural grass tiles drawn, for the measurement probe.</summary>
     internal int GrassCount => _grass.Values.Count(node => node is not null);
 
-    private void StreamGrass()
+    // With hold, the frame already built a terrain chunk: the next grass tile waits for the following frame.
+    private void StreamGrass(bool hold)
     {
         var quality = GrassQuality;
         var hasLawn = _lawnMaterial is not null;
@@ -54,6 +55,7 @@ internal sealed partial class GraphicsGameScene
             // The grass stays shorter inside the lawn and grows back where the lawn ends.
             _grassMaterial.GroundCoverInnerRange = (float)quality[4];
         }
+        if (hold) return;
         // Keep the two layers progressing without building more than one tile in a frame.
         if (hasLawn && _tickFrames % 3 == 1 && StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true)) return;
         if (StreamGroundCover(_grass, GrassTile, quality[0], (int)quality[2], false)) return;
