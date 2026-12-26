@@ -85,13 +85,11 @@ jobs:
           overwrite: true
           retention-days: 2
 
-  release-check:
+  # Test branch only: the camera views on the Sufficit.Graphics scene over software WebGPU. Never published.
+  graphics-scenario:
     needs: build
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        check: [contact-main, contact-worker, guardian, garden-mission, renderer-default]
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -101,80 +99,4 @@ jobs:
         with:
           name: release-wwwroot
           path: publish/wwwroot
-
-      - name: Replay mirrored and centred log impacts
-        if: matrix.check == 'contact-main' || matrix.check == 'contact-worker'
-        env:
-          ULTIMA_PIVOT_MODE: ${{ matrix.check == 'contact-main' && 'main' || 'worker' }}
-        run: bash scripts/test-contact-pivot.sh publish/wwwroot
-
-      - name: Verify Guardian tool acceptance against an isolated world
-        if: matrix.check == 'guardian'
-        run: bash scripts/test-guardian-turn-acceptance.sh publish/wwwroot
-
-      - name: Play the first mission against an isolated world
-        if: matrix.check == 'garden-mission'
-        env:
-          ULTIMA_SHOT: ${{ runner.temp }}/garden-mission.png
-        run: bash scripts/test-guardian-turn-acceptance.sh publish/wwwroot garden-mission
-
-      - uses: actions/upload-artifact@v7
-        if: matrix.check == 'garden-mission' && !cancelled()
-        with:
-          name: garden-mission-shot
-          path: ${{ runner.temp }}/garden-mission.png
-          if-no-files-found: ignore
-          overwrite: true
-          retention-days: 5
-
-      - name: Verify the default renderer, its fallback and its exits
-        if: matrix.check == 'renderer-default'
-        run: bash scripts/test-renderer-default.sh publish/wwwroot
-
-  package-pages:
-    needs: [build, release-check]
-    permissions:
-      pages: read
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: release-wwwroot
-          path: publish/wwwroot
-
-      - name: Ajustar base href para o caminho do Pages
-        run: |
-          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' publish/wwwroot/index.html
-          cp publish/wwwroot/index.html publish/wwwroot/404.html
-          touch publish/wwwroot/.nojekyll
-          sed -i "s|__BUILD__|${GITHUB_SHA}|g" publish/wwwroot/index.html publish/wwwroot/404.html
-          mkdir -p publish/wwwroot/environments
-          cp publish/wwwroot/index.html publish/wwwroot/environments/index.html
-          mkdir -p publish/wwwroot/graphics
-          cp publish/wwwroot/index.html publish/wwwroot/graphics/index.html
-          mkdir -p publish/wwwroot/graphics-game
-          cp publish/wwwroot/index.html publish/wwwroot/graphics-game/index.html
-          echo "{\"build\":\"${GITHUB_SHA}\"}" > publish/wwwroot/build.json
-
-      - uses: actions/configure-pages@v6
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: publish/wwwroot
-          # v5 leaves hidden files out by default; .nojekyll must reach the site.
-          include-hidden-files: true
-
-  deploy:
-    needs: package-pages
-    # A manual run on another branch validates the release without publishing it.
-    if: github.ref == 'refs/heads/main'
-    permissions:
-      pages: write
-      id-token: write
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+      - run: bash scripts/test-graphics-scenario.sh publish/wwwroot camera-views
