@@ -190,14 +190,14 @@ internal static partial class PlayerPoses
         // Waits until the head stops moving between two samples.
         async Task<Pose> SettledAsync()
         {
-            // Software WebGPU may draw no frame within 200 ms: the interval follows WaitScale, and the head must
-            // hold still over three intervals, or two readings of one frame would pass for a settled pose.
+            // Software WebGPU may take seconds to draw a frame: each interval also waits for new frames, and the
+            // head must hold still over three intervals, or two readings of one frame would pass for a settled pose.
             Pose pose = await SampleAsync(page);
             var still = 0;
             await WaitAsync(async () =>
             {
                 var before = pose;
-                await page.WaitForTimeoutAsync(200 * WaitScale);
+                await PlayAsync(200);
                 pose = await SampleAsync(page);
                 still = Math.Abs(pose.HeadY - before.HeadY) < .004 ? still + 1 : 0;
                 return still >= (WaitScale > 1 ? 3 : 1);
