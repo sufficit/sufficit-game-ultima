@@ -44,6 +44,15 @@ internal static class BrowserTest
     {
         var errors = new ConcurrentQueue<string>();
         page.PageError += (_, error) => errors.Enqueue(error);
+        if (WaitScale > 1) page.SetDefaultTimeout(30_000 * WaitScale);
+        if (GraphicsRenderer)
+        {
+            page.PageError += (_, error) => Console.WriteLine($"page error: {error}");
+            page.Console += (_, message) =>
+            {
+                if (message.Type is "error" or "warning") Console.WriteLine($"console {message.Type}: {message.Text}");
+            };
+        }
         return errors;
     }
 
@@ -64,10 +73,21 @@ internal static class BrowserTest
     internal static int LoadTimeoutMs(int defaultTries) =>
         250 * (int.TryParse(Environment.GetEnvironmentVariable("ULTIMA_WAIT_TRIES"), out var tries) && tries > 0 ? tries : defaultTries);
 
+    // Software WebGPU draws a few frames per second at best, so its runs stretch every wait (ULTIMA_WAIT_SCALE).
+    internal static readonly int WaitScale =
+        int.TryParse(Environment.GetEnvironmentVariable("ULTIMA_WAIT_SCALE"), out var scale) && scale > 0 ? scale : 1;
+
+    /// <summary>Logs the Graphics scene's statistics, to tell a slow run from a wrong one.</summary>
+    internal static async Task LogGraphicsStatsAsync(IPage page, string moment)
+    {
+        if (GraphicsRenderer)
+            Console.WriteLine($"stats {moment}: {await page.EvaluateAsync<string>("async () => JSON.stringify(await globalThis.ultimaGraphicsStats?.() ?? null)")}");
+    }
+
     internal static async Task WaitAsync(Func<Task<bool>> condition, string description, int timeoutMs = 60_000, int intervalMs = 250)
     {
         var clock = Stopwatch.StartNew();
-        while (clock.ElapsedMilliseconds < timeoutMs)
+        while (clock.ElapsedMilliseconds < timeoutMs * WaitScale)
         {
             if (await condition()) return;
             await Task.Delay(intervalMs);

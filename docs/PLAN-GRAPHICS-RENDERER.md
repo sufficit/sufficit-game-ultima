@@ -261,7 +261,7 @@ until the maintainer says otherwise:
      mesh), and a new action replacing one still playing, as in Babylon.js.
    - Scenarios passing on the Graphics path (2026-12-02): `backpack`,
      `world-undo`, `tunnel`, `clock`, `hud-status`, `character-profile`,
-     `mobile-layout`, `local-preferences` and `guardian-turn-acceptance`.
+     `mobile-layout`, `local-preferences`, `guardian-turn-acceptance` and `poses` (2026-12-26, software WebGPU).
      Their helpers use `game.probe` (`project`, `projectNode`,
      `nodeEnabled`, `collectPreview`, `armProbe`, `setPlayerPose`,
      `setCameraBeta`), `game.lightingStatus`, `game.playerState` and

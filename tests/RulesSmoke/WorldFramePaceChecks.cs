@@ -15,6 +15,7 @@ internal static class WorldFramePaceChecks
         for (var i = 0; i < 100; i++) pace.Add(16);
         pace.Add(double.NaN);
         check("Old frames leave the frame pace window", pace.P95() == 16 && pace.Count == 100);
+        check("The frame total keeps counting past the window and skips invalid intervals", pace.Total == 300);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 1000; i++) pace.Add(16);

@@ -16,11 +16,15 @@ internal sealed class WorldFramePace(int window = WorldFramePace.DefaultWindow)
     /// <summary>How many intervals the percentile covers.</summary>
     internal int Count { get; private set; }
 
+    /// <summary>Every interval recorded since the scene started, past the window as well.</summary>
+    internal long Total { get; private set; }
+
     /// <summary>Records the milliseconds since the previous frame; the oldest interval leaves a full window.</summary>
     internal void Add(double milliseconds)
     {
         if (!double.IsFinite(milliseconds) || milliseconds < 0) return;
         _intervals[_next] = milliseconds;
+        Total++;
         _next = (_next + 1) % _intervals.Length;
         if (Count < _intervals.Length) Count++;
     }
