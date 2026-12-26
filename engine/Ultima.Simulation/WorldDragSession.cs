@@ -73,6 +73,7 @@ internal sealed partial class WorldDragSession
     {
         Array.Clear(_result);
         Array.Clear(_impact);
+        _effort = 0;
         (_surface, _volumes, _bottom, _kneeHeight, _tunnels) = (surface, volumes, bottom, kneeHeight, tunnels);
         _result[2] = bottom;
         var contact = _localContact.Rotate(objectYaw) + new WorldDrag.Point(objectX, objectZ);
@@ -141,6 +142,7 @@ internal sealed partial class WorldDragSession
         var share = WorldDrag.WeightShare(contact - center, new(awayX, awayZ), halfX, halfZ);
         var speed = WorldDrag.Speed(_mass * share, _capacity, WorldDrag.Friction(palette.MaterialIndex(objectX, floor, objectZ)), grade);
         _stalled = !(speed > 0);
+        _effort = 1 - speed / WorldDrag.TopSpeed;
         if (_stalled) return StopDragMove();
 
         var scale = movement.SpeedScale;

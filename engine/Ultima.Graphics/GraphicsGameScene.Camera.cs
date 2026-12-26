@@ -38,7 +38,8 @@ internal sealed partial class GraphicsGameScene
         _playerSession.SolveCamera(_sim, _camera, _cameraReach ??= CameraReach);
         camera.Far = 400;
         if (_player is not null) _player.Visible = _camera.ShowsBody;
-        var target = ToGraphics(_camera.TargetX, _camera.TargetY, _camera.TargetZ);
+        var shake = ShakeCamera(camera, delta);
+        var target = ToGraphics(_camera.TargetX, _camera.TargetY, _camera.TargetZ) + shake;
         if (_camera.View == PlayerCameraView.Rear)
         {
             camera.Near = .06f;
@@ -51,7 +52,7 @@ internal sealed partial class GraphicsGameScene
         }
         camera.Near = .04f;
         camera.MinRadius = .01f;
-        Look(camera, ToGraphics(_camera.EyeX, _camera.EyeY, _camera.EyeZ), target);
+        Look(camera, ToGraphics(_camera.EyeX, _camera.EyeY, _camera.EyeZ) + shake, target);
     }
 
     // Points the orbit camera from an eye to a target (renderer coordinates): alpha π/2 is +Z, beta is from +Y.

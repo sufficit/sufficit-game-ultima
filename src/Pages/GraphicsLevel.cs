@@ -58,10 +58,11 @@ public sealed record GraphicsLevel(string Key, string Label, int Minimum, int Ma
         Switch("graphicsWind", "Vento"),
         Switch("graphicsLightFog", "Névoa leve"),
         Switch("graphicsLightShadows", "Sombras econômicas"),
-        Switch("graphicsMultisampling", "Antisserrilhado (MSAA 4×)", 0)
+        Switch("graphicsMultisampling", "Antisserrilhado (MSAA 4×)", 0),
+        Switch("graphicsImpactEffects", "Impactos (tremor, som e vibração)")
     ];
-    internal static readonly GraphicsLevel[] GraphicsEffects = [.. Switches[1..7], GraphicsBloomStrength, GraphicsSharpness, GraphicsDepthOfField];
-    internal static readonly GraphicsLevel[] GraphicsReload = Switches[7..];
+    internal static readonly GraphicsLevel[] GraphicsEffects = [.. Switches[1..7], Switches[10], GraphicsBloomStrength, GraphicsSharpness, GraphicsDepthOfField];
+    internal static readonly GraphicsLevel[] GraphicsReload = Switches[7..10];
 
     private static GraphicsLevel Switch(string key, string label, int start = 1) =>
         new(key, label, 0, 1, 1, Choices: ["Desligado", "Ligado"], Start: start);

@@ -2,17 +2,20 @@ namespace Ultima.Terrain;
 
 internal sealed partial class WorldDragSession
 {
-    internal const int GaugeSize = 32;
+    internal const int GaugeSize = 40;
 
     private readonly double[] _gauge = new double[GaugeSize];
     private double _viewX, _viewZ = 1;
+    private double _effort;
     private bool _pulling, _stalled;
 
     /// <summary>
     /// How the load would move from the present grip, seen from above with the camera's forward up, in metres from the
     /// load's centre: 0 four corners, 8 the same corners after a push, 16 hands, 18 push direction, 20 centre of
     /// turning (NaN when straight), 22 advance of the first end, the centre and the second end per metre of the hands,
-    /// 25 turn (-1 left, 0 straight, 1 right), 26 pulling, 27 too heavy at this point, 28 the two ends.
+    /// 25 turn (-1 left, 0 straight, 1 right), 26 pulling, 27 too heavy at this point, 28 the two ends,
+    /// 32 share of the player's strength in use, 33 how many times lighter the load feels at this point. WorldDragFeel
+    /// writes the rest: 34 speed, 35 metres moved, 36 hits, 37 strength of the last hit, 38 starts, 39 effects allowed.
     /// </summary>
     internal double[] Gauge(PlayerDrag load, double playerX, double playerZ)
     {
@@ -45,6 +48,8 @@ internal sealed partial class WorldDragSession
         _gauge[27] = _stalled ? 1 : 0;
         Show(28, end * -1);
         Show(30, end);
+        _gauge[32] = _effort;
+        _gauge[33] = 1 / WorldDrag.WeightShare(lever, direction, load.HalfX, load.HalfZ);
         return _gauge;
 
         double Advance(WorldDrag.Point point)

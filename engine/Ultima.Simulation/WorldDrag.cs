@@ -4,6 +4,8 @@ namespace Ultima.Terrain;
 internal static partial class WorldDrag
 {
     internal const double SlopeProbe = .30;
+    // Of a load without weight, in metres per second.
+    internal const double TopSpeed = 1.10;
     private const double Reach = .82;
 
     internal static bool CanGrip(double mass, double capacity) =>
@@ -35,7 +37,7 @@ internal static partial class WorldDrag
         if (!CanGrip(mass, capacity) || !double.IsFinite(friction) || !double.IsFinite(grade) || Math.Abs(grade) > .55) return 0;
         var pull = WorldAssetPhysics.Weight(capacity) * 1.25;
         var resistance = WorldAssetPhysics.Weight(mass) * Math.Max(.2, friction + grade) / Math.Sqrt(1 + grade * grade);
-        return 1.10 * Math.Clamp(1 - resistance / pull, 0, 1);
+        return TopSpeed * Math.Clamp(1 - resistance / pull, 0, 1);
     }
 
     internal static double Support(double x, double z, double yaw, double halfX, double halfZ, Func<double, double, double> floor)

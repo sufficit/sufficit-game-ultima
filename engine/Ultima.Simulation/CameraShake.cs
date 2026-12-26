@@ -1,0 +1,31 @@
+namespace Ultima.Terrain;
+
+/// <summary>
+/// Trauma-based camera shake: hits add trauma, which always decays to rest. The shake is its square, so light touches barely
+/// move the view. It only offsets the drawn camera; the player's aim and movement never see it.
+/// </summary>
+internal sealed class CameraShake
+{
+    private const double Decay = 1.6;
+    private double _clock;
+
+    internal double Trauma { get; private set; }
+
+    /// <summary>Offsets along the view's right and up, -1 to 1.</summary>
+    internal double Right { get; private set; }
+    internal double Up { get; private set; }
+
+    internal void Add(double trauma) => Trauma = Math.Clamp(Trauma + trauma, 0, 1);
+
+    internal void Advance(double delta)
+    {
+        if (Trauma <= 0) return;
+        Trauma = Math.Max(0, Trauma - Decay * delta);
+        _clock += delta * 30;
+        var shake = Trauma * Trauma;
+        // Sines at unrelated rates: smooth, never a random buzz.
+        (Right, Up) = (shake * Math.Sin(_clock * 1.7), shake * Math.Sin(_clock * 2.3));
+    }
+
+    internal void Rest() => Trauma = Right = Up = 0;
+}
