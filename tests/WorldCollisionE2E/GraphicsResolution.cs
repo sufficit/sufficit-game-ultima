@@ -97,6 +97,7 @@ internal static class GraphicsResolution
         await SetAsync("Sombras projetadas", "Space", "graphicsShadows", 0);
         await SetAsync("Intensidade da luz ambiente", "Home", "graphicsAmbient", 0);
         await SetAsync("Oclusão de contato (SSAO)", "End", "graphicsOcclusion", 100);
+        await SetAsync("Nitidez", "End", "graphicsSharpness", 100);
         await WaitAsync(async () => await SceneHasOptionsAsync(page, customized: true), "Live grass and lighting options reached Graphics");
 
         async Task SetAsync(string label, string key, string option, int level)
@@ -118,6 +119,7 @@ internal static class GraphicsResolution
     private static async Task ExpandSceneOptionsAsync(IPage page)
     {
         var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Gráficos" });
+        await dialog.GetByText("Efeitos", new() { Exact = true }).ClickAsync();
         await dialog.GetByText("Terreno e vegetação", new() { Exact = true }).ClickAsync();
         await dialog.GetByText("Iluminação e sombras", new() { Exact = true }).ClickAsync();
     }
@@ -132,8 +134,9 @@ internal static class GraphicsResolution
         var ambient = stats.GetProperty("environmentIntensity").GetDouble();
         var hemisphere = stats.GetProperty("hemisphereIntensity").GetDouble();
         var occlusion = stats.GetProperty("ambientOcclusion").GetDouble();
+        var sharpness = stats.GetProperty("sharpness").GetDouble();
         return customized
-            ? near < 10 && divisions == 13 && !shadows && ambient == 0 && hemisphere == 0 && occlusion == 1
-            : near > 15 && divisions == 17 && shadows && ambient > 0 && hemisphere > 0 && occlusion == 0;
+            ? near < 10 && divisions == 13 && !shadows && ambient == 0 && hemisphere == 0 && occlusion == 1 && sharpness == 1
+            : near > 15 && divisions == 17 && shadows && ambient > 0 && hemisphere > 0 && occlusion == 0 && sharpness == 0;
     }
 }

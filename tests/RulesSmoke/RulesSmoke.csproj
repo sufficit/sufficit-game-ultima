@@ -39,9 +39,9 @@
     <Compile Include="../../engine/Ultima.Terrain/BrowserExports*.cs" Link="Terrain/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Sufficit.Graphics" Version="[1.0.169]" />
-    <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.169]" />
-    <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.169]" />
+    <PackageReference Include="Sufficit.Graphics" Version="[1.0.171]" />
+    <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.171]" />
+    <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.171]" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../engine/Ultima.Simulation/Ultima.Simulation.csproj" />

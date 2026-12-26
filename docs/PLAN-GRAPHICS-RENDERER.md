@@ -310,7 +310,9 @@ until the maintainer says otherwise:
      graphics-game browser scenario passed with an isolated API.
    - The Graphics panel applies near grass density and range, projected shadows,
      ambient light intensity and SSAO through the rendering worker. The scene
-     keeps its existing defaults, including zero SSAO. Density changes release
+     keeps its existing defaults, including zero SSAO. Sharpening
+     ("Nitidez", under effects) is applied by the output pass and starts at zero,
+     which keeps the current image. Density changes release
      old grass tiles and stream replacements. Preferences are applied on startup.
      The worker acknowledges the scene change before the panel saves it. Reset
      restores these settings and the native resolution preference while retaining

@@ -40,6 +40,7 @@ public sealed record GraphicsLevel(string Key, string Label, int Minimum, int Ma
         Choices: ["Desligadas", "Ligadas"]);
     internal static readonly GraphicsLevel GraphicsAmbient = new("graphicsAmbient", "Intensidade da luz ambiente", 0, 150, 5);
     internal static readonly GraphicsLevel GraphicsOcclusion = new("graphicsOcclusion", "Oclusão de contato (SSAO)", 0, 100, 5);
+    internal static readonly GraphicsLevel GraphicsSharpness = new("graphicsSharpness", "Nitidez", 0, 100, 5);
     internal static readonly GraphicsLevel[] GraphicsTerrain = [GraphicsGrassDensity, GraphicsGrassNear];
     internal static readonly GraphicsLevel[] GraphicsLighting = [GraphicsShadows, GraphicsAmbient, GraphicsOcclusion];
 
@@ -57,14 +58,14 @@ public sealed record GraphicsLevel(string Key, string Label, int Minimum, int Ma
         Switch("graphicsLightShadows", "Sombras econômicas"),
         Switch("graphicsMultisampling", "Antisserrilhado (MSAA 4×)", 0)
     ];
-    internal static readonly GraphicsLevel[] GraphicsEffects = Switches[1..7];
+    internal static readonly GraphicsLevel[] GraphicsEffects = [.. Switches[1..7], GraphicsSharpness];
     internal static readonly GraphicsLevel[] GraphicsReload = Switches[7..];
 
     private static GraphicsLevel Switch(string key, string label, int start = 1) =>
         new(key, label, 0, 1, 1, Choices: ["Desligado", "Ligado"], Start: start);
 
     internal static readonly GraphicsLevel[] All =
-        [Resolution, Density, ShadowStrength, Fxaa, Materials, .. Shadows, .. Terrain, .. Effects, .. GraphicsTerrain, .. GraphicsLighting, .. Switches];
+        [Resolution, Density, ShadowStrength, Fxaa, Materials, .. Shadows, .. Terrain, .. Effects, .. GraphicsTerrain, .. GraphicsLighting, GraphicsSharpness, .. Switches];
 
     internal int Normalize(int value)
     {
