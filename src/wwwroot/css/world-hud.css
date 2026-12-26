@@ -133,5 +133,6 @@
 .environment--walk:has(> .ultima-panel) .ultima-push-gauge,
 .ultima-menu-open .ultima-push-gauge { display: none; }
 
-.ultima-push-gauge canvas { display: block; width: 100%; }
+/* Fainter than its caption, so the eye stays on the load being moved. */
+.ultima-push-gauge canvas { display: block; width: 100%; opacity: .7; }
 .ultima-push-gauge figcaption { position: absolute; inset: 78% 0 auto; opacity: .8; }
