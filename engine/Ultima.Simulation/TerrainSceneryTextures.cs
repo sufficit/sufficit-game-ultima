@@ -15,6 +15,8 @@ internal static class TerrainSceneryTextures
         var height = MemoryMarshal.Cast<byte, float>(data.AsSpan(pixels * 4));
         var angles = Circle(size);
         var ridge = new double[size];
+        // The fibre length is defined on 128 rows; other sizes draw the same bark with more or fewer texels.
+        var fibreStep = 0.35 * (128.0 / size);
         for (var x = 0; x < size; x++)
             ridge[x] = BarkNoise.Sample(angles[x].Cos * 6 + 3, angles[x].Sin * 6 + 3);
 
@@ -22,7 +24,7 @@ internal static class TerrainSceneryTextures
         for (var x = 0; x < size; x++)
         {
             var (sin, cos) = angles[x];
-            var fibre = BarkNoise.Sample(cos * 14 - 9, y * 0.35 + sin * 14);
+            var fibre = BarkNoise.Sample(cos * 14 - 9, y * fibreStep + sin * 14);
             var value = 0.52 + ridge[x] * 0.30 + (fibre - 0.5) * 0.22;
             var i = y * size + x;
             height[i] = (float)value;

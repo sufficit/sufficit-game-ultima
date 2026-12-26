@@ -204,6 +204,8 @@ internal static class CameraAndSceneryChecks
             Fingerprint(TerrainSceneryTextures.Bump(MemoryMarshal.Cast<byte, float>(bark.AsSpan(colorBytes)),
                 textureSize, 3.2)) == 2991320888);
 
+        ModelTextureChecks.Run(Check);
+
         var vertices = new float[] { 1, -1, 0, 1, 2, 0 };
         var prepared = MemoryMarshal.Cast<byte, float>(TerrainMeshEffects.Prepare(
             MemoryMarshal.AsBytes(vertices.AsSpan()), [1, 0.08, 123, 2, 0.38, 456]));

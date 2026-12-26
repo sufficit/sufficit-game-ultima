@@ -12,7 +12,10 @@ namespace Ultima.Terrain.Graphics;
 // engine (TerrainMeshEffects) and a material with the engine's procedural texture.
 internal static class GraphicsModelBuilder
 {
-    private const int TextureSize = 128;
+    // The finest noise of the bark, leaves and rock has about a hundred cells around the texture: 128 texels alias it.
+    internal const int TextureSize = 256;
+    private const int ReliefBaseSize = 128;
+    private const float ReliefLevel = 1.1f;
 
     internal static MeshPrimitive Group(PartGroup group, Material? material, bool coarse = false)
     {
@@ -113,13 +116,30 @@ internal static class GraphicsModelBuilder
             _ => null,
         };
         if (pixels is null) return material;
-        // Bark and rock carry their height map after the colours, which the texture does not use.
-        var image = Image.FromPixels(TextureSize, TextureSize, pixels.AsSpan(0, TextureSize * TextureSize * 4), name: def.Texture);
-        material.BaseColorTexture = new TextureReference
+        // Bark and rock carry their height map after the colours; it becomes the relief below.
+        const int colourBytes = TextureSize * TextureSize * 4;
+        TextureTransform? transform = def.UScale is not (0 or 1) ? new TextureTransform(Vector2.Zero, 0, new Vector2((float)def.UScale, 1)) : null;
+        material.BaseColorTexture = Reference(def.Texture, pixels.AsSpan(0, colourBytes), transform);
+        if (def.BumpStrength > 0 && pixels.Length > colourBytes)
         {
-            Texture = new Texture { Name = def.Texture, Image = image },
-            Transform = def.UScale is not (0 or 1) ? new TextureTransform(Vector2.Zero, 0, new Vector2((float)def.UScale, 1)) : null,
-        };
+            material.NormalTexture = Reference($"{def.Texture}-relief", Relief(pixels.AsSpan(colourBytes), def.BumpStrength), transform);
+            material.NormalTexture.Scale = ReliefLevel;
+        }
         return material;
+    }
+
+    private static TextureReference Reference(string name, ReadOnlySpan<byte> pixels, TextureTransform? transform) => new()
+    {
+        Texture = new Texture { Name = name, Image = Image.FromPixels(TextureSize, TextureSize, pixels, name: name) },
+        Transform = transform,
+    };
+
+    // The engine measures the slope per texel, so a larger texture needs a proportionally larger strength for the same
+    // relief. Its green channel follows the rows downwards and the renderer, like glTF, expects it to point up.
+    internal static byte[] Relief(ReadOnlySpan<byte> heights, double strength)
+    {
+        var normals = TerrainSceneryTextures.Bump(MemoryMarshal.Cast<byte, float>(heights), TextureSize, strength * TextureSize / ReliefBaseSize);
+        for (var i = 1; i < normals.Length; i += 4) normals[i] = (byte)(255 - normals[i]);
+        return normals;
     }
 }

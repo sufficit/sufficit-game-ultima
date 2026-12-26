@@ -136,7 +136,7 @@ until the maintainer says otherwise:
    - Painted water done (`GraphicsGameScene.Water.cs`): one translucent disc
      per water brush of the journal, 12 cm above the ground, with the
      engine's ripple normal map every three metres. `graphics-game` has the
-     other player paint water and waits for the surface. Map cells and running jobs done (`GraphicsGameScene.MapMarks.cs`).
+     other player paint water and waits for the surface. Map cells and running jobs done (`GraphicsGameScene.MapMarks.cs`). Bark and rock relief done (`GraphicsModelBuilder.cs`): normal maps from the engine's heights, with 256-texel model textures.
    - The page applies the weather the player chose in the game's settings
      (`ultima.clima`), the preference the Babylon.js game reads.
    - Sun and moon discs done (`GraphicsGameScene.Sky.cs`): glowing spheres
