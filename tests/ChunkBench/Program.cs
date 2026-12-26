@@ -1,15 +1,29 @@
-using System.Diagnostics; using Ultima.Terrain;
-var s = new TerrainSurface(); var p = new TerrainPalette(s);
-foreach (var texels in new[] { 128, 256 }) {
- for (int round = 0; round < 4; round++) {
-  double mesh = 0, pal = 0, splat = 0, worst = 0; int n = 0;
-  for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
-   var t0 = Stopwatch.GetTimestamp(); TerrainMesh.Build(s, x, z);
-   var t1 = Stopwatch.GetTimestamp(); var planes = p.Rasterize(x, z, texels, 4, true);
-   var t2 = Stopwatch.GetTimestamp(); TerrainGroundSplat.Weights(planes, texels + 8, true, false);
-   var t3 = Stopwatch.GetTimestamp();
-   double k = 1000.0 / Stopwatch.Frequency; mesh += (t1-t0)*k; pal += (t2-t1)*k; splat += (t3-t2)*k; worst = Math.Max(worst, (t3-t0)*k); n++;
-  }
-  Console.WriteLine($"texels={texels} round={round} mesh={mesh/n:F2} palette={pal/n:F2} splat={splat/n:F2} worst={worst:F2} ms");
- }
+using System.Diagnostics;
+using Ultima.Models.Core;
+using Ultima.Terrain;
+
+var ground = new WorldGround();
+var q = WorldTerrainQuality.GrassValues(Humanoid.ResolveBody(null).Species, "dense", true, "", 50, 100, 100);
+Console.WriteLine("quality=" + string.Join(" ", q));
+double At(double x, double z) => ground.VisibleHeight(x, z, true, double.NaN, .5);
+var k = 1000.0 / Stopwatch.Frequency;
+foreach (var (name, size, div, tier) in new[] {
+    ("near", 8, (int)q[2], TerrainGrassModel.Tier.Compact),
+    ("far", 24, (int)q[3], TerrainGrassModel.Tier.Far),
+    ("lawn-samples-only", 4, (int)q[5], (TerrainGrassModel.Tier)(-1)) })
+for (var round = 0; round < 4; round++)
+{
+    double samplesMs = 0, modelMs = 0, worst = 0; int n = 0; long bytes = 0;
+    for (var x = -5; x <= 5; x++) for (var z = -5; z <= 5; z++)
+    {
+        var t0 = Stopwatch.GetTimestamp();
+        var s = ground.Palette.BuildGrassTile(x, z, div, 400, size);
+        var t1 = Stopwatch.GetTimestamp();
+        if (s.Length > 0 && (int)tier >= 0) bytes += TerrainGrassModel.Build(s, tier, At).Length;
+        var t2 = Stopwatch.GetTimestamp();
+        if (s.Length == 0) continue;
+        samplesMs += (t1 - t0) * k; modelMs += (t2 - t1) * k; worst = Math.Max(worst, (t2 - t0) * k); n++;
+    }
+    n = Math.Max(n, 1);
+    Console.WriteLine($"{name} round={round} tiles={n} samples={samplesMs / n:F2} model={modelMs / n:F2} worst={worst:F2} ms bytes={bytes / n}");
 }
