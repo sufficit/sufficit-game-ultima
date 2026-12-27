@@ -200,8 +200,7 @@ internal sealed partial class GraphicsGameScene
             var stale = NearestStaleChunk(centreX, centreZ);
             _staleChunks.Remove(stale);
             var old = _chunks[stale];
-            var rebuilt = ChunkMesh(_world.Ground.BuildChunk(stale.X, stale.Z), ChunkMaterial(stale.X, stale.Z), $"ground-{stale.X}-{stale.Z}");
-            AddExcavation(rebuilt, stale.X, stale.Z);
+            var rebuilt = BuildChunkMesh(stale.X, stale.Z, null);
             Scene.Meshes.Add(rebuilt);
             _chunks[stale] = Scene.Add(new Node(rebuilt.Name) { Mesh = rebuilt });
             _volumeChunks.Remove(stale);
@@ -209,6 +208,8 @@ internal sealed partial class GraphicsGameScene
             Scene.Nodes.Remove(old);
             Scene.Meshes.Remove(old.Mesh!);
             RefreshGrassForChunk(stale.X, stale.Z);
+            _chunkParts.Mark(ChunkGrass);
+            _chunkParts.End();
             return true;
         }
 
@@ -234,14 +235,32 @@ internal sealed partial class GraphicsGameScene
 
         // The engine's shared surface, with the world edits, sculpts and tunnels; Build also registers the rendered
         // triangles for the camera trace (TerrainVisibleGround), as in the Babylon.js game.
-        var bytes = _world.Ground.BuildChunk(chunk.X, chunk.Z);
-        var mesh = ChunkMesh(bytes, ChunkMaterial(chunk.X, chunk.Z, painted), $"ground-{chunk.X}-{chunk.Z}");
-        AddExcavation(mesh, chunk.X, chunk.Z);
+        var mesh = BuildChunkMesh(chunk.X, chunk.Z, painted);
         Scene.Meshes.Add(mesh);
         _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });
         if (_world.Ground.HasTunnel(chunk.X, chunk.Z)) _volumeChunks.Add(chunk);
         RefreshGrassForChunk(chunk.X, chunk.Z);
+        _chunkParts.Mark(ChunkGrass);
+        _chunkParts.End();
         return true;
+    }
+
+    // What the frame that builds a chunk spends, for the measurement panel; the caller marks the grass and ends it.
+    private readonly WorldFrameParts _chunkParts = new("surface", "material", "mesh", "excavation", "grass");
+    private const int ChunkSurface = 0, ChunkPaint = 1, ChunkGeometry = 2, ChunkDigging = 3, ChunkGrass = 4;
+
+    private Mesh BuildChunkMesh(int cx, int cz, byte[]? painted)
+    {
+        _chunkParts.Begin();
+        var bytes = _world.Ground.BuildChunk(cx, cz);
+        _chunkParts.Mark(ChunkSurface);
+        var material = ChunkMaterial(cx, cz, painted);
+        _chunkParts.Mark(ChunkPaint);
+        var mesh = ChunkMesh(bytes, material, $"ground-{cx}-{cz}");
+        _chunkParts.Mark(ChunkGeometry);
+        AddExcavation(mesh, cx, cz);
+        _chunkParts.Mark(ChunkDigging);
+        return mesh;
     }
 
     // The chunk being painted; an edit of the ground discards it. 136 rows take eight frames.

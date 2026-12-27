@@ -15,10 +15,35 @@ internal sealed class WorldFrameParts(params string[] names)
     private readonly double[] _smoothed = new double[names.Length];
     private long _stamp;
 
+    // The slowest frame of each part, in two halves of the window: a read covers the last 15 to 30 seconds, so the
+    // loading of the game leaves the measurement by itself.
+    private static readonly long HalfWindow = 15 * Stopwatch.Frequency;
+    private double[] _peak = new double[names.Length];
+    private double[] _earlierPeak = new double[names.Length];
+    private long _halfStart;
+
     internal IReadOnlyList<string> Names => names;
 
     /// <summary>Smoothed milliseconds of a part.</summary>
     internal double this[int part] => _smoothed[part];
+
+    /// <summary>Milliseconds of the slowest recent frame of a part, which the smoothed time hides.</summary>
+    internal double Peak(int part) => Peak(part, Stopwatch.GetTimestamp());
+
+    internal double Peak(int part, long now)
+    {
+        Roll(now);
+        return Math.Max(_peak[part], _earlierPeak[part]);
+    }
+
+    private void Roll(long now)
+    {
+        if (now - _halfStart < HalfWindow) return;
+        (_peak, _earlierPeak) = (_earlierPeak, _peak);
+        Array.Clear(_peak);
+        if (now - _halfStart >= 2 * HalfWindow) Array.Clear(_earlierPeak);
+        _halfStart = now;
+    }
 
     /// <summary>Smoothed milliseconds of every part together.</summary>
     internal double Total
@@ -35,6 +60,7 @@ internal sealed class WorldFrameParts(params string[] names)
 
     internal void Begin(long now)
     {
+        Roll(now);
         Array.Clear(_frame);
         _stamp = now;
     }
@@ -51,6 +77,10 @@ internal sealed class WorldFrameParts(params string[] names)
     /// <summary>Folds the frame in; a part that was not marked counts as zero.</summary>
     internal void End()
     {
-        for (var part = 0; part < _frame.Length; part++) _smoothed[part] += (_frame[part] - _smoothed[part]) * Weight;
+        for (var part = 0; part < _frame.Length; part++)
+        {
+            _smoothed[part] += (_frame[part] - _smoothed[part]) * Weight;
+            _peak[part] = Math.Max(_peak[part], _frame[part]);
+        }
     }
 }
