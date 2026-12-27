@@ -86,9 +86,9 @@ internal sealed partial class GraphicsGameScene
         };
         _groundTiles = textures;
         _raster = null;
-        // The palette ground stays until the streaming replaces it, one chunk per frame and nearest first: repainting the
-        // whole window here would hold a single frame for all of its chunks.
-        _staleChunks.UnionWith(_chunks.Keys);
+        // The palette ground stays until the streaming replaces it, nearest first and a few rows per frame: painting even
+        // one whole chunk in a frame would hold it.
+        _repaintChunks.UnionWith(_chunks.Keys);
     }
 
     private Texture? _groundGrain;
@@ -199,27 +199,15 @@ internal sealed partial class GraphicsGameScene
         if (_staleChunks.Count > 0) _staleChunks.RemoveWhere(key => !_chunks.ContainsKey(key));
         if (_staleChunks.Count > 0)
         {
-            var stale = NearestStaleChunk(centreX, centreZ);
+            var stale = NearestChunk(_staleChunks, centreX, centreZ);
             _staleChunks.Remove(stale);
-            var old = _chunks[stale];
-            var rebuilt = BuildChunkMesh(stale.X, stale.Z, null);
-            Scene.Meshes.Add(rebuilt);
-            _chunks[stale] = Scene.Add(new Node(rebuilt.Name) { Mesh = rebuilt });
-            _volumeChunks.Remove(stale);
-            if (_world.Ground.HasTunnel(stale.X, stale.Z)) _volumeChunks.Add(stale);
-            Scene.Nodes.Remove(old);
-            Scene.Meshes.Remove(old.Mesh!);
-            RefreshGrassForChunk(stale.X, stale.Z);
-            _chunkParts.Mark(ChunkGrass);
-            _chunkParts.End();
+            _repaintChunks.Remove(stale);
+            ReplaceChunk(stale, null, null);
             return true;
         }
 
         if (WorldTileWindow.NearestMissingInSquare(_chunks, centreX, centreZ, ChunkView) is not { } chunk)
-        {
-            _raster = null;
-            return false;
-        }
+            return RepaintChunk(centreX, centreZ);
 
         byte[]? painted = null;
         if (!whole && Math.Max(Math.Abs(chunk.X - centreX), Math.Abs(chunk.Z - centreZ)) >= ChunkView)
@@ -228,19 +216,9 @@ internal sealed partial class GraphicsGameScene
             if (_raster is not null && !_chunks.ContainsKey((_raster.X, _raster.Z)) &&
                 Math.Max(Math.Abs(_raster.X - centreX), Math.Abs(_raster.Z - centreZ)) <= ChunkView)
                 chunk = (_raster.X, _raster.Z);
-            else
-            {
-                _raster = new(_world.Ground.Palette, chunk.X, chunk.Z, PaletteTexels, PaletteGutter, _groundTiles is not null);
-                _heights = new(_world.Ground.Surface, chunk.X, chunk.Z);
-            }
-            if (_heights is { Ready: false })
-            {
-                _heights.Advance(HeightRows);
-                return true;
-            }
-            if (!_raster.Advance(RasterRows)) return true;
-            painted = _raster.Data;
-            _raster = null;
+            else StartPainting(chunk);
+            painted = AdvancePainting();
+            if (painted is null) return true;
         }
 
         // The engine's shared surface, with the world edits, sculpts and tunnels; Build also registers the rendered
@@ -255,6 +233,65 @@ internal sealed partial class GraphicsGameScene
         _chunkParts.Mark(ChunkGrass);
         _chunkParts.End();
         return true;
+    }
+
+    // Chunks still drawn with the material from before the tiles arrived. Their shape is right, so missing and edited
+    // chunks go first and these are painted over several frames.
+    private readonly HashSet<(int X, int Z)> _repaintChunks = [];
+
+    private bool RepaintChunk(int centreX, int centreZ)
+    {
+        if (_repaintChunks.Count > 0) _repaintChunks.RemoveWhere(key => !_chunks.ContainsKey(key));
+        if (_repaintChunks.Count == 0)
+        {
+            _raster = null;
+            return false;
+        }
+
+        if (_raster is null || !_repaintChunks.Contains((_raster.X, _raster.Z)))
+            StartPainting(NearestChunk(_repaintChunks, centreX, centreZ));
+        var key = (_raster!.X, _raster.Z);
+        if (AdvancePainting() is not { } painted) return true;
+        _repaintChunks.Remove(key);
+        ReplaceChunk(key, painted, _heights);
+        _heights = null;
+        return true;
+    }
+
+    private void StartPainting((int X, int Z) chunk)
+    {
+        _raster = new(_world.Ground.Palette, chunk.X, chunk.Z, PaletteTexels, PaletteGutter, _groundTiles is not null);
+        _heights = new(_world.Ground.Surface, chunk.X, chunk.Z);
+    }
+
+    // One frame of the chunk being painted: its heights first, then its colours. Returns the colours once complete.
+    private byte[]? AdvancePainting()
+    {
+        if (_heights is { Ready: false })
+        {
+            _heights.Advance(HeightRows);
+            return null;
+        }
+        if (!_raster!.Advance(RasterRows)) return null;
+        var painted = _raster.Data;
+        _raster = null;
+        return painted;
+    }
+
+    // Builds a chunk again in place; the old mesh leaves the scene only once the new one is in it.
+    private void ReplaceChunk((int X, int Z) key, byte[]? painted, TerrainMesh.Heights? heights)
+    {
+        var old = _chunks[key];
+        var rebuilt = BuildChunkMesh(key.X, key.Z, painted, heights);
+        Scene.Meshes.Add(rebuilt);
+        _chunks[key] = Scene.Add(new Node(rebuilt.Name) { Mesh = rebuilt });
+        _volumeChunks.Remove(key);
+        if (_world.Ground.HasTunnel(key.X, key.Z)) _volumeChunks.Add(key);
+        Scene.Nodes.Remove(old);
+        Scene.Meshes.Remove(old.Mesh!);
+        RefreshGrassForChunk(key.X, key.Z);
+        _chunkParts.Mark(ChunkGrass);
+        _chunkParts.End();
     }
 
     // What the frame that builds a chunk spends, for the measurement panel; the caller marks the grass and ends it.
@@ -284,8 +321,8 @@ internal sealed partial class GraphicsGameScene
     private const int HeightRows = 8;
 
     // Apart from StreamTerrain, whose every call would otherwise allocate the captured centre.
-    private (int X, int Z) NearestStaleChunk(int centreX, int centreZ) =>
-        _staleChunks.MinBy(key => (key.X - centreX) * (key.X - centreX) + (key.Z - centreZ) * (key.Z - centreZ));
+    private (int X, int Z) NearestChunk(HashSet<(int X, int Z)> chunks, int centreX, int centreZ) =>
+        chunks.MinBy(key => (key.X - centreX) * (key.X - centreX) + (key.Z - centreZ) * (key.Z - centreZ));
 
     // Removing the node and its mesh lets the renderer release the GPU buffers.
     private readonly HashSet<(int X, int Z)> _staleChunks = [];
