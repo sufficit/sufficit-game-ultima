@@ -37,6 +37,7 @@ export function timingReport(stats, page = {}) {
         `Tempo por quadro, ms: C# ${number(stats.csharpMs)} | envio ${number(stats.encodeMs)} | placa ${number(stats.gpuMs)}`,
         `Dentro do C#, ms: jogo ${number(stats.advanceMs)} | preparo do desenho ${number(drawing)} (céu ${number(stats.skyMs)})`,
         `Quadro medido no .NET, ms: ${number(stats.frameMs)} | quadros que esperaram: ${stats.asyncFrames ?? 'n/d'}`,
+        `Acumulado desde o início: espera ${number(stats.asyncWaitMs)} ms | reconstruções da cena: ${stats.rebuilds ?? 'n/d'} em ${number(stats.rebuildMs)} ms`,
         `Etapas do jogo, ms: ${parts || 'n/d'}`,
         `Etapas do preparo do desenho, ms: ${build || 'n/d'}`,
         `Etapas da placa, ms: ${passes || 'n/d'}`,

@@ -170,4 +170,6 @@ test('the on-screen measurement reports each side of a frame, slowest GPU pass f
     assert.match(report, /Etapas do preparo do desenho, ms: n\/d/);
     assert.match(report, /Quadro medido no \.NET, ms: n\/d \| quadros que esperaram: n\/d/);
     assert.match(timingReport({ frameMs: 3.4, asyncFrames: 0, passes: {} }), /Quadro medido no \.NET, ms: 3\.4 \| quadros que esperaram: 0/);
+    assert.match(timingReport({ asyncWaitMs: 120, rebuilds: 7, rebuildMs: 35.5, passes: {} }), /espera 120\.0 ms \| reconstruções da cena: 7 em 35\.5 ms/);
+    assert.match(report, /espera n\/d ms \| reconstruções da cena: n\/d em n\/d ms/);
 });
