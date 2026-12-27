@@ -235,8 +235,8 @@ internal sealed partial class GraphicsGameScene
         return true;
     }
 
-    // Chunks still drawn with the material from before the tiles arrived. Their shape is right, so missing and edited
-    // chunks go first and these are painted over several frames.
+    // Chunks still drawn as before the tiles or the map's edit list arrived. Missing chunks and those edited during play
+    // go first; these are painted over several frames.
     private readonly HashSet<(int X, int Z)> _repaintChunks = [];
 
     private bool RepaintChunk(int centreX, int centreZ)
