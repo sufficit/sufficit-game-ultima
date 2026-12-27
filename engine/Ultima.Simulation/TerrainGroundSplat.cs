@@ -58,7 +58,35 @@ internal static class TerrainGroundSplat
         var plane = samples * samples * 4;
         if (planes.Length < plane * 3) throw new ArgumentException("The palette planes are too short.", nameof(planes));
         var result = new byte[plane];
-        for (var i = 0; i < plane; i += 4)
+        WeighRows(planes, result, samples, lawn, grain, 0, samples);
+        return result;
+    }
+
+    /// <summary>
+    /// The same weights, worked out some rows at a time so that one chunk can be spread over several frames.
+    /// The planes must be complete and must not change in between.
+    /// </summary>
+    internal sealed class Blend(byte[] planes, int samples, bool lawn, bool grain)
+    {
+        private int _row;
+
+        internal bool Grain => grain;
+        internal byte[] Data { get; } = new byte[samples * samples * 4];
+
+        // Returns whether every row is done.
+        internal bool Advance(int rows)
+        {
+            var last = _row + Math.Min(rows, samples - _row);
+            WeighRows(planes, Data, samples, lawn, grain, _row, last);
+            _row = last;
+            return _row == samples;
+        }
+    }
+
+    private static void WeighRows(ReadOnlySpan<byte> planes, byte[] result, int samples, bool lawn, bool grain, int first, int last)
+    {
+        var plane = samples * samples * 4;
+        for (var i = first * samples * 4; i < last * samples * 4; i += 4)
         {
             double grass = planes[plane + i + 3] / 255d, dirt = planes[2 * plane + i + 3] / 255d;
             // The Babylon.js game lays the stones over a plain dirt tile; here they also take that tile's small remainder.
@@ -78,7 +106,6 @@ internal static class TerrainGroundSplat
             result[i + 2] = (byte)middle;
             result[i + 3] = (byte)top;
         }
-        return result;
     }
 
     /// <summary>

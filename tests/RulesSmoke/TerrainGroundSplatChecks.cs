@@ -37,6 +37,19 @@ internal static class TerrainGroundSplatChecks
             TerrainGroundSplat.GrainTile([0, 0, 0, 255, 255, 255, 255, 255]).SequenceEqual(
                 new byte[] { 103, 103, 103, 255, 255, 255, 255, 255 }));
 
+        // Uneven steps over varied masks must give the bytes of the whole chunk at once.
+        const int side = 7;
+        var varied = new byte[side * side * 12];
+        new Random(5).NextBytes(varied);
+        check("Ground weights spread over frames match the ones made at once", new[] { false, true }.All(lawnTile =>
+            new[] { false, true }.All(grain =>
+            {
+                var blend = new TerrainGroundSplat.Blend(varied, side, lawnTile, grain);
+                var steps = 1;
+                while (!blend.Advance(3)) steps++;
+                return steps == 3 && blend.Data.SequenceEqual(TerrainGroundSplat.Weights(varied, side, lawnTile, grain));
+            })));
+
         var (shiftU, shiftV) = TerrainGroundSplat.GrainShift(2);
         check("The stone grain moves .57 by .83 metres for each metre of height",
             Math.Abs(shiftU * TerrainSurface.Chunk - 1.14) < 1e-9 && Math.Abs(shiftV * TerrainSurface.Chunk - 1.66) < 1e-9

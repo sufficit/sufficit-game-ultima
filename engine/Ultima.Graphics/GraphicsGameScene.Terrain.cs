@@ -105,11 +105,11 @@ internal sealed partial class GraphicsGameScene
     // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour and,
     // once the tiles are loaded, the tiles layered over it by a splat of the same size.
     // The first image row is the chunk's smallest Z, where V is 0, so V is not mirrored.
-    private Material ChunkMaterial(int cx, int cz, byte[]? painted = null)
+    private Material ChunkMaterial(int cx, int cz, PaintedChunk? painted = null)
     {
         const int size = PaletteTexels + 2 * PaletteGutter;
         var tiles = _groundTiles;
-        var planes = painted ?? _world.Ground.Palette.Rasterize(cx, cz, PaletteTexels, PaletteGutter, tiles is not null);
+        var planes = painted?.Planes ?? _world.Ground.Palette.Rasterize(cx, cz, PaletteTexels, PaletteGutter, tiles is not null);
         var material = new Material { Name = $"ground-{cx}-{cz}", MetallicFactor = 0, RoughnessFactor = GroundRoughness };
         // The layers share the sampler of layer 0, which must repeat; the gutter keeps the palette's own edges apart.
         var palette = ChunkTexture($"palette-{cx}-{cz}", planes.AsSpan(0, size * size * 4),
@@ -122,10 +122,11 @@ internal sealed partial class GraphicsGameScene
 
         var lawn = tiles.Length > 2;
         // A splat has four channels: on dug chunks the stone grain takes the grass tile's, which the lawn mostly covers.
-        var grain = lawn && _groundGrain is not null && TerrainGroundSplat.HasCuts(planes, size);
+        var blend = painted?.Blend;
+        var grain = blend?.Grain ?? HasGrain(planes);
         var layers = new TerrainLayers
         {
-            Splat = ChunkTexture($"splat-{cx}-{cz}", TerrainGroundSplat.Weights(planes, size, lawn, grain), TextureWrap.ClampToEdge),
+            Splat = ChunkTexture($"splat-{cx}-{cz}", blend?.Data ?? TerrainGroundSplat.Weights(planes, size, lawn, grain), TextureWrap.ClampToEdge),
         };
         layers.Layers.Add(new TerrainLayer { Name = "palette", BaseColor = palette, Roughness = GroundRoughness });
         if (grain)
@@ -150,6 +151,9 @@ internal sealed partial class GraphicsGameScene
     }
 
     private const float GroundRoughness = .92f;
+
+    private bool HasGrain(byte[] planes) => _groundTiles is { Length: > 2 } && _groundGrain is not null &&
+        TerrainGroundSplat.HasCuts(planes, PaletteTexels + 2 * PaletteGutter);
 
     private static TextureReference ChunkTexture(string name, ReadOnlySpan<byte> pixels, TextureWrap wrap)
     {
@@ -209,7 +213,7 @@ internal sealed partial class GraphicsGameScene
         if (WorldTileWindow.NearestMissingInSquare(_chunks, centreX, centreZ, ChunkView) is not { } chunk)
             return RepaintChunk(centreX, centreZ);
 
-        byte[]? painted = null;
+        PaintedChunk? painted = null;
         if (!whole && Math.Max(Math.Abs(chunk.X - centreX), Math.Abs(chunk.Z - centreZ)) >= ChunkView)
         {
             // The nearest missing chunk may change while the player walks: finish the one started if it is still wanted.
@@ -262,10 +266,12 @@ internal sealed partial class GraphicsGameScene
     {
         _raster = new(_world.Ground.Palette, chunk.X, chunk.Z, PaletteTexels, PaletteGutter, _groundTiles is not null);
         _heights = new(_world.Ground.Surface, chunk.X, chunk.Z);
+        _blend = null;
     }
 
-    // One frame of the chunk being painted: its heights first, then its colours. Returns the colours once complete.
-    private byte[]? AdvancePainting()
+    // One frame of the chunk being painted: its heights first, then its colours and last the
+    // weights of its tiles. Returns the paint once complete.
+    private PaintedChunk? AdvancePainting()
     {
         if (_heights is { Ready: false })
         {
@@ -273,13 +279,24 @@ internal sealed partial class GraphicsGameScene
             return null;
         }
         if (!_raster!.Advance(RasterRows)) return null;
-        var painted = _raster.Data;
+        var planes = _raster.Data;
+        if (_groundTiles is { } tiles)
+        {
+            if (_blend is null)
+            {
+                _blend = new(planes, PaletteTexels + 2 * PaletteGutter, tiles.Length > 2, HasGrain(planes));
+                return null;
+            }
+            if (!_blend.Advance(BlendRows)) return null;
+        }
+        var painted = new PaintedChunk(planes, _blend);
         _raster = null;
+        _blend = null;
         return painted;
     }
 
     // Builds a chunk again in place; the old mesh leaves the scene only once the new one is in it.
-    private void ReplaceChunk((int X, int Z) key, byte[]? painted, TerrainMesh.Heights? heights)
+    private void ReplaceChunk((int X, int Z) key, PaintedChunk? painted, TerrainMesh.Heights? heights)
     {
         var old = _chunks[key];
         var rebuilt = BuildChunkMesh(key.X, key.Z, painted, heights);
@@ -298,7 +315,7 @@ internal sealed partial class GraphicsGameScene
     private readonly WorldFrameParts _chunkParts = new("surface", "material", "mesh", "excavation", "grass");
     private const int ChunkSurface = 0, ChunkPaint = 1, ChunkGeometry = 2, ChunkDigging = 3, ChunkGrass = 4;
 
-    private Mesh BuildChunkMesh(int cx, int cz, byte[]? painted, TerrainMesh.Heights? heights = null)
+    private Mesh BuildChunkMesh(int cx, int cz, PaintedChunk? painted, TerrainMesh.Heights? heights = null)
     {
         _chunkParts.Begin();
         var bytes = _world.Ground.BuildChunk(cx, cz, heights);
@@ -315,6 +332,10 @@ internal sealed partial class GraphicsGameScene
     // The chunk being painted; an edit of the ground discards it. 136 rows take 23 frames.
     private TerrainPalette.Raster? _raster;
     private const int RasterRows = 6;
+    // The tile weights of the chunk being painted, started once its raster is complete: 136 rows take eight frames.
+    private TerrainGroundSplat.Blend? _blend;
+    private const int BlendRows = 17;
+    private sealed record PaintedChunk(byte[] Planes, TerrainGroundSplat.Blend? Blend);
     // The heights of the chunk being painted, created with its raster: 67 rows take nine frames,
     // and the fine samples around excavations some more.
     private TerrainMesh.Heights? _heights;
