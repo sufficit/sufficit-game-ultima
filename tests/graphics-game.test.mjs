@@ -11,14 +11,14 @@ const scripts = new URL('../src/wwwroot/js/', import.meta.url);
 // the view's size. It loads its companions by relative address, so it runs unchanged from a folder with the same
 // layout, with a worker that only records what it is asked and answers the settings. The scene itself is covered by
 // the browser scenarios (graphics-resolution).
-async function openPage(t) {
+async function openPage(t, search = '') {
     const root = mkdtempSync(path.join(tmpdir(), 'ultima-graphics-game-'));
     mkdirSync(path.join(root, 'js'));
     for (const file of ['graphics-game.js', 'graphics-ground-tiles.js', 'graphics-eye-image.js', 'graphics-cast-portraits.js', 'graphics-timing.js', 'graphics-telemetry.js'])
         copyFileSync(new URL(file, scripts), path.join(root, 'js', file));
     const sent = [], listeners = new Map();
     let resized;
-    globalThis.location = { search: '' };
+    globalThis.location = { search };
     globalThis.devicePixelRatio = 2;
     globalThis.document = { documentElement: { dataset: {} } };
     globalThis.window = { addEventListener() {}, removeEventListener() {} };
@@ -84,6 +84,34 @@ test('the mechanics, terrain and content the environment states reach the worker
     assert.equal(page.sent[0].terrain, '{"halfSize":64}');
     assert.equal(page.sent[0].content, '{"items":[]}');
     page.answer({ type: 'ready' }); // Ends the start, whose time limit would keep the process open.
+});
+
+test('?walk=1 walks the player in a circle once the scene is ready, without saving or sharing the position', async (t) => {
+    const { walkStick, WALK_LAP } = await import(new URL('graphics-timing.js', scripts).href);
+    const near = (actual, expected) => actual.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-9));
+    near(walkStick(0), [0, 1]);
+    near(walkStick(WALK_LAP / 4), [1, 0]);
+    near(walkStick(WALK_LAP), [0, 1]);
+    t.after(() => { delete globalThis.game; });
+    for (const [search, walks] of [['', false], ['?walk=1', true]]) {
+        await t.test(search || 'without the parameter', async (t) => {
+            const page = await openPage(t, search), saved = [];
+            delete globalThis.game;
+            page.scene.start(canvas(), { invokeMethodAsync() {} }, true, {}, 0);
+            globalThis.game = { sendPose: (...pose) => saved.push(pose) };
+            assert.equal(page.sent.some((message) => message.type === 'input'), false, 'nothing walks before the scene is ready');
+            page.answer({ type: 'ready' });
+            const sticks = () => page.sent.filter((message) => message.type === 'input' && message.method === 'stick');
+            assert.equal(sticks().length > 0, walks);
+            page.answer({ type: 'pose', pose: [1, 2, 3] });
+            assert.deepEqual(saved, walks ? [] : [[1, 2, 3]], 'only a player who walks by hand is saved and shared');
+            if (walks) {
+                assert.equal(sticks()[0].args[0], 'move');
+                page.scene.stop();
+                assert.deepEqual(sticks().at(-1).args, ['move', 0, 0], 'stopping releases the stick');
+            }
+        });
+    }
 });
 
 test('the standalone scene page starts at the native ratio', async (t) => {

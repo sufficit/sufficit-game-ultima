@@ -73,6 +73,23 @@ export function watchPage() {
     };
 }
 
+// The stick of the measuring walk after some seconds: always full, turning once per lap, so the player walks a wide
+// circle that keeps loading ground and leaves any obstacle it meets by itself.
+export const WALK_LAP = 40;
+export function walkStick(seconds) {
+    const angle = seconds * 2 * Math.PI / WALK_LAP;
+    return [Math.sin(angle), Math.cos(angle)];
+}
+
+// Walks the player without a keyboard (?walk=1); returns the function that stops it.
+export function startWalk(sendStick) {
+    const since = performance.now();
+    const step = () => sendStick(...walkStick((performance.now() - since) / 1000));
+    step();
+    const timer = setInterval(step, 100);
+    return () => { clearInterval(timer); sendStick(0, 0); };
+}
+
 // Shows the panel over the page and refreshes it once a second; returns the function that removes it.
 export function showTiming(canvas, readStats) {
     const panel = document.createElement('div'), text = document.createElement('pre'), copy = document.createElement('button');
