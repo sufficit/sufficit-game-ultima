@@ -21,6 +21,8 @@ internal sealed partial class GraphicsGameScene
         new()
         {
             SampleCount = castScene || features.HasFlag(GraphicsFeatures.Multisampling) ? 4 : 1, ShadowMapSize = 1024, Ground = false, GpuTiming = gpuTiming,
+            // Opening waited 3.3 s for every image to decode; the world now draws at once and each texture replaces its stand-in.
+            ProgressiveTextures = true,
             // Under sustained frame pressure the scene and its canvas shrink down to half per axis, so the output pass
             // gets cheaper too; far shadow cascades take turns and distant animated casters drop out.
             // A 40 fps target left a GPU at 18 ms on a 60 Hz display, where every late frame stays on screen twice as long.
