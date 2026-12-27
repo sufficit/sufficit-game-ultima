@@ -41,6 +41,13 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Procedural grass tiles drawn, for the measurement probe.</summary>
     internal int GrassCount => _grass.Values.Count(node => node is not null);
 
+    /// <summary>Near grass tiles already examined that hold no blade, for the measurement probe.</summary>
+    internal int GrassEmptyCount => _grass.Values.Count(node => node is null);
+
+    /// <summary>Whether a near grass tile within reach still waits to be built, for the measurement probe.</summary>
+    internal bool GrassPending =>
+        WorldTileWindow.NearestMissing(_grass, _sim.X, _sim.Z, GrassTile, GrassQuality[0] + GrassTile) is not null;
+
     // With hold, the frame already built a terrain chunk: the next grass tile waits for the following frame.
     private void StreamGrass(bool hold)
     {

@@ -50,6 +50,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"tinted\":").Append(TintedCount);
         json.Append(",\"sun\":").Append(SkyDiscs.Sun ? "true" : "false").Append(",\"moon\":").Append(SkyDiscs.Moon ? "true" : "false");
         json.Append(",\"grass\":").Append(GrassCount);
+        json.Append(",\"grassEmpty\":").Append(GrassEmptyCount).Append(",\"grassPending\":").Append(GrassPending ? "true" : "false");
         json.Append(",\"farGrass\":").Append(FarGrassCount);
         json.Append(",\"lawn\":").Append(LawnCount);
         json.Append(",\"grassRange\":").Append(Number(GrassQuality[0]));

@@ -171,5 +171,7 @@ test('the on-screen measurement reports each side of a frame, slowest GPU pass f
     assert.match(report, /Quadro medido no \.NET, ms: n\/d \| quadros que esperaram: n\/d/);
     assert.match(timingReport({ frameMs: 3.4, asyncFrames: 0, passes: {} }), /Quadro medido no \.NET, ms: 3\.4 \| quadros que esperaram: 0/);
     assert.match(timingReport({ asyncWaitMs: 120, rebuilds: 7, rebuildMs: 35.5, passes: {} }), /espera 120\.0 ms \| reconstruções da cena: 7 em 35\.5 ms/);
+    assert.match(timingReport({ grassEmpty: 31, grassPending: false, player: [12.34, -5], passes: {} }), /Grama perto: 31 blocos vazios, completa \| posição 12\.3, -5\.0/);
+    assert.match(timingReport({ grassEmpty: 0, grassPending: true, passes: {} }), /0 blocos vazios, faltam blocos \| posição n\/d, n\/d/);
     assert.match(report, /espera n\/d ms \| reconstruções da cena: n\/d em n\/d ms/);
 });

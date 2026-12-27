@@ -43,6 +43,7 @@ export function timingReport(stats, page = {}) {
         `Etapas da placa, ms: ${passes || 'n/d'}`,
         `Tela: ${page.width}x${page.height}, escala ${number(page.ratio)}, desenho ${number(stats.pixelRatio)}`,
         `Cena: ${stats.draws} desenhos, ${stats.chunks} blocos, ${stats.grass}+${stats.lawn} gramas, ${stats.placements} objetos, sombras ${stats.shadowPassEnabled ? 'sim' : 'não'}`,
+        `Grama perto: ${stats.grassEmpty ?? 'n/d'} blocos vazios, ${stats.grassPending == null ? 'n/d' : stats.grassPending ? 'faltam blocos' : 'completa'} | posição ${number(stats.player?.[0])}, ${number(stats.player?.[1])}`,
     ].join('\n');
 }
 
