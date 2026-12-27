@@ -38,6 +38,12 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"frameMs\":").Append(Number(stats.FrameMs));
         json.Append(",\"asyncFrames\":").Append(Number(stats.AsyncFrames));
         json.Append(",\"asyncWaitMs\":").Append(Number(stats.AsyncWaitMs));
+        var wait = stats.Wait;
+        json.Append(",\"wait\":{\"start\":").Append(Number(wait.Start)).Append(",\"callback\":").Append(Number(wait.Callback));
+        json.Append(",\"environment\":").Append(Number(wait.Environment)).Append(",\"reload\":").Append(Number(wait.Reload));
+        json.Append(",\"textures\":").Append(Number(wait.Textures)).Append(",\"materials\":").Append(Number(wait.Materials));
+        json.Append(",\"meshes\":").Append(Number(wait.Meshes)).Append(",\"pipelines\":").Append(Number(wait.Pipelines));
+        json.Append(",\"other\":").Append(Number(wait.Other)).Append('}');
         json.Append(",\"rebuilds\":").Append(Number(stats.Rebuilds)).Append(",\"rebuildMs\":").Append(Number(stats.RebuildMs));
         json.Append(",\"encodeMs\":").Append(Number(stats.EncodeMs));
         json.Append(",\"gpuMs\":").Append(Number(stats.GpuMs));
