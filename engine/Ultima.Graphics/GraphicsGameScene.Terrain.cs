@@ -245,7 +245,8 @@ internal sealed partial class GraphicsGameScene
         // The engine's shared surface, with the world edits, sculpts and tunnels; Build also registers the rendered
         // triangles for the camera trace (TerrainVisibleGround), as in the Babylon.js game.
         var mesh = BuildChunkMesh(chunk.X, chunk.Z, painted, painted is null ? null : _heights);
-        _heights = null;
+        // A chunk built at once leaves the heights of the one still being painted for its next frames.
+        if (painted is not null) _heights = null;
         Scene.Meshes.Add(mesh);
         _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });
         if (_world.Ground.HasTunnel(chunk.X, chunk.Z)) _volumeChunks.Add(chunk);
