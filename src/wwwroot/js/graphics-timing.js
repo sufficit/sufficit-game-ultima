@@ -8,6 +8,9 @@ const PARTS = { player: 'jogador', characters: 'personagens', terrain: 'terreno'
 // What the frame that builds a block of ground does.
 const CHUNK = { surface: 'relevo', material: 'pintura', mesh: 'malha', excavation: 'escavação', grass: 'grama' };
 
+// The layers of grass around the player.
+const COVER = { near: 'perto', lawn: 'gramado', far: 'longe' };
+
 // Stages of the frame the renderer builds in C#.
 const BUILD = { scene: 'cena', world: 'posições', collect: 'coleta', objects: 'objetos', culling: 'recorte', shadows: 'sombras', lights: 'luzes', packet: 'pacote' };
 
@@ -30,8 +33,9 @@ export function timingReport(stats, page = {}) {
         .map(([name, ms]) => `${PARTS[name] ?? name} ${number(ms)}`).join(', ');
     const build = Object.entries(stats.build ?? {}).sort((a, b) => b[1] - a[1])
         .map(([name, ms]) => `${BUILD[name] ?? name} ${number(ms)}`).join(', ');
-    const peaks = (values, names) => Object.entries(values ?? {}).sort((a, b) => b[1] - a[1])
-        .map(([name, ms]) => `${names[name] ?? name} ${number(ms)}`).join(', ') || 'n/d';
+    // A peak that a garbage collection interrupted says so: the pause is not that part's own work.
+    const peaks = (values, names, collections) => Object.entries(values ?? {}).sort((a, b) => b[1] - a[1])
+        .map(([name, ms]) => `${names[name] ?? name} ${number(ms)}${collections?.[name] ? ` (limpezas de memória: ${collections[name]})` : ''}`).join(', ') || 'n/d';
     const drawing = Number.isFinite(stats.csharpMs) && Number.isFinite(stats.advanceMs) ? Math.max(0, stats.csharpMs - stats.advanceMs) : null;
     return [
         `Placa: ${stats.adapter || 'n/d'}`,
@@ -44,8 +48,9 @@ export function timingReport(stats, page = {}) {
         `Quadro medido no .NET, ms: ${number(stats.frameMs)} | quadros que esperaram: ${stats.asyncFrames ?? 'n/d'}`,
         `Acumulado desde o início: espera ${number(stats.asyncWaitMs)} ms | reconstruções da cena: ${stats.rebuilds ?? 'n/d'} em ${number(stats.rebuildMs)} ms`,
         `Etapas do jogo, ms: ${parts || 'n/d'}`,
-        `Maior quadro recente por etapa do jogo, ms: ${peaks(stats.advancePeak, PARTS)}`,
-        `Maior quadro recente ao montar um bloco de chão, ms: ${peaks(stats.chunkPeak, CHUNK)}`,
+        `Maior quadro recente por etapa do jogo, ms: ${peaks(stats.advancePeak, PARTS, stats.advancePeakCollections)}`,
+        `Maior quadro recente ao montar um bloco de chão, ms: ${peaks(stats.chunkPeak, CHUNK, stats.chunkPeakCollections)}`,
+        `Maior quadro recente por camada de grama, ms: ${peaks(stats.coverPeak, COVER, stats.coverPeakCollections)}`,
         `Etapas do preparo do desenho, ms: ${build || 'n/d'}`,
         `Etapas da placa, ms: ${passes || 'n/d'}`,
         `Tela: ${page.width}x${page.height}, escala ${number(page.ratio)}, desenho ${number(stats.pixelRatio)}`,

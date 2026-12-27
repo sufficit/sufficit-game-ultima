@@ -63,11 +63,31 @@ internal sealed partial class GraphicsGameScene
             _grassMaterial.GroundCoverInnerRange = (float)quality[4];
         }
         if (hold) return;
-        // Keep the two layers progressing without building more than one tile in a frame.
-        if (hasLawn && _tickFrames % 3 == 1 && StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true)) return;
-        if (StreamGroundCover(_grass, GrassTile, quality[0], (int)quality[2], false)) return;
-        if (hasLawn && _tickFrames % 3 != 1 && StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true)) return;
+        _coverParts.Begin();
+        StreamCoverLayers(quality, hasLawn);
+        _coverParts.End();
+    }
+
+    // What the frame spends on each layer of the ground cover, for the measurement panel.
+    private readonly WorldFrameParts _coverParts = new("near", "lawn", "far");
+    private const int CoverNear = 0, CoverLawn = 1, CoverFar = 2;
+
+    // Keeps the layers progressing without building more than one tile in a frame.
+    private void StreamCoverLayers(double[] quality, bool hasLawn)
+    {
+        if (hasLawn && _tickFrames % 3 == 1 && StreamLawn(quality)) return;
+        var built = StreamGroundCover(_grass, GrassTile, quality[0], (int)quality[2], false);
+        _coverParts.Mark(CoverNear);
+        if (built || (hasLawn && _tickFrames % 3 != 1 && StreamLawn(quality))) return;
         StreamFarGrass(quality);
+        _coverParts.Mark(CoverFar);
+    }
+
+    private bool StreamLawn(double[] quality)
+    {
+        var built = StreamGroundCover(_lawn, LawnTile, quality[4], (int)quality[5], true);
+        _coverParts.Mark(CoverLawn);
+        return built;
     }
 
     private bool StreamGroundCover(Dictionary<(int X, int Z), Node?> tiles, int size, double range, int divisions, bool lawn)

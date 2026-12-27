@@ -22,6 +22,12 @@ internal sealed class WorldFrameParts(params string[] names)
     private double[] _earlierPeak = new double[names.Length];
     private long _halfStart;
 
+    // Garbage collections that ran inside each part: a pause belongs to the part it interrupts, not to its work.
+    private readonly int[] _frameCollections = new int[names.Length];
+    private int[] _peakCollections = new int[names.Length];
+    private int[] _earlierPeakCollections = new int[names.Length];
+    private int _collections;
+
     internal IReadOnlyList<string> Names => names;
 
     /// <summary>Smoothed milliseconds of a part.</summary>
@@ -36,12 +42,34 @@ internal sealed class WorldFrameParts(params string[] names)
         return Math.Max(_peak[part], _earlierPeak[part]);
     }
 
+    /// <summary>Garbage collections, of any generation, that ran inside the slowest recent frame of a part.</summary>
+    internal int PeakCollections(int part) => PeakCollections(part, Stopwatch.GetTimestamp());
+
+    internal int PeakCollections(int part, long now)
+    {
+        Roll(now);
+        return _peak[part] >= _earlierPeak[part] ? _peakCollections[part] : _earlierPeakCollections[part];
+    }
+
+    private static int Collections()
+    {
+        var total = 0;
+        for (var generation = 0; generation <= GC.MaxGeneration; generation++) total += GC.CollectionCount(generation);
+        return total;
+    }
+
     private void Roll(long now)
     {
         if (now - _halfStart < HalfWindow) return;
         (_peak, _earlierPeak) = (_earlierPeak, _peak);
+        (_peakCollections, _earlierPeakCollections) = (_earlierPeakCollections, _peakCollections);
         Array.Clear(_peak);
-        if (now - _halfStart >= 2 * HalfWindow) Array.Clear(_earlierPeak);
+        Array.Clear(_peakCollections);
+        if (now - _halfStart >= 2 * HalfWindow)
+        {
+            Array.Clear(_earlierPeak);
+            Array.Clear(_earlierPeakCollections);
+        }
         _halfStart = now;
     }
 
@@ -62,6 +90,8 @@ internal sealed class WorldFrameParts(params string[] names)
     {
         Roll(now);
         Array.Clear(_frame);
+        Array.Clear(_frameCollections);
+        _collections = Collections();
         _stamp = now;
     }
 
@@ -72,6 +102,9 @@ internal sealed class WorldFrameParts(params string[] names)
     {
         _frame[part] += Stopwatch.GetElapsedTime(_stamp, now).TotalMilliseconds;
         _stamp = now;
+        var collections = Collections();
+        _frameCollections[part] += collections - _collections;
+        _collections = collections;
     }
 
     /// <summary>Folds the frame in; a part that was not marked counts as zero.</summary>
@@ -80,7 +113,9 @@ internal sealed class WorldFrameParts(params string[] names)
         for (var part = 0; part < _frame.Length; part++)
         {
             _smoothed[part] += (_frame[part] - _smoothed[part]) * Weight;
-            _peak[part] = Math.Max(_peak[part], _frame[part]);
+            if (_frame[part] <= _peak[part]) continue;
+            _peak[part] = _frame[part];
+            _peakCollections[part] = _frameCollections[part];
         }
     }
 }

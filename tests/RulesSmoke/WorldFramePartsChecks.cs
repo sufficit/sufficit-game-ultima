@@ -34,6 +34,18 @@ internal static class WorldFramePartsChecks
         Spike(132 * second, 1);
         check("Frame parts: an old peak leaves the window", Math.Abs(peaks.Peak(0, 133 * second) - 3) < 1e-6);
         check("Frame parts: without new frames the peak clears", peaks.Peak(0, 200 * second) == 0);
+        var paused = new WorldFrameParts("a", "b");
+        paused.Begin(300 * second);
+        paused.Mark(0, 300 * second + 5 * ms);
+        GC.Collect();
+        paused.Mark(1, 300 * second + 50 * ms);
+        paused.End();
+        check("Frame parts: a collection counts in the part it interrupts", paused.PeakCollections(1, 301 * second) > 0);
+        paused.Begin(302 * second);
+        paused.Mark(1, 302 * second + 60 * ms);
+        paused.End();
+        check("Frame parts: a slower frame without a collection replaces the count", paused.PeakCollections(1, 303 * second) == 0);
+        check("Frame parts: the counts leave the window with their peaks", paused.PeakCollections(0, 400 * second) == 0);
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 1000; i++) { parts.Begin(); parts.Mark(1); parts.End(); }
         check("Frame parts: a frame reserves no memory", GC.GetAllocatedBytesForCurrentThread() == before);

@@ -28,6 +28,7 @@ internal sealed partial class GraphicsGameScene
         json.Append('}');
         AppendPeaks("advancePeak", _frameParts);
         AppendPeaks("chunkPeak", _chunkParts);
+        AppendPeaks("coverPeak", _coverParts);
         json.Append(",\"skyMs\":").Append(Number(stats.SkyFrameMs));
         var build = stats.Build;
         json.Append(",\"build\":{\"scene\":").Append(Number(build.Scene)).Append(",\"world\":").Append(Number(build.World)).Append(",\"collect\":").Append(Number(build.Collect));
@@ -109,6 +110,9 @@ internal sealed partial class GraphicsGameScene
             json.Append(",\"").Append(name).Append("\":{");
             for (var part = 0; part < parts.Names.Count; part++)
                 json.Append(part == 0 ? "\"" : ",\"").Append(parts.Names[part]).Append("\":").Append(Number(parts.Peak(part)));
+            json.Append("},\"").Append(name).Append("Collections\":{");
+            for (var part = 0; part < parts.Names.Count; part++)
+                json.Append(part == 0 ? "\"" : ",\"").Append(parts.Names[part]).Append("\":").Append(parts.PeakCollections(part));
             json.Append('}');
         }
     }
