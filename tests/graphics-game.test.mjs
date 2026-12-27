@@ -134,7 +134,10 @@ test('the on-screen measurement reports each side of a frame, slowest GPU pass f
     assert.match(report, /C# 90\.0 \| envio 3\.0 \| placa n\/d/);
     assert.match(report, /opaque 9\.0, output 2\.0/);
     assert.match(report, /jogo n\/d \| preparo do desenho n\/d/);
-    const split = timingReport({ csharpMs: 9, advanceMs: 4, skyMs: 2, advance: { player: 1, terrain: 3 }, passes: {} });
+    const split = timingReport({ csharpMs: 9, advanceMs: 4, skyMs: 2, advance: { player: 1, terrain: 3 },
+        build: { scene: .5, collect: 2, packet: 1 }, passes: {} });
     assert.match(split, /jogo 4\.0 \| preparo do desenho 5\.0 \(céu 2\.0\)/);
     assert.match(split, /Etapas do jogo, ms: terreno 3\.0, jogador 1\.0/);
+    assert.match(split, /Etapas do preparo do desenho, ms: coleta 2\.0, pacote 1\.0, cena 0\.5/);
+    assert.match(report, /Etapas do preparo do desenho, ms: n\/d/);
 });

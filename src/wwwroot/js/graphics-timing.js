@@ -5,6 +5,9 @@ const number = (value) => Number.isFinite(value) ? value.toFixed(1) : 'n/d';
 const PARTS = { player: 'jogador', characters: 'personagens', terrain: 'terreno', grass: 'grama', effects: 'efeitos', camera: 'câmera',
     crowd: 'multidão', light: 'luz', labels: 'rótulos' };
 
+// Stages of the frame the renderer builds in C#.
+const BUILD = { scene: 'cena', collect: 'coleta', objects: 'objetos', culling: 'recorte', shadows: 'sombras', lights: 'luzes', packet: 'pacote' };
+
 // Page frames the percentile covers: ten seconds at 60 Hz.
 const WINDOW = 600;
 
@@ -22,6 +25,8 @@ export function timingReport(stats, page = {}) {
     // C# time = the game's own update, by part, plus the frame the renderer prepares (and the wait to reach C#).
     const parts = Object.entries(stats.advance ?? {}).sort((a, b) => b[1] - a[1])
         .map(([name, ms]) => `${PARTS[name] ?? name} ${number(ms)}`).join(', ');
+    const build = Object.entries(stats.build ?? {}).sort((a, b) => b[1] - a[1])
+        .map(([name, ms]) => `${BUILD[name] ?? name} ${number(ms)}`).join(', ');
     const drawing = Number.isFinite(stats.csharpMs) && Number.isFinite(stats.advanceMs) ? Math.max(0, stats.csharpMs - stats.advanceMs) : null;
     return [
         `Placa: ${stats.adapter || 'n/d'}`,
@@ -32,6 +37,7 @@ export function timingReport(stats, page = {}) {
         `Tempo por quadro, ms: C# ${number(stats.csharpMs)} | envio ${number(stats.encodeMs)} | placa ${number(stats.gpuMs)}`,
         `Dentro do C#, ms: jogo ${number(stats.advanceMs)} | preparo do desenho ${number(drawing)} (céu ${number(stats.skyMs)})`,
         `Etapas do jogo, ms: ${parts || 'n/d'}`,
+        `Etapas do preparo do desenho, ms: ${build || 'n/d'}`,
         `Etapas da placa, ms: ${passes || 'n/d'}`,
         `Tela: ${page.width}x${page.height}, escala ${number(page.ratio)}, desenho ${number(stats.pixelRatio)}`,
         `Cena: ${stats.draws} desenhos, ${stats.chunks} blocos, ${stats.grass}+${stats.lawn} gramas, ${stats.placements} objetos, sombras ${stats.shadowPassEnabled ? 'sim' : 'não'}`,

@@ -27,6 +27,11 @@ internal sealed partial class GraphicsGameScene
             json.Append(part == 0 ? "\"" : ",\"").Append(_frameParts.Names[part]).Append("\":").Append(Number(_frameParts[part]));
         json.Append('}');
         json.Append(",\"skyMs\":").Append(Number(stats.SkyFrameMs));
+        var build = stats.Build;
+        json.Append(",\"build\":{\"scene\":").Append(Number(build.Scene)).Append(",\"collect\":").Append(Number(build.Collect));
+        json.Append(",\"objects\":").Append(Number(build.Objects)).Append(",\"culling\":").Append(Number(build.Culling));
+        json.Append(",\"shadows\":").Append(Number(build.Shadows)).Append(",\"lights\":").Append(Number(build.Lights));
+        json.Append(",\"packet\":").Append(Number(build.Packet)).Append('}');
         json.Append(",\"encodeMs\":").Append(Number(stats.EncodeMs));
         json.Append(",\"gpuMs\":").Append(Number(stats.GpuMs));
         json.Append(",\"pixelRatio\":").Append(Number(stats.PixelRatio));
