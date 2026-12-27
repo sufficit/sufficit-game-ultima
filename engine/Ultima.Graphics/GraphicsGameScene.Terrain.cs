@@ -63,7 +63,7 @@ internal sealed partial class GraphicsGameScene
     /// <summary>
     /// Switches the ground to the detailed materials: grass, dirt and optional lawn tiles (RGBA,
     /// <paramref name="tileSize"/> squared each), repeated by the GPU and blended by the palette masks.
-    /// Rebuilds the window so every chunk gets the new material.
+    /// Marks the window for the streaming to rebuild, so every chunk gets the new material.
     /// </summary>
     internal void UseGroundTiles(byte[] tiles, int tileSize)
     {
@@ -86,8 +86,9 @@ internal sealed partial class GraphicsGameScene
         };
         _groundTiles = textures;
         _raster = null;
-        foreach (var key in _chunks.Keys.ToArray()) RemoveChunk(key);
-        FillTerrain();
+        // The palette ground stays until the streaming replaces it, one chunk per frame and nearest first: repainting the
+        // whole window here would hold a single frame for all of its chunks.
+        _staleChunks.UnionWith(_chunks.Keys);
     }
 
     private Texture? _groundGrain;
