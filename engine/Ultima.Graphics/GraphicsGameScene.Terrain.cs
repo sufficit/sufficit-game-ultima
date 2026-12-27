@@ -183,7 +183,8 @@ internal sealed partial class GraphicsGameScene
     // Keeps the window centred on the player: drops chunks that left it and builds the nearest missing chunk.
     // Returns whether it built one; the frame loop calls it once per frame so building never stalls a frame for long.
     // The colours are most of a chunk's cost, so a chunk at the rim of the window is painted over several frames before
-    // it is built; edited chunks and the ground next to the player are built at once.
+    // it is built, after its heights are sampled the same way; edited chunks and the ground next to the player are
+    // built at once.
     private bool StreamTerrain(bool whole = false)
     {
         var centreX = (int)Math.Floor(_sim.X / TerrainSurface.Chunk + .5);
@@ -227,7 +228,15 @@ internal sealed partial class GraphicsGameScene
                 Math.Max(Math.Abs(_raster.X - centreX), Math.Abs(_raster.Z - centreZ)) <= ChunkView)
                 chunk = (_raster.X, _raster.Z);
             else
+            {
                 _raster = new(_world.Ground.Palette, chunk.X, chunk.Z, PaletteTexels, PaletteGutter, _groundTiles is not null);
+                _heights = new(_world.Ground.Surface, chunk.X, chunk.Z);
+            }
+            if (_heights is { Ready: false })
+            {
+                _heights.Advance(HeightRows);
+                return true;
+            }
             if (!_raster.Advance(RasterRows)) return true;
             painted = _raster.Data;
             _raster = null;
@@ -235,7 +244,8 @@ internal sealed partial class GraphicsGameScene
 
         // The engine's shared surface, with the world edits, sculpts and tunnels; Build also registers the rendered
         // triangles for the camera trace (TerrainVisibleGround), as in the Babylon.js game.
-        var mesh = BuildChunkMesh(chunk.X, chunk.Z, painted);
+        var mesh = BuildChunkMesh(chunk.X, chunk.Z, painted, painted is null ? null : _heights);
+        _heights = null;
         Scene.Meshes.Add(mesh);
         _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });
         if (_world.Ground.HasTunnel(chunk.X, chunk.Z)) _volumeChunks.Add(chunk);
@@ -249,10 +259,10 @@ internal sealed partial class GraphicsGameScene
     private readonly WorldFrameParts _chunkParts = new("surface", "material", "mesh", "excavation", "grass");
     private const int ChunkSurface = 0, ChunkPaint = 1, ChunkGeometry = 2, ChunkDigging = 3, ChunkGrass = 4;
 
-    private Mesh BuildChunkMesh(int cx, int cz, byte[]? painted)
+    private Mesh BuildChunkMesh(int cx, int cz, byte[]? painted, TerrainMesh.Heights? heights = null)
     {
         _chunkParts.Begin();
-        var bytes = _world.Ground.BuildChunk(cx, cz);
+        var bytes = _world.Ground.BuildChunk(cx, cz, heights);
         _chunkParts.Mark(ChunkSurface);
         var material = ChunkMaterial(cx, cz, painted);
         _chunkParts.Mark(ChunkPaint);
@@ -263,9 +273,12 @@ internal sealed partial class GraphicsGameScene
         return mesh;
     }
 
-    // The chunk being painted; an edit of the ground discards it. 136 rows take eight frames.
+    // The chunk being painted; an edit of the ground discards it. 136 rows take 23 frames.
     private TerrainPalette.Raster? _raster;
-    private const int RasterRows = 17;
+    private const int RasterRows = 6;
+    // The heights of the chunk being painted, created with its raster: 67 rows take nine frames.
+    private TerrainMesh.Heights? _heights;
+    private const int HeightRows = 8;
 
     // Apart from StreamTerrain, whose every call would otherwise allocate the captured centre.
     private (int X, int Z) NearestStaleChunk(int centreX, int centreZ) =>

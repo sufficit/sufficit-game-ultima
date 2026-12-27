@@ -89,7 +89,8 @@ internal sealed class WorldGround
     internal bool HasTunnel(int cx, int cz) => Volumes.InChunk(cx, cz).Length != 0;
 
     // The mesh of one chunk; the drawn height is remembered unless a tunnel opens it.
-    internal byte[] BuildChunk(int cx, int cz)
+    // Heights sampled in earlier frames spare most of the work.
+    internal byte[] BuildChunk(int cx, int cz, TerrainMesh.Heights? heights = null)
     {
         var tunnels = Volumes.InChunk(cx, cz);
         if (tunnels.Length != 0)
@@ -97,7 +98,7 @@ internal sealed class WorldGround
             Visible.Forget(cx, cz);
             return TerrainVolumeMesh.Build(Surface, Volumes, tunnels, cx, cz);
         }
-        var mesh = TerrainMesh.Build(Surface, cx, cz);
+        var mesh = TerrainMesh.Build(Surface, heights ?? new(Surface, cx, cz));
         Visible.Remember(cx, cz, mesh);
         return mesh;
     }

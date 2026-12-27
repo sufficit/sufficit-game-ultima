@@ -3,14 +3,19 @@ using static Ultima.Terrain.TerrainSurface;
 
 namespace Ultima.Terrain;
 
-internal static class TerrainMesh
+internal static partial class TerrainMesh
 {
     private const int Row = Cells + 1;
     private const int FineCells = Cells * DetailSplit;
     private const int MaskSide = Cells + 2;
 
-    internal static byte[] Build(TerrainSurface surface, int cx, int cz)
+    internal static byte[] Build(TerrainSurface surface, int cx, int cz) => Build(surface, new Heights(surface, cx, cz));
+
+    /// <summary>The mesh from heights sampled earlier; rows still missing are sampled now.</summary>
+    internal static byte[] Build(TerrainSurface surface, Heights sampled)
     {
+        int cx = sampled.X, cz = sampled.Z;
+        var heights = sampled.Complete();
         var x0 = cx * Chunk - Chunk / 2;
         var z0 = cz * Chunk - Chunk / 2;
         var mask = DetailMask(surface, x0, z0);
@@ -20,11 +25,7 @@ internal static class TerrainMesh
         var indices = new List<int>(Cells * Cells * 6);
         var starts = mask is null ? [] : new int[Cells * Cells + 1];
         var extra = new Dictionary<int, int>();
-        var heights = new double[(Row + 2) * (Row + 2)];
-        var stride = Row + 2;
-        for (var j = -1; j <= Row; j++)
-        for (var i = -1; i <= Row; i++)
-            heights[(j + 1) * stride + i + 1] = surface.Height(x0 + i * Step, z0 + j * Step);
+        const int stride = Heights.Side;
 
         for (var j = 0; j < Row; j++)
         for (var i = 0; i < Row; i++)
