@@ -335,7 +335,6 @@ internal sealed partial class GraphicsGameScene
     // The tile weights of the chunk being painted, started once its raster is complete: 136 rows take eight frames.
     private TerrainGroundBlend? _blend;
     private const int BlendRows = 17;
-    private sealed record PaintedChunk(byte[] Planes, TerrainGroundBlend? Blend);
     // The heights of the chunk being painted, created with its raster: 67 rows take nine frames,
     // and the fine samples around excavations some more.
     private TerrainMesh.Heights? _heights;
