@@ -277,7 +277,8 @@ internal sealed partial class GraphicsGameScene
     // The chunk being painted; an edit of the ground discards it. 136 rows take 23 frames.
     private TerrainPalette.Raster? _raster;
     private const int RasterRows = 6;
-    // The heights of the chunk being painted, created with its raster: 67 rows take nine frames.
+    // The heights of the chunk being painted, created with its raster: 67 rows take nine frames,
+    // and the fine samples around excavations some more.
     private TerrainMesh.Heights? _heights;
     private const int HeightRows = 8;
 

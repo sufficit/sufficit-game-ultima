@@ -18,7 +18,7 @@ internal static partial class TerrainMesh
         var heights = sampled.Complete();
         var x0 = cx * Chunk - Chunk / 2;
         var z0 = cz * Chunk - Chunk / 2;
-        var mask = DetailMask(surface, x0, z0);
+        var mask = sampled.Mask;
         var positions = new List<float>(Row * Row * 3);
         var normals = new List<float>(Row * Row * 3);
         var uvs = new List<float>(Row * Row * 2);
@@ -108,9 +108,9 @@ internal static partial class TerrainMesh
             var x = x0 + ix * Step / DetailSplit;
             var z = z0 + iz * Step / DetailSplit;
             var index = positions.Count / 3;
-            AppendVertex(x, z, surface.Height(x, z),
-                surface.Height(x + Step, z) - surface.Height(x - Step, z),
-                surface.Height(x, z + Step) - surface.Height(x, z - Step));
+            AppendVertex(x, z, sampled.Fine(ix, iz),
+                sampled.Fine(ix + DetailSplit, iz) - sampled.Fine(ix - DetailSplit, iz),
+                sampled.Fine(ix, iz + DetailSplit) - sampled.Fine(ix, iz - DetailSplit));
             extra.Add(key, index);
             return index;
         }
