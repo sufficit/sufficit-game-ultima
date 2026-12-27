@@ -21,17 +21,8 @@ Check("terreno mantém a altura da clareira inicial", surface.Height(0, 0) == 0.
 var baseGeometry = TerrainMesh.Build(surface, 0, 0);
 Check("terreno base mantém a grade de 64 células",
     MemoryMarshal.Cast<byte, int>(baseGeometry.AsSpan())[0] == 4225);
-var slowHeights = new TerrainMesh.Heights(surface, 3, -2);
-var heightFrames = 0;
-for (; !slowHeights.Ready; heightFrames++) slowHeights.Advance(8);
-Check("heights sampled over nine frames build the same chunk, byte for byte", heightFrames == 9 &&
-    TerrainMesh.Build(surface, slowHeights).AsSpan().SequenceEqual(TerrainMesh.Build(surface, 3, -2)));
-var staleHeights = new TerrainMesh.Heights(surface, 0, 0);
-staleHeights.Advance(40);
 surface.AddDig(0, 0);
 surface.AddDig(0, 0);
-Check("a dig between frames restarts the sampled heights",
-    TerrainMesh.Build(surface, staleHeights).AsSpan().SequenceEqual(TerrainMesh.Build(surface, 0, 0)));
 Check("escavação acumula duas camadas", Math.Abs(surface.Height(0, 0) + 0.91) < 1e-10);
 var refinedGeometry = TerrainMesh.Build(surface, 0, 0);
 Check("a malha refina apenas perto da escavação", MemoryMarshal.Cast<byte, int>(refinedGeometry.AsSpan())[0] > 4225);
@@ -322,7 +313,7 @@ Check("inversão em ambos os sentidos alterna apoio com base compacta",
 PlayerSupportChecks.Run(Check);
 PlayerBalanceChecks.Run(Check);
 HumanoidBodyChecks.Run(Check);
-SceneCollisionChecks.Run(Check); PlayerMovementChecks.Run(Check); PlayerSimulationChecks.Run(Check); PlayerDragChecks.Run(Check); PlayerCameraRigChecks.Run(Check); PlayerJumpChecks.Run(Check); PlayerPoseChecks.Run(Check); PlayerActionPoseChecks.Run(Check); PlayerInputMappingChecks.Run(Check); PlayerJumpBufferChecks.Run(Check); PlayerLedgeJumpChecks.Run(Check); EngineFrameBudgetChecks.Run(Check); WorldTileWindowChecks.Run(Check); WorldFramePaceChecks.Run(Check); WorldFramePartsChecks.Run(Check); PlayerStepBudgetChecks.Run(Check); CharacterRigBudgetChecks.Run(Check); CastStanceChecks.Run(Check); CharacterSkinBudgetChecks.Run(Check); WorldDragSessionChecks.Run(Check); WorldDragSwingChecks.Run(Check); WorldDragFeelChecks.Run(Check); PlayerLegRotationChecks.Run(Check); PlayerRestFitChecks.Run(Check); PlayerStepSurfaceChecks.Run(Check); PlayerGetUpChecks.Run(Check); PlayerSwingEaseChecks.Run(Check);
+SceneCollisionChecks.Run(Check); PlayerMovementChecks.Run(Check); PlayerSimulationChecks.Run(Check); PlayerDragChecks.Run(Check); PlayerCameraRigChecks.Run(Check); PlayerJumpChecks.Run(Check); PlayerPoseChecks.Run(Check); PlayerActionPoseChecks.Run(Check); PlayerInputMappingChecks.Run(Check); PlayerJumpBufferChecks.Run(Check); PlayerLedgeJumpChecks.Run(Check); EngineFrameBudgetChecks.Run(Check); WorldTileWindowChecks.Run(Check); WorldFramePaceChecks.Run(Check); WorldFramePartsChecks.Run(Check); TerrainHeightsChecks.Run(Check); PlayerStepBudgetChecks.Run(Check); CharacterRigBudgetChecks.Run(Check); CastStanceChecks.Run(Check); CharacterSkinBudgetChecks.Run(Check); WorldDragSessionChecks.Run(Check); WorldDragSwingChecks.Run(Check); WorldDragFeelChecks.Run(Check); PlayerLegRotationChecks.Run(Check); PlayerRestFitChecks.Run(Check); PlayerStepSurfaceChecks.Run(Check); PlayerGetUpChecks.Run(Check); PlayerSwingEaseChecks.Run(Check);
 PlayerArmClearanceChecks.Run(Check);
 WorldWindChecks.Run(Check);
 WorldWaterFlowChecks.Run(Check);
