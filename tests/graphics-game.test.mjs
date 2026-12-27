@@ -140,4 +140,6 @@ test('the on-screen measurement reports each side of a frame, slowest GPU pass f
     assert.match(split, /Etapas do jogo, ms: terreno 3\.0, jogador 1\.0/);
     assert.match(split, /Etapas do preparo do desenho, ms: coleta 2\.0, pacote 1\.0, cena 0\.5/);
     assert.match(report, /Etapas do preparo do desenho, ms: n\/d/);
+    assert.match(report, /Quadro medido no \.NET, ms: n\/d \| quadros que esperaram: n\/d/);
+    assert.match(timingReport({ frameMs: 3.4, asyncFrames: 0, passes: {} }), /Quadro medido no \.NET, ms: 3\.4 \| quadros que esperaram: 0/);
 });

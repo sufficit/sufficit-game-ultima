@@ -36,6 +36,7 @@ export function timingReport(stats, page = {}) {
         `Página ocupada: ${number(page.busy)}% em tarefas longas, maior ${number(page.longest)} ms | atraso de resposta p95 ${number(page.lag)} ms`,
         `Tempo por quadro, ms: C# ${number(stats.csharpMs)} | envio ${number(stats.encodeMs)} | placa ${number(stats.gpuMs)}`,
         `Dentro do C#, ms: jogo ${number(stats.advanceMs)} | preparo do desenho ${number(drawing)} (céu ${number(stats.skyMs)})`,
+        `Quadro medido no .NET, ms: ${number(stats.frameMs)} | quadros que esperaram: ${stats.asyncFrames ?? 'n/d'}`,
         `Etapas do jogo, ms: ${parts || 'n/d'}`,
         `Etapas do preparo do desenho, ms: ${build || 'n/d'}`,
         `Etapas da placa, ms: ${passes || 'n/d'}`,
