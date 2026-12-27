@@ -44,7 +44,7 @@ internal static class TerrainGroundSplatChecks
         check("Ground weights spread over frames match the ones made at once", new[] { false, true }.All(lawnTile =>
             new[] { false, true }.All(grain =>
             {
-                var blend = new TerrainGroundSplat.Blend(varied, side, lawnTile, grain);
+                var blend = new TerrainGroundBlend(varied, side, lawnTile, grain);
                 var steps = 1;
                 while (!blend.Advance(3)) steps++;
                 return steps == 3 && blend.Data.SequenceEqual(TerrainGroundSplat.Weights(varied, side, lawnTile, grain));
