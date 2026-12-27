@@ -6,7 +6,7 @@ const PARTS = { player: 'jogador', characters: 'personagens', terrain: 'terreno'
     crowd: 'multidão', light: 'luz', labels: 'rótulos' };
 
 // Stages of the frame the renderer builds in C#.
-const BUILD = { scene: 'cena', collect: 'coleta', objects: 'objetos', culling: 'recorte', shadows: 'sombras', lights: 'luzes', packet: 'pacote' };
+const BUILD = { scene: 'cena', world: 'posições', collect: 'coleta', objects: 'objetos', culling: 'recorte', shadows: 'sombras', lights: 'luzes', packet: 'pacote' };
 
 // Page frames the percentile covers: ten seconds at 60 Hz.
 const WINDOW = 600;
