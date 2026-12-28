@@ -25,10 +25,12 @@ internal sealed partial class GraphicsGameScene
         return true;
     }
 
-    // The measurement of ?overdraw=1: a heat map of how many surfaces each pixel shades, instead of the lit scene.
-    private void ShowOverdraw(string shown)
+    // The measurement of ?debugView=<number> (and ?overdraw=1): what the scene shader writes instead of the lit colour, by
+    // the library's stable numbers. Anything else shows the lit scene.
+    private void ShowDebugView(string number)
     {
-        if (_renderer is { } renderer)
-            renderer.Lighting.DebugView = shown == "1" ? Sufficit.Graphics.WebGpu.DebugView.Overdraw : Sufficit.Graphics.WebGpu.DebugView.None;
+        if (_renderer is not { } renderer) return;
+        var view = int.TryParse(number, out var value) ? (Sufficit.Graphics.WebGpu.DebugView)value : default;
+        renderer.Lighting.DebugView = Enum.IsDefined(view) ? view : Sufficit.Graphics.WebGpu.DebugView.None;
     }
 }

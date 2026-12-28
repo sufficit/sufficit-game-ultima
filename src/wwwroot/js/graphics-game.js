@@ -124,8 +124,11 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
     // ?crowd=<walkers>, up to 300: the animated crowd used to measure many characters.
     const crowd = Math.floor(Number(new URLSearchParams(location.search).get('crowd')) || 0);
     if (!authoredScene && crowd > 0) globalThis.ultimaGraphicsWorld('crowd', String(Math.min(300, crowd)));
-    // ?overdraw=1: a heat map of how many surfaces each pixel shades, to find what the scene draws in vain.
-    if (new URLSearchParams(location.search).get('overdraw') === '1') globalThis.ultimaGraphicsWorld('overdraw', '1');
+    // ?debugView=<number>: a view of Sufficit.Graphics' DebugView instead of the lit scene, to time or see one part of the
+    // shading (1: textures without light, 15: sun shadow only). ?overdraw=1 is view 18, the surfaces each pixel shades.
+    const query = new URLSearchParams(location.search);
+    const debugView = query.get('overdraw') === '1' ? 18 : Math.floor(Number(query.get('debugView')) || 0);
+    if (debugView > 0) globalThis.ultimaGraphicsWorld('debugView', String(debugView));
     globalThis.ultimaGraphicsStats = () => new Promise((resolve) => {
         const id = ++statsId;
         pendingStats.set(id, resolve);

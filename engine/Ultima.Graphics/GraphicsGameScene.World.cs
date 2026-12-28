@@ -20,7 +20,7 @@ internal sealed partial class GraphicsGameScene
             case "weather": SetWeather(json); return Task.CompletedTask;
             case "dust": SetDust(json); return Task.CompletedTask;
             case "crowd": SetCrowd(json); return Task.CompletedTask;
-            case "overdraw": ShowOverdraw(json); return Task.CompletedTask;
+            case "debugView": ShowDebugView(json); return Task.CompletedTask;
             case "frozen": SetFrozen(json); return Task.CompletedTask;
             case "speech": Speak(json); return Task.CompletedTask;
             case "reset": ResetPlayer(); return Task.CompletedTask;
