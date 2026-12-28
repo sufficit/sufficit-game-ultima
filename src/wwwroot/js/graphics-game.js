@@ -204,7 +204,8 @@ export async function startHost(canvasId, page, bridge, environment, scale, leve
     const pose = await globalThis.game.restorePose(environment, walk ? { x: walk.x, z: walk.z, ry: walk.yaw } : { x: 0, z: 0, ry: 0 }, null);
     if (pose.x || pose.z || pose.ry) world('spawn', JSON.stringify(pose));
     // Until the page's world clock answers, the sky follows the browser's clock, as the Babylon.js game does.
-    world('time', String(Date.now()));
+    // A fixed instant (?at=) stays: no clock replaces it.
+    if (Number.isNaN(epoch)) world('time', String(Date.now()));
 }
 
 // The Blazor panel supplies a fraction of native DPR. Projection and pointer coordinates stay in CSS pixels.
@@ -298,7 +299,7 @@ function hostCall(method, args) {
         const box = document.getElementById('game-canvas')?.getBoundingClientRect();
         if (box) worker?.postMessage({ type: 'click', x: args[0] / box.width, y: args[1] / box.height, aspect: box.width / box.height });
     }
-    else if (method === 'syncWorldTime') world('time', String(args[0]));
+    else if (method === 'syncWorldTime') { if (Number.isNaN(epoch)) world('time', String(args[0])); }
     // Peer-to-peer players (net.js) are remote bodies like the live session's.
     else if (method === 'addRemote') world('remotes', JSON.stringify([{ op: 'add', id: 'p2p-' + args[0], name: args[1] }]));
     else if (method === 'removeRemote') world('remotes', JSON.stringify([{ op: 'remove', id: 'p2p-' + args[0] }]));

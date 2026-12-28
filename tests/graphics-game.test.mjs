@@ -14,7 +14,8 @@ const scripts = new URL('../src/wwwroot/js/', import.meta.url);
 async function openPage(t, search = '') {
     const root = mkdtempSync(path.join(tmpdir(), 'ultima-graphics-game-'));
     mkdirSync(path.join(root, 'js'));
-    for (const file of ['graphics-game.js', 'graphics-ground-tiles.js', 'graphics-eye-image.js', 'graphics-cast-portraits.js', 'graphics-timing.js', 'graphics-telemetry.js'])
+    for (const file of ['graphics-game.js', 'graphics-ground-tiles.js', 'graphics-eye-image.js', 'graphics-cast-portraits.js', 'graphics-timing.js', 'graphics-telemetry.js',
+        'mouse-look.js', 'gamepad-input.js', 'touch-wheel.js'])
         copyFileSync(new URL(file, scripts), path.join(root, 'js', file));
     const sent = [], listeners = new Map();
     let resized;
@@ -110,6 +111,27 @@ test('?walk=1 walks the player in a circle once the scene is ready, without savi
                 page.scene.stop();
                 assert.deepEqual(sticks().at(-1).args, ['move', 0, 0], 'stopping releases the stick');
             }
+        });
+    }
+});
+
+test('?at= keeps the world instant it fixes: neither the browser clock nor the world clock replaces it', async (t) => {
+    const gpu = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { gpu: { requestAdapter: async () => ({ info: {} }) } } });
+    t.after(() => { delete globalThis.game; if (gpu) Object.defineProperty(globalThis, 'navigator', gpu); else delete globalThis.navigator; });
+    for (const [search, times] of [['', 2], ['?at=1798383600000', 0]]) {
+        await t.test(search || 'without the parameter', async (t) => {
+            const page = await openPage(t, search);
+            globalThis.document.getElementById = canvas;
+            globalThis.game = { attachInput() {}, sendPose() {}, restorePose: async () => ({ x: 0, z: 0, ry: 0 }) };
+            const started = page.scene.startHost('game-canvas', { invokeMethodAsync() {} }, {}, 'garden', 1, null);
+            for (let i = 0; i < 100 && !page.sent.length; i++) await Promise.race([started, new Promise((resolve) => setImmediate(resolve))]);
+            assert.ok(page.sent.length, 'the scene starts');
+            page.answer({ type: 'ready' });
+            await started;
+            globalThis.game.renderHost('syncWorldTime', [1798340000000]);
+            assert.equal(page.sent.filter((message) => JSON.stringify(message).includes('"time"')).length, times);
+            assert.equal(page.sent[0].epoch, search ? 1798383600000 : NaN);
         });
     }
 });
