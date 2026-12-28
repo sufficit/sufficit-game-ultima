@@ -21,7 +21,7 @@ internal sealed partial class ObstacleShape
             var center = Vector3.Transform((min + max) / 2 * scale, rotation) + translation;
             var radius = Math.Max(WorldObstacleRules.MinimumRadius,
                 Math.Min((max.X - min.X) * Math.Abs(scale.X), (max.Z - min.Z) * Math.Abs(scale.Z)) / 2);
-            colliders.AddRange([center.X, -center.Z, radius, translation.Y + min.Y * scale.Y, translation.Y + max.Y * scale.Y, label]);
+            colliders.AddRange([center.X, -center.Z, radius, translation.Y + min.Y * scale.Y, translation.Y + max.Y * scale.Y, label + PlayerMovement.LimbMark]);
         }
     }
 

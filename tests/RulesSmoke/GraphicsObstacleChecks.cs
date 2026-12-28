@@ -95,7 +95,11 @@ internal static class GraphicsObstacleChecks
             Math.Abs(walker.Sweep(1.9, 0, -2, 0, 4, 0).Z - 2) < 1e-6 && Math.Abs(walker.Sweep(-1, 0, -2, 0, 4, 0).Z - 2) < 1e-6 &&
             Math.Abs(walker.Sweep(1, 1.2, -2, 0, 4, 0).Z - 2) < 1e-6);
         check("Leaves add no circles and every limb circle keeps the tree's label",
-            limbs.Count > 6 && Enumerable.Range(0, limbs.Count / 6).All(i => limbs[i * 6 + 5] == 3 && Math.Abs(limbs[i * 6 + 1]) < .2));
+            limbs.Count > 6 && Enumerable.Range(0, limbs.Count / 6).All(i => (int)limbs[i * 6 + 5] == 3 && Math.Abs(limbs[i * 6 + 1]) < .2));
+        var (ahead, back, outward, inward) = (walker.Sweep(1, 0, 0, 0, 2, 0), walker.Sweep(1, 0, 0, 0, -2, 0),
+            walker.Sweep(1, 0, 0, 2, 0, 0), walker.Sweep(1, 0, 0, -2, 0, 0));
+        check("A player already inside a branch walks out and is still stopped by the trunk",
+            Math.Abs(ahead.Z - 2) < 1e-6 && Math.Abs(back.Z + 2) < 1e-6 && Math.Abs(outward.X - 3) < 1e-6 && inward.X is > .5 and < .56);
         List<double> turnedLimbs = [];
         GraphicsObstacleShape.From(tree).Append(turnedLimbs, [], new(5, 0, -5), turn, Vector3.One, 0, .28, 0);
         var tip = Vector3.Transform(new(1.4f, 1, 0), turn) + new Vector3(5, 0, -5);

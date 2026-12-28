@@ -216,13 +216,14 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
 
     internal (double X, double Z) Sweep(double x, double y, double z, double dx, double dz, double ground)
     {
+        var insideLimb = InsideLimb(x, y, z, ground);
         for (var pass = 0; pass < 3; pass++)
         {
             dx = Math.Clamp(x + dx, _minX, _maxX) - x;
             dz = Math.Clamp(z + dz, _minZ, _maxZ) - z;
             var lengthSquared = dx * dx + dz * dz;
             if (lengthSquared < 1e-10) break;
-            var hit = FirstContact(x, y, z, dx, dz, lengthSquared, ground);
+            var hit = FirstContact(x, y, z, dx, dz, lengthSquared, ground, insideLimb);
             if (hit is not { } contact) return (x + dx, z + dz);
 
             var t = Math.Max(0, contact.Time - 0.001 / Math.Sqrt(lengthSquared));
@@ -236,13 +237,14 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
     }
 
     private (double Time, double X, double Z)? FirstContact(double x, double y, double z,
-        double dx, double dz, double lengthSquared, double ground)
+        double dx, double dz, double lengthSquared, double ground, bool insideLimb)
     {
         (double Time, double X, double Z)? hit = null;
         var best = 1.0;
         var distance = Math.Sqrt(lengthSquared);
         for (var i = 0; i < _colliders.Length; i += ColliderStride)
         {
+            if (insideLimb && IsLimb(_colliders[i + 5])) continue;
             var minY = _colliders[i + 3];
             var maxY = _colliders[i + 4];
             if (!TouchesHeight(y, minY, maxY) || CanStep(minY, maxY, ground)) continue;
