@@ -107,6 +107,7 @@ export const WALK_LEG = 6;
 // With a heading (degrees clockwise from straight ahead) it walks that way for one leg and back for the next, to run
 // into one chosen obstacle and leave it again.
 export function walkStick(seconds, heading = NaN) {
+    if (seconds < 0) return [0, 0];
     if (Number.isFinite(heading)) {
         const way = heading * Math.PI / 180 + (Math.floor(seconds / WALK_LEG) % 2) * Math.PI;
         return [Math.sin(way), Math.cos(way)];
@@ -115,9 +116,9 @@ export function walkStick(seconds, heading = NaN) {
     return [Math.sin(angle), Math.cos(angle)];
 }
 
-// Walks the player without a keyboard (?walk=1); returns the function that stops it.
-export function startWalk(sendStick, heading = NaN) {
-    const since = performance.now();
+// Walks the player without a keyboard (?walk=1), after standing for some seconds; returns the function that stops it.
+export function startWalk(sendStick, heading = NaN, wait = 0) {
+    const since = performance.now() + wait * 1000;
     const step = () => sendStick(...walkStick((performance.now() - since) / 1000, heading));
     step();
     const timer = setInterval(step, 100);

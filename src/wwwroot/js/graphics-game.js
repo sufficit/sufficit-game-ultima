@@ -16,6 +16,8 @@ const gpuTiming = new URLSearchParams(location.search).get('gpuTiming') === '1';
 const walking = new URLSearchParams(location.search).get('walk') === '1';
 // ?walk=1&heading=<degrees> walks back and forth along one line instead, to test one obstacle.
 const walkHeading = parseFloat(new URLSearchParams(location.search).get('heading'));
+// ?walk=1&wait=<seconds> stands still first, so the walk meets the objects already loaded.
+const walkWait = Math.max(0, parseFloat(new URLSearchParams(location.search).get('wait')) || 0);
 // ?at=<epoch ms> fixes the world instant the scene lights (captures and calibration).
 const epoch = Number(new URLSearchParams(location.search).get('at')) || NaN;
 // ?lampScale=<candela per intensity unit> and ?lampDayRatio=<day share> override the garden lanterns' light
@@ -74,7 +76,7 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
         const msg = e.data || {};
         if (msg.type === 'ready') {
             document.documentElement.dataset.graphicsGame = 'ready';
-            if (walking && !stopWalk) stopWalk = startWalk((x, y) => worker?.postMessage({ type: 'input', method: 'stick', args: ['move', x, y] }), walkHeading);
+            if (walking && !stopWalk) stopWalk = startWalk((x, y) => worker?.postMessage({ type: 'input', method: 'stick', args: ['move', x, y] }), walkHeading, walkWait);
             // A resize during engine startup may have arrived before its canvas was ready.
             worker.postMessage({ type: 'size', ...size() });
             if (host) {

@@ -121,6 +121,7 @@ test('?walk=1 walks the player in a circle once the scene is ready, without savi
     near(walkStick(1, 90), [1, 0]);
     near(walkStick(WALK_LEG + 1, 90), [-1, 0]);
     near(walkStick(2 * WALK_LEG + 1, 90), [1, 0]);
+    near(walkStick(-1, 90), [0, 0]);
     t.after(() => { delete globalThis.game; });
     for (const [search, walks] of [['', false], ['?walk=1', true]]) {
         await t.test(search || 'without the parameter', async (t) => {
