@@ -144,6 +144,25 @@ test('?walk=1 walks the player in a circle once the scene is ready, without savi
     }
 });
 
+test('?walk=1&from= starts the walk at that point, and only the walk', async (t) => {
+    const gpu = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { gpu: { requestAdapter: async () => ({ info: {} }) } } });
+    t.after(() => { delete globalThis.game; if (gpu) Object.defineProperty(globalThis, 'navigator', gpu); else delete globalThis.navigator; });
+    const saved = { x: 4, z: 5, ry: 1 };
+    for (const [search, expected] of [['?walk=1&from=-6.5,2', { x: -6.5, z: 2, ry: 0 }], ['?walk=1&from=0,0', { x: 0, z: 0, ry: 0 }],
+        ['?from=-6.5,2', saved], ['?walk=1&from=-6.5', saved], ['?walk=1&from=a,2', saved], ['?walk=1', saved]])
+        await t.test(search, async (t) => {
+            const page = await openPage(t, search);
+            globalThis.document.getElementById = canvas;
+            globalThis.game = { attachInput() {}, sendPose() {}, restorePose: async () => saved };
+            const started = page.scene.startHost('game-canvas', { invokeMethodAsync() {} }, {}, 'garden', 1, null);
+            for (let i = 0; i < 100 && !page.sent.length; i++) await Promise.race([started, new Promise((resolve) => setImmediate(resolve))]);
+            page.answer({ type: 'ready' });
+            await started;
+            assert.deepEqual(page.sent.filter((message) => message.kind === 'spawn').map((message) => JSON.parse(message.json)), [expected]);
+        });
+});
+
 test('?at= keeps the world instant it fixes: neither the browser clock nor the world clock replaces it', async (t) => {
     const gpu = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { gpu: { requestAdapter: async () => ({ info: {} }) } } });

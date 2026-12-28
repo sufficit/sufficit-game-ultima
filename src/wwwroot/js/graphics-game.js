@@ -18,6 +18,8 @@ const walking = new URLSearchParams(location.search).get('walk') === '1';
 const walkHeading = parseFloat(new URLSearchParams(location.search).get('heading'));
 // ?walk=1&wait=<seconds> stands still first, so the walk meets the objects already loaded.
 const walkWait = Math.max(0, parseFloat(new URLSearchParams(location.search).get('wait')) || 0);
+// ?walk=1&from=<x>,<z> starts the walk at that point of the world, next to the obstacle to test.
+const walkFrom = (new URLSearchParams(location.search).get('from') ?? '').split(',').map(parseFloat);
 // ?at=<epoch ms> fixes the world instant the scene lights (captures and calibration).
 const epoch = Number(new URLSearchParams(location.search).get('at')) || NaN;
 // ?lampScale=<candela per intensity unit> and ?lampDayRatio=<day share> override the garden lanterns' light
@@ -213,7 +215,8 @@ export async function startHost(canvasId, page, bridge, environment, scale, leve
     // The player returns where the last visit left it, by the rules of the engine (PlayerPoseRecord).
     const walk = authoredScene ? JSON.parse(authoredScene).walk : null;
     const pose = await globalThis.game.restorePose(environment, walk ? { x: walk.x, z: walk.z, ry: walk.yaw } : { x: 0, z: 0, ry: 0 }, null);
-    if (pose.x || pose.z || pose.ry) world('spawn', JSON.stringify(pose));
+    if (walking && walkFrom.length === 2 && walkFrom.every(Number.isFinite)) world('spawn', JSON.stringify({ x: walkFrom[0], z: walkFrom[1], ry: 0 }));
+    else if (pose.x || pose.z || pose.ry) world('spawn', JSON.stringify(pose));
     // Until the page's world clock answers, the sky follows the browser's clock, as the Babylon.js game does.
     // A fixed instant (?at=) stays: no clock replaces it.
     if (Number.isNaN(epoch)) world('time', String(Date.now()));
