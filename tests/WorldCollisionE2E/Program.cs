@@ -127,6 +127,9 @@ try
         case "desktop-benchmark":
             await DesktopBenchmark.RunAsync(browser, browserArgs);
             break;
+        case "timing-panel":
+            await TimingPanel.RunAsync(browser);
+            break;
         case "graphics-timing":
             await GraphicsTiming.RunAsync(browser);
             break;

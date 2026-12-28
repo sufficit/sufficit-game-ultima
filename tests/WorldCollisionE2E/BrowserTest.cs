@@ -56,6 +56,21 @@ internal static class BrowserTest
         return errors;
     }
 
+    /// <summary>
+    /// Starts the Graphics scene at its lightest saved settings (ULTIMA_LIGHT_SCENE=1): half resolution, sparse near
+    /// grass and no projected shadows. Software WebGPU needs seconds per frame at the defaults. Call before navigating.
+    /// </summary>
+    internal static async Task LightenSceneAsync(IPage page)
+    {
+        if (!GraphicsRenderer || Environment.GetEnvironmentVariable("ULTIMA_LIGHT_SCENE") != "1") return;
+        await page.AddInitScriptAsync("""
+            try {
+                localStorage.setItem('ultima.graphics-live.v1',
+                    '50|normal|0|0|' + JSON.stringify({ graphicsGrassDensity: 0, graphicsGrassNear: 20, graphicsShadows: 0 }));
+            } catch { /* A document without storage keeps the defaults. */ }
+            """);
+    }
+
     internal static async Task<T> ReadAsync<T>(IPage page, string expression, object? arg = null, IWorker? worker = null)
     {
         // O conversor de EvaluateAsync exige construtor sem parâmetros para objetos.
