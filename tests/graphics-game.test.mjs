@@ -192,7 +192,7 @@ test('the on-screen measurement reports each side of a frame, slowest GPU pass f
     const report = timingReport({ adapter: 'amd rdna-2', fps: 7.25, csharpMs: 90, encodeMs: 3, gpuMs: null,
         pixelRatio: .5, draws: 361, passes: { output: 2, opaque: 9 } }, { fps: 60, width: 1920, height: 1080, ratio: 1 });
     assert.match(report, /amd rdna-2/);
-    assert.match(report, /C# 90\.0 \| envio 3\.0 \| placa n\/d/);
+    assert.match(report, /C# 90\.0 \| envio 3\.0 \| placa \(média\) n\/d/);
     assert.match(report, /opaque 9\.0, output 2\.0/);
     assert.match(report, /jogo n\/d \| preparo do desenho n\/d/);
     const split = timingReport({ csharpMs: 9, advanceMs: 4, skyMs: 2, advance: { player: 1, terrain: 3 },
