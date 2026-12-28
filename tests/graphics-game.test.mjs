@@ -136,6 +136,16 @@ test('?at= keeps the world instant it fixes: neither the browser clock nor the w
     }
 });
 
+test('?overdraw=1 asks the scene for the overdraw heat map, and nothing else does', async (t) => {
+    for (const [search, expected] of [['?overdraw=1', [{ type: 'world', kind: 'overdraw', json: '1' }]], ['?overdraw=0', []], ['', []]])
+        await t.test(search || 'no option', async (t) => {
+            const page = await openPage(t, search);
+            page.scene.start(canvas(), { invokeMethodAsync() {} }, true, {}, 0);
+            assert.deepEqual(page.sent.filter((message) => message.kind === 'overdraw'), expected);
+            page.answer({ type: 'ready' }); // Ends the start, whose time limit would keep the process open.
+        });
+});
+
 test('the standalone scene page starts at the native ratio', async (t) => {
     const page = await openPage(t);
     page.scene.start(canvas(), { invokeMethodAsync() {} });

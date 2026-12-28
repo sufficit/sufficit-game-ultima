@@ -124,6 +124,8 @@ export function start(canvas, page, host = false, bridge = null, initialScale = 
     // ?crowd=<walkers>, up to 300: the animated crowd used to measure many characters.
     const crowd = Math.floor(Number(new URLSearchParams(location.search).get('crowd')) || 0);
     if (!authoredScene && crowd > 0) globalThis.ultimaGraphicsWorld('crowd', String(Math.min(300, crowd)));
+    // ?overdraw=1: a heat map of how many surfaces each pixel shades, to find what the scene draws in vain.
+    if (new URLSearchParams(location.search).get('overdraw') === '1') globalThis.ultimaGraphicsWorld('overdraw', '1');
     globalThis.ultimaGraphicsStats = () => new Promise((resolve) => {
         const id = ++statsId;
         pendingStats.set(id, resolve);
