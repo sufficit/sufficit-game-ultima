@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Frame pace probe</title>
+<h1>Frame pace without the game</h1>
+<canvas id="canvas" width="640" height="360"></canvas>
+<pre id="out"></pre>
+<script>
+// Counts requestAnimationFrame on the page, in an empty worker and in a worker that paints a canvas.
+function meter(send, paint) {
+  let last = 0, start = 0, gaps = [];
+  function frame() {
+    const now = performance.now();
+    if (last) gaps.push(now - last); else start = now;
+    last = now;
+    if (paint) paint(now);
+    if (now - start >= 5000 && gaps.length) {
+      gaps.sort((a, b) => a - b);
+      const at = (p) => +gaps[Math.min(gaps.length - 1, Math.floor(gaps.length * p))].toFixed(1);
+      send({ fps: +(gaps.length * 1000 / (now - start)).toFixed(1), p5: at(.05), p50: at(.5), p95: at(.95),
+        over25: gaps.filter((gap) => gap > 25).length, frames: gaps.length });
+      gaps = []; start = now;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+const out = document.getElementById("out");
+const log = (name, data) => {
+  out.textContent += `${name} ${JSON.stringify(data)} ${document.visibilityState} focus=${document.hasFocus()}\n`;
+};
+const start = (name, body, message, transfer) => {
+  const source = new Blob([meter.toString() + body], { type: "text/javascript" });
+  const worker = new Worker(URL.createObjectURL(source));
+  worker.onmessage = (event) => log(name, event.data);
+  worker.onerror = (event) => log(name + " error", event.message);
+  if (message) worker.postMessage(message, transfer);
+};
+meter((data) => log("page", data));
+start("worker-empty", ";meter((data) => postMessage(data));");
+const canvas = document.getElementById("canvas").transferControlToOffscreen();
+start("worker-canvas", `;onmessage = ({ data }) => {
+  const context = data.getContext("2d");
+  meter((result) => postMessage(result), (now) => {
+    context.fillStyle = "hsl(" + (now / 10 % 360) + " 60% 50%)";
+    context.fillRect(0, 0, 640, 360);
+  });
+};`, canvas, [canvas]);
+</script>
