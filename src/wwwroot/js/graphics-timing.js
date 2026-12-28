@@ -103,15 +103,22 @@ export function watchPage() {
 // The stick of the measuring walk after some seconds: always full, turning once per lap, so the player walks a wide
 // circle that keeps loading ground and leaves any obstacle it meets by itself.
 export const WALK_LAP = 40;
-export function walkStick(seconds) {
+export const WALK_LEG = 6;
+// With a heading (degrees clockwise from straight ahead) it walks that way for one leg and back for the next, to run
+// into one chosen obstacle and leave it again.
+export function walkStick(seconds, heading = NaN) {
+    if (Number.isFinite(heading)) {
+        const way = heading * Math.PI / 180 + (Math.floor(seconds / WALK_LEG) % 2) * Math.PI;
+        return [Math.sin(way), Math.cos(way)];
+    }
     const angle = seconds * 2 * Math.PI / WALK_LAP;
     return [Math.sin(angle), Math.cos(angle)];
 }
 
 // Walks the player without a keyboard (?walk=1); returns the function that stops it.
-export function startWalk(sendStick) {
+export function startWalk(sendStick, heading = NaN) {
     const since = performance.now();
-    const step = () => sendStick(...walkStick((performance.now() - since) / 1000));
+    const step = () => sendStick(...walkStick((performance.now() - since) / 1000, heading));
     step();
     const timer = setInterval(step, 100);
     return () => { clearInterval(timer); sendStick(0, 0); };
