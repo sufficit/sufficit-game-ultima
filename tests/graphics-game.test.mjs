@@ -171,6 +171,8 @@ test('the on-screen measurement reports each side of a frame, slowest GPU pass f
     assert.match(report, /Quadro medido no \.NET, ms: n\/d \| quadros que esperaram: n\/d/);
     assert.match(timingReport({ frameMs: 3.4, asyncFrames: 0, passes: {} }), /Quadro medido no \.NET, ms: 3\.4 \| quadros que esperaram: 0/);
     assert.match(timingReport({ asyncWaitMs: 120, rebuilds: 7, rebuildMs: 35.5, passes: {} }), /espera 120\.0 ms \| reconstruções da cena: 7 em 35\.5 ms/);
+    assert.match(timingReport({ rebuild: { resources: 5, release: 2.5, sets: 0, parts: 28 }, scanMs: 1.2, passes: {} }),
+        /Reconstrução acumulada por etapa, ms: lista de desenhos 28\.0, recursos 5\.0, liberação 2\.5, conjuntos na placa 0\.0 \| busca de mudanças por quadro 1\.2 ms/);
     assert.match(timingReport({ grassEmpty: 31, grassPending: false, player: [12.34, -5], passes: {} }), /Grama perto: 31 blocos vazios, completa \| posição 12\.3, -5\.0/);
     assert.match(timingReport({ wait: { start: 3, textures: 1800.5, pipelines: 40 }, passes: {} }),
         /Espera acumulada por motivo, ms: texturas 1800\.5, pipelines 40\.0, início 3\.0$/m);

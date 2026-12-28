@@ -18,6 +18,9 @@ const BUILD = { scene: 'cena', world: 'posições', collect: 'coleta', objects: 
 const WAIT = { start: 'início', callback: 'jogo', environment: 'ambiente', reload: 'recarga', textures: 'texturas', materials: 'materiais',
     meshes: 'malhas', pipelines: 'pipelines', other: 'outros' };
 
+// What rebuilding the draw lists was spent on.
+const REBUILD = { resources: 'recursos', release: 'liberação', sets: 'conjuntos na placa', parts: 'lista de desenhos' };
+
 // Page frames the percentile covers: ten seconds at 60 Hz.
 const WINDOW = 600;
 
@@ -39,6 +42,8 @@ export function timingReport(stats, page = {}) {
         .map(([name, ms]) => `${BUILD[name] ?? name} ${number(ms)}`).join(', ');
     const wait = Object.entries(stats.wait ?? {}).sort((a, b) => b[1] - a[1])
         .map(([name, ms]) => `${WAIT[name] ?? name} ${number(ms)}`).join(', ');
+    const rebuild = Object.entries(stats.rebuild ?? {}).sort((a, b) => b[1] - a[1])
+        .map(([name, ms]) => `${REBUILD[name] ?? name} ${number(ms)}`).join(', ');
     // A peak that a garbage collection interrupted says so: the pause is not that part's own work.
     const peaks = (values, names, collections) => Object.entries(values ?? {}).sort((a, b) => b[1] - a[1])
         .map(([name, ms]) => `${names[name] ?? name} ${number(ms)}${collections?.[name] ? ` (limpezas de memória: ${collections[name]})` : ''}`).join(', ') || 'n/d';
@@ -54,6 +59,7 @@ export function timingReport(stats, page = {}) {
         `Quadro medido no .NET, ms: ${number(stats.frameMs)} | quadros que esperaram: ${stats.asyncFrames ?? 'n/d'}`,
         `Acumulado desde o início: espera ${number(stats.asyncWaitMs)} ms | reconstruções da cena: ${stats.rebuilds ?? 'n/d'} em ${number(stats.rebuildMs)} ms`,
         `Espera acumulada por motivo, ms: ${wait || 'n/d'}`,
+        `Reconstrução acumulada por etapa, ms: ${rebuild || 'n/d'} | busca de mudanças por quadro ${number(stats.scanMs)} ms`,
         `Etapas do jogo, ms: ${parts || 'n/d'}`,
         `Maior quadro recente por etapa do jogo, ms: ${peaks(stats.advancePeak, PARTS, stats.advancePeakCollections)}`,
         `Maior quadro recente ao montar um bloco de chão, ms: ${peaks(stats.chunkPeak, CHUNK, stats.chunkPeakCollections)}`,

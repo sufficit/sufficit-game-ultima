@@ -45,6 +45,10 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"meshes\":").Append(Number(wait.Meshes)).Append(",\"pipelines\":").Append(Number(wait.Pipelines));
         json.Append(",\"other\":").Append(Number(wait.Other)).Append('}');
         json.Append(",\"rebuilds\":").Append(Number(stats.Rebuilds)).Append(",\"rebuildMs\":").Append(Number(stats.RebuildMs));
+        var rebuild = stats.Rebuild;
+        json.Append(",\"rebuild\":{\"resources\":").Append(Number(rebuild.Resources)).Append(",\"release\":").Append(Number(rebuild.Release));
+        json.Append(",\"sets\":").Append(Number(rebuild.Sets)).Append(",\"parts\":").Append(Number(rebuild.Parts)).Append('}');
+        json.Append(",\"scanMs\":").Append(Number(stats.ScanMs));
         json.Append(",\"encodeMs\":").Append(Number(stats.EncodeMs));
         json.Append(",\"gpuMs\":").Append(Number(stats.GpuMs));
         json.Append(",\"pixelRatio\":").Append(Number(stats.PixelRatio));
