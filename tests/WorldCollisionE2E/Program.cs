@@ -118,6 +118,9 @@ try
         case "scene-first":
             await SceneFirst.RunAsync(browser);
             break;
+        case "idle-hang":
+            await IdleHang.RunAsync(browser);
+            break;
         case "renderer-default":
             await RendererDefault.RunAsync(browser);
             break;
