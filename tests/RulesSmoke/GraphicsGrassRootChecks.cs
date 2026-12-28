@@ -38,6 +38,8 @@ internal static class GraphicsGrassRootChecks
         var template = GraphicsGrassTile.PrepareLawn(strip, atlas);
         var lawn = GraphicsGrassTile.BuildLawn("lawn", template, samples, new Material(), Slope);
         var leaf = lawn.Mesh!.Primitives.Single();
+        check("Graphics lawn casts no shadow while the near grass keeps its own",
+            lawn.ShadowMesh is { Primitives.Count: 0 } && node.ShadowMesh is null);
         var animated = Deform(lawn, new Vector3(4, 0, -4));
         check("Graphics lawn keeps the authored cutout UVs and bends above the planted roots",
             leaf.TexCoords.Single().SequenceEqual(atlas.Concat(atlas)) && leaf.Indices!.SequenceEqual([0u, 1u, 2u, 3u, 4u, 5u]) &&

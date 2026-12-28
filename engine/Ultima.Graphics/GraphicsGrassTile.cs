@@ -34,7 +34,10 @@ internal static class GraphicsGrassTile
         {
             var bytes = buffer.AsSpan(0, size);
             TerrainLawn.Write(template, samples, groundAt, bytes);
-            return Decode(name, bytes, material, true);
+            var node = Decode(name, bytes, material, true);
+            // The planted lawn receives shadows but casts none, which spares the cascades its cutout blades.
+            node.ShadowMesh = new Mesh { Name = name + ":shadow" };
+            return node;
         }
         finally { ArrayPool<byte>.Shared.Return(buffer); }
     }
