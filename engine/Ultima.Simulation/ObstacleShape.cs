@@ -7,15 +7,16 @@ namespace Ultima.Terrain;
 /// into the engine's collision circles (WorldObstacleRules) and, for low objects, into the triangles the feet stand on
 /// (PlayerStepSurfaces). It uses no renderer type: a view supplies the triangles.
 /// </summary>
-internal sealed class ObstacleShape
+internal sealed partial class ObstacleShape
 {
     /// <summary>Taller objects, in metres, cannot be stepped on and upload no triangles.</summary>
     internal const double StepHeight = 1.5;
     private readonly Vector3[] _triangles;
     private readonly Vector3 _min, _max;
 
-    internal ObstacleShape(List<Vector3> triangles)
+    internal ObstacleShape(List<Vector3> triangles, List<Vector3>? wood = null)
     {
+        _wood = wood is null ? [] : [.. wood];
         _triangles = [.. triangles];
         (_min, _max) = (new(float.PositiveInfinity), new(float.NegativeInfinity));
         foreach (var point in _triangles) (_min, _max) = (Vector3.Min(_min, point), Vector3.Max(_max, point));
@@ -24,7 +25,7 @@ internal sealed class ObstacleShape
     /// <summary>
     /// Adds one copy: six values per circle to <paramref name="colliders"/> (x, z, radius, bottom, top, label) and one
     /// block to <paramref name="steps"/>. <paramref name="radius"/> above 0 makes one circle and
-    /// <paramref name="trunk"/> above 0 replaces the footprint, both per unit of scale. Returns whether it blocks.
+    /// <paramref name="trunk"/> above 0 replaces the footprint, both per unit of scale; the limbs then block on their own. Returns whether it blocks.
     /// </summary>
     internal bool Append(List<double> colliders, List<double> steps, Vector3 translation, Quaternion rotation, Vector3 scale,
         double radius, double trunk, int label)
@@ -40,6 +41,7 @@ internal sealed class ObstacleShape
         if (circles.Length == 0) return false;
         for (var i = 0; i < circles.Length; i += 3)
             colliders.AddRange([circles[i], circles[i + 1], circles[i + 2], minY, maxY, label]);
+        if (trunk > 0) AppendLimbs(colliders, translation, rotation, scale, label);
         if (maxY - minY <= StepHeight) AppendSteps(steps, translation, rotation, scale, minY, maxY);
         return true;
     }

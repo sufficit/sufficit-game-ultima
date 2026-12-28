@@ -15,6 +15,6 @@ public sealed record WorldItem(string Id)
     /// <summary>Fraction of the model bounds that the material occupies.</summary>
     public double Fill { get; init; }
     public WorldItemBlocking Blocking { get; init; }
-    /// <summary>Radius per unit of scale when only the trunk blocks, or 0 to use the whole mesh.</summary>
+    /// <summary>Radius per unit of scale when only the trunk and the limbs block, or 0 to use the whole mesh.</summary>
     public double TrunkRadius { get; init; }
 }

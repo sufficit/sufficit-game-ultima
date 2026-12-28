@@ -75,5 +75,37 @@ internal static class GraphicsObstacleChecks
         GraphicsObstacleShape.From(root).Append(placed, placedSteps, root.Translation, root.Rotation, root.Scale, 0, 0, 0);
         check("A placed object is measured once under its own transform",
             Math.Abs(placed[2] - .5) < 1e-5 && Math.Abs(placed[3] - 2.2) < 1e-5 && Math.Abs(placed[4] - 3) < 1e-5);
+
+        // A 4 m trunk, a branch 1 to 1.1 m high reaching x = 1.5, another at 3 m on the other side and leaves in front.
+        var tree = new Mesh();
+        tree.Primitives.Add(Box(new(-.1f, 0, -.1f), new(.1f, 4, .1f)));
+        tree.Primitives.Add(Box(new(.05f, 1, -.03f), new(1.5f, 1.1f, .03f)));
+        tree.Primitives.Add(Box(new(-1.5f, 3, -.03f), new(-.05f, 3.1f, .03f)));
+        var leaves = Box(new(-.5f, 0, 1), new(.5f, 2, 1.1f));
+        leaves.Material = new Material { WindResponse = GraphicsFoliageWind.Leaves };
+        tree.Primitives.Add(leaves);
+        List<double> limbs = [], limbSteps = [];
+        GraphicsObstacleShape.From(tree).Append(limbs, limbSteps, Vector3.Zero, Quaternion.Identity, Vector3.One, 0, .28, 3);
+        var walker = new PlayerMovement(1.75, .45, .03);
+        walker.SetColliders([.. limbs]);
+        check("A low branch stops the player along its whole length",
+            new[] { .6, .9, 1.2, 1.45 }.All(x => walker.Sweep(x, 0, -2, 0, 4, 0).Z < -.2));
+        check("The player passes beyond the tip, under a high branch and over a low one",
+            Math.Abs(walker.Sweep(1.9, 0, -2, 0, 4, 0).Z - 2) < 1e-6 && Math.Abs(walker.Sweep(-1, 0, -2, 0, 4, 0).Z - 2) < 1e-6 &&
+            Math.Abs(walker.Sweep(1, 1.2, -2, 0, 4, 0).Z - 2) < 1e-6);
+        check("Leaves add no circles and every limb circle keeps the tree's label",
+            limbs.Count > 6 && Enumerable.Range(0, limbs.Count / 6).All(i => limbs[i * 6 + 5] == 3 && Math.Abs(limbs[i * 6 + 1]) < .2));
+        List<double> turnedLimbs = [];
+        GraphicsObstacleShape.From(tree).Append(turnedLimbs, [], new(5, 0, -5), turn, Vector3.One, 0, .28, 0);
+        var tip = Vector3.Transform(new(1.4f, 1, 0), turn) + new Vector3(5, 0, -5);
+        check("Branches turn with their tree",
+            Enumerable.Range(0, turnedLimbs.Count / 6).Any(i => double.Hypot(turnedLimbs[i * 6] - tip.X, turnedLimbs[i * 6 + 1] + tip.Z) < .15));
     }
+
+    private static MeshPrimitive Box(Vector3 min, Vector3 max) => new()
+    {
+        Positions = [min, new(max.X, min.Y, min.Z), new(max.X, min.Y, max.Z), new(min.X, min.Y, max.Z),
+            new(min.X, max.Y, min.Z), new(max.X, max.Y, min.Z), max, new(min.X, max.Y, max.Z)],
+        Indices = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 5, 1, 0, 4, 5, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2],
+    };
 }
