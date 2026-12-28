@@ -46,6 +46,8 @@ export function exposeMain(page) {
 export function start(canvas, page, host = false, bridge = null, initialScale = 1, authoredScene = '', profile = '', features = undefined, mechanics = '', terrain = '', content = '') {
     const off = canvas.transferControlToOffscreen();
     worker = new Worker(new URL('graphics-worker.js', import.meta.url), { type: 'module' });
+    window.addEventListener('pagehide', leavePage);
+    window.addEventListener('pageshow', returnToPage);
     let finishStartup;
     const startup = host ? new Promise((resolve, reject) => {
         const timeout = setTimeout(() => finish(new Error('Tempo esgotado ao iniciar WebGPU.')), 120000);
@@ -316,7 +318,21 @@ export function world(kind, json) {
     worker?.postMessage({ type: 'world', kind, json });
 }
 
+// Leaving or reloading the page ends the worker at once, so its graphics device does not wait for the browser to
+// collect the old page (or stay alive in the back/forward cache) while the next one draws.
+function leavePage() {
+    worker?.terminate();
+    worker = null;
+}
+
+// A page restored from that cache has no scene anymore, and its canvas cannot be transferred twice: load it again.
+function returnToPage(event) {
+    if (event.persisted) globalThis.location.reload();
+}
+
 export function stop() {
+    window.removeEventListener('pagehide', leavePage);
+    window.removeEventListener('pageshow', returnToPage);
     resizeHost = null;
     hideTiming?.();
     hideTiming = null;

@@ -78,6 +78,31 @@ test('the game page reports the CSS size, the native ratio and the scene scale f
     assert.deepEqual(page.sent.slice(5).map((message) => message.type), ['settings'], 'an unchanged scale resizes nothing');
 });
 
+test('leaving the page ends the worker, and a page restored from the cache loads again', async (t) => {
+    const page = await openPage(t), events = new Map();
+    let ended = 0, reloads = 0;
+    globalThis.window = {
+        addEventListener: (type, action) => events.set(type, action),
+        removeEventListener: (type, action) => { if (events.get(type) === action) events.delete(type); },
+    };
+    globalThis.location.reload = () => reloads++;
+    globalThis.Worker.prototype.terminate = () => ended++;
+    page.scene.start(canvas(), { invokeMethodAsync() {} }, true, {}, 0);
+    page.answer({ type: 'ready' });
+    events.get('pageshow')({ persisted: false });
+    assert.equal(reloads, 0, 'the first show of a page reloads nothing');
+    events.get('pagehide')({ persisted: true });
+    assert.equal(ended, 1);
+    const sent = page.sent.length;
+    page.resized();
+    assert.equal(page.sent.length, sent, 'an ended worker receives nothing');
+    events.get('pageshow')({ persisted: true });
+    assert.equal(reloads, 1);
+    page.scene.stop();
+    assert.equal(ended, 1, 'the worker ends once');
+    assert.equal(events.size, 0, 'stopping the scene stops listening to the page');
+});
+
 test('the mechanics, terrain and content the environment states reach the worker', async (t) => {
     const page = await openPage(t);
     page.scene.start(canvas(), { invokeMethodAsync() {} }, true, {}, 0, '', '', 511, '{"carry":false}', '{"halfSize":64}', '{"items":[]}');
