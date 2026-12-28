@@ -50,24 +50,55 @@ internal sealed partial class GraphicsGameScene
             foreach (var p in document.RootElement.EnumerateArray())
                 if (Text(p, "uid") is { } uid && Text(p, "asset") is { } asset)
                     wanted.Add((uid, asset, p.Clone()));
+        // The first map fills an empty garden object by object, nearest to the player first, so what is around the player
+        // blocks as soon as its own model arrives. Later maps replace the drawn set at once, without a gap.
+        var filling = _placements.Count == 0;
+        wanted = [.. wanted.OrderBy(item => PlayerDistance(item.Placement))];
+        foreach (var (_, asset, _) in wanted)
+            if (asset != "prop.lantern") _ = AssetAsync(asset);
         var loaded = new List<(string Uid, Node Node)>();
         var lanterns = new List<(string Uid, JsonElement Placement)>();
         foreach (var (uid, asset, placement) in wanted)
         {
-            if (asset == "prop.lantern") lanterns.Add((uid, placement));
-            else if (await AssetAsync(asset) is { } source) loaded.Add((uid, Place(source, _workshopSizes.GetValueOrDefault(asset, WorldAssetCanon.Size(asset)), placement)));
+            if (asset == "prop.lantern")
+            {
+                lanterns.Add((uid, placement));
+                continue;
+            }
+            var source = await AssetAsync(asset);
+            // A newer map arrived while assets loaded: it replaces this one.
+            if (revision != _placementRevision) return;
+            if (source is null) continue;
+            var node = Place(source, _workshopSizes.GetValueOrDefault(asset, WorldAssetCanon.Size(asset)), placement);
+            if (filling) Show(uid, asset, node);
+            else loaded.Add((uid, node));
         }
-        // A newer map arrived while assets loaded: it replaces this one.
-        if (revision != _placementRevision) return;
-        foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
-        _placements.Clear();
-        _placementShapes.Clear();
+        if (!filling)
+        {
+            foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
+            _placements.Clear();
+            _placementShapes.Clear();
+        }
         _lanterns.Clear();
         foreach (var (uid, placement) in lanterns) loaded.Add((uid, PlaceLantern(placement)));
         foreach (var (uid, node) in loaded) _placements[uid] = Scene.Add(node);
         _placementAssets.Clear();
         foreach (var (uid, asset, _) in wanted) _placementAssets[uid] = asset;
         HideCollectedPlacements();
+    }
+
+    private void Show(string uid, string asset, Node node)
+    {
+        node.Visible = !_collected.Contains("placed:" + uid);
+        _placements[uid] = Scene.Add(node);
+        _placementAssets[uid] = asset;
+        _obstaclesDirty = true;
+    }
+
+    private double PlayerDistance(JsonElement placement)
+    {
+        var distance = double.Hypot(Number(placement, "x") - _sim.X, Number(placement, "z") - _sim.Z);
+        return double.IsNaN(distance) ? double.MaxValue : distance;
     }
 
     // The engine and Babylon.js are left-handed and Babylon.js turns glTF content half a turn when it converts it; in
