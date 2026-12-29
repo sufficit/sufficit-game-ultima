@@ -77,7 +77,7 @@ internal static partial class Garden
         const string appliedReceipt = "Apliquei as mudanças no jardim.";
         var initial = await MapAsync(page);
         await AskAsync("provedor fora");
-        await page.GetByText("Minha IA está indisponível.", new() { Exact = false }).WaitForAsync();
+        await page.GetByText("A IA do servidor está indisponível.", new() { Exact = false }).WaitForAsync();
         Check(!(await MapAsync(page)).Placements.Any(p => p.Asset == "prop.lantern" &&
             initial.Placements.All(old => old.Uid != p.Uid)), "IA indisponível não cria luminárias");
         await page.EvaluateAsync("""
