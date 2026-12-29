@@ -101,6 +101,11 @@ internal static class PlayerSessionChecks
             walkerBody.Z > .5 && idleBody.X == 4 && idleBody.Z == 4 &&
             double.IsFinite(walkerBody.Feet) && double.IsFinite(idleBody.Feet));
         check("Each player keeps its own character frame", !ReferenceEquals(walkerFrame, idleFrame));
+        double before = walkerBody.Z, during = double.NaN;
+        walker.Input.Read(walkerBody.Input);
+        var bodiless = walker.AdvanceFrame(ground, walkerBody, null, null, 0, 1, 1d / 60, false, [], () => during = walkerBody.Z);
+        check("A view hears of the resolved step before the player leaves the old place, and moves it without a body",
+            during == before && walkerBody.Z > before && bodiless is null);
     }
 
     // One player grips a load; the other session's hands stay free and its palm answers are its own.
@@ -180,11 +185,7 @@ internal static class PlayerSessionChecks
     {
         const double delta = 1d / 60;
         player.Input.Read(body.Input);
-        var feet = body.HeightOnGround(ground);
-        var step = player.Step(ground, body, null, 0, 1, delta, false, []);
-        var distance = step[3];
-        body.Advance(step[0], step[1], step[2], delta);
-        return player.SolveBody(ground, body, new(0, 0, 0, 0, 6,
-            double.NaN, double.NaN, double.NaN, double.NaN, 0, 0, 0, 0), feet, distance, delta, false);
+        return player.AdvanceFrame(ground, body, null, new PlayerBodyStep(0, 0, 0, 0, 6,
+            double.NaN, double.NaN, double.NaN, double.NaN, 0, 0, 0, 0), 0, 1, delta, false, [])!;
     }
 }

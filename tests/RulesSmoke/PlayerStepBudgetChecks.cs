@@ -27,12 +27,8 @@ internal static class PlayerStepBudgetChecks
             if (frames++ % 180 == 60) player.SetKey("Space", true);
             else if (frames % 180 == 70) player.SetKey("Space", false);
             player.Input.Read(body.Input);
-            var feet = body.HeightOnGround(world);
-            var step = player.Step(world, body, null, camera.ForwardX, camera.ForwardZ, delta, false, noObstacles);
-            var distance = step[3];
-            body.Advance(step[0], step[1], step[2], delta);
-            var frame = player.SolveBody(world, body, new(phase, weight, clock, speech, 6,
-                double.NaN, double.NaN, double.NaN, double.NaN, 0, 0, 0, 0), feet, distance, delta, false);
+            var frame = player.AdvanceFrame(world, body, null, new PlayerBodyStep(phase, weight, clock, speech, 6,
+                double.NaN, double.NaN, double.NaN, double.NaN, 0, 0, 0, 0), camera.ForwardX, camera.ForwardZ, delta, false, noObstacles)!;
             (phase, weight, clock, speech) = (frame[0], frame[1], frame[12], frame[13]);
             highest = Math.Max(highest, body.JumpHeight);
             player.AdvanceCamera(body, camera, world, PlayerCameraRig.MaxZoom, delta);

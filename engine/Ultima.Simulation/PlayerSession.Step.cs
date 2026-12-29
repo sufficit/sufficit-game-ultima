@@ -5,6 +5,27 @@ namespace Ultima.Terrain;
 internal sealed partial class PlayerSession
 {
     /// <summary>
+    /// Advances the player by one frame, in the order every view shares: the horizontal step, <paramref name="resolved"/>,
+    /// the new place, then the body. <paramref name="body"/> already holds the frame's input. Returns the shared
+    /// character frame, or null without a <paramref name="step"/>: a view whose body is not ready only moves it.
+    /// </summary>
+    /// <param name="resolved">
+    /// Runs while the player is still at the old place and a dragged object already at the new one. Keep the delegate
+    /// in a field: creating it here every frame would reserve memory.
+    /// </param>
+    internal double[]? AdvanceFrame(WorldGround world, PlayerSimulation body, PlayerDrag? drag, in PlayerBodyStep? step,
+        double forwardX, double forwardZ, double delta, bool tunnels, ReadOnlySpan<double> obstacles, Action? resolved = null)
+    {
+        var feet = body.HeightOnGround(world);
+        var walked = Step(world, body, drag, forwardX, forwardZ, delta, tunnels, obstacles);
+        resolved?.Invoke();
+        // The solver may reuse its array, so the distance is read before the body is solved.
+        var distance = walked[3];
+        body.Advance(walked[0], walked[1], walked[2], delta);
+        return step is { } solve ? SolveBody(world, body, solve, feet, distance, delta, tunnels) : null;
+    }
+
+    /// <summary>
     /// Resolves the horizontal step of the frame: with an object held on the ground the player moves with it, otherwise
     /// the player walks. Returns engine x, z, body yaw and distance walked, not applied to the body yet.
     /// <paramref name="obstacles"/> are the solids around the held object.

@@ -12,6 +12,7 @@ internal static class PlayerReplayChecks
     {
         var first = Replay();
         var second = Replay();
+        var byHand = Replay(byHand: true);
         var feet = first.Where((_, i) => i % 6 == 3).ToArray();
         var jump = first.Where((_, i) => i % 6 == 5).Max();
         var relief = feet.Max() - feet.Min();
@@ -19,10 +20,12 @@ internal static class PlayerReplayChecks
             first.All(double.IsFinite) && relief > .05 && jump > .1);
         check("The same input over uneven ground gives the same body on every frame",
             first.Select(BitConverter.DoubleToInt64Bits).SequenceEqual(second.Select(BitConverter.DoubleToInt64Bits)));
+        check("The engine's whole frame gives the same body as its parts called in order",
+            first.Select(BitConverter.DoubleToInt64Bits).SequenceEqual(byHand.Select(BitConverter.DoubleToInt64Bits)));
     }
 
     // Walk, turn, run and jump. Returns x, z, yaw, feet, standing height and jump height of each frame.
-    private static double[] Replay()
+    private static double[] Replay(bool byHand = false)
     {
         var world = new WorldGround();
         var player = new PlayerSession(new Random(42));
@@ -43,12 +46,18 @@ internal static class PlayerReplayChecks
             if (i % 200 == 110) player.SetKey("Space", false);
             player.Input.Read(body.Input);
             if (i >= 360) body.Input[6] = 1;
-            var feet = body.HeightOnGround(world);
-            var step = player.Step(world, body, null, 0, 1, Delta, false, noObstacles);
-            var distance = step[3];
-            body.Advance(step[0], step[1], step[2], Delta);
-            var frame = player.SolveBody(world, body, new(phase, weight, clock, speech, 6,
-                double.NaN, double.NaN, double.NaN, double.NaN, 0, 0, 0, 0), feet, distance, Delta, false);
+            var solve = new PlayerBodyStep(phase, weight, clock, speech, 6,
+                double.NaN, double.NaN, double.NaN, double.NaN, 0, 0, 0, 0);
+            double[] frame;
+            if (byHand)
+            {
+                var feet = body.HeightOnGround(world);
+                var step = player.Step(world, body, null, 0, 1, Delta, false, noObstacles);
+                var distance = step[3];
+                body.Advance(step[0], step[1], step[2], Delta);
+                frame = player.SolveBody(world, body, solve, feet, distance, Delta, false);
+            }
+            else frame = player.AdvanceFrame(world, body, null, solve, 0, 1, Delta, false, noObstacles)!;
             (phase, weight, clock, speech) = (frame[0], frame[1], frame[12], frame[13]);
             double[] state = [body.X, body.Z, body.Yaw, body.Feet, body.Standing, body.JumpHeight];
             state.CopyTo(states, i * 6);

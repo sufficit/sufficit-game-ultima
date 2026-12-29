@@ -56,12 +56,8 @@ internal static class CharacterSkinBudgetChecks
             var at = frames++ % Cycle;
             Keys(at);
             player.Input.Read(body.Input);
-            var feet = body.HeightOnGround(world);
-            var step = player.Step(world, body, null, 0, 1, delta, false, []);
-            var distance = step[3];
-            body.Advance(step[0], step[1], step[2], delta);
-            var frame = player.SolveBody(world, body, new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, 6,
-                double.NaN, double.NaN, double.NaN, double.NaN, 0, 0, 0, 0), feet, distance, delta, false);
+            var frame = player.AdvanceFrame(world, body, null, new PlayerBodyStep(rig.Phase, rig.Weight, rig.Clock, rig.Speech, 6,
+                double.NaN, double.NaN, double.NaN, double.NaN, 0, 0, 0, 0), 0, 1, delta, false, [])!;
             rig.Pose(frame, true, true);
             rig.Posture(body.Posture);
             var rendered = body.HeightOnGround(world) + body.JumpHeight;

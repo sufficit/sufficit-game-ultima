@@ -3,7 +3,8 @@
 Status: step 1 in progress: [player state](activities/202612250001-player-simulation-state.md),
 [walking step and jump](activities/202612250005-player-simulation-step.md) and
 [obstacles](activities/202612250019-player-obstacles.md) and
-[dragging](activities/202612250035-player-drag.md) moved; the frame order remains in the scene.
+[dragging](activities/202612250035-player-drag.md) moved, and so did the
+[player's frame order](activities/202612291659-player-frame-order.md). Lifting, dropping and the palms remain in the scene.
 Requested by the owner on 2026-12-24.
 
 ## Goal
@@ -24,15 +25,14 @@ one room.
 
 - `src/Browser/IWorldView.cs` already separates the live session from the drawing: map, characters,
   remotes and placement updates. Babylon.js and Sufficit.Graphics both implement it.
-- Movement, collision and gait rules are engine functions (`PlayerSession.Step`,
-  `SolveBody`).
+- `PlayerSimulation` holds the player's state, and `PlayerSession.AdvanceFrame` runs the player's whole frame:
+  step, new place, gait, support and jump. `PlayerObstacles` builds the collision.
 
 ## What is missing
 
-- The player's state and step live inside the 3D scene (`GraphicsGameScene.Player.cs`, `MovePlayer`).
-  A second view would have to copy them. The scene also reads input and advances the jump there.
-- Obstacle collision is built by the 3D scene (`GraphicsGameScene.Obstacles.cs`), so it depends on
-  what that view loaded.
+- Lifting, dropping and the palms on the load still live in the 3D scene.
+- The 3D scene lists the obstacle copies and supplies their shapes (`GraphicsGameScene.Obstacles.cs`), so
+  collision still depends on what that view loaded.
 
 ## Steps
 

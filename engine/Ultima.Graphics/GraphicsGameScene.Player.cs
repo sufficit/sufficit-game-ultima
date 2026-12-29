@@ -34,6 +34,17 @@ internal sealed partial class GraphicsGameScene
         _player.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_sim.Yaw);
     }
 
+    // One delegate for the scene's life, so a frame reserves no memory.
+    private Action? _dragResolved;
+    private double _frameDelta;
+
+    // The player is still at the old place here, which the effects of the load measure from.
+    private void ShowResolvedDrag()
+    {
+        ShowDrag();
+        FeelDrag(_frameDelta);
+    }
+
     // The engine resolves acceleration, collision and the body yaw from the keys and the camera direction.
     private void MovePlayer(double delta)
     {
@@ -44,18 +55,21 @@ internal sealed partial class GraphicsGameScene
         var (forwardX, forwardZ) = moving ? (_camera.ForwardX, _camera.ForwardZ) : (0, 0);
         // With tunnels in the world the engine needs the body's own height to tell the gallery from the roof above it.
         var tunnels = _world.Ground.Edits.HasTunnels;
-        var bodyY = PlayerHeightOnGround;
-        var result = _playerSession.Step(_world.Ground, _sim, _held?.Drag, forwardX, forwardZ, delta, tunnels, SolidsAroundDrag());
-        ShowDrag();
-        FeelDrag(delta);
-        _sim.Advance(result[0], result[1], result[2], delta);
+        var solids = SolidsAroundDrag();
         // With a rigged body, the engine's character frame gives the gait, the arm swing and the feet height.
-        if (_player is not null && _rigs.TryGetValue(_player, out var rig))
+        var rig = _player is not null ? _rigs.GetValueOrDefault(_player) : null;
+        PlayerBodyStep? step = null;
+        if (rig is not null)
         {
             var (partnerX, partnerZ) = PartnerPosition();
-            var frame = _playerSession.SolveBody(_world.Ground, _sim, new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, PlayerName.Length,
-                partnerX, partnerZ, _actionX, _actionZ, _actionElapsed, _action?.Duration ?? 0, _action?.Bend ?? 0, _action?.Reach ?? 0),
-                bodyY, result[3], delta, tunnels);
+            step = new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, PlayerName.Length,
+                partnerX, partnerZ, _actionX, _actionZ, _actionElapsed, _action?.Duration ?? 0, _action?.Bend ?? 0, _action?.Reach ?? 0);
+        }
+        _frameDelta = delta;
+        var frame = _playerSession.AdvanceFrame(_world.Ground, _sim, _held?.Drag, step, forwardX, forwardZ, delta, tunnels, solids,
+            _dragResolved ??= ShowResolvedDrag);
+        if (rig is not null && frame is not null)
+        {
             rig.Pose(frame, true, _playerSkin is not null);
             // Crouching, lying, sitting and the other postures blend into the rig after the gait.
             if (_playerSkin is not null) rig.Posture(_sim.Posture);
