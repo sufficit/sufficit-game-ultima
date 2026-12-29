@@ -34,6 +34,14 @@ internal static class GuardianLiveModels
             Log(new { realModel = await player.EvaluateAsync<string>("() => game.aiCpu.status().model") });
         }
         await WaitAsync(() => player.EvaluateAsync<bool>("async () => !!(await game.teleportToGuardian())"), "The Guardian is reachable.");
+        // The teleport is local: the server may refuse the first pose (too_fast) and accept a later one.
+        await WaitAsync(() => player.EvaluateAsync<bool>("""
+            async api => {
+                const response = await fetch(api + '/v1/game/state', { headers: { 'X-Game-Token': game.live.token() } });
+                const { me } = await response.json();
+                return !!me && Math.hypot(me.x, me.z + 12) <= 1;
+            }
+            """, api), "The server accepted the position near the Guardian.", 30_000, 500);
         await player.Locator("#game-canvas").FocusAsync();
         await player.Locator(".ultima-hint").GetByText("para conversar").WaitForAsync();
         await player.Keyboard.PressAsync("e");
@@ -118,6 +126,7 @@ internal static class GuardianLiveModels
                 try
                 {
                     await WaitAsync(async () => await confirm.IsVisibleAsync()
+                        || (await dialog.InnerTextAsync()).Contains("Aproxime-se de mim", StringComparison.Ordinal)
                         || await player.EvaluateAsync<bool>("() => window.guardianOutputs.length > 0 && game.aiCpu.status().state === 'ready'")
                             && await send.IsEnabledAsync(), "The real model answers.", 600_000, 1000);
                 }
