@@ -10,8 +10,12 @@ internal class WorldScatterSet(string idPrefix, string asset, Vector3[] translat
     ObstacleShape? shape = null, double radius = 0, ObstacleShape? cameraShape = null, double foot = 0)
 {
     private readonly Vector3[] _translations = [.. translations];
-    private readonly Quaternion[] _rotations = Array.ConvertAll(rotations, Quaternion.Normalize);
-    private readonly Vector3[] _scales = [.. scales];
+
+    // Empty rotations or scales mean upright copies of the asset's own size, as in the renderer's instance buffer.
+    private readonly Quaternion[] _rotations = rotations.Length == 0
+        ? [.. Enumerable.Repeat(Quaternion.Identity, translations.Length)] : Array.ConvertAll(rotations, Quaternion.Normalize);
+    private readonly Vector3[] _scales = scales.Length == 0
+        ? [.. Enumerable.Repeat(Vector3.One, translations.Length)] : [.. scales];
 
     internal string Asset { get; } = asset;
     internal int Count => _translations.Length;

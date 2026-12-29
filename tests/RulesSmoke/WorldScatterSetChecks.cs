@@ -26,6 +26,10 @@ internal static class WorldScatterSetChecks
         check("A copy put down elsewhere blocks at its new place",
             Blocking(-1) == 2 && set.IsMoved(0) && !obstacles.Colliders.SequenceEqual(before));
 
+        var plain = new WorldScatterSet("fern:", "flora.fern", [Vector3.Zero, Vector3.UnitX], [], []);
+        check("Copies without rotations or scales stand upright at their own size",
+            plain.Rotation(1) == Quaternion.Identity && plain.Scale(1) == Vector3.One);
+
         var surface = new TerrainSurface(flatHeight: 0);
         var plan = new double[TerrainScatterPlan.PlanSize];
         TerrainScatterPlan.Fill(plan, "instances", "glb-flora.fern", 40, double.NaN, double.NaN, double.NaN, 1, 1.2, 0);
