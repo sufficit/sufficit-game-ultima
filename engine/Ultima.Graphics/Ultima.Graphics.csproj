@@ -23,6 +23,7 @@
     <PackageReference Include="Sufficit.Graphics" Version="[1.0.252]" />
     <PackageReference Include="Sufficit.Graphics.WebGpu" Version="[1.0.252]" />
     <PackageReference Include="Sufficit.Graphics.Formats.Gltf" Version="[1.0.252]" />
+    <ProjectReference Include="../Ultima.Assets/Ultima.Assets.csproj" />
     <ProjectReference Include="../Ultima.Simulation/Ultima.Simulation.csproj" />
     <ProjectReference Include="../../models/Ultima.Models.Core/Ultima.Models.Core.csproj" />
   </ItemGroup>

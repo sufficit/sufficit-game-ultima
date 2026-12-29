@@ -69,6 +69,6 @@ internal static class TerrainScatterPlanChecks
         var stem = new Sufficit.Graphics.Mesh();
         stem.Primitives.Add(new Sufficit.Graphics.MeshPrimitive { Positions = [new(.1f, 0, 0), new(0, 0, -.05f), new(.6f, 1, 0)] });
         check("A plant's foot is measured where it touches the ground, not at its crown",
-            Math.Abs(GraphicsScatterSet.FootOf(stem) - .1) < 1e-6);
+            Math.Abs(ModelPrototype.FootOf(stem) - .1) < 1e-6);
     }
 }

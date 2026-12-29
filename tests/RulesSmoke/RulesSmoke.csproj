@@ -18,7 +18,6 @@
     <Compile Include="../../src/Npc/*.cs" Link="Npc/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsIris.cs" Link="Graphics/GraphicsIris.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsScatterSet.cs" Link="Graphics/GraphicsScatterSet.cs" />
-    <Compile Include="../../engine/Ultima.Graphics/GraphicsObstacleShape.cs" Link="Graphics/GraphicsObstacleShape.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsFootprints.cs" Link="Graphics/GraphicsFootprints.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsStepDust.cs" Link="Graphics/GraphicsStepDust.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsFallingFlowers.cs" Link="Graphics/GraphicsFallingFlowers.cs" />
@@ -26,7 +25,6 @@
     <Compile Include="../../engine/Ultima.Graphics/GraphicsCrowd.cs" Link="Graphics/GraphicsCrowd.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsMoon.cs" Link="Graphics/GraphicsMoon.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsSkyDome.cs" Link="Graphics/GraphicsSkyDome.cs" />
-    <Compile Include="../../engine/Ultima.Graphics/GraphicsFoliageWind.cs" Link="Graphics/GraphicsFoliageWind.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsGrassPress.cs" Link="Graphics/GraphicsGrassPress.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsShrubContact.cs" Link="Graphics/GraphicsShrubContact.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsGrassTile.cs" Link="Graphics/GraphicsGrassTile.cs" />
@@ -45,6 +43,7 @@
     <PackageReference Include="Sufficit.Graphics.Physics" Version="[1.0.252]" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../engine/Ultima.Assets/Ultima.Assets.csproj" />
     <ProjectReference Include="../../engine/Ultima.Simulation/Ultima.Simulation.csproj" />
     <ProjectReference Include="../../content/Ultima.Content/Ultima.Content.csproj" />
     <ProjectReference Include="../../models/Ultima.Models.Characters/Ultima.Models.Characters.csproj" />

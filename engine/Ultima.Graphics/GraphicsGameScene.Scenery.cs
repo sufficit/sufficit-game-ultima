@@ -37,12 +37,12 @@ internal sealed partial class GraphicsGameScene
 
     private Node ScatterNode(Scene source, string id)
     {
-        var mesh = BakePrototype(source, WorldAssetCanon.Size(id), WorldSceneryPlan.SeedId(id));
+        var mesh = ModelPrototype.Bake(source, WorldAssetCanon.Size(id), WorldSceneryPlan.SeedId(id));
         var node = new Node("scatter-" + id)
         {
             Mesh = mesh,
             Instances = Scatter("instances", WorldSceneryPlan.SeedId(id), WorldSceneryPlan.Settings(id), id, $"catalog:{WorldSceneryPlan.SeedId(id)}:", id,
-                WorldObstacleRules.IsSolid(id) ? GraphicsObstacleShape.From(mesh) : null, foot: GraphicsScatterSet.FootOf(mesh)),
+                WorldObstacleRules.IsSolid(id) ? GraphicsObstacleShape.From(mesh) : null, foot: ModelPrototype.FootOf(mesh)),
         };
         PrepareShrubs(id, node, mesh);
         RainSplashes.Register(mesh, _scatters[^1]);
@@ -113,42 +113,6 @@ internal sealed partial class GraphicsGameScene
         GroundPlacements();
         HideCollectedRoofs();
         _obstaclesDirty = true;
-    }
-
-    // One mesh in prototype space: every node's geometry moved by its world matrix, the WorldAssetCanon normalization
-    // and the half turn that converts the glTF content (see Place). Materials are shared with the source.
-    private static Mesh BakePrototype(Scene source, double size, string name)
-    {
-        var bounds = source.ComputeBounds();
-        var canon = WorldAssetCanon.Normalize(size, bounds.Min.X, bounds.Min.Y, bounds.Min.Z, bounds.Max.X, bounds.Max.Y, bounds.Max.Z);
-        var toPrototype = Matrix4x4.CreateScale((float)canon[0]) *
-            Matrix4x4.CreateTranslation((float)canon[1], (float)canon[2], (float)canon[3]) * Matrix4x4.CreateRotationY(MathF.PI);
-        var mesh = new Mesh { Name = name };
-        foreach (var node in source.Traverse())
-        {
-            if (node.Mesh is null) continue;
-            var matrix = node.WorldMatrix * toPrototype;
-            Matrix4x4.Invert(matrix, out var inverse);
-            var normalMatrix = Matrix4x4.Transpose(inverse);
-            foreach (var primitive in node.Mesh.Primitives)
-            {
-                var baked = new MeshPrimitive
-                {
-                    Topology = primitive.Topology,
-                    Positions = Array.ConvertAll(primitive.Positions, p => Vector3.Transform(p, matrix)),
-                    Normals = primitive.Normals is { } normals
-                        ? Array.ConvertAll(normals, n => Vector3.Normalize(Vector3.TransformNormal(n, normalMatrix))) : null,
-                    Tangents = primitive.Tangents is { } tangents
-                        ? Array.ConvertAll(tangents, t => new Vector4(Vector3.Normalize(Vector3.TransformNormal(new(t.X, t.Y, t.Z), matrix)), t.W)) : null,
-                    Colors = primitive.Colors,
-                    Indices = primitive.Indices,
-                    Material = primitive.Material,
-                };
-                baked.TexCoords.AddRange(primitive.TexCoords);
-                mesh.Primitives.Add(baked);
-            }
-        }
-        return mesh;
     }
 
     // {asset: [x, y, z, scale, scale y, yaw]} of each asset's first copy, in engine coordinates, for parity tests.

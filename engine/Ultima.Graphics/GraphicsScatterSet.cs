@@ -26,22 +26,4 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
     // The renderer may already be encoding these indices when the shared map arrives.
     // Visibility applies to drawing, shadows and picking without replacing the instance buffer.
     protected override void OnShown(int index) => Current.SetVisible(index, IsShown(index) && !_bent.Contains(index));
-
-    // Wide or lying objects would be buried on a slope if their whole length counted.
-    private const float LargestFoot = .25f;
-
-    /// <summary>
-    /// How far a prototype reaches from its origin where it touches the ground (its lowest twentieth), up to 25 cm.
-    /// </summary>
-    internal static double FootOf(Mesh mesh)
-    {
-        float bottom = float.PositiveInfinity, top = float.NegativeInfinity, foot = 0;
-        foreach (var primitive in mesh.Primitives)
-            foreach (var point in primitive.Positions) (bottom, top) = (Math.Min(bottom, point.Y), Math.Max(top, point.Y));
-        var limit = bottom + (top - bottom) * .05f;
-        foreach (var primitive in mesh.Primitives)
-            foreach (var point in primitive.Positions)
-                if (point.Y <= limit) foot = Math.Max(foot, new Vector2(point.X, point.Z).Length());
-        return Math.Min(foot, LargestFoot);
-    }
 }

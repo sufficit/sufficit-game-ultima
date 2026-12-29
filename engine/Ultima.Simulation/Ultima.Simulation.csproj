@@ -15,6 +15,7 @@
   <!-- Ultima.Content is left out on purpose: it must build with the public contract alone, as another game would. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Ultima" />
+    <InternalsVisibleTo Include="Ultima.Assets" />
     <InternalsVisibleTo Include="Ultima.Graphics" />
     <InternalsVisibleTo Include="Ultima.Terrain" />
     <InternalsVisibleTo Include="RulesSmoke" />

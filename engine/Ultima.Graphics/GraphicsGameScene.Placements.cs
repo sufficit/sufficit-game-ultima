@@ -96,7 +96,7 @@ internal sealed partial class GraphicsGameScene
         HideCollectedPlacements();
     }
 
-    // How far each loaded asset reaches where it touches the ground, at scale 1 (GraphicsScatterSet.FootOf).
+    // How far each loaded asset reaches where it touches the ground, at scale 1 (ModelPrototype.FootOf).
     private readonly Dictionary<Scene, double> _placementFeet = [];
 
     private double PlacementFoot(string asset)
@@ -105,8 +105,8 @@ internal sealed partial class GraphicsGameScene
         if (!AssetLoaded(asset)) return 0;
         var source = _assets[asset].Result!;
         if (!_placementFeet.TryGetValue(source, out var foot))
-            _placementFeet[source] = foot = GraphicsScatterSet.FootOf(
-                BakePrototype(source, _workshopSizes.GetValueOrDefault(asset, WorldAssetCanon.Size(asset)), asset));
+            _placementFeet[source] = foot = ModelPrototype.FootOf(
+                ModelPrototype.Bake(source, _workshopSizes.GetValueOrDefault(asset, WorldAssetCanon.Size(asset)), asset));
         return foot;
     }
 
