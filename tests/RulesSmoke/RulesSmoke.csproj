@@ -21,6 +21,7 @@
     <Compile Include="../../engine/Ultima.Graphics/GraphicsObstacleShape.cs" Link="Graphics/GraphicsObstacleShape.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsFootprints.cs" Link="Graphics/GraphicsFootprints.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsStepDust.cs" Link="Graphics/GraphicsStepDust.cs" />
+    <Compile Include="../../engine/Ultima.Graphics/GraphicsFallingFlowers.cs" Link="Graphics/GraphicsFallingFlowers.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsRainSplashes.cs" Link="Graphics/GraphicsRainSplashes.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsCrowd.cs" Link="Graphics/GraphicsCrowd.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsMoon.cs" Link="Graphics/GraphicsMoon.cs" />

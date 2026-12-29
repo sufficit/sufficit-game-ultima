@@ -146,6 +146,14 @@ export const patterns = {
     const base = tint([0.62, 0.7, 0.55], [1.05, 1, 0.8], broad);
     return { h: 0.5 - rib * 0.4 - side * 0.28 - mesh * 0.05 + broad * 0.15, c: tint(base, [1.6, 1.3, 1.1], Math.max(rib * 0.7, side * 0.45, mesh * 0.12)), r: 0.78 + 0.22 * broad };
   } },
+  // One open flower seen from the front: five ruffled petals around a deep throat.
+  blossom: { authored: true, relief: 1.6, at(u, v) {
+    const x = u * 2 - 1, y = v * 2 - 1, r = Math.min(1, Math.hypot(x, y)), a = Math.atan2(y, x) / TAU * 5;
+    const petal = Math.abs(a - Math.round(a)) * 2, seam = smooth(0.72, 1, petal) * smooth(0.15, 0.5, r);
+    const vein = Math.pow(0.5 + 0.5 * Math.cos(TAU * petal * 3), 4) * smooth(0.2, 0.6, r), wave = fbm(u, v, 6, 6, 3, 221);
+    const throat = 1 - smooth(0.08, 0.38, r), shade = (0.86 + 0.14 * wave) * (1 - 0.38 * seam) * (1 - 0.1 * vein);
+    return { h: r * 0.5 + wave * 0.2 - seam * 0.4, c: tint([1, 1, 1], [0.72, 0.5, 0.45], throat).map(c => c * shade), r: 0.85 + 0.15 * wave };
+  } },
   skin: { tile: 0.09, relief: 0.6, at(u, v) {
     const blush = fbm(u, v, 2, 2, 4, 211), pore = fbm(u, v, 60, 60, 2, 213), freckle = smooth(0.8, 0.9, noise(u, v, 34, 34, 217));
     return { h: pore * 0.25 + blush * 0.2, c: tint([0.95, 0.6, 0.6], [1, 1.35, 1.25], blush).map(x => x * (0.93 + 0.07 * pore) * (1 - 0.16 * freckle)), r: 0.85 + 0.15 * pore };

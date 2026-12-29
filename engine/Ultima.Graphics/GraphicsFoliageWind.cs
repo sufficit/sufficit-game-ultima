@@ -20,7 +20,7 @@ internal static class GraphicsFoliageWind
             "scenery.bush" => "bilberry_lod1",
             "flora.pine" => "Leaves_Pine",
             "flora.fern" or "flora.peach" or "flora.persimmon" => "Leaves",
-            "flora.flowers" => "Flowers",
+            "flora.flowers" or "flora.ipe-yellow" or "flora.ipe-pink" => "Flowers",
             _ => null,
         };
         if (leaves is null) return;

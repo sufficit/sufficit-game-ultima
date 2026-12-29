@@ -16,6 +16,7 @@ public partial class GraphicsPreview : IAsyncDisposable
         ["flora.pine"] = "Pinheiro", ["flora.fern"] = "Samambaia", ["flora.flowers"] = "Flores", ["flora.mushroom"] = "Cogumelo",
         ["prop.stump"] = "Toco", ["prop.log"] = "Tronco caído", ["rock.boulder2"] = "Rocha", ["scenery.bush"] = "Arbusto",
         ["scenery.grass2"] = "Capim", ["prop.barrel"] = "Barril", ["flora.peach"] = "Pessegueiro", ["flora.persimmon"] = "Caquizeiro",
+        ["flora.ipe-yellow"] = "Ipê-amarelo", ["flora.ipe-pink"] = "Ipê-rosa",
         ["flora.lotus"] = "Lótus", ["prop.moon-gate"] = "Portal", ["prop.gate-pier"] = "Pilar de pedra", ["prop.pagoda"] = "Pagode",
         ["prop.stone-lantern"] = "Lanterna de pedra", ["fauna.koi"] = "Carpa", ["fauna.crane"] = "Grou", ["fauna.deer"] = "Cervo",
     };

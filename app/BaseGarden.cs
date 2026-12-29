@@ -5,14 +5,14 @@ namespace Ultima.Server;
 
 /// <summary>
 /// The garden a new world starts with: a cleared lawn with one gate, one path to a pagoda, two ponds with koi, fruit
-/// trees, a few animals and stone lanterns. It is written once to the journal as ordinary edits, so players and the
+/// trees, large flowering ipes, a few animals and stone lanterns. It is written once to the journal as ordinary edits, so players and the
 /// Guardian can change all of it. A world that already has any change is left as it is. ULTIMA_BASE_GARDEN=off starts
 /// an empty world.
 /// </summary>
 sealed partial class GameWorld
 {
     // Packaged models of the base garden. They stay out of BuiltinAssets, from which new chunks draw random landmarks.
-    static readonly string[] BaseGardenPlants = ["flora.peach", "flora.persimmon", "flora.lotus"];
+    static readonly string[] BaseGardenPlants = ["flora.peach", "flora.persimmon", "flora.lotus", "flora.ipe-yellow", "flora.ipe-pink"];
     static readonly string[] BaseGardenDecor =
         ["prop.moon-gate", "prop.gate-pier", "prop.stone-lantern", "prop.pagoda", "fauna.koi", "fauna.crane", "fauna.deer"];
 
@@ -106,6 +106,12 @@ sealed partial class GameWorld
             Place("flora.peach", x, z, rot, scale);
         foreach (var (x, z, rot, scale) in new[] { (-6.5, -8, .2, 1d), (-12.5, -8.5, 1.7, 1.05), (-8, -1.5, 2.6, .95) })
             Place("flora.persimmon", x, z, rot, scale);
+
+        // About 11 m tall: their crowns pass over the smaller trees and their flowers fall on the lawn, path and ponds.
+        foreach (var (x, z, rot, scale) in new[] { (9d, 1d, .3, 1d), (16, -13, 2.1, 1.08), (-8, -27, 4, .95) })
+            Place("flora.ipe-yellow", x, z, rot, scale);
+        foreach (var (x, z, rot, scale) in new[] { (-15d, -3d, 1.2, 1.05), (-16, -22, 3.3, 1) })
+            Place("flora.ipe-pink", x, z, rot, scale);
 
         Place("fauna.deer", 9.5, -20.5, 1.1);
         Place("fauna.deer", -5, -4.5, 5.2, .9);

@@ -97,6 +97,8 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"poseWeight\":").Append(Number(_playerAvatar?.Poses.Weight ?? 0));
         json.Append(",\"posture\":[").Append(Number(_sim.Posture[2])).Append(',').Append(Number(_sim.Posture[3])).Append(',').Append(Number(_sim.Posture[4])).Append(']');
         json.Append(",\"obstacles\":").Append(ObstacleCount).Append(",\"prints\":").Append(PrintCount);
+        var (fallingFlowers, groundFlowers) = FlowerCounts;
+        json.Append(",\"fallingFlowers\":").Append(fallingFlowers).Append(",\"groundFlowers\":").Append(groundFlowers);
         json.Append(",\"water\":").Append(WaterCount).Append(",\"carveRoofs\":").Append(CarveRoofCount);
         json.Append(",\"mapTiles\":").Append(MapMarkCount.Tiles).Append(",\"mapJobs\":").Append(MapMarkCount.Jobs);
         json.Append(",\"weather\":").Append(WeatherJson());

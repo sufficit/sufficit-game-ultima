@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { bake, clamp, hash, patterns, smooth } from './garden-textures/patterns.mjs';
 
 const sharp = createRequire(path.resolve(process.argv[2] ?? '.', 'package.json'))('sharp');
-const all = ['prop.stone-lantern', 'prop.moon-gate', 'prop.gate-pier', 'prop.pagoda', 'fauna.koi', 'fauna.deer', 'fauna.crane', 'flora.lotus', 'flora.peach', 'flora.persimmon'];
+const all = ['prop.stone-lantern', 'prop.moon-gate', 'prop.gate-pier', 'prop.pagoda', 'fauna.koi', 'fauna.deer', 'fauna.crane', 'flora.lotus', 'flora.peach', 'flora.persimmon', 'flora.ipe-yellow', 'flora.ipe-pink'];
 const ids = process.argv.length > 3 ? process.argv.slice(3) : all;
 const MAX_BYTES = 1.9 * 1024 * 1024, TINT = 0.82;
 const kinds = {
@@ -15,7 +15,7 @@ const kinds = {
   tile: 'tile', tile_rib: 'tile', tile_ridge: 'tile', bronze: 'bronze', lamp: 'paper', glow: 'paper',
   koi_white: 'scales', koi_red: 'scales', koi_fin: 'fin', coat: 'fur', coat_light: 'fur', crown_red: 'fur', antler: 'horn', hoof: 'horn', beak: 'horn', leg: 'horn',
   feather_white: 'feather', feather_black: 'feather', pad: 'pad', pad_light: 'pad', seed_head: 'pad', calyx: 'pad', petal: 'petal', petal_mid: 'petal', petal_light: 'petal',
-  bark: 'bark', Leaves: 'leaf', fruit: 'skin',
+  bark: 'bark', Leaves: 'leaf', Flowers: 'blossom', fruit: 'skin',
 };
 const alongX = new Set(['scales', 'fur', 'feather']); // Animals face +X; their coat lies along the body.
 const baked = new Map();

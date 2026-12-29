@@ -56,6 +56,28 @@ internal static class GraphicsObstacleChecks
             Math.Abs(down - 1.6) < 1e-4 && Math.Abs(doubled - 1.2) < 1e-4);
         check("The camera ray ignores a log beside it, behind it or past its reach", miss == 10 && behind == 10 && beyond == 1);
 
+        // Many small triangles against the same ones tested one at a time.
+        var random = new Random(7);
+        Vector3 Point(float size) => new Vector3(random.NextSingle() - .5f, random.NextSingle() - .5f, random.NextSingle() - .5f) * size;
+        List<Vector3> soup = [];
+        for (var i = 0; i < 1500; i++)
+        {
+            var center = Point(6);
+            soup.AddRange([center + Point(.6f), center + Point(.6f), center + Point(.6f)]);
+        }
+        var whole = new ObstacleShape(soup);
+        ObstacleShape[] single = [.. soup.Chunk(3).Select(triangle => new ObstacleShape([.. triangle]))];
+        var hits = 0;
+        var same = Enumerable.Range(0, 200).All(n =>
+        {
+            var from = Point(12);
+            var along = n % 10 == 0 ? Vector3.UnitY : Vector3.Normalize(Point(4) - from);
+            var expectedHit = single.Min(one => one.Hit(from, along, 9, new(1, 0, 2), turn, new(1.5f)));
+            if (expectedHit < 9) hits++;
+            return whole.Hit(from, along, 9, new(1, 0, 2), turn, new(1.5f)) == expectedHit;
+        });
+        check("The camera ray finds the same nearest triangle in a detailed object as testing every one", same && hits > 20);
+
         var obstacles = new PlayerObstacles();
         obstacles.Add("prop.log", shape, null, 0, new(3, 1, -5), turn, Vector3.One);
         obstacles.AddCameraBlocker(shape, new(20, 1, -5), turn, Vector3.One);

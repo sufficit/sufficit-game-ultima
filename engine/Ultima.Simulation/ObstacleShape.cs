@@ -70,23 +70,7 @@ internal sealed partial class ObstacleShape
         var back = Quaternion.Conjugate(rotation);
         var from = Vector3.Transform(origin - translation, back) / scale;
         var along = Vector3.Transform(direction, back) / scale;
-        for (var i = 0; i + 2 < _triangles.Length; i += 3)
-        {
-            var corner = _triangles[i];
-            Vector3 first = _triangles[i + 1] - corner, second = _triangles[i + 2] - corner;
-            var p = Vector3.Cross(along, second);
-            var determinant = Vector3.Dot(first, p);
-            if (determinant == 0) continue;
-            var offset = from - corner;
-            var u = Vector3.Dot(offset, p) / determinant;
-            if (u is < 0 or > 1) continue;
-            var q = Vector3.Cross(offset, first);
-            var v = Vector3.Dot(along, q) / determinant;
-            if (v < 0 || u + v > 1) continue;
-            var distance = Vector3.Dot(second, q) / determinant;
-            if (distance >= 0 && distance < length) length = distance;
-        }
-        return length;
+        return Nearest(from, along, length);
     }
 
     private void AppendSteps(List<double> steps, Vector3 translation, Quaternion rotation, Vector3 scale, double minY, double maxY)

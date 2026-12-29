@@ -110,6 +110,7 @@ internal sealed partial class GraphicsGameScene
             AdvanceRainSplashes();
             AdvanceWater(delta);
             SwimFish();
+            AdvanceFallingFlowers(delta);
             _frameParts.Mark(PartEffects);
         }
         AdvanceCamera(delta);

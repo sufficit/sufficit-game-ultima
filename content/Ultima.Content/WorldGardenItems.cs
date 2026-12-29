@@ -29,6 +29,8 @@ internal static class WorldGardenItems
         // The base garden (app/BaseGarden.cs). Size is the largest side of each Sculta model. Only the gate's piers block.
         new("flora.peach") { Name = "Pessegueiro", Size = 3.98, Blocking = WorldItemBlocking.Always, TrunkRadius = .2 },
         new("flora.persimmon") { Name = "Caquizeiro", Size = 4.96, Blocking = WorldItemBlocking.Always, TrunkRadius = .19 },
+        new("flora.ipe-yellow") { Name = "Ipê-amarelo", Size = 11.49, Blocking = WorldItemBlocking.Always, TrunkRadius = .36 },
+        new("flora.ipe-pink") { Name = "Ipê-rosa", Size = 10.88, Blocking = WorldItemBlocking.Always, TrunkRadius = .36 },
         new("flora.lotus") { Name = "Lótus", Size = 1.05, Blocking = WorldItemBlocking.Never },
         new("prop.moon-gate") { Name = "Portal", Size = 6.08, Blocking = WorldItemBlocking.Never },
         new("prop.gate-pier") { Name = "Pilar de pedra", Size = 2.4, Blocking = WorldItemBlocking.Always },
