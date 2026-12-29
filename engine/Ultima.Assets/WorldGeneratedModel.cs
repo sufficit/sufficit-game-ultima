@@ -33,6 +33,20 @@ internal sealed class WorldGeneratedModel
     /// <summary>Collision radius per unit of scale.</summary>
     internal double Radius { get; }
 
+    /// <summary>
+    /// Plants the small stones a player can lift: copies of this mesh at hand size, resting on their lowest point.
+    /// </summary>
+    internal WorldScatterCopies PlantLoose(string seedId, TerrainSurface surface, double guideX, double guideZ)
+    {
+        Vector3 min = new(float.PositiveInfinity), max = new(float.NegativeInfinity);
+        foreach (var primitive in Mesh.Primitives)
+            foreach (var point in primitive.Positions) (min, max) = (Vector3.Min(min, point), Vector3.Max(max, point));
+        var size = max - min;
+        Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
+        TerrainScatterPlan.LooseStones(plan, seedId, Math.Max(size.X, Math.Max(size.Y, size.Z)));
+        return WorldScatterCopies.Plant(plan, surface, guideX, guideZ, min.Y);
+    }
+
     /// <summary>The meshes a descriptor scatters: one for a pine, one per group for other models.</summary>
     internal static WorldGeneratedModel[] Create(ModelDescriptor descriptor)
     {

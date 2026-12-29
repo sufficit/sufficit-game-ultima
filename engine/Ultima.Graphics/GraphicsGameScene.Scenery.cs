@@ -49,34 +49,19 @@ internal sealed partial class GraphicsGameScene
         return node;
     }
 
-    // Runs one scatter (kind: instances or tree) with the engine's plan and returns its instances. settings is
-    // [count, min scale, max scale, max altitude, max slope, sink, min radius], NaN where the kind's default applies.
+    // Runs one scatter with the engine's plan (WorldScatterCopies.Plant) and returns its instances.
     // idPrefix plus a copy's index is its resource id for collecting.
     private NodeInstances Scatter(string kind, string seedId, double[] settings, string key, string idPrefix, string asset,
-        ObstacleShape? shape = null, double radius = 0, ObstacleShape? cameraShape = null, double foot = 0)
-    {
-        Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
-        TerrainScatterPlan.Fill(plan, kind, seedId, settings[0], settings[6], settings[3], settings[4], settings[1], settings[2], settings[5]);
-        return Scatter(plan, key, idPrefix, asset, shape, radius, 0, cameraShape, foot);
-    }
+        ObstacleShape? shape = null, double radius = 0, ObstacleShape? cameraShape = null, double foot = 0) =>
+        Scatter(WorldScatterCopies.Plant(kind, seedId, settings, _world.Ground.Surface, GuideX, GuideZ), key, idPrefix, asset,
+            shape, radius, cameraShape, foot);
 
-    // The small stones a player can lift: copies of a boulder mesh at hand size, resting on their lowest point.
-    private NodeInstances ScatterLooseStones(WorldGeneratedModel stone, string name, string asset)
-    {
-        Vector3 min = new(float.PositiveInfinity), max = new(float.NegativeInfinity);
-        foreach (var primitive in stone.Mesh.Primitives)
-            foreach (var point in primitive.Positions) (min, max) = (Vector3.Min(min, point), Vector3.Max(max, point));
-        var size = max - min;
-        Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
-        TerrainScatterPlan.LooseStones(plan, name, Math.Max(size.X, Math.Max(size.Y, size.Z)));
-        return Scatter(plan, name, $"scenery:{name}:", asset, stone.Solid, 0, min.Y);
-    }
+    private NodeInstances ScatterLooseStones(WorldGeneratedModel stone, string name, string asset) =>
+        Scatter(stone.PlantLoose(name, _world.Ground.Surface, GuideX, GuideZ), name, $"scenery:{name}:", asset, stone.Solid, 0);
 
-    // bottom is the mesh's lowest point when the copies rest on it, or 0 to stand them on their origin.
-    private NodeInstances Scatter(ReadOnlySpan<double> plan, string key, string idPrefix, string asset,
-        ObstacleShape? shape, double radius, double bottom, ObstacleShape? cameraShape = null, double foot = 0)
+    private NodeInstances Scatter(WorldScatterCopies copies, string key, string idPrefix, string asset,
+        ObstacleShape? shape, double radius, ObstacleShape? cameraShape = null, double foot = 0)
     {
-        var copies = WorldScatterCopies.Plant(plan, _world.Ground.Surface, GuideX, GuideZ, bottom);
         if (copies.Count > 0) _firstScatter[key] = copies.First;
         SceneryCount += copies.Count;
         var set = new GraphicsScatterSet(idPrefix, asset, copies.Translations, copies.Rotations, copies.Scales, shape, radius,

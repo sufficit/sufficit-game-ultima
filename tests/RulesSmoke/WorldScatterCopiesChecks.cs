@@ -23,6 +23,11 @@ internal static class WorldScatterCopiesChecks
         check("The first copy is reported as planned",
             copies.First.AsSpan().SequenceEqual(values.AsSpan(0, TerrainScatter.Channels)));
 
+        var set = WorldScatterCopies.Plant("instances", "glb-flora.fern", [40, 1, 1.2, double.NaN, double.NaN, 0, double.NaN], surface, 0, 0);
+        check("Copies planted from an asset's settings match its plan", set.Count == copies.Count &&
+            set.Translations.AsSpan().SequenceEqual(copies.Translations) && set.Scales.AsSpan().SequenceEqual(copies.Scales) &&
+            set.Rotations.AsSpan().SequenceEqual(copies.Rotations));
+
         const double bottom = -.25;
         var resting = WorldScatterCopies.Plant(plan, surface, 0, 0, bottom);
         var rests = resting.Count == copies.Count;

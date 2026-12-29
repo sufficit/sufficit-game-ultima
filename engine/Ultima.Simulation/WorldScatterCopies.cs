@@ -19,6 +19,18 @@ internal sealed class WorldScatterCopies
     internal double[] First { get; private init; } = [];
 
     /// <summary>
+    /// Plants a scatter of <paramref name="kind"/> (see <see cref="TerrainScatterPlan.Fill"/>). settings is [count, min scale,
+    /// max scale, max altitude, max slope, sink, min radius], NaN where the kind's default applies.
+    /// </summary>
+    internal static WorldScatterCopies Plant(string kind, string seedId, double[] settings, TerrainSurface surface,
+        double guideX, double guideZ)
+    {
+        Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
+        TerrainScatterPlan.Fill(plan, kind, seedId, settings[0], settings[6], settings[3], settings[4], settings[1], settings[2], settings[5]);
+        return Plant(plan, surface, guideX, guideZ);
+    }
+
+    /// <summary>
     /// Plants every copy of a plan. <paramref name="bottom"/> is the mesh's lowest point when the copies rest on it,
     /// or 0 to stand them on their origin.
     /// </summary>

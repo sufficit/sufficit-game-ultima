@@ -33,6 +33,21 @@ internal static class WorldGeneratedModelChecks
                 Same(shape, Drawn(rock, [pair.Second]), pair.First.Radius) &&
                 Same(pair.First.Solid, Drawn(rock, [pair.Second]), 0)));
 
+        var limits = WorldSceneryPlan.Limits.LooseStones;
+        var ground = new TerrainSurface(flatHeight: 0);
+        var loose = stones[0].PlantLoose("model-rock.boulder-loose", ground, 0, 0);
+        var points = stones[0].Mesh.Primitives.SelectMany(primitive => primitive.Positions).ToArray();
+        var lowest = points.Min(point => point.Y);
+        var span = Math.Max(points.Max(point => point.X) - points.Min(point => point.X),
+            Math.Max(points.Max(point => point.Y) - lowest, points.Max(point => point.Z) - points.Min(point => point.Z)));
+        check("Loose stones are planted at hand size", loose.Count > 0 &&
+            loose.Scales.All(scale => scale.X * span >= limits.MinScale - 1e-3 && scale.X * span <= limits.MaxScale + 1e-3));
+        var plan = new double[TerrainScatterPlan.PlanSize];
+        TerrainScatterPlan.LooseStones(plan, "model-rock.boulder-loose", span);
+        var expected = WorldScatterCopies.Plant(plan, ground, 0, 0, lowest);
+        check("Loose stones rest on their lowest point where the plan puts them", loose.Count == expected.Count &&
+            loose.Translations.Zip(expected.Translations).All(pair => Vector3.Distance(pair.First, pair.Second) < 1e-4f));
+
         rock.CollisionRadius = 0;
         check("A generated model without a collision radius does not block",
             WorldGeneratedModel.Create(rock).All(stone => stone.Shape is null));
