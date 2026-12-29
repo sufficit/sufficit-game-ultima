@@ -117,6 +117,7 @@ internal static partial class SkinFootAlignment
         }
 
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         await page.GotoAsync(GameUrl(forceWebGl: !GraphicsRenderer) + "&avatar=innerscene");
         var build = await CheckBuildAsync(page);
         await WaitAsync(async () => await ReadAsync<string?>(page,
