@@ -4,9 +4,6 @@ using static BrowserTest;
 /// <summary>The garden scenario's readings of the Sufficit.Graphics scene (game.probe('placement')).</summary>
 internal static partial class Garden
 {
-    private sealed record DrawnLight(double Height, double Output, double[] Color);
-    private sealed record Drawn(bool Visible, double[] Scale, double Yaw, double? Height, double[][] Colors, DrawnLight? Light);
-
     private static Task<Drawn?> DrawnAsync(IPage page, string uid) =>
         ReadAsync<Drawn?>(page, "uid => game.probe('placement', uid)", uid);
 
