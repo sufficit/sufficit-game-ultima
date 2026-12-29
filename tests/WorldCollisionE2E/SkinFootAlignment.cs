@@ -4,7 +4,7 @@ using static BrowserTest;
 
 internal static partial class SkinFootAlignment
 {
-    private const string SamplePose = """
+    private const string BabylonSample = """
         () => {
             const scene = BABYLON.EngineStore.LastCreatedScene;
             const player = scene.getTransformNodeByName('player');
@@ -50,6 +50,43 @@ internal static partial class SkinFootAlignment
         }
         """;
 
+    // The Graphics scene answers joints as [x, y, z, world height, rotation] in actor space (GraphicsGameScene.SkeletonProbe).
+    private const string GraphicsSample = """
+        async () => {
+            const names = ['pelvis', 'spine_03', 'head', ...['l', 'r'].flatMap(side => ['thigh', 'calf', 'foot', 'ball', 'target',
+                'clavicle', 'upperarm', 'lowerarm', 'hand', 'index_01', 'index_02', 'index_03', 'pinky_01', 'pinky_03']
+                .map(name => name + '_' + side))];
+            const joints = await game.probe('skeleton', ...names), player = await game.probe('playerState');
+            const missing = names.filter(name => !joints?.[name]);
+            if (missing.length) throw new Error('The skeleton lacks ' + missing);
+            const at = name => joints[name].slice(0, 3), turn = name => joints[name].slice(4);
+            const minus = (a, b) => a.map((value, k) => value - b[k]);
+            const span = (a, b) => Math.hypot(...minus(at(a), at(b)));
+            const feet = ['_l', '_r'].map(side => {
+                const ankle = at('foot' + side), target = at('target' + side), toe = minus(at('ball' + side), ankle);
+                const ankleY = joints['foot' + side][3];
+                return { error: Math.hypot(ankle[0] - target[0], ankle[2] - target[2]),
+                    heightDelta: ankleY - joints['target' + side][3], ankleY,
+                    pitch: Math.atan2(ankleY - joints['ball' + side][3], Math.hypot(toe[0], toe[2])),
+                    femur: span('thigh' + side, 'calf' + side), tibia: span('calf' + side, 'foot' + side) };
+            });
+            const arms = ['_l', '_r'].map(side => {
+                const upper = minus(at('lowerarm' + side), at('upperarm' + side)), forearm = minus(at('hand' + side), at('lowerarm' + side));
+                const dot = upper.reduce((sum, value, k) => sum + value * forearm[k], 0) / Math.hypot(...upper) / Math.hypot(...forearm);
+                return { bend: Math.acos(Math.max(-1, Math.min(1, dot))), wrist: turn('hand' + side), finger: turn('index_02' + side),
+                    spread: span('index_03' + side, 'pinky_03' + side) / span('index_01' + side, 'pinky_01' + side),
+                    lateral: Math.abs(at('hand' + side)[0]) };
+            });
+            return { x: player.x, z: player.z, yaw: player.ry, feet, scale: joints.skinScale,
+                hands: ['hand_l', 'hand_r'].map(name => at(name)[2]),
+                joints: ['pelvis', 'spine_03', 'clavicle_l', 'clavicle_r', 'lowerarm_l', 'lowerarm_r'].map(turn),
+                headY: joints.head[3], arms };
+        }
+        """;
+
+    private static Task<Pose> SampleAsync(IPage page) =>
+        GraphicsRenderer ? ReadAsync<Pose>(page, GraphicsSample) : RenderAsync<Pose>(page, BabylonSample);
+
     internal static async Task RunAsync(IBrowser browser)
     {
         foreach (var custom in new[] { false, true })
@@ -80,7 +117,7 @@ internal static partial class SkinFootAlignment
         }
 
         var errors = TrackErrors(page);
-        await page.GotoAsync(GameUrl(forceWebGl: true) + "&avatar=innerscene");
+        await page.GotoAsync(GameUrl(forceWebGl: !GraphicsRenderer) + "&avatar=innerscene");
         var build = await CheckBuildAsync(page);
         await WaitAsync(async () => await ReadAsync<string?>(page,
             "async () => (await globalThis.game?.models?.status())?.skinPreview") == "ready", "The Innerscene skin did not load.");
@@ -88,7 +125,7 @@ internal static partial class SkinFootAlignment
             async () => (await game.models.status()).loaded.some(name => name.startsWith('character.villager v'))
             """), "The procedural player model did not load.");
         Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "Expected renderer mode", Mode);
-        Check(await RenderAsync<bool>(page, """
+        Check(GraphicsRenderer || await RenderAsync<bool>(page, """
             () => {
                 const scene = BABYLON.EngineStore.LastCreatedScene;
                 return ['player-brow--1', 'player-brow-1', 'player-mouth'].every(name =>
@@ -97,14 +134,14 @@ internal static partial class SkinFootAlignment
             """), "The imported head hides the procedural eyebrows and mouth.");
         // Advance the simulation on a fixed 1/60 s step and sample by simulated frames, so a
         // loaded host renders fewer frames per second but still covers the same strides.
-        await RenderAsync<bool>(page, "() => (globalThis.ultimaFixedStep = 1 / 60) > 0");
+        if (!GraphicsRenderer) await RenderAsync<bool>(page, "() => (globalThis.ultimaFixedStep = 1 / 60) > 0");
         await FramesAsync(page, 15);
-        var rest = await RenderAsync<Pose>(page, SamplePose);
+        var rest = await SampleAsync(page);
         var walk = await TravelAsync(page, "w");
         await FramesAsync(page, 42);
-        var stop = await RenderAsync<Pose>(page, SamplePose);
+        var stop = await SampleAsync(page);
         await FramesAsync(page, 15);
-        var settled = await RenderAsync<Pose>(page, SamplePose);
+        var settled = await SampleAsync(page);
         var reverse = await TravelAsync(page, "s");
         Check(Distance(rest, walk[^1]) > .2 && Math.Abs(reverse[^1].Yaw - rest.Yaw) > 2.8,
             "The player walked and reversed direction.");
@@ -172,7 +209,7 @@ internal static partial class SkinFootAlignment
             for (var frame = 0; frame < frames.Length; frame++)
             {
                 await FramesAsync(page, 2);
-                frames[frame] = await RenderAsync<Pose>(page, SamplePose);
+                frames[frame] = await SampleAsync(page);
             }
         }
         finally
@@ -182,7 +219,10 @@ internal static partial class SkinFootAlignment
         return frames;
     }
 
-    private static Task<bool> FramesAsync(IPage page, int count) => RenderAsync<bool>(page, """
+    // The Graphics scene advances the frames itself, at the same fixed step, and holds still in between.
+    private static Task<bool> FramesAsync(IPage page, int count) => GraphicsRenderer
+        ? ReadAsync<bool>(page, "count => game.probe('step', count)", count)
+        : RenderAsync<bool>(page, """
         count => new Promise(resolve => {
             const scene = BABYLON.EngineStore.LastCreatedScene;
             let rendered = 0;

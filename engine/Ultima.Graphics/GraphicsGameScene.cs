@@ -78,6 +78,11 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Advances movement, camera and light by <paramref name="delta"/> seconds before a frame.</summary>
     internal void Advance(double delta)
     {
+        if (!_stepped) AdvanceFrame(delta);
+    }
+
+    private void AdvanceFrame(double delta)
+    {
         delta = Math.Clamp(delta, 0, .05);
         _now += delta * 1000;
         _tickFrames++;

@@ -80,7 +80,13 @@ internal sealed partial class GraphicsCastSkin
     }
 
     /// <summary>The actor-space position of a bone by name, or null when the skeleton has no such bone.</summary>
-    internal Vector3? ActorTranslation(string bone) => _bones.TryGetValue(bone, out var node) ? Relative(node, _actor).Translation : null;
+    internal Vector3? ActorTranslation(string bone) => Bone(bone) is { } node ? ActorTranslation(node) : null;
+
+    /// <summary>The actor-space position of a node under the actor.</summary>
+    internal Vector3 ActorTranslation(Node node) => Relative(node, _actor).Translation;
+
+    /// <summary>A bone by name, or null when the skeleton has no such bone.</summary>
+    internal Node? Bone(string name) => _bones.GetValueOrDefault(name);
 
     // The skin material for a style: the complexion image when one was given, and the tint relative to its tone.
     private (Texture? Image, Vector3 Reference) SkinImage => (_skinImage, LinearRgb(_skinImageTone));
