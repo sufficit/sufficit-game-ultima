@@ -34,10 +34,8 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Lanterns shining, for the measurement probe.</summary>
     internal int LitLanterns => _lanterns.Count(lantern => lantern.Light.Light!.Intensity > 0);
 
-    // The radius of the lantern's base.
-    private const double LanternFoot = .17;
-
-    private Node PlaceLantern(JsonElement p)
+    // Draws a lantern with the engine's measurements and gives the engine's shape for the same post.
+    private (Node Node, ObstacleShape Shape) PlaceLantern(JsonElement p)
     {
         var parameters = p.TryGetProperty("parameters", out var values) ? values : default;
         double Parameter(string name) =>
@@ -59,23 +57,28 @@ internal sealed partial class GraphicsGameScene
             Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-transform[3]),
             Scale = new((float)transform[0], (float)transform[1], (float)transform[2]),
         };
-        node.AddChild(Part("lantern-base", GraphicsShapes.Cylinder(.14f, .17f, .17f, 8, _lanternMetal), .07f));
-        node.AddChild(Part("lantern-post", GraphicsShapes.Cylinder(pole, .05f, .05f, 8, _lanternMetal), .07f + pole / 2));
-        node.AddChild(Part("lantern-roof", GraphicsShapes.Cylinder(.13f, .21f, .05f, 4, _lanternMetal), pole + .39f));
+        node.AddChild(Part("lantern-base", GraphicsShapes.Cylinder(WorldLanternShape.BaseHeight, WorldLanternShape.BaseRadius,
+            WorldLanternShape.BaseRadius, WorldLanternShape.Sides, _lanternMetal), WorldLanternShape.BaseCenter));
+        node.AddChild(Part("lantern-post", GraphicsShapes.Cylinder(pole, WorldLanternShape.PostRadius, WorldLanternShape.PostRadius,
+            WorldLanternShape.Sides, _lanternMetal), WorldLanternShape.PostCenter(pole)));
+        node.AddChild(Part("lantern-roof", GraphicsShapes.Cylinder(WorldLanternShape.RoofHeight, WorldLanternShape.RoofBottomRadius,
+            WorldLanternShape.RoofTopRadius, WorldLanternShape.RoofSides, _lanternMetal), WorldLanternShape.RoofCenter(pole)));
         var litGlass = new Material
         {
             Name = "lantern-glass-" + rgb, BaseColorFactor = new(color, 1), EmissiveFactor = color, EmissiveStrength = 2, MetallicFactor = 0,
             RoughnessFactor = .3f,
         };
-        var lit = node.AddChild(Part("lantern-glass-lit", MeshBuilder.Box(new Vector3(.26f, .32f, .26f), litGlass), pole + .17f));
-        var unlit = node.AddChild(Part("lantern-glass-unlit", MeshBuilder.Box(new Vector3(.26f, .32f, .26f), _unlitGlass), pole + .17f));
+        var glass = new Vector3(WorldLanternShape.GlassWidth, WorldLanternShape.GlassHeight, WorldLanternShape.GlassWidth);
+        var glassCenter = WorldLanternShape.GlassCenter(pole);
+        var lit = node.AddChild(Part("lantern-glass-lit", MeshBuilder.Box(glass, litGlass), glassCenter));
+        var unlit = node.AddChild(Part("lantern-glass-unlit", MeshBuilder.Box(glass, _unlitGlass), glassCenter));
         var light = node.AddChild(new Node("lantern-light")
         {
-            Translation = new(0, pole + .17f, 0),
+            Translation = new(0, glassCenter, 0),
             Light = new Light { Name = "garden-light", Kind = LightKind.Point, Color = color, Intensity = 0, Range = (float)WorldLampReceivers.Range },
         });
         _lanterns.Add(new Lantern(settings.ToArray(), x, z, lit, unlit, light));
-        return node;
+        return (node, WorldLanternShape.Create(pole));
     }
 
     private static Node Part(string name, MeshPrimitive primitive, float height)

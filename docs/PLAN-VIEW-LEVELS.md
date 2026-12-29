@@ -39,8 +39,9 @@ one room.
   [loads the model files](activities/202612292123-model-library.md) (`WorldModelLibrary`), which also gives
   [scattered models](activities/202612292130-scatter-shapes.md) and
   [placed objects](activities/202612292137-placed-shapes.md) their shape. `WorldCarveRoofs` holds the
-  [roofs of excavations](activities/202612292145-carve-roofs.md). The 3D scene still decides when to load models
-  and asks for the shapes of lanterns and generated models, so collision still starts from that view.
+  [roofs of excavations](activities/202612292145-carve-roofs.md) and `WorldLanternShape` the measurements and
+  shape of [lanterns](activities/202612292242-lantern-shapes.md). The 3D scene still decides when to load models
+  and asks for the shapes of generated models, so collision still starts from that view.
 
 ## Steps
 

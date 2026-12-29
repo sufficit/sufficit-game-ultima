@@ -64,7 +64,7 @@ internal sealed partial class GraphicsGameScene
         wanted = [.. wanted.OrderBy(item => PlayerDistance(item.Placement))];
         foreach (var (_, asset, _) in wanted)
             if (asset != "prop.lantern") _ = AssetAsync(asset);
-        var loaded = new List<(string Uid, Node Node)>();
+        var loaded = new List<(string Uid, Node Node, ObstacleShape? Shape)>();
         var lanterns = new List<(string Uid, JsonElement Placement)>();
         var stoneLanterns = new List<(Node Node, JsonElement Placement)>();
         foreach (var (uid, asset, placement) in wanted)
@@ -81,7 +81,7 @@ internal sealed partial class GraphicsGameScene
             var node = Place(source, _library.Size(asset), placement);
             if (asset == StoneLanternAsset) stoneLanterns.Add((node, placement));
             if (filling) Show(uid, asset, node);
-            else loaded.Add((uid, node));
+            else loaded.Add((uid, node, null));
         }
         if (!filling)
         {
@@ -90,27 +90,30 @@ internal sealed partial class GraphicsGameScene
             _placed.Clear();
         }
         _lanterns.Clear();
-        foreach (var (uid, placement) in lanterns) loaded.Add((uid, PlaceLantern(placement)));
+        foreach (var (uid, placement) in lanterns)
+        {
+            var (node, shape) = PlaceLantern(placement);
+            loaded.Add((uid, node, shape));
+        }
         foreach (var (node, placement) in stoneLanterns) LightStoneLantern(node, placement);
         _placementAssets.Clear();
         foreach (var (uid, asset, _) in wanted) _placementAssets[uid] = asset;
-        foreach (var (uid, node) in loaded) Hold(uid, _placementAssets[uid], node);
+        foreach (var (uid, node, shape) in loaded) Hold(uid, _placementAssets[uid], node, shape);
         // The ground may have been reshaped while the assets loaded.
         GroundPlacements();
         HideCollectedPlacements();
     }
 
-    private double PlacementFoot(string asset) => asset == "prop.lantern" ? LanternFoot : _library.Foot(asset);
+    private double PlacementFoot(string asset) => asset == "prop.lantern" ? WorldLanternShape.BaseRadius : _library.Foot(asset);
 
-    // Hands a placement to the engine and draws it.
-    private void Hold(string uid, string asset, Node node)
+    // Hands a placement to the engine and draws it. Without a shape of its own it has the geometry of its model.
+    private void Hold(string uid, string asset, Node node, ObstacleShape? shape = null)
     {
         var ownHeight = !_placementList.TryGetValue(uid, out var placement) ||
             placement["y"] is JsonValue value && value.TryGetValue<double>(out var y) && y != 0;
-        // The post of a lantern has a height of its own; every other object has the geometry of its model.
         _placed.Set(uid, new(asset, node.Translation, node.Rotation, node.Scale, ownHeight,
             ownHeight ? 0 : PlacementFoot(asset),
-            () => asset == "prop.lantern" ? GraphicsObstacleShape.From(node) : _library.Shape(asset)));
+            () => shape ?? _library.Shape(asset)));
         _placements[uid] = Scene.Add(node);
     }
 
