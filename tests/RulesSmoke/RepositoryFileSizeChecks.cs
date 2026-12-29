@@ -57,6 +57,8 @@ internal static class RepositoryFileSizeChecks
         }
         finally
         {
+            // Git marks its objects read-only, and Windows refuses to delete read-only files.
+            foreach (var file in fixture.EnumerateFiles("*", SearchOption.AllDirectories)) file.Attributes = FileAttributes.Normal;
             fixture.Delete(recursive: true);
         }
     }
