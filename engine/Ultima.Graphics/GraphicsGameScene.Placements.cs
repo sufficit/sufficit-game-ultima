@@ -1,10 +1,7 @@
-using System.Net.Http.Json;
 using System.Numerics;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Sufficit.Graphics;
-using Sufficit.Graphics.Formats.Gltf;
 
 namespace Ultima.Terrain.Graphics;
 
@@ -14,13 +11,20 @@ internal sealed partial class GraphicsGameScene
     // The engine holds where each one stands and what it blocks; the nodes only draw it.
     private readonly WorldPlacedObjects _placed = new();
     private readonly Dictionary<string, Node> _placements = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Task<Scene?>> _assets = new(StringComparer.Ordinal);
-    private Task<Dictionary<string, (string File, string Sha256)>>? _catalog;
+    private readonly WorldModelLibrary _library;
     private HttpClient? _http;
     private int _placementRevision;
 
     /// <summary>Base address of the site, for the asset catalog and files.</summary>
-    internal string? AssetBase { get; set; }
+    internal string? AssetBase
+    {
+        get;
+        set
+        {
+            field = value;
+            _library.Http = _http = value is null ? null : new HttpClient { BaseAddress = new Uri(value) };
+        }
+    }
 
     /// <summary>Placements drawn, for the measurement probe.</summary>
     internal int PlacementCount => _placements.Count;
@@ -74,7 +78,7 @@ internal sealed partial class GraphicsGameScene
             // A newer map arrived while assets loaded: it replaces this one.
             if (revision != _placementRevision) return;
             if (source is null) continue;
-            var node = Place(source, _workshopSizes.GetValueOrDefault(asset, WorldAssetCanon.Size(asset)), placement);
+            var node = Place(source, _library.Size(asset), placement);
             if (asset == StoneLanternAsset) stoneLanterns.Add((node, placement));
             if (filling) Show(uid, asset, node);
             else loaded.Add((uid, node));
@@ -96,19 +100,7 @@ internal sealed partial class GraphicsGameScene
         HideCollectedPlacements();
     }
 
-    // How far each loaded asset reaches where it touches the ground, at scale 1 (ModelPrototype.FootOf).
-    private readonly Dictionary<Scene, double> _placementFeet = [];
-
-    private double PlacementFoot(string asset)
-    {
-        if (asset == "prop.lantern") return LanternFoot;
-        if (!AssetLoaded(asset)) return 0;
-        var source = _assets[asset].Result!;
-        if (!_placementFeet.TryGetValue(source, out var foot))
-            _placementFeet[source] = foot = ModelPrototype.FootOf(
-                ModelPrototype.Bake(source, _workshopSizes.GetValueOrDefault(asset, WorldAssetCanon.Size(asset)), asset));
-        return foot;
-    }
+    private double PlacementFoot(string asset) => asset == "prop.lantern" ? LanternFoot : _library.Foot(asset);
 
     // Hands a placement to the engine and draws it.
     private void Hold(string uid, string asset, Node node)
@@ -189,44 +181,10 @@ internal sealed partial class GraphicsGameScene
         return copy;
     }
 
-    private Task<Scene?> AssetAsync(string id)
-    {
-        if (!_assets.TryGetValue(id, out var task)) _assets[id] = task = LoadAssetAsync(id);
-        return task;
-    }
+    private Task<Scene?> AssetAsync(string id) => _library.LoadAsync(id);
 
-    private async Task<Scene?> LoadAssetAsync(string id)
-    {
-        if (AssetBase is null) return null;
-        _http ??= new HttpClient { BaseAddress = new Uri(AssetBase) };
-        _catalog ??= LoadCatalogAsync(_http);
-        try
-        {
-            if (!(await _catalog).TryGetValue(id, out var entry)) return null;
-            var bytes = await _http.GetByteArrayAsync(entry.File + "?h=" + entry.Sha256);
-            // Bytes that do not match the signed catalog are refused, as in the Babylon.js game.
-            if (!Convert.ToHexStringLower(SHA256.HashData(bytes)).Equals(entry.Sha256, StringComparison.Ordinal)) return null;
-            var scene = GltfReader.Read(bytes);
-            if (id == ShrubAsset) await DressShrubAsync(scene);
-            GraphicsFoliageWind.Apply(id, scene);
-            return scene;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or JsonException) { return null; }
-    }
-
-    private static async Task<Dictionary<string, (string, string)>> LoadCatalogAsync(HttpClient http)
-    {
-        var catalog = new Dictionary<string, (string, string)>(StringComparer.Ordinal);
-        try
-        {
-            using var document = JsonDocument.Parse(await http.GetStringAsync("assets/assets.json"));
-            foreach (var asset in document.RootElement.GetProperty("assets").EnumerateArray())
-                if (Text(asset, "id") is { } id && Text(asset, "file") is { } file && Text(asset, "sha256") is { } sha)
-                    catalog[id] = (file, sha);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or KeyNotFoundException) { }
-        return catalog;
-    }
+    private Task DressModelAsync(string id, Scene source) =>
+        id == ShrubAsset ? DressShrubAsync(source) : Task.CompletedTask;
 
     private static string? Text(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

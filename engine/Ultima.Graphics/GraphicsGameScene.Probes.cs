@@ -73,7 +73,7 @@ internal sealed partial class GraphicsGameScene
             case "glb.status":
                 return AssetStatus();
             case "glb.get":
-                return args.GetArrayLength() > 0 && args[0].GetString() is { } wanted && AssetLoaded(wanted)
+                return args.GetArrayLength() > 0 && args[0].GetString() is { } wanted && _library.Loaded(wanted) is not null
                     ? $"{{\"id\":\"{JsonEncodedText.Encode(wanted)}\"}}" : "null";
             case "crowdStatus":
                 return CrowdStatus();

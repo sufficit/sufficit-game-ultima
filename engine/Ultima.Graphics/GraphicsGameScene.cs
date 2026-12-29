@@ -53,6 +53,7 @@ internal sealed partial class GraphicsGameScene
     {
         (_world, _playerSession) = (world, player);
         _groundHeight = GroundHeight;
+        _library = new() { Dress = DressModelAsync };
         // This scene drives the engine directly: the Babylon.js game loop does not run alongside it.
         _interior = interior;
         _world.ResetGround(interior is not null);
