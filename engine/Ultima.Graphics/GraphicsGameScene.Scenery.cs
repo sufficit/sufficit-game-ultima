@@ -102,6 +102,7 @@ internal sealed partial class GraphicsGameScene
         set.Ground(GroundHeight);
         // The map may have arrived before this asset: its moved copies start where the players left them.
         foreach (var (id, place) in _relocations) set.Relocate(id, place.Translation, place.Rotation);
+        set.Settle(GroundHeight);
         set.Refresh(HidesCopy);
         _scatters.Add(set);
         _obstaclesDirty = true;

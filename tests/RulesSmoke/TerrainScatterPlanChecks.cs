@@ -52,7 +52,15 @@ internal static class TerrainScatterPlanChecks
         slope.Relocate("mushroom:2", new(1, .9f, 0), Quaternion.Identity);
         slope.Ground((x, _) => .4 * x - 1);
         check("A plant on a slope follows the ground when it is lowered", Math.Abs(slope.Current.Translation(0).Y + .68) < 1e-4);
-        check("A plant a player put down on a slope keeps its height", slope.Current.Translation(2).Y == .9f);
+        check("A plant a player left well above a slope keeps its height", slope.Current.Translation(2).Y == .9f);
+        slope.Relocate("mushroom:2", new(1, .48f, 0), Quaternion.Identity);
+        slope.Settle((x, _) => .4 * x);
+        check("A plant a player put down on a slope settles on the lowest ground under its foot",
+            Math.Abs(slope.Current.Translation(2).Y - .32) < 1e-4 && slope.IsMoved(2));
+        slope.Settle((x, _) => .4 * x);
+        check("Settling again changes nothing", Math.Abs(slope.Current.Translation(2).Y - .32) < 1e-4);
+        slope.Settle((x, _) => .4 * x + 1);
+        check("A plant a player put down in a tunnel stays under the ground", Math.Abs(slope.Current.Translation(2).Y - .32) < 1e-4);
 
         var stem = new Sufficit.Graphics.Mesh();
         stem.Primitives.Add(new Sufficit.Graphics.MeshPrimitive { Positions = [new(.1f, 0, 0), new(0, 0, -.05f), new(.6f, 1, 0)] });

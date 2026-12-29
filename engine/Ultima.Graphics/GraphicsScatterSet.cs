@@ -61,7 +61,7 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
 
     /// <summary>
     /// Keeps the planted copies on the ground when it is reshaped. The first call, right after planting, remembers how
-    /// each copy stands; later ones move it up or down with the ground. A copy a player put down keeps its place.
+    /// each copy stands; later ones move it up or down with the ground. A copy a player put down only settles (see Settle).
     /// Copies with a foot rest on the lowest ground under it, never above, so a slope shows no gap on its low side.
     /// </summary>
     internal void Ground(Func<double, double, double> height)
@@ -81,7 +81,27 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
                 Place(i, place with { Y = (float)(Lowest(height, place.X, -place.Z, foot * Current.Scale(i).X) + lifts[i]) },
                     Current.Rotation(i), false);
         }
+        Settle(height);
     }
+
+    /// <summary>
+    /// Lowers the copies a player put down onto the lowest ground under their foot. They are recorded at the highest
+    /// ground under them, which leaves a gap on a slope. A copy well above the ground, or below it in a tunnel, stays.
+    /// </summary>
+    internal void Settle(Func<double, double, double> height)
+    {
+        if (foot <= 0) return;
+        foreach (var i in _moved)
+        {
+            var place = Current.Translation(i);
+            var ground = (float)Lowest(height, place.X, -place.Z, foot * Current.Scale(i).X);
+            if (place.Y > ground && place.Y - ground <= LargestSettle)
+                Current.Set(i, place with { Y = ground }, Current.Rotation(i), Current.Scale(i));
+        }
+    }
+
+    // A little more than the unevenness WorldCarry.DropHeight accepts under an object.
+    private const float LargestSettle = .3f;
 
     // The lowest ground at a point and on a circle around it.
     private static double Lowest(Func<double, double, double> height, double x, double z, double reach)
