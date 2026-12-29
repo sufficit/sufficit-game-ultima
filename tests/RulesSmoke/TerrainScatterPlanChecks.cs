@@ -42,5 +42,29 @@ internal static class TerrainScatterPlanChecks
         surface.SetEdits([]);
         set.Ground(surface.Height);
         check("Undoing the edit brings the scenery back up", Math.Abs(set.Current.Translation(0).Y + .1) < 1e-4);
+
+        // On a slope the whole foot must reach the ground, so the copy rests on the lowest point under it.
+        var slope = new GraphicsScatterSet("mushroom:", "flora.mushroom", [new(1, .42f, 0), new(1, .3f, 0), new(1, .9f, 0)],
+            [Quaternion.Identity, Quaternion.Identity, Quaternion.Identity], [Vector3.One, new(2), Vector3.One], foot: .2);
+        slope.Ground((x, _) => .4 * x);
+        check("A plant on a slope rests on the lowest ground under its foot", Math.Abs(slope.Current.Translation(0).Y - .32) < 1e-4);
+        check("A larger, sunk copy keeps its sink below its own foot", Math.Abs(slope.Current.Translation(1).Y - .14) < 1e-4);
+        slope.Relocate("mushroom:2", new(1, .9f, 0), Quaternion.Identity);
+        slope.Ground((x, _) => .4 * x - 1);
+        check("A plant on a slope follows the ground when it is lowered", Math.Abs(slope.Current.Translation(0).Y + .68) < 1e-4);
+        check("A plant a player left well above a slope keeps its height", slope.Current.Translation(2).Y == .9f);
+        slope.Relocate("mushroom:2", new(1, .48f, 0), Quaternion.Identity);
+        slope.Settle((x, _) => .4 * x);
+        check("A plant a player put down on a slope settles on the lowest ground under its foot",
+            Math.Abs(slope.Current.Translation(2).Y - .32) < 1e-4 && slope.IsMoved(2));
+        slope.Settle((x, _) => .4 * x);
+        check("Settling again changes nothing", Math.Abs(slope.Current.Translation(2).Y - .32) < 1e-4);
+        slope.Settle((x, _) => .4 * x + 1);
+        check("A plant a player put down in a tunnel stays under the ground", Math.Abs(slope.Current.Translation(2).Y - .32) < 1e-4);
+
+        var stem = new Sufficit.Graphics.Mesh();
+        stem.Primitives.Add(new Sufficit.Graphics.MeshPrimitive { Positions = [new(.1f, 0, 0), new(0, 0, -.05f), new(.6f, 1, 0)] });
+        check("A plant's foot is measured where it touches the ground, not at its crown",
+            Math.Abs(GraphicsScatterSet.FootOf(stem) - .1) < 1e-6);
     }
 }

@@ -277,7 +277,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (_heights is { Ready: false })
         {
-            _heights.Advance(HeightRows);
+            _heights.Advance(HeightRows, HeightMilliseconds);
             _terrainParts.Mark(TerrainHeights);
             return null;
         }
@@ -352,9 +352,10 @@ internal sealed partial class GraphicsGameScene
     private TerrainGroundBlend? _blend;
     private const int BlendRows = 17;
     // The heights of the chunk being painted, created with its raster: 67 rows take nine frames,
-    // and the fine samples around excavations some more.
+    // and the fine samples around excavations some more. A frame stops at the time limit, as with the colours.
     private TerrainMesh.Heights? _heights;
     private const int HeightRows = 8;
+    private const double HeightMilliseconds = 4;
 
     // Apart from StreamTerrain, whose every call would otherwise allocate the captured centre.
     private (int X, int Z) NearestChunk(HashSet<(int X, int Z)> chunks, int centreX, int centreZ) =>
