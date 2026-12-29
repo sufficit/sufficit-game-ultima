@@ -15,6 +15,15 @@ using System.Text.RegularExpressions;
 using static Kit;
 using static IntegrationScenarios;
 
+// "provider" only serves the simulated AI, for a browser scenario's API: it prints the settings and waits to be stopped.
+if (args is ["provider"])
+{
+    using var provider = new Provider();
+    foreach (var (name, value) in provider.Settings) Console.WriteLine($"{name}={value}");
+    Console.WriteLine("ready");
+    await Task.Delay(Timeout.Infinite);
+}
+
 var wanted = args.ToHashSet(StringComparer.OrdinalIgnoreCase);
 string[] scenarios = ["world", "assets", "garden", "diagnostics", "office", "character-profile", "guardian-telemetry", "guardian-models", "base-garden", "performance"];
 if (wanted.Any(name => !scenarios.Contains(name)))
