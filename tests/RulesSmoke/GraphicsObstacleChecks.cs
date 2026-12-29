@@ -105,6 +105,39 @@ internal static class GraphicsObstacleChecks
         var tip = Vector3.Transform(new(1.4f, 1, 0), turn) + new Vector3(5, 0, -5);
         check("Branches turn with their tree",
             Enumerable.Range(0, turnedLimbs.Count / 6).Any(i => double.Hypot(turnedLimbs[i * 6] - tip.X, turnedLimbs[i * 6 + 1] + tip.Z) < .15));
+        RisingGround(tree, check);
+    }
+
+    // The branch hangs 1.9 m up: a 1.75 m player walks under it on level ground. A small mound lifts the head to the
+    // branch only when the body is already below it, where the sweep of the step before saw nothing to stop at.
+    private static void RisingGround(Mesh tree, Action<string, bool> check)
+    {
+        List<double> limbs = [];
+        GraphicsObstacleShape.From(tree).Append(limbs, [], new(0, .9f, 0), Quaternion.Identity, Vector3.One, 0, .28, 0);
+        var level = Walk(new TerrainSurface(flatHeight: 0), -2, 1);
+        var mound = new TerrainSurface(flatHeight: 0);
+        mound.SetEdits([0, 1, 0, .8, .132]);
+        var stopped = Walk(mound, -2, 1);
+        var returned = Walk(mound, stopped, -1);
+        check("A player walks under a high branch on level ground", level > 1);
+        check("Ground that rises under a branch does not let the player through it", stopped is > -.6 and < -.1);
+        check("A player stopped under a branch walks back out", returned < -1);
+
+        double Walk(TerrainSurface surface, double z, double key)
+        {
+            var movement = new PlayerMovement(1.75, .45, .03);
+            movement.SetColliders([.. limbs]);
+            var volumes = new TerrainVolumes(surface);
+            var (x, yaw) = (1.0, 0.0);
+            for (var frame = 0; frame < 120; frame++)
+            {
+                var pose = movement.Advance(x, surface.Height(x, z) + .03, z, yaw, 0, 1, 0, key, 0, 0, false, 1 / 60d,
+                    surface, volumes, false);
+                (x, z) = (pose.X, pose.Z);
+                if (double.IsFinite(pose.Yaw)) yaw = pose.Yaw;
+            }
+            return z;
+        }
     }
 
     private static MeshPrimitive Box(Vector3 min, Vector3 max) => new()

@@ -99,6 +99,7 @@ internal sealed partial class GraphicsGameScene
         }
         SceneryCount += translations.Count;
         var set = new GraphicsScatterSet(idPrefix, asset, translations.ToArray(), rotations.ToArray(), scales.ToArray(), shape, radius, cameraShape);
+        set.Ground(GroundHeight);
         // The map may have arrived before this asset: its moved copies start where the players left them.
         foreach (var (id, place) in _relocations) set.Relocate(id, place.Translation, place.Rotation);
         set.Refresh(HidesCopy);
@@ -114,7 +115,12 @@ internal sealed partial class GraphicsGameScene
 
     private void CutScenery()
     {
-        foreach (var set in _scatters) set.Refresh(HidesCopy);
+        foreach (var set in _scatters)
+        {
+            set.Ground(GroundHeight);
+            set.Refresh(HidesCopy);
+        }
+        GroundPlacements();
         HideCollectedRoofs();
         _obstaclesDirty = true;
     }

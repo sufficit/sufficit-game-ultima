@@ -205,7 +205,7 @@ internal sealed partial class PlayerMovement(double height, double kneeHeight, d
         return alignment * alignment;
     }
 
-    private (double X, double Z) ResolveMove(double x, double y, double z, double dx, double dz,
+    private (double X, double Z) ResolveSolids(double x, double y, double z, double dx, double dz,
         double ground, TerrainVolumes volumes, bool hasTunnels)
     {
         var (nextX, nextZ) = Sweep(x, y, z, dx, dz, ground);

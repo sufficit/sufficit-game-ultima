@@ -1,4 +1,6 @@
+using System.Numerics;
 using Ultima.Terrain;
+using Ultima.Terrain.Graphics;
 
 internal static class TerrainScatterPlanChecks
 {
@@ -25,5 +27,20 @@ internal static class TerrainScatterPlanChecks
             plan[TerrainScatterPlan.Total] == 81 && plan[TerrainScatterPlan.Budget] == 3220 && plan[TerrainScatterPlan.MinRadius] == 5 &&
             double.IsPositiveInfinity(plan[TerrainScatterPlan.MaxAltitude]) && plan[TerrainScatterPlan.MaxSlope] == .6 &&
             plan[TerrainScatterPlan.MaxScale] == .7 && plan[TerrainScatterPlan.Sink] == -.25);
+
+        // Scenery planted before the map's edits arrive must follow the ground they reshape.
+        var surface = new TerrainSurface(flatHeight: 0);
+        var set = new GraphicsScatterSet("fern:", "flora.fern", [new(0, -.1f, 0), new(40, -.1f, 0), new(1, .5f, 0)],
+            [Quaternion.Identity, Quaternion.Identity, Quaternion.Identity], [Vector3.One, Vector3.One, Vector3.One]);
+        set.Ground(surface.Height);
+        set.Relocate("fern:2", new(1, .5f, 0), Quaternion.Identity);
+        surface.SetEdits([0, 0, 0, 6, -2]);
+        set.Ground(surface.Height);
+        check("Scenery comes down with the lowered ground, keeping its sink", Math.Abs(set.Current.Translation(0).Y + 2.1) < 1e-4);
+        check("Scenery away from the edit stays where it was", Math.Abs(set.Current.Translation(1).Y + .1) < 1e-4);
+        check("An object a player put down keeps its height", set.Current.Translation(2).Y == .5f && set.IsMoved(2));
+        surface.SetEdits([]);
+        set.Ground(surface.Height);
+        check("Undoing the edit brings the scenery back up", Math.Abs(set.Current.Translation(0).Y + .1) < 1e-4);
     }
 }

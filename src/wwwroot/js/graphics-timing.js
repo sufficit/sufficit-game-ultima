@@ -5,6 +5,9 @@ const number = (value) => Number.isFinite(value) ? value.toFixed(1) : 'n/d';
 const PARTS = { player: 'jogador', characters: 'personagens', terrain: 'terreno', grass: 'grama', effects: 'efeitos', camera: 'câmera',
     crowd: 'multidão', light: 'luz', labels: 'rótulos' };
 
+// What a frame does for the ground, whether or not it builds a block.
+const TERRAIN = { window: 'janela', start: 'início', heights: 'alturas', colours: 'cores', blend: 'mistura', build: 'bloco' };
+
 // What the frame that builds a block of ground does.
 const CHUNK = { surface: 'relevo', material: 'pintura', mesh: 'malha', excavation: 'escavação', grass: 'grama' };
 
@@ -62,6 +65,7 @@ export function timingReport(stats, page = {}) {
         `Reconstrução acumulada por etapa, ms: ${rebuild || 'n/d'} | busca de mudanças por quadro ${number(stats.scanMs)} ms`,
         `Etapas do jogo, ms: ${parts || 'n/d'}`,
         `Maior quadro recente por etapa do jogo, ms: ${peaks(stats.advancePeak, PARTS, stats.advancePeakCollections)}`,
+        `Maior quadro recente por etapa do terreno, ms: ${peaks(stats.terrainPeak, TERRAIN, stats.terrainPeakCollections)}`,
         `Maior quadro recente ao montar um bloco de chão, ms: ${peaks(stats.chunkPeak, CHUNK, stats.chunkPeakCollections)}`,
         `Maior quadro recente por camada de grama, ms: ${peaks(stats.coverPeak, COVER, stats.coverPeakCollections)}`,
         `Etapas do preparo do desenho, ms: ${build || 'n/d'}`,

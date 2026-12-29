@@ -148,6 +148,8 @@ internal static class CameraAndSceneryChecks
         Check("Deep garden cut exposes iron, copper and level groundwater", features.Any(row => row[0] == 2)
             && features.Any(row => row[0] == 3) && features.Any(row => row[0] == 0 && row[2] == TerrainPalette.GardenWaterLevel));
         Check("Reloading geological features preserves placement", deep.SequenceEqual(geology.ExcavationFeatures(0, 0)));
+        Check("Geological features read from the sampled chunk are the same", deep.SequenceEqual(
+            geology.ExcavationFeatures(0, 0, new TerrainMesh.Heights(cutSurface, 0, 0).Complete())));
         cutSurface.SetEdits([]);
         Check("Undoing the excavation removes deposits and water", geology.ExcavationFeatures(0, 0).Length == 0);
 
@@ -164,6 +166,14 @@ internal static class CameraAndSceneryChecks
         var slices = 1;
         while (!sliced.Advance(17)) slices++;
         Check("a paleta pintada em partes é igual à pintada de uma vez", slices == 8 && sliced.Data.SequenceEqual(rightPalette));
+        var hurried = new TerrainPalette.Raster(palette, 1, 0, 128, 4, detailed: true);
+        slices = 1;
+        while (!hurried.Advance(8, 0)) slices++;
+        Check("A raster out of time still paints one row per frame", slices == 136 && hurried.Data.SequenceEqual(rightPalette));
+        var unhurried = new TerrainPalette.Raster(palette, 1, 0, 128, 4, detailed: true);
+        slices = 1;
+        while (!unhurried.Advance(8, double.PositiveInfinity)) slices++;
+        Check("A raster with time to spare paints every row asked for", slices == 17 && unhurried.Data.SequenceEqual(rightPalette));
         const int paletteSide = 136;
         const int row = paletteSide * 4;
         var edgeMatches = true;

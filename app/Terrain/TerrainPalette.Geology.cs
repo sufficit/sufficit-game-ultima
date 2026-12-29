@@ -7,7 +7,9 @@ internal sealed partial class TerrainPalette
 
     // Six doubles per entry: kind (0 water, 1 stone, 2 iron, 3 copper), x, y, z,
     // water width/depth or deposit radius/stratum. Coordinates are stable across chunk reloads.
-    internal double[] ExcavationFeatures(int cx, int cz)
+    // A caller that already sampled the chunk passes its heights: a grid every TerrainSurface.Step with one sample of
+    // border, whose points are the ones the water test reads.
+    internal double[] ExcavationFeatures(int cx, int cz, double[]? heights = null)
     {
         if (!surface.HasExcavation) return [];
         var x0 = cx * TerrainSurface.Chunk - TerrainSurface.Chunk / 2;
@@ -47,10 +49,18 @@ internal sealed partial class TerrainPalette
             {
                 var px = x + i * .5;
                 var pz = z + j * .5;
-                if (surface.Height(px, pz) < GardenWaterLevel && surface.NaturalHeight(px, pz) > GardenWaterLevel)
+                if (GridHeight(px, pz) < GardenWaterLevel && surface.NaturalHeight(px, pz) > GardenWaterLevel)
                     return true;
             }
             return false;
+        }
+
+        double GridHeight(double x, double z)
+        {
+            if (heights is null) return surface.Height(x, z);
+            var column = (int)((x - x0) / TerrainSurface.Step) + 1;
+            var row = (int)((z - z0) / TerrainSurface.Step) + 1;
+            return heights[row * (TerrainSurface.Cells + 3) + column];
         }
     }
 }

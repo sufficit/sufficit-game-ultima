@@ -27,6 +27,7 @@ internal sealed partial class GraphicsGameScene
             json.Append(part == 0 ? "\"" : ",\"").Append(_frameParts.Names[part]).Append("\":").Append(Number(_frameParts[part]));
         json.Append('}');
         AppendPeaks("advancePeak", _frameParts);
+        AppendPeaks("terrainPeak", _terrainParts);
         AppendPeaks("chunkPeak", _chunkParts);
         AppendPeaks("coverPeak", _coverParts);
         json.Append(",\"skyMs\":").Append(Number(stats.SkyFrameMs));
