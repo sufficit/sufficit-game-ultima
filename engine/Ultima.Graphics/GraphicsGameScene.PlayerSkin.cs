@@ -45,7 +45,7 @@ internal sealed partial class GraphicsGameScene
             }
         }
         if (_playerAvatar is null) return;
-        _playerAvatar.Pose(_sim, PlayerStandingHeight, PlayerRenderedHeight, _light[WorldLighting.Wind],
+        _playerPlaced = _playerAvatar.Pose(_sim, PlayerStandingHeight, PlayerRenderedHeight, _light[WorldLighting.Wind],
             _action is { Duration: > 0 } action ? Math.Clamp(_actionElapsed / action.Duration, 0, 1) : -1, delta);
         WearGarments();
     }

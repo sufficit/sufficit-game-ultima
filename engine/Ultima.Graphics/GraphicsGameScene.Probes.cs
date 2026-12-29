@@ -42,6 +42,14 @@ internal sealed partial class GraphicsGameScene
                 return CameraProbe();
             case "skeleton":
                 return SkeletonProbe(args);
+            case "outfitPose":
+                return OutfitPoseProbe();
+            case "outfitLayers":
+                return OutfitLayersProbe();
+            case "outfitIndices":
+                return OutfitIndicesProbe(args);
+            case "restingGaps":
+                return RestingGapsProbe();
             case "step":
                 return StepProbe(Argument(0));
             case "cameraState":
@@ -52,7 +60,7 @@ internal sealed partial class GraphicsGameScene
             case "heightAt":
                 return N(Math.Round(GroundHeight(Argument(0), Argument(1)) * 100) / 100);
             case "models.status":
-                return $"{{\"loaded\":[{string.Join(',', _models.Select(id => '"' + id + '"'))}],\"placeholders\":[],\"errors\":[],\"log\":[],\"queue\":0,\"timings\":[],\"skinPreview\":\"{PlayerSkinState}\"}}";
+                return $"{{\"loaded\":[{string.Join(',', _models.Select(id => '"' + id + '"'))}],\"placeholders\":[],\"errors\":[],\"log\":[],\"queue\":0,\"timings\":[],\"skinPreview\":\"{PlayerSkinState}\",\"outfit\":{OutfitColors()},\"outfitVariant\":\"{PlayerVariant}\"}}";
             case "glb.scatter":
                 return ScatterWorkshopAsset(args) ? "true" : "false";
             case "glb.status":

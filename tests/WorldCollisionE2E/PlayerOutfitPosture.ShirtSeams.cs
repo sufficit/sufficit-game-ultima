@@ -5,11 +5,8 @@ internal static partial class PlayerOutfitPosture
 {
     private static async Task CheckShirtSeamsAsync(IPage page)
     {
-        var topology = await RenderAsync<Dictionary<string, int>>(page, """
-            () => {
-                const scene = BABYLON.EngineStore.LastCreatedScene;
-                const mesh = scene.meshes.find(mesh => mesh.material?.name === 'outfit-shirt');
-                const indices = mesh.getIndices();
+        const string Topology = """
+            indices => {
                 const edges = new Map();
                 for (let i = 0; i < indices.length; i += 3) {
                     const triangle = [indices[i], indices[i + 1], indices[i + 2]];
@@ -59,7 +56,11 @@ internal static partial class PlayerOutfitPosture
                     nonManifold
                 };
             }
-            """);
+            """;
+        var topology = GraphicsRenderer
+            ? await ReadAsync<Dictionary<string, int>>(page, $"async () => ({Topology})(await game.probe('outfitIndices', 'outfit-shirt'))")
+            : await RenderAsync<Dictionary<string, int>>(page, $"() => ({Topology})(" +
+                "BABYLON.EngineStore.LastCreatedScene.meshes.find(mesh => mesh.material?.name === 'outfit-shirt').getIndices())");
         Check(topology["panels"] == 1 && topology["openings"] == 4 &&
             topology["branching"] == 0 && topology["nonManifold"] == 0,
             "The shirt has welded seams and four closed edges for the neck, hem and cuffs.", topology);
