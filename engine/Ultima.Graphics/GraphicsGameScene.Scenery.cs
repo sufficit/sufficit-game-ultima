@@ -26,26 +26,23 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Scattered copies placed (drawn or hidden by a carve), for the measurement probe.</summary>
     internal int SceneryCount => _garden.Scatters.Count;
 
-    /// <summary>Loads and scatters the standard scenery assets; each appears as soon as its file arrives.</summary>
-    internal async Task ScatterSceneryAsync()
+    /// <summary>Draws the standard scenery; the engine loads and plants each model as its file arrives.</summary>
+    internal Task ScatterSceneryAsync()
     {
         _ = LoadLawnAsync();
-        foreach (var id in WorldSceneryPlan.Standard)
-            if (await AssetAsync(id) is not null && ScatterNode(id) is { } node) Scene.Add(node);
+        return WorldSceneryModel.PlantStandardAsync(_library, _world.Ground.Surface, AddScenery);
     }
 
-    private Node? ScatterNode(string id)
+    private void AddScenery(WorldSceneryModel model)
     {
-        if (_library.Scattered(id, WorldSceneryPlan.SeedId(id)) is not var (mesh, shape, foot)) return null;
-        var node = new Node("scatter-" + id)
+        var node = new Node("scatter-" + model.Id)
         {
-            Mesh = mesh,
-            Instances = Scatter("instances", WorldSceneryPlan.SeedId(id), WorldSceneryPlan.Settings(id), id, $"catalog:{WorldSceneryPlan.SeedId(id)}:", id,
-                shape, foot: foot),
+            Mesh = model.Mesh,
+            Instances = Scatter(model.Copies, model.Id, model.IdPrefix, model.Id, model.Shape, 0, foot: model.Foot),
         };
-        PrepareShrubs(id, node, mesh);
-        RainSplashes.Register(mesh, _garden.Scatters.All[^1]);
-        return node;
+        PrepareShrubs(model.Id, node, model.Mesh);
+        RainSplashes.Register(model.Mesh, _garden.Scatters.All[^1]);
+        Scene.Add(node);
     }
 
     // Runs one scatter with the engine's plan (WorldScatterCopies.Plant) and returns its instances.
