@@ -59,7 +59,7 @@ sealed partial class GameWorld
         _jobs = st.Jobs;
         _edits = st.SurfaceEdits;
         _placements = st.Placements;
-        SeedBaseGarden();
+        SeedBaseGarden(st);
         // F3: chunks já cristalizados voltam marcados (ops carregam a tag "chk").
         foreach (var e in _edits)
         {

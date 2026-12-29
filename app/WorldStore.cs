@@ -11,6 +11,24 @@ sealed class WorldState
     public List<Job> Jobs = [];
     public List<JsonObject> SurfaceEdits = [];   // ops sculpt/paint (replay determinístico no cliente)
     public List<Placement> Placements = [];      // objetos plantados (F6)
+    public bool GardenReplaced;                  // the base garden already replaced its area once
+
+    /// <summary>Removes the objects, terrain edits, tiles and jobs centred inside a circle; the rest stays.</summary>
+    public void ClearArea(double x, double z, double r)
+    {
+        bool Inside(double px, double pz) => double.Hypot(px - x, pz - z) <= r;
+        bool CellInside(long cx, long cz)
+        {
+            var (px, pz) = Ultima.Terrain.TerrainMapGrid.CellCenter(cx, cz);
+            return Inside(px, pz);
+        }
+        Placements.RemoveAll(p => Inside(p.X, p.Z));
+        SurfaceEdits.RemoveAll(op => J.TryFloat(op["x"], out var px) && J.TryFloat(op["z"], out var pz) && Inside(px, pz));
+        Jobs.RemoveAll(job => CellInside(job.Cx, job.Cz));
+        foreach (var key in Tiles.Select(tile => tile.Key).ToList())
+            if (key.Split(',') is [var cx, var cz] && long.TryParse(cx, out var tx) && long.TryParse(cz, out var tz) && CellInside(tx, tz))
+                Tiles.Remove(key);
+    }
 }
 
 /// <summary>

@@ -50,7 +50,7 @@ Sem conexão com o servidor do jogo, o objeto muda de lugar só nesta sessão.
 | `ULTIMA_DATA_DIR` | Raiz gravável do mapa e dos assets. |
 | `ULTIMA_WORLD_ID` | Identificador opcional de instalação. Mapa e assets são gravados sob `worlds/<id>/` na raiz. Sem valor, continua usando o caminho histórico. |
 | `ULTIMA_UPLOAD_SHA256_ALLOWLIST` | Lista de hashes SHA-256 de GLBs aceitos por upload. Separe por vírgula, espaço ou linha. Ausente mantém o fluxo de upload anterior. |
-| `ULTIMA_BASE_GARDEN` | `off` inicia um mundo novo vazio. Sem valor, um mundo sem nenhuma alteração recebe uma vez o jardim base de `app/BaseGarden.cs`; mundos já alterados ficam como estão. |
+| `ULTIMA_BASE_GARDEN` | `off` inicia um mundo novo vazio. Sem valor, um mundo sem nenhuma alteração recebe uma vez o jardim base de `app/BaseGarden.cs`; mundos já alterados ficam como estão. `replace` apaga, uma única vez e sem backup, os objetos, edições, tiles e obras com centro a até 30 m de (0,-12) e planta o jardim ali; o resto do mundo fica. |
 | `ULTIMA_ASSET_GC_DAYS` | Liga a coleta dos GLBs órfãos com a idade mínima configurada, a partir de sete dias. |
 
 Uma instalação serve um mundo. Para hospedar outro, use a instância

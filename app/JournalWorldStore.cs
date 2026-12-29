@@ -96,6 +96,7 @@ sealed class JournalWorldStore : IWorldStore
         {
             ["opSeq"] = state.OpSeq,
             ["revision"] = state.Revision,
+            ["gardenReplaced"] = state.GardenReplaced,
             ["tiles"] = state.Tiles.DeepClone(),
             ["jobs"] = J.Arr(state.Jobs.Select(j => (JsonNode?)JobStored(j))),
             ["edits"] = J.Arr(state.SurfaceEdits.Select(e => (JsonNode?)e.DeepClone())),
@@ -161,6 +162,11 @@ sealed class JournalWorldStore : IWorldStore
             case "jobCancel":
                 st.Jobs.RemoveAll(j => j.Id == J.Str(o["id"]));
                 break;
+            case "garden_replace":   // clears a circle, then applies its changes like garden_batch
+                if (J.TryFloat(o["x"], out var areaX) && J.TryFloat(o["z"], out var areaZ) && J.TryFloat(o["r"], out var areaR))
+                    st.ClearArea(areaX, areaZ, areaR);
+                st.GardenReplaced = true;
+                goto case "garden_batch";
             case "garden_batch":
                 if (o["changes"] is JsonArray garden)
                     foreach (var change in garden.OfType<JsonObject>())
@@ -238,6 +244,7 @@ sealed class JournalWorldStore : IWorldStore
                 OpSeq = J.TryInt(o["opSeq"], out var seq) ? seq : 0,
                 Revision = J.TryInt(o["revision"], out var rev) ? (int)Math.Min(int.MaxValue, rev) : 1,
                 Tiles = o["tiles"] is JsonObject t ? (JsonObject)t.DeepClone() : new JsonObject(),
+                GardenReplaced = o["gardenReplaced"] is JsonValue replaced && replaced.TryGetValue<bool>(out var done) && done,
             };
             if (o["jobs"] is JsonArray jobs)
                 foreach (var j in jobs.OfType<JsonObject>()) st.Jobs.Add(JobFrom(j));

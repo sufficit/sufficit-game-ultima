@@ -7,7 +7,7 @@ namespace Ultima.Server;
 /// The garden a new world starts with: a cleared lawn with one gate, one path to a pagoda, two ponds with koi, fruit
 /// trees, large flowering ipes, a few animals and stone lanterns. It is written once to the journal as ordinary edits, so players and the
 /// Guardian can change all of it. A world that already has any change is left as it is. ULTIMA_BASE_GARDEN=off starts
-/// an empty world.
+/// an empty world; "replace" clears the garden's area of an existing world, once, and plants the garden there.
 /// </summary>
 sealed partial class GameWorld
 {
@@ -20,10 +20,16 @@ sealed partial class GameWorld
     const double PondDepth = .6, PondWater = .45;
     static readonly (double X, double Z, double R, int Koi)[] Ponds = [(9.5, -8, 4.2, 5), (-9.5, -17, 4, 4)];
 
-    void SeedBaseGarden()
+    // The circle that "replace" clears: the lawn and a margin around it.
+    const double GardenAreaX = 0, GardenAreaZ = -12, GardenAreaRadius = 30;
+
+    // Runs while the world loads: the world's lists are the ones of the given state.
+    void SeedBaseGarden(WorldState state)
     {
-        if (string.Equals(Environment.GetEnvironmentVariable("ULTIMA_BASE_GARDEN"), "off", StringComparison.OrdinalIgnoreCase)) return;
-        if (_revision != 1 || _edits.Count + _placements.Count + _jobs.Count + _tiles.Count != 0) return;
+        var mode = Environment.GetEnvironmentVariable("ULTIMA_BASE_GARDEN");
+        if (string.Equals(mode, "off", StringComparison.OrdinalIgnoreCase)) return;
+        var replace = string.Equals(mode, "replace", StringComparison.OrdinalIgnoreCase) && !state.GardenReplaced;
+        if (!replace && (_revision != 1 || _edits.Count + _placements.Count + _jobs.Count + _tiles.Count != 0)) return;
         var changes = BaseGardenChanges();
         var (now, revision) = (J.R(J.Now, 3), _revision);
         foreach (var op in changes)
@@ -32,7 +38,14 @@ sealed partial class GameWorld
             op["at"] = now;
             op["rev"] = ++revision;
         }
-        _store.Append("garden_batch", new JsonObject { ["rev"] = revision, ["changes"] = J.Arr(changes.Select(op => op.DeepClone())) });
+        var batch = new JsonObject { ["rev"] = revision, ["changes"] = J.Arr(changes.Select(op => op.DeepClone())) };
+        if (replace) (batch["x"], batch["z"], batch["r"]) = (GardenAreaX, GardenAreaZ, GardenAreaRadius);
+        _store.Append(replace ? "garden_replace" : "garden_batch", batch);
+        if (replace)
+        {
+            state.ClearArea(GardenAreaX, GardenAreaZ, GardenAreaRadius);
+            state.GardenReplaced = true;
+        }
         foreach (var op in changes)
             if (J.Str(op["kind"]) == "place") _placements.Add(Placement.FromJson(op));
             else _edits.Add(op);
