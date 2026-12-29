@@ -32,7 +32,7 @@ test -f "$site/index.html"
 # Diagnosis of the lost device: trace every WebGPU adapter and device request, and every destroy call, in the worker.
 cat >"$work/trace.js" <<'JS'
 {
-    const log = (text) => console.error('[gpu-trace] ' + Math.round(performance.now()) + ' ' + text);
+    const log = (text) => console.info('[gpu-trace] ' + Math.round(performance.now()) + ' ' + text);
     log('worker start');
     if (globalThis.GPUDevice) {
         const destroy = GPUDevice.prototype.destroy;
@@ -167,6 +167,6 @@ run=(dotnet run --project tests/WorldCollisionE2E -c Release -- "$scenario")
 [[ "${ULTIMA_HEADED:-}" == 1 ]] && run=(xvfb-run -a "${run[@]}")
 status=0
 "${run[@]}" >"$work/run.log" 2>&1 || status=$?
-grep -vE 'dbus|INFO:CONSOLE|ERR_CONNECTION_REFUSED' "$work/run.log" | cut -c1-600 | head -400
+grep -vE 'dbus|INFO:CONSOLE|ERR_CONNECTION_REFUSED' "$work/run.log" | cut -c1-6000 | head -400
 free -m; df -h /dev/shm
 exit "$status"
