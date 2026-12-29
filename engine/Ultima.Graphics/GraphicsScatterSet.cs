@@ -5,7 +5,7 @@ namespace Ultima.Terrain.Graphics;
 
 /// <summary>A garden scatter with one stable renderer index and resource id per copy.</summary>
 internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[] translations, Quaternion[] rotations, Vector3[] scales,
-    ObstacleShape? shape = null, double radius = 0, ObstacleShape? cameraShape = null)
+    ObstacleShape? shape = null, double radius = 0, ObstacleShape? cameraShape = null, double foot = 0)
 {
     internal string Asset { get; } = asset;
     internal NodeInstances Current { get; } = new(translations, rotations, scales);
@@ -62,6 +62,7 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
     /// <summary>
     /// Keeps the planted copies on the ground when it is reshaped. The first call, right after planting, remembers how
     /// each copy stands; later ones move it up or down with the ground. A copy a player put down keeps its place.
+    /// Copies with a foot rest on the lowest ground under it, never above, so a slope shows no gap on its low side.
     /// </summary>
     internal void Ground(Func<double, double, double> height)
     {
@@ -70,10 +71,47 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
         for (var i = 0; i < lifts.Length; i++)
         {
             var place = Current.Translation(i);
-            if (planting) lifts[i] = place.Y - height(place.X, -place.Z);
-            else if (!_moved.Contains(i))
-                Place(i, place with { Y = (float)(height(place.X, -place.Z) + lifts[i]) }, Current.Rotation(i), false);
+            if (planting)
+            {
+                lifts[i] = place.Y - height(place.X, -place.Z);
+                if (foot <= 0) continue;
+                lifts[i] = Math.Min(lifts[i], 0);
+            }
+            if (!_moved.Contains(i))
+                Place(i, place with { Y = (float)(Lowest(height, place.X, -place.Z, foot * Current.Scale(i).X) + lifts[i]) },
+                    Current.Rotation(i), false);
         }
+    }
+
+    // The lowest ground at a point and on a circle around it.
+    private static double Lowest(Func<double, double, double> height, double x, double z, double reach)
+    {
+        var lowest = height(x, z);
+        if (reach <= 0) return lowest;
+        for (var i = 0; i < 8; i++)
+        {
+            var (sin, cos) = Math.SinCos(i * Math.PI / 4);
+            lowest = Math.Min(lowest, height(x + cos * reach, z + sin * reach));
+        }
+        return lowest;
+    }
+
+    // Wide or lying objects would be buried on a slope if their whole length counted.
+    private const float LargestFoot = .25f;
+
+    /// <summary>
+    /// How far a prototype reaches from its origin where it touches the ground (its lowest twentieth), up to 25 cm.
+    /// </summary>
+    internal static double FootOf(Mesh mesh)
+    {
+        float bottom = float.PositiveInfinity, top = float.NegativeInfinity, foot = 0;
+        foreach (var primitive in mesh.Primitives)
+            foreach (var point in primitive.Positions) (bottom, top) = (Math.Min(bottom, point.Y), Math.Max(top, point.Y));
+        var limit = bottom + (top - bottom) * .05f;
+        foreach (var primitive in mesh.Primitives)
+            foreach (var point in primitive.Positions)
+                if (point.Y <= limit) foot = Math.Max(foot, new Vector2(point.X, point.Z).Length());
+        return Math.Min(foot, LargestFoot);
     }
 
     // Copies the rules hide, and copies another node draws bent in their place (GraphicsShrubContact).
