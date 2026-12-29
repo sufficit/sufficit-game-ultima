@@ -33,8 +33,9 @@ one room.
 ## What is missing
 
 - The 3D scene still chooses which object is in reach, measures the drawn palms and shows the held object.
-- The engine holds the scattered copies (`WorldScatterSet`), but their shapes, and the objects placed on the map,
-  still come from the meshes the 3D scene loaded, so collision still depends on that view.
+- The engine holds the scattered copies (`WorldScatterSet`) and the [objects placed on the map](activities/202612292050-placed-objects.md)
+  (`WorldPlacedObjects`), but their shapes still come from the meshes the 3D scene loaded, so collision still
+  depends on that view.
 
 ## Steps
 

@@ -11,6 +11,8 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // Shared placements use signed catalog assets, registered workshop models and garden lanterns.
+    // The engine holds where each one stands and what it blocks; the nodes only draw it.
+    private readonly WorldPlacedObjects _placed = new();
     private readonly Dictionary<string, Node> _placements = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Task<Scene?>> _assets = new(StringComparer.Ordinal);
     private Task<Dictionary<string, (string File, string Sha256)>>? _catalog;
@@ -29,7 +31,8 @@ internal sealed partial class GraphicsGameScene
     // A collected placement stays in the map until the server removes it; meanwhile it is not drawn.
     private void HideCollectedPlacements()
     {
-        foreach (var (uid, node) in _placements) node.Visible = !_collected.Contains("placed:" + uid);
+        _placed.Refresh(_collected);
+        foreach (var (uid, node) in _placements) node.Visible = _placed.All[uid].Shown;
         _obstaclesDirty = true;
     }
 
@@ -80,14 +83,14 @@ internal sealed partial class GraphicsGameScene
         {
             foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
             _placements.Clear();
-            _placementShapes.Clear();
+            _placed.Clear();
         }
         _lanterns.Clear();
         foreach (var (uid, placement) in lanterns) loaded.Add((uid, PlaceLantern(placement)));
         foreach (var (node, placement) in stoneLanterns) LightStoneLantern(node, placement);
-        foreach (var (uid, node) in loaded) _placements[uid] = Scene.Add(node);
         _placementAssets.Clear();
         foreach (var (uid, asset, _) in wanted) _placementAssets[uid] = asset;
+        foreach (var (uid, node) in loaded) Hold(uid, _placementAssets[uid], node);
         // The ground may have been reshaped while the assets loaded.
         GroundPlacements();
         HideCollectedPlacements();
@@ -107,8 +110,17 @@ internal sealed partial class GraphicsGameScene
         return foot;
     }
 
-    // Placements without a height of their own stand on the ground, also after it is reshaped. As with the scattered
-    // plants, they rest on the lowest ground under their foot, so a slope shows no gap on its low side.
+    // Hands a placement to the engine and draws it.
+    private void Hold(string uid, string asset, Node node)
+    {
+        var ownHeight = !_placementList.TryGetValue(uid, out var placement) ||
+            placement["y"] is JsonValue value && value.TryGetValue<double>(out var y) && y != 0;
+        _placed.Set(uid, new(asset, node.Translation, node.Rotation, node.Scale, ownHeight,
+            ownHeight ? 0 : PlacementFoot(asset), () => GraphicsObstacleShape.From(node)));
+        _placements[uid] = Scene.Add(node);
+    }
+
+    // Placements without a height of their own stand on the ground, also after it is reshaped.
     private void GroundPlacements()
     {
         foreach (var (uid, node) in _placements) GroundPlacement(uid, node);
@@ -116,19 +128,15 @@ internal sealed partial class GraphicsGameScene
 
     private void GroundPlacement(string uid, Node node)
     {
-        if (!_placementList.TryGetValue(uid, out var placement) ||
-            placement["y"] is JsonValue value && value.TryGetValue<double>(out var y) && y != 0) return;
-        var place = node.Translation;
-        var reach = _placementAssets.TryGetValue(uid, out var asset) ? PlacementFoot(asset) * Math.Max(node.Scale.X, node.Scale.Z) : 0;
-        var grounded = place with { Y = (float)(GraphicsScatterSet.Lowest(GroundHeight, place.X, -place.Z, reach) - .02) };
-        if (grounded != place) node.Translation = grounded;
+        var placed = _placed.All[uid];
+        if (placed.Ground(GroundHeight)) node.Translation = placed.Translation;
     }
 
     private void Show(string uid, string asset, Node node)
     {
-        node.Visible = !_collected.Contains("placed:" + uid);
-        _placements[uid] = Scene.Add(node);
         _placementAssets[uid] = asset;
+        Hold(uid, asset, node);
+        node.Visible = _placed.All[uid].Shown = !_collected.Contains("placed:" + uid);
         GroundPlacement(uid, node);
         _obstaclesDirty = true;
     }
