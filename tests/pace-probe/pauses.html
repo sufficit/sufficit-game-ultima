@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pause probe</title>
+<h1>Pauses without the game</h1>
+<pre id="out">starting</pre>
+<script>
+// Records every gap above 50 ms, with its UTC time, on the page and in two workers. A pause seen at the same
+// time by all of them comes from the browser or the machine; the busy worker also shows lost processor time.
+function meter(send, busy) {
+  let last = performance.now(), ticks = 0, max = 0, slowest = 0;
+  const pauses = [];
+  function work() {
+    const from = performance.now();
+    let value = 0;
+    for (let i = 0; i < 400000; i++) value += Math.sqrt(i);
+    const took = performance.now() - from;
+    if (value > 0 && took > slowest) slowest = took;
+  }
+  setInterval(() => {
+    const now = performance.now(), gap = now - last;
+    last = now; ticks++;
+    if (gap > max) max = gap;
+    if (gap > 50) pauses.push(new Date().toISOString().slice(11, 23) + " " + gap.toFixed(0) + "ms");
+    if (busy) work();
+  }, 8);
+  setInterval(() => send({ seconds: Math.round(performance.now() / 1000), ticks, max: +max.toFixed(1),
+    slowestWork: +slowest.toFixed(1), count: pauses.length, pauses: pauses.slice(-40) }), 1000);
+}
+const state = {}, out = document.getElementById("out");
+const show = (name, data) => {
+  state[name] = data;
+  out.textContent = Object.entries(state).map(([key, value]) => `${key} ${JSON.stringify(value)}`).join("\n")
+    + `\n${new Date().toISOString()} ${document.visibilityState} focus=${document.hasFocus()}`;
+};
+meter((data) => show("page", data), false);
+for (const [name, busy] of [["worker-idle", false], ["worker-busy", true]]) {
+  const source = new Blob([`${meter.toString()};meter((data) => postMessage(data), ${busy});`], { type: "text/javascript" });
+  const worker = new Worker(URL.createObjectURL(source));
+  worker.onmessage = (event) => show(name, event.data);
+  worker.onerror = (event) => show(name + " error", event.message);
+}
+</script>
