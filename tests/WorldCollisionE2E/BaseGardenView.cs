@@ -60,6 +60,40 @@ internal static class BaseGardenView
             stats = await StatsAsync();
             Log(new { moment, sun = stats.GetProperty("sceneSun").GetDouble(), fps = stats.TryGetProperty("fps", out var fps) ? fps.ToString() : null });
         }
+        // Walking north to south: the gate lets the player through; piers, trunks and pagodas do not.
+        var gate = await WalkAsync("prop.moon-gate");
+        Log(new { walk = "prop.moon-gate", gate.Nearest, gate.EndZ });
+        Check(gate.EndZ < -1, "The player walks through the gate.", gate);
+        foreach (var asset in new[] { "prop.gate-pier", "flora.peach", "prop.pagoda" })
+        {
+            var solid = await WalkAsync(asset);
+            Log(new { walk = asset, solid.Nearest, solid.EndZ });
+            Check(solid.Nearest is > .15 and < 2.5, $"{asset} stops the player.", solid);
+        }
+
+        // Starts 4 m in front of the last object of this kind and walks at it. EndZ is relative to the object.
+        async Task<(double Nearest, double EndZ)> WalkAsync(string asset)
+        {
+            var target = placed.Last(item => item.GetProperty("asset").GetString() == asset);
+            var (tx, tz) = (target.GetProperty("x").GetDouble(), target.GetProperty("z").GetDouble());
+            await page.EvaluateAsync("json => ultimaGraphicsWorld('spawn', json)", JsonSerializer.Serialize(new { x = tx, z = tz + 4, ry = Math.PI }));
+            await Task.Delay(1500);
+            await page.Locator("#game-canvas").FocusAsync();
+            var (nearest, endZ) = (double.PositiveInfinity, 4d);
+            await page.Keyboard.DownAsync("KeyW");
+            try
+            {
+                for (var i = 0; i < 80 && endZ > -1.5; i++)
+                {
+                    await Task.Delay(100);
+                    var player = (await StatsAsync()).GetProperty("player");
+                    endZ = player[1].GetDouble() - tz;
+                    nearest = Math.Min(nearest, double.Hypot(player[0].GetDouble() - tx, endZ));
+                }
+            }
+            finally { await page.Keyboard.UpAsync("KeyW"); }
+            return (nearest, endZ);
+        }
         Log(new { baseGarden = true, objects = placed.Length, koi = Count("fauna.koi"), lanterns = Count("prop.lantern"), swum });
 
         async Task<JsonElement> StatsAsync() =>
