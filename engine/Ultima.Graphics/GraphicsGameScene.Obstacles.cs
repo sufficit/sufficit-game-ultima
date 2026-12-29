@@ -22,7 +22,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var set in _scatters)
             _obstacles.Add(set, _held is { Attached: true } held && held.Item.Set == set ? held.Item.Index : -1);
         _placed.AddTo(_obstacles);
-        AddCarveRoofBlockers();
+        _carveRoofs.AddTo(_obstacles);
         _playerSession.Movement.SetColliders(_obstacles.Colliders);
         _playerSession.StepSurfaces.Set(_obstacles.Steps);
     }
