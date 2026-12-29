@@ -41,7 +41,8 @@ one room.
   [placed objects](activities/202612292137-placed-shapes.md) their shape. `WorldCarveRoofs` holds the
   [roofs of excavations](activities/202612292145-carve-roofs.md) and `WorldLanternShape` the measurements and
   shape of [lanterns](activities/202612292242-lantern-shapes.md). `WorldGeneratedModel`
-  builds the pine and boulder [generated in C#](activities/202612292253-generated-shapes.md) with their shapes. The 3D
+  builds the pine and boulder [generated in C#](activities/202612292253-generated-shapes.md) with their shapes, and
+  `WorldScatterCopies` [plants the scattered copies](activities/202612292258-scatter-planting.md). The 3D
   scene still decides when to load and build models, so collision still starts from that view.
 
 ## Steps

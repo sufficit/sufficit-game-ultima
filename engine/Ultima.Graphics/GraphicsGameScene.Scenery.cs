@@ -76,18 +76,11 @@ internal sealed partial class GraphicsGameScene
     private NodeInstances Scatter(ReadOnlySpan<double> plan, string key, string idPrefix, string asset,
         ObstacleShape? shape, double radius, double bottom, ObstacleShape? cameraShape = null, double foot = 0)
     {
-        var values = TerrainScatter.All(plan, _world.Ground.Surface, GuideX, GuideZ);
-        var count = values.Length / TerrainScatter.Channels;
-        if (count > 0) _firstScatter[key] = values[..TerrainScatter.Channels];
-        var (translations, rotations, scales) = (new Vector3[count], new Quaternion[count], new Vector3[count]);
-        for (var (copy, i) = (0, 0); copy < count; copy++, i += TerrainScatter.Channels)
-        {
-            translations[copy] = ToGraphics(values[i], values[i + 1] - bottom * values[i + 4], values[i + 2]);
-            scales[copy] = new((float)values[i + 3], (float)values[i + 4], (float)values[i + 3]);
-            rotations[copy] = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-values[i + 5]);
-        }
-        SceneryCount += count;
-        var set = new GraphicsScatterSet(idPrefix, asset, translations, rotations, scales, shape, radius, cameraShape, foot);
+        var copies = WorldScatterCopies.Plant(plan, _world.Ground.Surface, GuideX, GuideZ, bottom);
+        if (copies.Count > 0) _firstScatter[key] = copies.First;
+        SceneryCount += copies.Count;
+        var set = new GraphicsScatterSet(idPrefix, asset, copies.Translations, copies.Rotations, copies.Scales, shape, radius,
+            cameraShape, foot);
         set.Ground(GroundHeight);
         // The map may have arrived before this asset: its moved copies start where the players left them.
         foreach (var (id, place) in _relocations) set.Relocate(id, place.Translation, place.Rotation);

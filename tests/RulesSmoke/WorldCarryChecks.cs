@@ -13,6 +13,7 @@ internal static class WorldCarryChecks
         CheckDrag(check);
         PlayerCarryChecks.Run(check);
         WorldScatterSetChecks.Run(check);
+        WorldScatterCopiesChecks.Run(check);
         WorldPlacedObjectsChecks.Run(check);
         WorldCarveRoofsChecks.Run(check);
         WorldLanternShapeChecks.Run(check);
