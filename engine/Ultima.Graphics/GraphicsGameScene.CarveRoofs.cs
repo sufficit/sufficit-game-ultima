@@ -29,7 +29,7 @@ internal sealed partial class GraphicsGameScene
 
     private void HideCollectedRoofs()
     {
-        _carveRoofs.Refresh(_collected);
+        _carveRoofs.Refresh(_scatters.Collected);
         for (var i = 0; i < _carveRoofNodes.Count; i++) _carveRoofNodes[i].Visible = _carveRoofs.All[i].Shown;
     }
 

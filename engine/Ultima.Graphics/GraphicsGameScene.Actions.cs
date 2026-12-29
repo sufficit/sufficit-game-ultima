@@ -54,7 +54,7 @@ internal sealed partial class GraphicsGameScene
         // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
         if (_sim.Frozen || _held is not null) return;
         var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : GroundHeight(_sim.X, _sim.Z) + StandGap;
-        var refusal = WorldInteraction.CollectionRefusal(PlayerPose.CanCollect(x - _sim.X, y - feet - PlayerHeight / 2, z - _sim.Z), _collected.Contains(id));
+        var refusal = WorldInteraction.CollectionRefusal(PlayerPose.CanCollect(x - _sim.X, y - feet - PlayerHeight / 2, z - _sim.Z), _scatters.Collected.Contains(id));
         if (refusal is not null)
         {
             _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
@@ -77,12 +77,12 @@ internal sealed partial class GraphicsGameScene
         using var document = System.Text.Json.JsonDocument.Parse(json);
         if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array) return;
         var brushes = new List<double>();
-        var water = _world.Ground.Edits.Water(_collected).ToLookup(op => op.ResourceId("water"), StringComparer.Ordinal);
+        var water = _world.Ground.Edits.Water(_scatters.Collected).ToLookup(op => op.ResourceId("water"), StringComparer.Ordinal);
         foreach (var entry in document.RootElement.EnumerateArray())
         {
             if (Text(entry, "id") is { } id)
             {
-                if (!_collected.Add(id)) continue;
+                if (!_scatters.Collected.Add(id)) continue;
                 foreach (var op in water[id]) brushes.AddRange([op.X, op.Z, op.R, 0]);
             }
             if (Text(entry, "kind") != "soil") continue;

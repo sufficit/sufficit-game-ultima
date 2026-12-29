@@ -84,7 +84,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     private GraphicsScatterSet? ScatterOf(Node node) =>
-        node.Instances is { } instances ? _scatters.FirstOrDefault(set => ReferenceEquals(set.Current, instances)) : null;
+        node.Instances is { } instances ? _scatters.All.FirstOrDefault(set => ReferenceEquals(set.Current, instances)) : null;
 
     private static string? PlacementUid(Node? node)
     {

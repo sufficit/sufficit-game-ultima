@@ -24,7 +24,7 @@ internal sealed partial class GraphicsGameScene
                 {
                     Scene.Add(new Node("scatter-tree.pine") { Mesh = pine.Mesh, Instances = Scatter("tree", "tree.pine", tree, "tree.pine", "pine:", "tree.pine",
                         pine.Shape, pine.Radius, pine.CameraShape) });
-                    RainSplashes.Register(pine.Mesh, _scatters[^1]);
+                    RainSplashes.Register(pine.Mesh, _scatters.All[^1]);
                 }
                 break;
             case "rock.boulder":

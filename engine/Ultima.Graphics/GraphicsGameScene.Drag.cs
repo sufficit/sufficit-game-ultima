@@ -68,12 +68,12 @@ internal sealed partial class GraphicsGameScene
             drag.Follow(spot.X, spot.Y, -spot.Z);
             drag.Settle();
             var place = (Translation: ToGraphics(drag.X, drag.Y, drag.Z), Rotation: Turned(drag.Yaw));
-            _relocations[item.Id] = place;
+            _scatters.Relocations[item.Id] = place;
             item.Set.Place(item.Index, place.Translation, place.Rotation, true);
             ShareRelocation(item, drag.X, drag.Y, drag.Z, drag.Yaw);
         }
         // Another player may have moved it while it was held here without moving.
-        else if (_relocations.TryGetValue(item.Id, out var shared)) item.Set.Place(item.Index, shared.Translation, shared.Rotation, true);
+        else if (_scatters.Relocations.TryGetValue(item.Id, out var shared)) item.Set.Place(item.Index, shared.Translation, shared.Rotation, true);
         FollowRootBall(item);
         EndCarry();
         CutScenery();

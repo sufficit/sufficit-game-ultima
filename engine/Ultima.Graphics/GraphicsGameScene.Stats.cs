@@ -89,7 +89,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"tunnelGuide\":").Append(_tunnelGuide.Count);
         json.Append(",\"view\":").Append(View);
         json.Append(",\"markers\":").Append(MarkerCount);
-        json.Append(",\"collected\":").Append(_collected.Count);
+        json.Append(",\"collected\":").Append(_scatters.Collected.Count);
         json.Append(",\"anatomy\":").Append(_player is not null && _rigs.TryGetValue(_player, out var playerRig) && playerRig.HasAnatomy ? "true" : "false");
         json.Append(",\"placementsHidden\":").Append(_placements.Values.Count(node => !node.Visible));
         json.Append(",\"lastClick\":\"").Append(LastClick).Append('"');

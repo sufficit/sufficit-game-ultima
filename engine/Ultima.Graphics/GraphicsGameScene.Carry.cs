@@ -155,7 +155,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         var place = (Translation: ToGraphics(carry.X, carry.Y, carry.Z), Rotation: Turned(carry.Yaw));
-        _relocations[item.Id] = place;
+        _scatters.Relocations[item.Id] = place;
         item.Set.Place(item.Index, place.Translation, place.Rotation, true);
         FollowRootBall(item);
         EndCarry();

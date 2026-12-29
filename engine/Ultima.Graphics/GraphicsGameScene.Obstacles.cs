@@ -19,8 +19,8 @@ internal sealed partial class GraphicsGameScene
         _obstaclesDirty = false;
         SyncRootSoil();
         _obstacles.Clear();
-        foreach (var set in _scatters)
-            _obstacles.Add(set, _held is { Attached: true } held && held.Item.Set == set ? held.Item.Index : -1);
+        var carried = _held is { Attached: true } held ? held.Item : null;
+        _scatters.AddTo(_obstacles, carried?.Set, carried?.Index ?? -1);
         _placed.AddTo(_obstacles);
         _carveRoofs.AddTo(_obstacles);
         _playerSession.Movement.SetColliders(_obstacles.Colliders);

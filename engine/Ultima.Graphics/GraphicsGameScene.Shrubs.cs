@@ -44,7 +44,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (id != ShrubAsset) return;
         _shrubNode = node;
-        _shrubSet = _scatters[^1];
+        _shrubSet = _scatters.All[^1];
         _shrubs = new(Scene, mesh, _shrubSet);
     }
 

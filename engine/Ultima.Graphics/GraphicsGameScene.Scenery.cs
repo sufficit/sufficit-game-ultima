@@ -18,14 +18,13 @@ internal sealed partial class GraphicsGameScene
     private static double GuideX => WorldCast.Current.GuideX;
     private static double GuideZ => WorldCast.Current.GuideZ;
 
-    private readonly List<GraphicsScatterSet> _scatters = [];
-    private readonly HashSet<string> _collected = new(StringComparer.Ordinal);
+    private readonly WorldScatters<GraphicsScatterSet> _scatters = new();
 
     /// <summary>Scattered copies not drawn (inside a carve or collected), for the measurement probe.</summary>
-    internal int SceneryCut => _scatters.Sum(set => set.Hidden);
+    internal int SceneryCut => _scatters.Hidden;
 
     /// <summary>Scattered copies placed (drawn or hidden by a carve), for the measurement probe.</summary>
-    internal int SceneryCount { get; private set; }
+    internal int SceneryCount => _scatters.Count;
 
     /// <summary>Loads and scatters the standard scenery assets; each appears as soon as its file arrives.</summary>
     internal async Task ScatterSceneryAsync()
@@ -45,7 +44,7 @@ internal sealed partial class GraphicsGameScene
                 shape, foot: foot),
         };
         PrepareShrubs(id, node, mesh);
-        RainSplashes.Register(mesh, _scatters[^1]);
+        RainSplashes.Register(mesh, _scatters.All[^1]);
         return node;
     }
 
@@ -63,31 +62,16 @@ internal sealed partial class GraphicsGameScene
         ObstacleShape? shape, double radius, ObstacleShape? cameraShape = null, double foot = 0)
     {
         if (copies.Count > 0) _firstScatter[key] = copies.First;
-        SceneryCount += copies.Count;
         var set = new GraphicsScatterSet(idPrefix, asset, copies.Translations, copies.Rotations, copies.Scales, shape, radius,
             cameraShape, foot);
-        set.Ground(GroundHeight);
-        // The map may have arrived before this asset: its moved copies start where the players left them.
-        foreach (var (id, place) in _relocations) set.Relocate(id, place.Translation, place.Rotation);
-        set.Settle(GroundHeight);
-        set.Refresh(HidesCopy);
-        _scatters.Add(set);
+        _scatters.Add(set, GroundHeight, _world.Ground.Edits);
         _obstaclesDirty = true;
         return set.Current;
     }
 
-    // A copy is not drawn inside an excavation or once collected, as the Babylon.js game hides it. A copy a player
-    // put down stays drawn there, even over an excavation.
-    private bool HidesCopy(double x, double z, string id, bool moved) =>
-        _collected.Contains(id) || !moved && _world.Ground.Edits.CutsScenery(x, z);
-
     private void CutScenery()
     {
-        foreach (var set in _scatters)
-        {
-            set.Ground(GroundHeight);
-            set.Refresh(HidesCopy);
-        }
+        _scatters.Refresh(GroundHeight, _world.Ground.Edits);
         GroundPlacements();
         HideCollectedRoofs();
         _obstaclesDirty = true;

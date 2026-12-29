@@ -35,7 +35,7 @@ internal sealed partial class GraphicsGameScene
     // A collected placement stays in the map until the server removes it; meanwhile it is not drawn.
     private void HideCollectedPlacements()
     {
-        _placed.Refresh(_collected);
+        _placed.Refresh(_scatters.Collected);
         foreach (var (uid, node) in _placements) node.Visible = _placed.All[uid].Shown;
         _obstaclesDirty = true;
     }
@@ -133,7 +133,7 @@ internal sealed partial class GraphicsGameScene
     {
         _placementAssets[uid] = asset;
         Hold(uid, asset, node);
-        node.Visible = _placed.All[uid].Shown = !_collected.Contains("placed:" + uid);
+        node.Visible = _placed.All[uid].Shown = !_scatters.Collected.Contains("placed:" + uid);
         GroundPlacement(uid, node);
         _obstaclesDirty = true;
     }
