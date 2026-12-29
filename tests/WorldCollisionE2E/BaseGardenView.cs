@@ -76,7 +76,7 @@ internal static class BaseGardenView
         {
             var target = placed.Last(item => item.GetProperty("asset").GetString() == asset);
             var (tx, tz) = (target.GetProperty("x").GetDouble(), target.GetProperty("z").GetDouble());
-            await page.EvaluateAsync("json => ultimaGraphicsWorld('spawn', json)", JsonSerializer.Serialize(new { x = tx, z = tz + 4, ry = Math.PI }));
+            await page.EvaluateAsync("json => ultimaGraphicsWorld('spawn', json)", JsonSerializer.Serialize(new { x = tx, z = tz + 4, ry = 0 }));
             await Task.Delay(1500);
             await page.Locator("#game-canvas").FocusAsync();
             var (nearest, endZ) = (double.PositiveInfinity, 4d);
