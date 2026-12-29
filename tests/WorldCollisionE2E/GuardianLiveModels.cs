@@ -5,12 +5,14 @@ using static BrowserTest;
 /// <summary>
 /// A player asks the Guardian for a barrel, then for a taller one, while a second player watches. Both pages must
 /// show each change without reloading. The language model's answers are fixed; the interface, API, Sculta and
-/// Sufficit.Graphics are real. ULTIMA_REAL_AI=1 uses the browser's CPU model instead of fixed answers. Needs ULTIMA_SITE, ULTIMA_GARDEN_API (server with ULTIMA_SCULTA_MCP) and WebGPU.
+/// Sufficit.Graphics are real. ULTIMA_REAL_AI=1 uses the browser's CPU model instead of fixed answers, and
+/// ULTIMA_REAL_AI=server uses the provider configured on the game server. Needs ULTIMA_SITE, ULTIMA_GARDEN_API (server with ULTIMA_SCULTA_MCP) and WebGPU.
 /// </summary>
 internal static class GuardianLiveModels
 {
     private const string Id = "guardian.barril";
-    private static readonly bool RealAi = Environment.GetEnvironmentVariable("ULTIMA_REAL_AI") == "1";
+    private static readonly bool HostedAi = Environment.GetEnvironmentVariable("ULTIMA_REAL_AI") == "server";
+    private static readonly bool RealAi = HostedAi || Environment.GetEnvironmentVariable("ULTIMA_REAL_AI") == "1";
 
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -22,7 +24,7 @@ internal static class GuardianLiveModels
         var player = await OpenAsync(playerContext);
         var watcher = await OpenAsync(watcherContext);
 
-        if (RealAi)
+        if (RealAi && !HostedAi)
         {
             await player.EvaluateAsync("() => { void game.aiCpu.load(); }");
             await WaitAsync(async () =>
@@ -108,7 +110,7 @@ internal static class GuardianLiveModels
                     game.aiCpu.garden = (...args) => { window.guardianInput = JSON.stringify(args); return window.guardianReply; };
                 }, { once: true });
                 """);
-            await page.GotoAsync(new Uri(site, "?renderer=graphics&rede=0&guardian=local&api=" + Uri.EscapeDataString(api)).AbsoluteUri);
+            await page.GotoAsync(new Uri(site, "?renderer=graphics&rede=0" + (HostedAi ? "" : "&guardian=local") + "&api=" + Uri.EscapeDataString(api)).AbsoluteUri);
             await WaitAsync(() => page.EvaluateAsync<bool>("() => document.documentElement.dataset.graphicsGame === 'ready'"),
                 "The Graphics scene starts.", 120_000);
             await WaitAsync(() => page.EvaluateAsync<bool>("() => !!game.live.token()"), "The page joins the local server.");
@@ -118,6 +120,21 @@ internal static class GuardianLiveModels
 
         async Task AskAsync(string text, string tool, object arguments)
         {
+            if (HostedAi)
+            {
+                await dialog.Locator("#dialog-input").FillAsync(text);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var response = await player.RunAndWaitForResponseAsync(() => send.ClickAsync(),
+                    item => item.Request.Method == "POST" && item.Url.EndsWith("/v1/game/garden/dialog", StringComparison.Ordinal),
+                    new() { Timeout = 120_000 });
+                var body = await response.TextAsync();
+                Log(new { text, status = response.Status, ms = clock.ElapsedMilliseconds, body });
+                using var answer = JsonDocument.Parse(body);
+                Check(answer.RootElement.TryGetProperty("model", out var model) &&
+                    model.TryGetProperty("asset", out _) == (tool == "reshape_model"), "The hosted AI proposed the expected model change.", body);
+                await confirm.WaitForAsync();
+                return;
+            }
             if (RealAi)
             {
                 await player.EvaluateAsync("() => { window.guardianOutputs = []; }");
