@@ -17,6 +17,14 @@ internal static class TerrainHeightsChecks
         }
         check("Chunk heights sampled over nine frames build the same chunk, byte for byte", frames == 9 && Same(surface, slow));
 
+        var spent = new TerrainMesh.Heights(surface, 3, -2);
+        for (frames = 0; !spent.Ready && frames < 200; frames++) spent.Advance(8, 0);
+        check("Chunk heights out of time still take one row a frame and build the same chunk",
+            frames == TerrainMesh.Heights.Side && Same(surface, spent));
+        var ample = new TerrainMesh.Heights(surface, 3, -2);
+        for (frames = 0; !ample.Ready && frames < 100; frames++) ample.Advance(8, double.MaxValue);
+        check("Chunk heights within their time take all the rows of a frame", frames == 9 && Same(surface, ample));
+
         var stale = new TerrainMesh.Heights(surface, 0, 0);
         stale.Advance(40);
         surface.AddDig(0, 0);
@@ -29,6 +37,10 @@ internal static class TerrainHeightsChecks
         for (frames = 0; !fine.Ready && frames < 200; frames++) fine.Advance(8);
         check("The fine samples of an excavated chunk are spread over more frames", fine.Ready && frames is > 12 and < 200);
         check("An excavated chunk sampled over frames builds the same chunk, byte for byte", Same(dug, fine));
+        var fineSpent = new TerrainMesh.Heights(dug, -1, -1);
+        for (frames = 0; !fineSpent.Ready && frames < 2000; frames++) fineSpent.Advance(8, 0);
+        check("An excavated chunk out of time every frame builds the same chunk, byte for byte",
+            fineSpent.Ready && Same(dug, fineSpent));
         check("Every vertex of an excavated chunk has the height and normal of the surface", OnSurface(dug, fine));
     }
 

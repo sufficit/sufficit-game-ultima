@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using static Ultima.Terrain.TerrainSurface;
 
 namespace Ultima.Terrain;
@@ -32,6 +33,20 @@ internal static partial class TerrainMesh
         {
             if (_revision == surface.Revision && _row == Side) AdvanceFine(rows * Side);
             else AdvanceGrid(rows);
+        }
+
+        /// <summary>
+        /// The same, a row at a time, stopping early once the time is spent. At least one row is always taken, so a slow
+        /// machine still finishes.
+        /// </summary>
+        internal void Advance(int rows, double milliseconds)
+        {
+            var start = Stopwatch.GetTimestamp();
+            for (var taken = 0; taken < rows && !Ready; taken++)
+            {
+                Advance(1);
+                if (Stopwatch.GetElapsedTime(start).TotalMilliseconds >= milliseconds) break;
+            }
         }
 
         /// <summary>The whole grid. Fine samples still missing are taken when <see cref="Fine"/> asks for them.</summary>
