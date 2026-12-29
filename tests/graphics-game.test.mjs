@@ -261,6 +261,7 @@ test('the on-screen measurement reports each side of a frame, slowest GPU pass f
     const peaks = timingReport({ advancePeak: { player: 1, terrain: 98.4 }, chunkPeak: { surface: 12, material: 40.5 }, passes: {} });
     assert.match(peaks, /Maior quadro recente por etapa do jogo, ms: terreno 98\.4, jogador 1\.0/);
     assert.match(peaks, /ao montar um bloco de chão, ms: pintura 40\.5, relevo 12\.0/);
+    assert.match(timingReport({ terrainPeak: { heights: 2, colours: 31.5 }, passes: {} }), /por etapa do terreno, ms: cores 31\.5, alturas 2\.0/);
     const paused = timingReport({ coverPeak: { near: 5, lawn: 654.8 }, coverPeakCollections: { near: 0, lawn: 2 }, passes: {} });
     assert.match(paused, /por camada de grama, ms: gramado 654\.8 \(limpezas de memória: 2\), perto 5\.0$/m);
     assert.match(timingReport({ grassEmpty: 0, grassPending: true, passes: {} }), /0 blocos vazios, faltam blocos \| posição n\/d, n\/d/);

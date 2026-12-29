@@ -95,7 +95,10 @@ internal sealed partial class GraphicsGameScene
         if (_interior is null)
         {
             // A chunk still being painted keeps its raster; without one, the frame built a whole chunk.
+            _terrainParts.Begin();
             var builtChunk = StreamTerrain() && _raster is null;
+            _terrainParts.Mark(TerrainBuild);
+            _terrainParts.End();
             _frameParts.Mark(PartTerrain);
             if (Has(GraphicsFeatures.Grass)) StreamGrass(hold: builtChunk);
             _frameParts.Mark(PartGrass);

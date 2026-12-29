@@ -197,6 +197,7 @@ internal sealed partial class GraphicsGameScene
         // Removing entries keeps a dictionary's enumeration valid, so the frame needs no copy of the keys.
         foreach (var (key, _) in _chunks)
             if (Math.Max(Math.Abs(key.X - centreX), Math.Abs(key.Z - centreZ)) > ChunkView + 1) RemoveChunk(key);
+        _terrainParts.Mark(TerrainWindow);
 
         // An edited chunk keeps its old mesh until the new one is built, so the ground never has a hole in it
         // (a click or a camera ray in that frame still meets terrain).
@@ -267,6 +268,7 @@ internal sealed partial class GraphicsGameScene
         _raster = new(_world.Ground.Palette, chunk.X, chunk.Z, PaletteTexels, PaletteGutter, _groundTiles is not null);
         _heights = new(_world.Ground.Surface, chunk.X, chunk.Z);
         _blend = null;
+        _terrainParts.Mark(TerrainStart);
     }
 
     // One frame of the chunk being painted: its heights first, then its colours and last the
@@ -276,18 +278,24 @@ internal sealed partial class GraphicsGameScene
         if (_heights is { Ready: false })
         {
             _heights.Advance(HeightRows);
+            _terrainParts.Mark(TerrainHeights);
             return null;
         }
-        if (!_raster!.Advance(RasterRows)) return null;
+        var coloured = _raster!.Advance(RasterRows);
+        _terrainParts.Mark(TerrainColours);
+        if (!coloured) return null;
         var planes = _raster.Data;
         if (_groundTiles is { } tiles)
         {
             if (_blend is null)
             {
                 _blend = new(planes, PaletteTexels + 2 * PaletteGutter, tiles.Length > 2, HasGrain(planes));
+                _terrainParts.Mark(TerrainBlend);
                 return null;
             }
-            if (!_blend.Advance(BlendRows)) return null;
+            var blended = _blend.Advance(BlendRows);
+            _terrainParts.Mark(TerrainBlend);
+            if (!blended) return null;
         }
         var painted = new PaintedChunk(planes, _blend);
         _raster = null;
@@ -310,6 +318,10 @@ internal sealed partial class GraphicsGameScene
         _chunkParts.Mark(ChunkGrass);
         _chunkParts.End();
     }
+
+    // What a frame spends on the ground, chunk built or not; the frame loop begins it, marks the build and ends it.
+    private readonly WorldFrameParts _terrainParts = new("window", "start", "heights", "colours", "blend", "build");
+    private const int TerrainWindow = 0, TerrainStart = 1, TerrainHeights = 2, TerrainColours = 3, TerrainBlend = 4, TerrainBuild = 5;
 
     // What the frame that builds a chunk spends, for the measurement panel; the caller marks the grass and ends it.
     private readonly WorldFrameParts _chunkParts = new("surface", "material", "mesh", "excavation", "grass");
