@@ -14,6 +14,7 @@ internal sealed class GraphicsCollision(IPage page)
     internal async Task RunAsync()
     {
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         await page.GotoAsync(GameUrl());
         var build = await CheckBuildAsync(page);
         await WaitAsync(async () => await ReadAsync<string?>(page,
