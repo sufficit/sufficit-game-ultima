@@ -148,6 +148,8 @@ internal static class CameraAndSceneryChecks
         Check("Deep garden cut exposes iron, copper and level groundwater", features.Any(row => row[0] == 2)
             && features.Any(row => row[0] == 3) && features.Any(row => row[0] == 0 && row[2] == TerrainPalette.GardenWaterLevel));
         Check("Reloading geological features preserves placement", deep.SequenceEqual(geology.ExcavationFeatures(0, 0)));
+        Check("Geological features read from the sampled chunk are the same", deep.SequenceEqual(
+            geology.ExcavationFeatures(0, 0, new TerrainMesh.Heights(cutSurface, 0, 0).Complete())));
         cutSurface.SetEdits([]);
         Check("Undoing the excavation removes deposits and water", geology.ExcavationFeatures(0, 0).Length == 0);
 

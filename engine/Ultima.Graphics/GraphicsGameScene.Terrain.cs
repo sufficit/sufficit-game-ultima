@@ -318,13 +318,15 @@ internal sealed partial class GraphicsGameScene
     private Mesh BuildChunkMesh(int cx, int cz, PaintedChunk? painted, TerrainMesh.Heights? heights = null)
     {
         _chunkParts.Begin();
+        // The mesh and the excavation read the same grid. A tunnel's mesh samples its own.
+        if (!_world.Ground.HasTunnel(cx, cz)) heights ??= new(_world.Ground.Surface, cx, cz);
         var bytes = _world.Ground.BuildChunk(cx, cz, heights);
         _chunkParts.Mark(ChunkSurface);
         var material = ChunkMaterial(cx, cz, painted);
         _chunkParts.Mark(ChunkPaint);
         var mesh = ChunkMesh(bytes, material, $"ground-{cx}-{cz}");
         _chunkParts.Mark(ChunkGeometry);
-        AddExcavation(mesh, cx, cz);
+        AddExcavation(mesh, cx, cz, heights?.Complete());
         _chunkParts.Mark(ChunkDigging);
         return mesh;
     }
