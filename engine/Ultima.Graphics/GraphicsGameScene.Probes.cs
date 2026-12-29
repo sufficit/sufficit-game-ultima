@@ -44,6 +44,13 @@ internal sealed partial class GraphicsGameScene
                 return SkeletonProbe(args);
             case "step":
                 return StepProbe(Argument(0));
+            case "balance.state":
+                return BalanceState();
+            case "balance.setProfile":
+                return args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && args[0].ValueKind == JsonValueKind.String &&
+                    _playerSession.SetBalanceProfile(args[0].GetString()) ? "true" : "false";
+            case "balance.impulse":
+                return _playerSession.PushBalance(Argument(0), Argument(1)) ? "true" : "false";
             case "cameraState":
                 return $"{{\"alpha\":{N(_camera.Alpha)},\"beta\":{N(_camera.Beta)},\"radius\":{N(_renderer?.Camera.Radius ?? _camera.Radius)},\"zoom\":{N(_camera.Radius)},\"view\":{View}}}";
             case "build.state":

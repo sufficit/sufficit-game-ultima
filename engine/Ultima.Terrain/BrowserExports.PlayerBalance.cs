@@ -1,4 +1,3 @@
-using System.Numerics;
 using System.Runtime.InteropServices.JavaScript;
 
 namespace Ultima.Terrain;
@@ -8,28 +7,10 @@ internal static partial class BrowserExports
     private static readonly double[] BalanceSnapshot = new double[11];
 
     [JSExport]
-    internal static bool SetPlayerBalanceProfile(string profile)
-    {
-        switch (profile)
-        {
-            case "normal": _player.Balance.Mode = PlayerBalance.Profile.Normal; return true;
-            case "drunk": _player.Balance.Mode = PlayerBalance.Profile.Drunk; return true;
-            case "focused": _player.Balance.Mode = PlayerBalance.Profile.Focused; return true;
-            default: return false;
-        }
-    }
+    internal static bool SetPlayerBalanceProfile(string profile) => _player.SetBalanceProfile(profile);
 
     [JSExport]
-    internal static bool ApplyPlayerBalanceImpulse(double lateral, double forward)
-    {
-        if (!_player.Movement.NaturalGait || !double.IsFinite(lateral) || !double.IsFinite(forward) ||
-            _player.Posture.Target is not (PlayerPosture.Kind.Standing or PlayerPosture.Kind.Crouching)) return false;
-        var impulse = new Vector2((float)Math.Clamp(lateral, -350, 350), (float)Math.Clamp(forward, -350, 350));
-        var magnitude = impulse.Length();
-        if (magnitude > 350) impulse *= 350 / magnitude;
-        _player.Balance.Impulse(impulse, _player.Body.Mass, Math.Max(.32, _player.Balance.Center.Y > 0 ? _player.Balance.Center.Y : _player.Body.HipHeight));
-        return true;
-    }
+    internal static bool ApplyPlayerBalanceImpulse(double lateral, double forward) => _player.PushBalance(lateral, forward);
 
     [JSExport]
     internal static double[] GetPlayerBalance()
