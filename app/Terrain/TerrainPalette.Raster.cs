@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Ultima.Terrain;
 
 internal sealed partial class TerrainPalette
@@ -22,6 +24,18 @@ internal sealed partial class TerrainPalette
             palette.PaintRows(Data, cx, cz, samples, gutter, detailed, _paints, _row, last);
             _row = last;
             return _row == _side;
+        }
+
+        // The same, stopping early once the time is spent. Paints at least one row, so it always ends.
+        internal bool Advance(int rows, double milliseconds)
+        {
+            var start = Stopwatch.GetTimestamp();
+            for (var painted = 0; painted < rows; painted++)
+            {
+                if (Advance(1)) return true;
+                if (Stopwatch.GetElapsedTime(start).TotalMilliseconds >= milliseconds) break;
+            }
+            return false;
         }
     }
 }

@@ -281,7 +281,7 @@ internal sealed partial class GraphicsGameScene
             _terrainParts.Mark(TerrainHeights);
             return null;
         }
-        var coloured = _raster!.Advance(RasterRows);
+        var coloured = _raster!.Advance(RasterRows, RasterMilliseconds);
         _terrainParts.Mark(TerrainColours);
         if (!coloured) return null;
         var planes = _raster.Data;
@@ -343,9 +343,11 @@ internal sealed partial class GraphicsGameScene
         return mesh;
     }
 
-    // The chunk being painted; an edit of the ground discards it. 136 rows take 23 frames.
+    // The chunk being painted; an edit of the ground discards it. 136 rows take 17 frames
+    // where they are cheap; a frame stops at the time limit where they are not, or on a slow machine.
     private TerrainPalette.Raster? _raster;
-    private const int RasterRows = 6;
+    private const int RasterRows = 8;
+    private const double RasterMilliseconds = 4;
     // The tile weights of the chunk being painted, started once its raster is complete: 136 rows take eight frames.
     private TerrainGroundBlend? _blend;
     private const int BlendRows = 17;

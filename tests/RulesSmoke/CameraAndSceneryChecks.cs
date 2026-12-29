@@ -166,6 +166,14 @@ internal static class CameraAndSceneryChecks
         var slices = 1;
         while (!sliced.Advance(17)) slices++;
         Check("a paleta pintada em partes é igual à pintada de uma vez", slices == 8 && sliced.Data.SequenceEqual(rightPalette));
+        var hurried = new TerrainPalette.Raster(palette, 1, 0, 128, 4, detailed: true);
+        slices = 1;
+        while (!hurried.Advance(8, 0)) slices++;
+        Check("A raster out of time still paints one row per frame", slices == 136 && hurried.Data.SequenceEqual(rightPalette));
+        var unhurried = new TerrainPalette.Raster(palette, 1, 0, 128, 4, detailed: true);
+        slices = 1;
+        while (!unhurried.Advance(8, double.PositiveInfinity)) slices++;
+        Check("A raster with time to spare paints every row asked for", slices == 17 && unhurried.Data.SequenceEqual(rightPalette));
         const int paletteSide = 136;
         const int row = paletteSide * 4;
         var edgeMatches = true;
