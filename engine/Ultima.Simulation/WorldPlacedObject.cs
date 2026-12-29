@@ -7,7 +7,7 @@ namespace Ultima.Terrain;
 /// touches the ground, at scale 1; an object with a height of its own does not follow the ground.
 /// </summary>
 internal sealed class WorldPlacedObject(string asset, Vector3 translation, Quaternion rotation, Vector3 scale,
-    bool ownHeight, double foot, Func<ObstacleShape> readShape)
+    bool ownHeight, double foot, Func<ObstacleShape?> readShape)
 {
     internal string Asset { get; } = asset;
     internal Vector3 Translation { get; private set; } = translation;

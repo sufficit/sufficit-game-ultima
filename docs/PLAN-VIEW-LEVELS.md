@@ -37,8 +37,9 @@ one room.
   (`WorldPlacedObjects`), and `Ultima.Assets` turns a model file into its
   [collision shape](activities/202612292108-model-shapes.md) without a view and
   [loads the model files](activities/202612292123-model-library.md) (`WorldModelLibrary`), which also gives
-  [scattered models their shape](activities/202612292130-scatter-shapes.md). The 3D scene still decides when to load
-  them and asks for the shapes of placed objects and generated models, so collision still starts from that view.
+  [scattered models](activities/202612292130-scatter-shapes.md) and
+  [placed objects](activities/202612292137-placed-shapes.md) their shape. The 3D scene still decides when to load them
+  and asks for the shapes of lanterns and generated models, so collision still starts from that view.
 
 ## Steps
 
