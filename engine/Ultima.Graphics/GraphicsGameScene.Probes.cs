@@ -126,6 +126,8 @@ internal sealed partial class GraphicsGameScene
                     return name.StartsWith("place-", StringComparison.Ordinal) && _placements.TryGetValue(name[6..], out var placed)
                         ? placed.Visible ? "true" : "false" : "null";
                 }
+            case "placement":
+                return PlacementProbe(args);
             case "projectNode":
                 // A placement's screen position, with the height as alt.
                 {

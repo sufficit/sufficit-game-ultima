@@ -96,7 +96,7 @@ internal static partial class Garden
         var lit = await MapAsync(page);
         var lampIds = lit.Placements.Where(p => p.Asset == "prop.lantern").Select(p => p.Uid).ToArray();
         Check(lampIds.Length == 2, "The fixture placed two lanterns in the map.");
-        await WaitAsync(() => RenderAsync<bool>(page, """
+        await WaitAsync(() => GraphicsRenderer ? LanternsLitAsync(page, lampIds) : RenderAsync<bool>(page, """
             ids => {
                 const scene = BABYLON.EngineStore.LastCreatedScene;
                 const lights = scene.lights.filter(light => light.name.startsWith('garden-light-') && light.isEnabled());
@@ -110,7 +110,7 @@ internal static partial class Garden
         await ApplyModelToolAsync("prop.lantern", "poleHeight", "add", 1);
         await ApplyModelToolAsync("prop.lantern", "lightLumens", "set", 280);
         await ApplyModelToolAsync("prop.lantern", "lightRgb", "set", "#2355FF");
-        await WaitAsync(() => RenderAsync<bool>(page, """
+        await WaitAsync(() => GraphicsRenderer ? LanternsCustomizedAsync(page, lampIds) : RenderAsync<bool>(page, """
             ids => {
                 const scene = BABYLON.EngineStore.LastCreatedScene;
                 const lights = scene.lights.filter(light => light.name.startsWith('garden-light-') && light.isEnabled());
@@ -147,7 +147,7 @@ internal static partial class Garden
         var previous = lit.Placements.Select(p => p.Uid).ToHashSet(StringComparer.Ordinal);
         var lantern = edited.Placements.Single(p => p.Asset == "prop.lantern" && !previous.Contains(p.Uid));
         var flowers = edited.Placements.Single(p => p.Asset == "flora.flowers" && !previous.Contains(p.Uid));
-        await WaitAsync(async () => await RenderAsync<bool>(page, """
+        await WaitAsync(() => GraphicsRenderer ? PlanDrawnAsync(page, lantern.Uid, flowers.Uid) : RenderAsync<bool>(page, """
             ([lamp, flowers]) => {
                 const scene = BABYLON.EngineStore.LastCreatedScene;
                 return scene.getMeshByName('place-' + lamp)?.isVisible === true &&
@@ -166,7 +166,7 @@ internal static partial class Garden
             }
             """);
         await ApplyModelToolAsync("flora.pine", "heightM", "set", 9);
-        await WaitAsync(() => RenderAsync<bool>(page, """
+        await WaitAsync(() => GraphicsRenderer ? PlantsCustomizedAsync(page, treeId, flowers.Uid) : RenderAsync<bool>(page, """
             ([tree,flowers]) => {
                 const scene = BABYLON.EngineStore.LastCreatedScene;
                 const pine = scene.getMeshByName('place-' + tree);
@@ -209,7 +209,7 @@ internal static partial class Garden
         await page.Locator(".ultima-dialog__line").GetByText(appliedReceipt, new() { Exact = true }).WaitForAsync();
         var changed = (await MapAsync(page)).Placements.Single(p => p.Uid == fern.Uid);
         Check(changed.Parameters is { ScaleY: 2, RotationY: 1.2 }, "o plano alterou os parâmetros da mesma samambaia");
-        await WaitAsync(() => RenderAsync<bool>(page, """
+        await WaitAsync(() => GraphicsRenderer ? FernsCoexistAsync(page, fern.Uid, original.Uid) : RenderAsync<bool>(page, """
             ([uid, defaultUid]) => {
                 const scene = BABYLON.EngineStore.LastCreatedScene;
                 const mesh = scene.getMeshByName('place-' + uid);
