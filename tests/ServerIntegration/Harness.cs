@@ -38,6 +38,7 @@ sealed class Harness(string server) : IDisposable
         start.Environment["ASPNETCORE_URLS"] = "http://127.0.0.1:0";
         start.Environment["ULTIMA_DATA_DIR"] = dataDir;
         start.Environment["MESHY_API_KEY"] = "";
+        start.Environment["ULTIMA_BASE_GARDEN"] = "off";
         foreach (var (key, value) in settings ?? []) start.Environment[key] = value;
 
         var output = new StringBuilder();

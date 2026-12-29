@@ -9,6 +9,7 @@ internal sealed partial class GraphicsGameScene
     // Painted water: one translucent disc per water brush, 12 cm above the ground, with the engine's ripple normal
     // map repeating every three metres, as the Babylon.js game draws it (game-water.js). The current of the
     // ground's slope scrolls the ripples.
+    // A water paint with its own height above the ground (dh), as in an excavated pond, uses that instead.
     private const double WaterLift = .12, WaterPeriod = 3;
     private const int WaterSides = 24, WaterTextureSize = 128;
     private readonly Dictionary<string, Node> _water = new(StringComparer.Ordinal);
@@ -30,7 +31,7 @@ internal sealed partial class GraphicsGameScene
             var id = op.ResourceId("water");
             remaining.Remove(id);
             if (!_water.TryGetValue(id, out var node)) node = _water[id] = Scene.Add(WaterDisc(id, (float)radius));
-            node.Translation = ToGraphics(x, GroundHeight(x, z) + WaterLift, z);
+            node.Translation = ToGraphics(x, GroundHeight(x, z) + (double.IsFinite(op.Dh) ? op.Dh : WaterLift), z);
             _waterOps[node] = op;
             var current = WorldWaterFlow.At(_world.Ground.Surface, x, z, radius);
             if (current == (0, 0)) _waterCurrents.Remove(node);

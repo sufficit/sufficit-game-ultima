@@ -211,7 +211,7 @@ internal static class GuardianLiveModels
     private static ILocator Button(ILocator root, string name) =>
         root.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
 
-    private static Uri Loopback(string key) =>
+    internal static Uri Loopback(string key) =>
         Uri.TryCreate(Environment.GetEnvironmentVariable(key), UriKind.Absolute, out var uri) && uri.IsLoopback
             ? uri : throw new InvalidOperationException($"{key} must be a loopback URL.");
 }

@@ -24,7 +24,8 @@ sealed partial class GameWorld
     /// <summary>IDs do catálogo dinâmico para validar colocações e informar a Guardiã.</summary>
     public Func<IReadOnlyList<string>>? ImportedAssetIds { get; set; }
 
-    bool AssetAllowed(string id) => BuiltinAssets.Contains(id) || (ImportedAssetIds?.Invoke().Contains(id, StringComparer.Ordinal) ?? false);
+    bool AssetAllowed(string id) => BuiltinAssets.Contains(id) || BaseGardenPlants.Contains(id) || BaseGardenDecor.Contains(id) ||
+        (ImportedAssetIds?.Invoke().Contains(id, StringComparer.Ordinal) ?? false);
 
     static bool InEditBounds(double x, double z) => Math.Abs(x) <= EditBound && Math.Abs(z) <= EditBound;
 

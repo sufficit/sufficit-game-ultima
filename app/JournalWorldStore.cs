@@ -177,7 +177,7 @@ sealed class JournalWorldStore : IWorldStore
                             case "remove":
                                 st.Placements.RemoveAll(p => p.Uid == J.Str(change["uid"]));
                                 break;
-                            case "paint" or "sculpt":
+                            case "paint" or "sculpt" or "carve":
                                 st.SurfaceEdits.Add((JsonObject)change.DeepClone());
                                 break;
                         }

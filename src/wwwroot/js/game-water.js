@@ -40,7 +40,7 @@
                 fresnel.rightColor.set(.45, .62, .78);
                 material.emissiveFresnelParameters = fresnel;
                 disc.material = material;
-                disc.position.set(op.x, terrain.Height(op.x, op.z) + .12, op.z);
+                disc.position.set(op.x, terrain.Height(op.x, op.z) + (op.dh ?? .12), op.z);
                 track(disc, id, 'material.water', false, { x: op.x, z: op.z, r: op.r });
                 return { disc, texture, current: [0, 0] };
             }
@@ -57,7 +57,7 @@
                             entry = add(op, id);
                             surfaces.set(id, entry);
                         }
-                        entry.disc.position.y = terrain.Height(op.x, op.z) + .12;
+                        entry.disc.position.y = terrain.Height(op.x, op.z) + (op.dh ?? .12);
                         entry.current = terrain.WaterCurrent(op.x, op.z, op.r);
                     }
                     for (const id of remaining) {

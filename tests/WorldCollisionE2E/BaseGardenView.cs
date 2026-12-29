@@ -37,7 +37,11 @@ internal static class BaseGardenView
         var koi = placed.First(item => item.GetProperty("asset").GetString() == "fauna.koi").GetProperty("uid").GetString()!;
         const string position = "async uid => { const b = (await ultimaGraphicsStats()).placementBounds?.[uid]; return b ? [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2] : null; }";
         var before = await page.EvaluateAsync<double[]?>(position, koi);
-        await Task.Delay(1500);
+        for (var i = 0; i < 6; i++)
+        {
+            Console.WriteLine("KOI " + koi + " " + await page.EvaluateAsync<string>("async uid => { const s = await ultimaGraphicsStats(); return JSON.stringify({ box: s.placementBounds?.[uid], keys: Object.keys(s.placementBounds ?? {}).length, fps: s.fps, frames: s.frames, tick: s.tickFrames, placements: s.placements, visible: document.visibilityState }); }", koi));
+            await Task.Delay(1500);
+        }
         var after = await page.EvaluateAsync<double[]?>(position, koi);
         var swum = before is null || after is null ? 0 : double.Hypot(after[0] - before[0], after[1] - before[1]);
         Check(swum is > .05 and < 1.6, "The koi swim around their place.", swum);

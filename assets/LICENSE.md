@@ -27,8 +27,8 @@ que não conferem com o hash do catálogo.
 
 ## Models authored in this repository with Sculta
 
-`glb/prop.barrel.glb` is original work, exported from `sculta/prop.barrel.sculta`.
-It uses no third-party model. See [the Sculta guide](../docs/USAGE-SCULTA.md).
+Each `glb/<id>.glb` with a matching `sculta/<id>.sculta` is original work exported from that source:
+the barrel and the models of the base garden. They use no third-party model. See [the Sculta guide](../docs/USAGE-SCULTA.md).
 
 ## src/wwwroot/js/vendor/babylonjs.loaders-9.36.0.min.js
 

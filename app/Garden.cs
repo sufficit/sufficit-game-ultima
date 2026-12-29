@@ -6,8 +6,8 @@ namespace Ultima.Server;
 sealed partial class GameWorld
 {
     internal const string GardenRoute = "/v1/game/garden";
-    static readonly string[] Plants = ["scenery.bush", "flora.flowers", "flora.mushroom", "flora.fern", "flora.pine", "scenery.grass2"];
-    static readonly string[] Decorations = ["prop.log", "prop.stump", "rock.boulder2", "prop.lantern"];
+    static readonly string[] Plants = ["scenery.bush", "flora.flowers", "flora.mushroom", "flora.fern", "flora.pine", "scenery.grass2", .. BaseGardenPlants];
+    static readonly string[] Decorations = ["prop.log", "prop.stump", "rock.boulder2", "prop.lantern", .. BaseGardenDecor];
     const int GardenActions = 24, GardenChanges = 96;
     const double GardenRadius = 40;
 

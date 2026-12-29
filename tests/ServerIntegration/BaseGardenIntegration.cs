@@ -21,7 +21,7 @@ internal static class BaseGardenIntegration
             var asset = Str(item["asset"]);
             Check(asset == "prop.lantern" || File.Exists(Path.Combine(root, "assets/glb", asset + ".glb")), "Every model is packaged.", asset);
             var inside = ponds.Any(pond => Distance(item, pond) < Num(pond["r"]));
-            Check(inside == asset is "fauna.koi" or "flora.lotus", "Only koi and lotus are in the water.", item);
+            Check(inside == (asset is "fauna.koi" or "flora.lotus"), "Only koi and lotus are in the water.", item);
             Check(double.Hypot(Num(item["x"]), Num(item["z"]) + 14) <= 40, "Everything is inside the garden the Guardian edits.", item);
             // A koi swims 0.75 m around its place.
             if (asset == "fauna.koi")

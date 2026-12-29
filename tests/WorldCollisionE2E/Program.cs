@@ -193,6 +193,9 @@ try
         case "guardian-live-models":
             await GuardianLiveModels.RunAsync(browser);
             break;
+        case "base-garden":
+            await BaseGardenView.RunAsync(browser);
+            break;
         case "hosted-guardian":
             await HostedGuardian.RunAsync(browser);
             break;
