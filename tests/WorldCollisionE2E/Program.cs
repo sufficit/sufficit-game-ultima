@@ -41,7 +41,8 @@ try
             {
                 ViewportSize = new() { Width = int.Parse(size[0]), Height = int.Parse(size[1]) }
             });
-            await new WorldCollision(page).RunAsync();
+            if (GraphicsRenderer) await new GraphicsCollision(page).RunAsync();
+            else await new WorldCollision(page).RunAsync();
             break;
         case "outfit-posture":
             await PlayerOutfitPosture.RunAsync(browser);
