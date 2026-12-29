@@ -4,9 +4,10 @@ using Ultima.Terrain;
 namespace Ultima.Server;
 
 /// <summary>
-/// The garden a new world starts with: medieval stone and oriental roofs, ponds with koi, fruit trees, animals and
-/// lanterns. It is written once to the journal as ordinary edits, so players and the Guardian can change all of it.
-/// A world that already has any change is left as it is. ULTIMA_BASE_GARDEN=off starts an empty world.
+/// The garden a new world starts with: a cleared lawn with one gate, one path to a pagoda, two ponds with koi, fruit
+/// trees, a few animals and stone lanterns. It is written once to the journal as ordinary edits, so players and the
+/// Guardian can change all of it. A world that already has any change is left as it is. ULTIMA_BASE_GARDEN=off starts
+/// an empty world.
 /// </summary>
 sealed partial class GameWorld
 {
@@ -17,7 +18,7 @@ sealed partial class GameWorld
 
     // Metres. The water stays below the lowest point of the shore.
     const double PondDepth = .6, PondWater = .45;
-    static readonly (double X, double Z, double R, int Koi)[] Ponds = [(9.5, -8, 4.2, 5), (-9.5, -17, 4, 4), (-9, 3, 3.4, 3)];
+    static readonly (double X, double Z, double R, int Koi)[] Ponds = [(9.5, -8, 4.2, 5), (-9.5, -17, 4, 4)];
 
     void SeedBaseGarden()
     {
@@ -43,18 +44,17 @@ sealed partial class GameWorld
         var surface = new TerrainSurface();
         List<JsonObject> changes = [];
         var uid = 0;
-        void Place(string asset, double x, double z, double rot = 0, double scale = 1, double y = 0, JsonObject? parameters = null)
+        void Place(string asset, double x, double z, double rot = 0, double scale = 1, double y = 0) => changes.Add(new JsonObject
         {
-            var op = new JsonObject
-            {
-                ["kind"] = "place", ["uid"] = "base" + uid++, ["asset"] = asset, ["x"] = J.R(x, 3), ["y"] = J.R(y, 3), ["z"] = J.R(z, 3),
-                ["rot"] = J.R(rot, 3), ["scale"] = J.R(scale, 3),
-            };
-            if (parameters is not null) op["parameters"] = parameters;
-            changes.Add(op);
-        }
-        void Lamp(double x, double z, double pole, double lumens) => Place("prop.lantern", x, z,
-            parameters: new JsonObject { ["poleHeight"] = pole, ["lightLumens"] = lumens, ["lightRgb"] = (double)0xffb866 });
+            ["kind"] = "place", ["uid"] = "base" + uid++, ["asset"] = asset, ["x"] = J.R(x, 3), ["y"] = J.R(y, 3), ["z"] = J.R(z, 3),
+            ["rot"] = J.R(rot, 3), ["scale"] = J.R(scale, 3),
+        });
+
+        // The lawn. "clear" hides the plants, logs and stones the engine scatters there, so only the garden is seen.
+        var lawn = GardenPaint(0, -12, 26, "grass");
+        lawn["clear"] = true;
+        changes.Add(lawn);
+        for (var z = 11d; z >= -25; z -= 1.5) changes.Add(GardenPaint(TerrainSurface.PathOffset(z), z, 1.6, "sand"));
 
         foreach (var (x, z, r, koi) in Ponds)
         {
@@ -65,7 +65,7 @@ sealed partial class GameWorld
                 shore = Math.Min(shore, surface.Height(x + cos * r, z + sin * r));
             }
             var floor = shore - PondDepth;
-            changes.Add(GardenPaint(x, z, r + 1, "sand"));
+            changes.Add(GardenPaint(x, z, r + .7, "sand"));
             changes.Add(new JsonObject { ["kind"] = "carve", ["x"] = x, ["z"] = z, ["r"] = r, ["y0"] = J.R(floor, 3), ["y1"] = J.R(floor + 12, 3) });
             var water = GardenPaint(x, z, r, "water");
             water["dh"] = PondWater;
@@ -78,55 +78,39 @@ sealed partial class GameWorld
             for (var i = 0; i < 3; i++)
             {
                 var (sin, cos) = Math.SinCos(.7 + i * Math.Tau / 3);
-                // The pads lie 13 to 15 cm above the model's base.
+                // The pads lie 13 to 16 cm above the model's base.
                 Place("flora.lotus", x + cos * r * .66, z + sin * r * .66, i * 1.9, 1, floor + PondWater - .11);
             }
-            for (var i = 0; i < 4; i++)
-            {
-                var (sin, cos) = Math.SinCos(.35 + i * Math.Tau / 4);
-                Place(i % 2 == 0 ? "prop.stone-lantern" : "rock.boulder2", x + cos * (r + .9), z + sin * (r + .9), i, i % 2 == 0 ? 1 : .45);
-            }
-            Lamp(x + r + 1.2, z, 1.6, 1200);
-            Lamp(x - r - 1.2, z, 1.6, 1200);
+            foreach (var angle in new[] { .8, 3.9 })
+                Place("prop.stone-lantern", x + Math.Cos(angle) * (r + .9), z + Math.Sin(angle) * (r + .9), angle);
         }
 
         // Random landmarks of the chunks under the garden would land on it: these edits mark the chunks as visited.
-        string[] chunks = ["-1,-2", "0,-2", "-1,-1", "0,-1", "-1,0", "0,0"];
         var surfaces = changes.Where(op => J.Str(op["kind"]) != "place").ToArray();
-        for (var i = 0; i < chunks.Length; i++) surfaces[i]["chk"] = chunks[i];
+        var marked = 0;
+        for (var cx = -1; cx <= 1; cx++)
+            for (var cz = -2; cz <= 1; cz++)
+                surfaces[marked++]["chk"] = cx + "," + cz;
 
-        // The gates span the path; only their piers block, 3.4 m apart.
-        foreach (var z in new[] { -22d, 7d })
-        {
-            var x = TerrainSurface.PathOffset(z);
-            Place("prop.moon-gate", x, z);
-            Place("prop.gate-pier", x - 1.7, z);
-            Place("prop.gate-pier", x + 1.7, z);
-        }
-        for (var i = 0; i < 9; i++)
-        {
-            var z = -27 + i * 4.2;
-            if (Math.Abs(z + 14) < 1.5) continue;
-            Lamp(TerrainSurface.PathOffset(z) + (i % 2 == 0 ? 2.6 : -2.6), z, 2.4, 2200);
-        }
+        // The gate spans the path; only its piers block, 3.4 m apart. The pagoda closes the path at the other end.
+        const double gateZ = 7, pagodaZ = -28;
+        var gateX = TerrainSurface.PathOffset(gateZ);
+        Place("prop.moon-gate", gateX, gateZ);
+        Place("prop.gate-pier", gateX - 1.7, gateZ);
+        Place("prop.gate-pier", gateX + 1.7, gateZ);
+        Place("prop.pagoda", TerrainSurface.PathOffset(pagodaZ), pagodaZ);
+        foreach (var (z, side) in new[] { (4d, -1), (4d, 1), (-1d, 1), (-6d, -1), (-11d, 1), (-16d, -1), (-21d, 1), (-25d, -1), (-25d, 1) })
+            Place("prop.stone-lantern", TerrainSurface.PathOffset(z) + side * 2.6, z);
 
-        foreach (var (x, z, rot, scale) in new[]
-                 { (5.5, -20d, .4, 1d), (9d, -18.5, 1.3, 1.1), (-6d, -8.5, 2.2, 1), (-10.5, -8, .9, 1.15), (6d, 2.5, 3, 1), (10d, .5, 4.1, 1.1) })
+        foreach (var (x, z, rot, scale) in new[] { (6.5, -17.5, .4, 1d), (12d, -18, 1.3, 1.1), (7.5, -23, 2.2, 1) })
             Place("flora.peach", x, z, rot, scale);
-        foreach (var (x, z, rot, scale) in new[]
-                 { (12.5, -21.5, .2, 1d), (-5.5, -24, 1.7, 1.05), (-14.5, -10.5, 2.6, 1.1), (13.5, 3.5, 3.5, 1), (4.8, 10.5, 5, .95) })
+        foreach (var (x, z, rot, scale) in new[] { (-6.5, -8, .2, 1d), (-12.5, -8.5, 1.7, 1.05), (-8, -1.5, 2.6, .95) })
             Place("flora.persimmon", x, z, rot, scale);
 
-        Place("prop.pagoda", 6.5, -26);
-        Place("prop.pagoda", -5, 9.5);
-        Place("fauna.crane", 5, -4.2, .8);
-        Place("fauna.crane", -4.9, -14.6, 2.4, .95);
-        Place("fauna.crane", -5.2, 5.4, 4);
-        Place("fauna.deer", 8, -22.5, 1.1);
-        Place("fauna.deer", 10.2, -24, 2.7, .85);
-        Place("fauna.deer", -8.2, -5.6, 5.2);
-        foreach (var (x, z) in new[] { (3.6, -9d), (-3.7, -10.5), (3.8, -17), (-3.6, -19.5), (3.5, 4), (-3.8, .5) })
-            Place("flora.flowers", x, z, x, 1.3);
+        Place("fauna.deer", 9.5, -20.5, 1.1);
+        Place("fauna.deer", -5, -4.5, 5.2, .9);
+        Place("fauna.crane", 4.5, -10, .8);
+        Place("fauna.crane", -4.7, -18, 2.4, .95);
         return changes;
     }
 }
