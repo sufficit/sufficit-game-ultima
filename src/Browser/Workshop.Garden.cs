@@ -38,6 +38,12 @@ public sealed partial class Workshop
                 ? "Oficina do jardim" : "IA do servidor";
             if (ReadReply(turn) is not { } serverReply)
                 return GuardianTurnResult.Retry("O jardim não confirmou o pedido. Confira o cenário antes de tentar novamente.", source);
+            if (turn.TryGetProperty("model", out var model) && model.ValueKind == JsonValueKind.Object)
+            {
+                var shape = ReadShapeProposal(model.TryGetProperty("asset", out _) ? ReshapeModelTool : CreateModelTool, model)
+                    with { CallId = turnId.ToString("N"), OperationId = turnId };
+                return new(shape.Preview, source, KeepDraft: true, Proposal: shape);
+            }
             if (turn.TryGetProperty("actions", out var actions) && actions.ValueKind == JsonValueKind.Array && actions.GetArrayLength() > 0)
             {
                 var proposal = new GardenModelProposal(turn.Clone(),

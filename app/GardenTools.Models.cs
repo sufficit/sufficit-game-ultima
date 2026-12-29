@@ -7,6 +7,21 @@ sealed partial class GameWorld
     /// <summary>Models the Guardian can reshape; null while the model workshop is not configured.</summary>
     public Func<JsonArray?>? EditableModels { get; set; }
 
+    /// <summary>Validates a proposed model without building it; returns the error code, or null when valid.</summary>
+    public Func<JsonObject, string?>? CheckModel { get; set; }
+
+    static string ModelPrompt(JsonArray editable) => """
+
+        Para criar um objeto que não existe no catálogo, ou mudar a forma de um modelo editável,
+        preencha model e deixe actions vazio. Proponha um modelo por vez.
+        - Criar: name e parts. O jogo coloca o objeto perto do jogador.
+        - Mudar uma medida: asset, dimension, operation (add ou set) e value em metros.
+        - Mudar a forma: asset e a lista completa em parts.
+        Cada peça tem shape, width, height, depth, color e, se preciso, x, y, z, material.
+        y é a altura da base da peça. O modelo inteiro tem no máximo 6 m em cada dimensão.
+        Modelos editáveis:
+        """ + " " + editable.ToJsonString(J.Opts);
+
     /// <summary>
     /// Checks access and applies a model edit once per operation id. A repeated id returns the first receipt.
     /// </summary>

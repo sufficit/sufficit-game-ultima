@@ -47,6 +47,12 @@ indica ausência de provedor. A API de diálogo usa o modo de IA do servidor
 O cliente pode usar a IA local quando o modelo na GPU ou CPU está pronto.
 O plano local usa a mesma rota de edição e as mesmas validações.
 
+Com a oficina de modelos configurada e `"preview": true`, a resposta do
+diálogo pode trazer `model` em vez de `actions`. É só uma proposta: após a
+confirmação do jogador, envie esse objeto como `arguments` a
+`/v1/game/garden/tools`, com `create_model` ou, se houver `asset`,
+`reshape_model`.
+
 ## Modelos que aceitam personalização
 
 A seção `models["*"]` do catálogo descreve o contrato comum para qualquer

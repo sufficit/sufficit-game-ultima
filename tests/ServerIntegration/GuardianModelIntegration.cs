@@ -8,7 +8,8 @@ using static Kit;
 /// </summary>
 internal static class GuardianModelIntegration
 {
-    private const string Tools = "/v1/game/garden/tools", Command = "/v1/game/command";
+    private const string Tools = "/v1/game/garden/tools", Command = "/v1/game/command", Dialog = "/v1/game/garden/dialog";
+    private const string HostedCreate = "crie um barril", HostedTaller = "deixe o barril 50 cm mais alto";
 
     internal static async Task RunAsync(Harness harness)
     {
@@ -31,6 +32,7 @@ internal static class GuardianModelIntegration
             return;
         }
 
+        await HostedAsync(harness, script);
         var dir = harness.TempDir();
         var settings = new Dictionary<string, string?> { ["ULTIMA_SCULTA_MCP"] = script };
         string id, sha;
@@ -81,6 +83,48 @@ internal static class GuardianModelIntegration
         var kept = Arr((await harness.Json(restarted.Url, Tools, token: back))["editableModels"]);
         Check(kept.Count == 1 && Num(kept[0]?["height"]) == 1.4, "The editable source survives a restart.", kept);
         Check(PlacedCount(await harness.Json(restarted.Url, "/v1/game/map"), id) == 1, "The placement survives a restart.");
+    }
+
+    // Answers of the simulated provider. The first creation is invalid, so the server must ask for a repair.
+    internal static JsonObject? HostedPlan(string said, JsonNode request)
+    {
+        if (said is not (HostedCreate or HostedTaller)) return null;
+        var prompt = Str(request["messages"]?[0]?["content"]);
+        var offered = request["tools"]?[0]?["function"]?["parameters"]?["properties"]?["model"] is not null;
+        Require(offered == prompt.Contains("Modelos editáveis:", StringComparison.Ordinal), "The model schema and its instructions go together.");
+        JsonObject model;
+        if (said == HostedTaller)
+        {
+            Require(prompt.Contains("guardian.barril", StringComparison.Ordinal), "The hosted model sees the editable model.");
+            model = new() { ["asset"] = "guardian.barril", ["dimension"] = "height", ["operation"] = "add", ["value"] = .5 };
+        }
+        else
+        {
+            var repaired = prompt.Contains("invalid_model_parts", StringComparison.Ordinal);
+            model = new() { ["name"] = "barril", ["parts"] = new JsonArray(Part("barrel", .7, repaired ? .9 : 90, 0, "#8B5A2B", "wood")) };
+        }
+        return new() { ["reply"] = "Proponho este barril.", ["actions"] = new JsonArray(), ["model"] = model };
+    }
+
+    private static async Task HostedAsync(Harness harness, string script)
+    {
+        using var provider = new Provider();
+        using var server = await harness.Boot(harness.TempDir(), new(provider.Settings) { ["ULTIMA_SCULTA_MCP"] = script });
+        var url = server.Url;
+        var token = await JoinAsync(harness, url, "Conversador", near: true);
+        await harness.Json(url, Dialog, new JsonObject { ["message"] = HostedCreate }, token, 422);
+
+        var proposal = await harness.Json(url, Dialog, new JsonObject { ["message"] = HostedCreate, ["preview"] = true }, token);
+        Check(Num(proposal["applied"]) == 0 && Num(proposal["model"]?["parts"]?[0]?["height"]) == .9,
+            "The hosted AI repairs and proposes a model.", proposal);
+        Check(PlacedCount(await harness.Json(url, "/v1/game/map"), "guardian.barril") == 0, "A proposal builds nothing.");
+        var made = await harness.Json(url, Tools, Request("create_model", Obj(proposal["model"])), token);
+        Check(Str(made["model"]?["asset"]) == "guardian.barril", "The confirmed proposal is built.", made["model"]);
+
+        var taller = await harness.Json(url, Dialog, new JsonObject { ["message"] = HostedTaller, ["preview"] = true }, token);
+        var reshaped = await harness.Json(url, Tools, Request("reshape_model", Obj(taller["model"])), token);
+        Check(Num(reshaped["model"]?["height"]) == 1.4, "The hosted AI makes the same model taller.", reshaped["model"]);
+        Check(provider.Failures.Length == 0, string.Join("; ", provider.Failures));
     }
 
     private static JsonObject Part(string shape, double width, double height, double y, string color, string material) => new()

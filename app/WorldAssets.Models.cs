@@ -52,6 +52,14 @@ sealed partial class WorldAssets
         finally { _modelGate.Release(); }
     }
 
+    /// <summary>Checks a proposal from the hosted AI with the same rules used when it is built.</summary>
+    public string? CheckModel(JsonObject arguments)
+    {
+        if (_sculta is null) return "model_workshop_unavailable";
+        var (_, error, _, recipe) = arguments.ContainsKey("asset") ? PlanReshape(arguments) : PlanCreation(arguments);
+        return recipe is null ? error : null;
+    }
+
     private (int, string, string, ModelRecipe?) PlanCreation(JsonObject arguments)
     {
         if (arguments.Any(entry => entry.Key is not ("name" or "parts")) || J.Str(arguments["name"]).Trim().Length == 0)

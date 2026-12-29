@@ -66,7 +66,8 @@ sealed partial class NpcChat(ILogger log)
         catch (System.Text.Json.JsonException) { return null; }
     }
 
-    public async Task<(int, JsonObject?)> GardenReplyAsync(string id, string ip, string prompt, string text, CancellationToken cancellation, bool externalHistory = false)
+    public async Task<(int, JsonObject?)> GardenReplyAsync(string id, string ip, string prompt, string text, CancellationToken cancellation, bool externalHistory = false,
+        bool models = false)
     {
         if (!ServerAiEnabled()) return (503, null);
         List<(char Who, string Line)> history;
@@ -80,7 +81,7 @@ sealed partial class NpcChat(ILogger log)
         foreach (var (who, line) in history)
             messages.Add(new JsonObject { ["role"] = who == 'p' ? "user" : "assistant", ["content"] = line });
         messages.Add(new JsonObject { ["role"] = "user", ["content"] = text });
-        var output = await CompleteAsync(messages, null, 0.2, "submit_garden_plan", cancellation);
+        var output = await CompleteAsync(messages, null, 0.2, "submit_garden_plan", cancellation, models);
         if (output is null) return (503, null);
         try
         {
@@ -109,7 +110,8 @@ sealed partial class NpcChat(ILogger log)
         }
     }
 
-    async Task<string?> CompleteAsync(JsonArray messages, int? maxTokens, double temperature, string tool, CancellationToken cancellation)
+    async Task<string?> CompleteAsync(JsonArray messages, int? maxTokens, double temperature, string tool, CancellationToken cancellation,
+        bool models = false)
     {
         if (!ServerAiEnabled()) return null;
         var url = (Environment.GetEnvironmentVariable("NPC_LLM_URL") ?? "").Trim();
@@ -122,6 +124,7 @@ sealed partial class NpcChat(ILogger log)
         {
             properties["actions"] = GardenActionListSchema();
             required.Add("actions");
+            if (models) properties["model"] = GardenModelSchema();
         }
         var body = new JsonObject
         {

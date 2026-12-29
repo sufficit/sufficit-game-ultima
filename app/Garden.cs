@@ -86,6 +86,10 @@ sealed partial class GameWorld
     {
         var text = J.Clean(data["message"], NpcChat.MaxMsg);
         if (text.Length == 0) return (400, J.Err("message_required"));
+        var preview = data["preview"] is JsonValue previewValue &&
+            previewValue.TryGetValue<bool>(out var requested) && requested;
+        // Building a model needs the player's confirmation, so it is offered only to clients that show previews.
+        var editable = preview ? EditableModels?.Invoke() : null;
         string prompt, id;
         lock (_lock)
         {
@@ -94,18 +98,31 @@ sealed partial class GameWorld
             if (Dist(ch, NpcX, NpcZ) > TalkRadius) return (409, J.Err("guardian_out_of_reach"));
             ch.Last = J.Now;
             prompt = GardenPrompt(ch);
+            if (editable is not null) prompt = ModelPrompt(editable) + "\n" + prompt;
             id = ch.Id;
         }
         var externalHistory = data["externalHistory"] is JsonValue owner && owner.TryGetValue<bool>(out var external) && external;
-        var preview = data["preview"] is JsonValue previewValue &&
-            previewValue.TryGetValue<bool>(out var requested) && requested;
-        var (status, plan) = await _chat.GardenReplyAsync(id, ip, prompt, text, cancellation, externalHistory);
+        var (status, plan) = await _chat.GardenReplyAsync(id, ip, prompt, text, cancellation, externalHistory, editable is not null);
         for (var attempt = 0; ; attempt++)
         {
             if (status != 200 || plan is null) return (status, plan ?? J.Err("ai_unavailable"));
             cancellation.ThrowIfCancellationRequested();
             var reply = J.Clean(plan["reply"], 340);
             if (plan["actions"] is not JsonArray actions || reply.Length == 0) return (422, J.Err("invalid_ai_response"));
+            if (plan["model"] is JsonObject { Count: > 0 } model)
+            {
+                var error = editable is null || CheckModel is null ? "model_workshop_unavailable"
+                    : actions.Count > 0 ? "model_requires_empty_actions" : CheckModel(model);
+                if (error is null)
+                {
+                    if (!externalHistory) _chat.RememberGardenReply(id, text, "Proposta aguardando confirmação: " + reply);
+                    return (200, new JsonObject { ["reply"] = reply, ["source"] = "llm", ["applied"] = 0, ["model"] = model.DeepClone() });
+                }
+                if (editable is null || attempt != 0) return (422, J.Err("invalid_ai_response"));
+                (status, plan) = await _chat.GardenReplyAsync(id, ip, prompt + "\nO jogo rejeitou a proposta anterior: " + error +
+                    ". Refaça o pedido original respeitando o formato de model.", text, cancellation, externalHistory, true);
+                continue;
+            }
             if (actions.Count == 0)
             {
                 if (!externalHistory) _chat.RememberGardenReply(id, text, reply);
@@ -118,7 +135,7 @@ sealed partial class GameWorld
                 if (attempt != 0) return (422, J.Err("invalid_ai_response"));
                 var repair = "\nO jogo rejeitou a proposta anterior: " + result.ToJsonString(J.Opts) +
                     ". Refaça o pedido original. Use apenas instâncias do tipo solicitado e parâmetros do contrato de cada modelo.";
-                (status, plan) = await _chat.GardenReplyAsync(id, ip, prompt + repair, text, cancellation, externalHistory);
+                (status, plan) = await _chat.GardenReplyAsync(id, ip, prompt + repair, text, cancellation, externalHistory, editable is not null);
                 continue;
             }
             if (editStatus != 200) return (editStatus, result);

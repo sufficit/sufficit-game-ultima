@@ -120,7 +120,8 @@ sealed class Provider : IDisposable
             }
             var content = said == "resposta ruim"
                 ? "JSON truncado"
-                : new JsonObject { ["reply"] = "Trilha, luz e flores.", ["actions"] = actions }.ToJsonString();
+                : (GuardianModelIntegration.HostedPlan(said, request!) ??
+                    new JsonObject { ["reply"] = "Trilha, luz e flores.", ["actions"] = actions }).ToJsonString();
             var message = said == "só texto" ? new JsonObject { ["content"] = content } : new JsonObject
             {
                 ["tool_calls"] = new JsonArray(new JsonObject
