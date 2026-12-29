@@ -15,6 +15,8 @@ internal sealed class WorldModelLibrary
     private readonly Dictionary<string, double> _registered = new(StringComparer.Ordinal);
     // How far each loaded model reaches where it touches the ground, at scale 1 (ModelPrototype.FootOf).
     private readonly Dictionary<Scene, double> _feet = [];
+    // The geometry of each loaded model, read once and shared by every copy.
+    private readonly Dictionary<Scene, ObstacleShape> _shapes = [];
     private Task<Dictionary<string, (string File, string Sha256)>>? _catalog;
 
     /// <summary>Reaches the site that serves the catalog; without it only registered models exist.</summary>
@@ -55,7 +57,11 @@ internal sealed class WorldModelLibrary
         var source = GltfReader.Read(bytes);
         if (!source.Traverse().Any(node => node.Mesh?.Primitives.Any(p => p.Positions.Length > 0) == true)) return default;
         var replaced = Loaded(id);
-        if (replaced is not null) _feet.Remove(replaced);
+        if (replaced is not null)
+        {
+            _feet.Remove(replaced);
+            _shapes.Remove(replaced);
+        }
         _models[id] = Task.FromResult<Scene?>(source);
         _registered[id] = size;
         return (true, replaced);
@@ -68,6 +74,15 @@ internal sealed class WorldModelLibrary
         if (!_feet.TryGetValue(source, out var foot))
             _feet[source] = foot = ModelPrototype.FootOf(ModelPrototype.Bake(source, Size(id), id));
         return foot;
+    }
+
+    /// <summary>The geometry of a loaded model at its world size, or null while its file has not arrived.</summary>
+    internal ObstacleShape? Shape(string id)
+    {
+        if (Loaded(id) is not { } source) return null;
+        if (!_shapes.TryGetValue(source, out var shape))
+            _shapes[source] = shape = GraphicsObstacleShape.From(ModelPrototype.Bake(source, Size(id), id));
+        return shape;
     }
 
     /// <summary>

@@ -107,8 +107,10 @@ internal sealed partial class GraphicsGameScene
     {
         var ownHeight = !_placementList.TryGetValue(uid, out var placement) ||
             placement["y"] is JsonValue value && value.TryGetValue<double>(out var y) && y != 0;
+        // The post of a lantern has a height of its own; every other object has the geometry of its model.
         _placed.Set(uid, new(asset, node.Translation, node.Rotation, node.Scale, ownHeight,
-            ownHeight ? 0 : PlacementFoot(asset), () => GraphicsObstacleShape.From(node)));
+            ownHeight ? 0 : PlacementFoot(asset),
+            () => asset == "prop.lantern" ? GraphicsObstacleShape.From(node) : _library.Shape(asset)));
         _placements[uid] = Scene.Add(node);
     }
 

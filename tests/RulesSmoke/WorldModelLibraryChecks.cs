@@ -42,9 +42,14 @@ internal static class WorldModelLibraryChecks
         check("A solid catalog model is scattered with its collision shape and its reach",
             library.Scattered(pine, "seed") is var (mesh, shape, foot) && mesh.Name == "seed" && shape is not null &&
             foot == library.Foot(pine));
+        check("Every placed copy shares the geometry of its model, equal to the scattered one",
+            library.Shape(pine) is { } geometry && ReferenceEquals(geometry, library.Shape(pine)) &&
+            library.Scattered(pine, pine) is var (_, scattered, _) && scattered is not null &&
+            geometry.WorldBounds(System.Numerics.Vector3.Zero, System.Numerics.Quaternion.Identity, System.Numerics.Vector3.One) ==
+            scattered.WorldBounds(System.Numerics.Vector3.Zero, System.Numerics.Quaternion.Identity, System.Numerics.Vector3.One));
         check("A file that does not match the signed catalog is refused",
             await library.LoadAsync(forged) is null && site.Requests["assets/forged.glb"] == 1 && library.Loaded(forged) is null);
-        check("A refused model is not scattered", library.Scattered(forged, forged) is null);
+        check("A refused model is not scattered", library.Scattered(forged, forged) is null && library.Shape(forged) is null);
         check("An unknown model is refused", await library.LoadAsync("flora.unknown") is null);
 
         check("A model received in the game cannot take a catalog id", !(await library.RegisterAsync(pine, bytes, 2)).Accepted);
@@ -55,10 +60,12 @@ internal static class WorldModelLibraryChecks
         var added = await library.RegisterAsync(workshop, bytes, .1);
         var small = library.Foot(workshop);
         var model = library.Loaded(workshop);
+        var before = library.Shape(workshop);
         var again = await library.RegisterAsync(workshop, bytes, .2);
         check("Registering a model again replaces it and its size", added is { Accepted: true, Replaced: null } && again.Accepted &&
             model is not null && ReferenceEquals(again.Replaced, model) && !ReferenceEquals(library.Loaded(workshop), model) &&
             library.Size(workshop) == .2 && small > 0 && Math.Abs(library.Foot(workshop) - 2 * small) < 1e-5);
+        check("A replaced model has new geometry", before is not null && library.Shape(workshop) is { } after && !ReferenceEquals(before, after));
         check("Copies of a model received in the game block as planted objects do",
             library.Scattered(workshop, workshop) is var (_, planted, _) &&
             planted is not null == WorldObstacleRules.Label(workshop, true) is not null);
