@@ -58,6 +58,14 @@ internal static class GuardianLiveModels
         {
             var page = await context.NewPageAsync();
             page.PageError += (_, error) => Console.WriteLine("page error: " + error);
+            page.Console += (_, message) =>
+            {
+                if (message.Type is "error" or "warning") Console.WriteLine($"console {message.Type}: {message.Text}");
+            };
+            page.Response += (_, response) =>
+            {
+                if (response.Status >= 400) Console.WriteLine($"HTTP {response.Status}: {response.Url}");
+            };
             await page.AddInitScriptAsync("""
                 document.addEventListener('DOMContentLoaded', () => {
                     game.aiCpu.status = () => ({ state: 'ready', modelKey: 'lfm350' });
