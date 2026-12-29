@@ -32,17 +32,17 @@ internal sealed partial class GraphicsGameScene
     {
         _ = LoadLawnAsync();
         foreach (var id in WorldSceneryPlan.Standard)
-            if (await AssetAsync(id) is { } source) Scene.Add(ScatterNode(source, id));
+            if (await AssetAsync(id) is not null && ScatterNode(id) is { } node) Scene.Add(node);
     }
 
-    private Node ScatterNode(Scene source, string id)
+    private Node? ScatterNode(string id)
     {
-        var mesh = ModelPrototype.Bake(source, WorldAssetCanon.Size(id), WorldSceneryPlan.SeedId(id));
+        if (_library.Scattered(id, WorldSceneryPlan.SeedId(id)) is not var (mesh, shape, foot)) return null;
         var node = new Node("scatter-" + id)
         {
             Mesh = mesh,
             Instances = Scatter("instances", WorldSceneryPlan.SeedId(id), WorldSceneryPlan.Settings(id), id, $"catalog:{WorldSceneryPlan.SeedId(id)}:", id,
-                WorldObstacleRules.IsSolid(id) ? GraphicsObstacleShape.From(mesh) : null, foot: ModelPrototype.FootOf(mesh)),
+                shape, foot: foot),
         };
         PrepareShrubs(id, node, mesh);
         RainSplashes.Register(mesh, _scatters[^1]);

@@ -39,8 +39,12 @@ internal static class WorldModelLibraryChecks
             site.Requests["assets/pine.glb"] == 1 && dressed.SequenceEqual([pine]));
         check("A loaded model has its catalog size and reaches the ground",
             library.Size(pine) == WorldAssetCanon.Size(pine) && library.Foot(pine) > 0);
+        check("A solid catalog model is scattered with its collision shape and its reach",
+            library.Scattered(pine, "seed") is var (mesh, shape, foot) && mesh.Name == "seed" && shape is not null &&
+            foot == library.Foot(pine));
         check("A file that does not match the signed catalog is refused",
             await library.LoadAsync(forged) is null && site.Requests["assets/forged.glb"] == 1 && library.Loaded(forged) is null);
+        check("A refused model is not scattered", library.Scattered(forged, forged) is null);
         check("An unknown model is refused", await library.LoadAsync("flora.unknown") is null);
 
         check("A model received in the game cannot take a catalog id", !(await library.RegisterAsync(pine, bytes, 2)).Accepted);
@@ -55,6 +59,9 @@ internal static class WorldModelLibraryChecks
         check("Registering a model again replaces it and its size", added is { Accepted: true, Replaced: null } && again.Accepted &&
             model is not null && ReferenceEquals(again.Replaced, model) && !ReferenceEquals(library.Loaded(workshop), model) &&
             library.Size(workshop) == .2 && small > 0 && Math.Abs(library.Foot(workshop) - 2 * small) < 1e-5);
+        check("Copies of a model received in the game block as planted objects do",
+            library.Scattered(workshop, workshop) is var (_, planted, _) &&
+            planted is not null == WorldObstacleRules.Label(workshop, true) is not null);
         check("Only models that arrived are listed as loaded",
             library.LoadedIds.Order(StringComparer.Ordinal).SequenceEqual([pine, workshop]) && library.Pending == 0);
     }

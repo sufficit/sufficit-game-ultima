@@ -70,6 +70,19 @@ internal sealed class WorldModelLibrary
         return foot;
     }
 
+    /// <summary>
+    /// A loaded model ready to be scattered: one mesh at its world size, what blocks the player and its reach on the
+    /// ground; null while its file has not arrived. Copies of a registered model block as planted objects do.
+    /// </summary>
+    internal (Mesh Mesh, ObstacleShape? Shape, double Foot)? Scattered(string id, string name)
+    {
+        if (Loaded(id) is not { } source) return null;
+        var mesh = ModelPrototype.Bake(source, Size(id), name);
+        if (!_feet.TryGetValue(source, out var foot)) _feet[source] = foot = ModelPrototype.FootOf(mesh);
+        var blocks = IsRegistered(id) ? WorldObstacleRules.Label(id, true) is not null : WorldObstacleRules.IsSolid(id);
+        return (mesh, blocks ? GraphicsObstacleShape.From(mesh) : null, foot);
+    }
+
     private async Task<Scene?> ReadAsync(string id)
     {
         if (Http is not { } http) return null;

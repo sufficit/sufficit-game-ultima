@@ -36,8 +36,9 @@ one room.
 - The engine holds the scattered copies (`WorldScatterSet`) and the [objects placed on the map](activities/202612292050-placed-objects.md)
   (`WorldPlacedObjects`), and `Ultima.Assets` turns a model file into its
   [collision shape](activities/202612292108-model-shapes.md) without a view and
-  [loads the model files](activities/202612292123-model-library.md) (`WorldModelLibrary`). The 3D scene still decides
-  when to load them and asks for the shapes, so collision still starts from that view.
+  [loads the model files](activities/202612292123-model-library.md) (`WorldModelLibrary`), which also gives
+  [scattered models their shape](activities/202612292130-scatter-shapes.md). The 3D scene still decides when to load
+  them and asks for the shapes of placed objects and generated models, so collision still starts from that view.
 
 ## Steps
 
