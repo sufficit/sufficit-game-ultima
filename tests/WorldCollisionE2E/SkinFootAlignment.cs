@@ -117,12 +117,13 @@ internal static partial class SkinFootAlignment
         }
 
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         await page.GotoAsync(GameUrl(forceWebGl: !GraphicsRenderer) + "&avatar=innerscene");
         var build = await CheckBuildAsync(page);
         await WaitAsync(async () => await ReadAsync<string?>(page,
             "async () => (await globalThis.game?.models?.status())?.skinPreview") == "ready", "The Innerscene skin did not load.");
         await WaitAsync(async () => await ReadAsync<bool>(page, """
-            async () => (await game.models.status()).loaded.some(name => name.startsWith('character.villager v'))
+            async () => (await game.models.status()).loaded.some(name => name === 'character.villager' || name.startsWith('character.villager v'))
             """), "The procedural player model did not load.");
         Check(await page.EvaluateAsync<string>("() => game.mode") == Mode, "Expected renderer mode", Mode);
         Check(GraphicsRenderer || await RenderAsync<bool>(page, """

@@ -61,6 +61,7 @@ internal static partial class PlayerOutfitPosture
             """);
         var page = await context.NewPageAsync();
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         await page.GotoAsync(GameUrl(forceWebGl: !GraphicsRenderer));
         var build = await CheckBuildAsync(page);
         var outfit = await WaitForOutfitAsync(page);
