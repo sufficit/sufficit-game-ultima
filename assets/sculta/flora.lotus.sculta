@@ -1,8 +1,18 @@
-# Floating lotus: three pads and one flower, about 1 m wide. Metres, Z up.
-pad_a = cyl(0.30, 0.02, segs=20, at=(0,0,0), z0=0.13) | mat("pad", color=(0.13,0.36,0.16), roughness=0.7)
-pad_b = cyl(0.22, 0.02, segs=20, at=(0.46,0.22,0), z0=0.13) | mat("pad", color=(0.16,0.40,0.18), roughness=0.7)
-pad_c = cyl(0.19, 0.02, segs=20, at=(-0.18,0.46,0), z0=0.13) | mat("pad", color=(0.13,0.36,0.16), roughness=0.7)
-stem = cyl(0.02, 0.15, segs=8, z0=0) | mat("pad", color=(0.13,0.36,0.16), roughness=0.7)
-petals_out = cone(0.05, 0.17, 0.12, segs=8, z0=0.145) | mat("petal", color=(0.93,0.52,0.66), roughness=0.6)
-petals_in = cone(0.05, 0.10, 0.17, segs=8, z0=0.145) | mat("petal_light", color=(0.98,0.80,0.86), roughness=0.6)
-heart = sphere(0.05, segs=10, at=(0,0,0.32)) | mat("gold", color=(0.90,0.70,0.20), roughness=0.6)
+# Floating lotus, about 1 m wide: notched, dished pads with veins, three rings of cupped petals, seed head. Metres, Z up.
+def padz(r, big) = 0.137 + 0.022*(r/big)*(r/big)*(r/big)
+def pad(big, x, y, turn) = sheet([[(x+big*(0.03+0.97*k/6)*cos(turn+0.16+j*(2*pi-0.32)/40), y+big*(0.03+0.97*k/6)*sin(turn+0.16+j*(2*pi-0.32)/40), padz(big*k/6,big)+0.004*(k/6)*sin(j*0.9)) for j in range(41)] for k in range(7)], t=0.006)
+def veins(big, x, y, turn) = [tube([(x+big*q*cos(turn+0.45+j*0.538), y+big*q*sin(turn+0.45+j*0.538), padz(big*q,big)+0.003) for q in [0.06,0.35,0.65,0.92]], r=0.0032, segs=5) for j in range(11)]
+pad_a = pad(0.30, 0, 0, 0.6) | smooth(angle=60) | mat("pad", color=(0.07,0.22,0.07), roughness=0.55)
+pad_b = pad(0.22, 0.46, 0.22, 2.4) | smooth(angle=60) | mat("pad_light", color=(0.10,0.27,0.08), roughness=0.55)
+pad_c = pad(0.19, -0.18, 0.46, 4.1) | smooth(angle=60) | mat("pad", color=(0.07,0.22,0.07), roughness=0.55)
+veins_a = veins(0.30, 0, 0, 0.6) | mat("vein", color=(0.17,0.36,0.13), roughness=0.6)
+veins_b = veins(0.22, 0.46, 0.22, 2.4) | mat("vein", color=(0.17,0.36,0.13), roughness=0.6)
+veins_c = veins(0.19, -0.18, 0.46, 4.1) | mat("vein", color=(0.17,0.36,0.13), roughness=0.6)
+stem = cyl(0.012, 0.19, segs=12, z0=0) | mat("vein", color=(0.17,0.36,0.13), roughness=0.6)
+def petal(l, w, open) = sheet([[(0.018+l*open*sin(1.35*k/8), w*sin(pi*(0.08+0.90*k/8))*(j/3-1), 0.180+l*(k/8)*(1.15-open*0.75)+0.35*w*(j/3-1)*(j/3-1)) for j in range(7)] for k in range(9)], t=0.0035)
+def crownring(n, l, w, open, turn) = [petal(l,w,open) | rot(0,0,turn+i*360/n) for i in range(n)]
+petals_out = crownring(8, 0.175, 0.040, 0.90, 0) | smooth(angle=70) | mat("petal", color=(0.82,0.32,0.48), roughness=0.55)
+petals_mid = crownring(8, 0.155, 0.036, 0.62, 22.5) | smooth(angle=70) | mat("petal_mid", color=(0.88,0.48,0.61), roughness=0.55)
+petals_in = crownring(6, 0.125, 0.030, 0.36, 10) | smooth(angle=70) | mat("petal_light", color=(0.93,0.68,0.76), roughness=0.55)
+heart = revolve([(0,0.175),(0.012,0.175),(0.020,0.205),(0.026,0.232),(0.023,0.238),(0,0.238)], segs=24) | smooth(angle=40) | mat("seed_head", color=(0.62,0.55,0.13), roughness=0.7)
+stamens = [tube([(0.020*cos(i*pi/10),0.020*sin(i*pi/10),0.185),(0.034*cos(i*pi/10),0.034*sin(i*pi/10),0.215),(0.038*cos(i*pi/10),0.038*sin(i*pi/10),0.238)], r=0.0022, segs=5) for i in range(20)] | mat("stamen", color=(0.86,0.58,0.10), roughness=0.6)
