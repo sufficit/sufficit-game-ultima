@@ -1,0 +1,8 @@
+# Floating lotus: three pads and one flower, about 1 m wide. Metres, Z up.
+pad_a = cyl(0.30, 0.02, segs=20, at=(0,0,0), z0=0.13) | mat("pad", color=(0.13,0.36,0.16), roughness=0.7)
+pad_b = cyl(0.22, 0.02, segs=20, at=(0.46,0.22,0), z0=0.13) | mat("pad", color=(0.16,0.40,0.18), roughness=0.7)
+pad_c = cyl(0.19, 0.02, segs=20, at=(-0.18,0.46,0), z0=0.13) | mat("pad", color=(0.13,0.36,0.16), roughness=0.7)
+stem = cyl(0.02, 0.15, segs=8, z0=0) | mat("pad", color=(0.13,0.36,0.16), roughness=0.7)
+petals_out = cone(0.05, 0.17, 0.12, segs=8, z0=0.145) | mat("petal", color=(0.93,0.52,0.66), roughness=0.6)
+petals_in = cone(0.05, 0.10, 0.17, segs=8, z0=0.145) | mat("petal_light", color=(0.98,0.80,0.86), roughness=0.6)
+heart = sphere(0.05, segs=10, at=(0,0,0.32)) | mat("gold", color=(0.90,0.70,0.20), roughness=0.6)

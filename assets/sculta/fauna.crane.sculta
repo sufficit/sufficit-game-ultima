@@ -1,0 +1,9 @@
+# Red-crowned crane, about 1.4 m tall, facing +X. Metres, Z up.
+body = ellipsoid(0.33, 0.16, 0.18, at=(0,0,0.78)) | mat("feather_white", color=(0.93,0.93,0.90), roughness=0.8) | smooth(60)
+tail = ellipsoid(0.20, 0.12, 0.11, at=(-0.32,0,0.74)) | mat("feather_black", color=(0.05,0.05,0.06), roughness=0.8) | smooth(60)
+neck = tube([(0.24,0,0.84),(0.38,0,1.0),(0.34,0,1.18),(0.42,0,1.33)], r=0.045) | mat("feather_black", color=(0.05,0.05,0.06), roughness=0.8)
+head = ellipsoid(0.09, 0.06, 0.065, at=(0.44,0,1.35)) | mat("feather_white", color=(0.93,0.93,0.90), roughness=0.8) | smooth(60)
+crown = ellipsoid(0.05, 0.04, 0.025, at=(0.44,0,1.41)) | mat("crown_red", color=(0.75,0.05,0.04), roughness=0.7)
+beak = cone(0.025, 0.004, 0.2, segs=8, rot=(0,90,0), at=(0.60,0,1.34)) | mat("beak", color=(0.40,0.38,0.25), roughness=0.6)
+leg_l = tube([(0.02,0.07,0.66),(-0.03,0.07,0.34),(0.02,0.07,0.01)], r=0.014) | mat("leg", color=(0.12,0.12,0.12), roughness=0.8)
+leg_r = tube([(0.02,-0.07,0.66),(-0.03,-0.07,0.34),(0.02,-0.07,0.01)], r=0.014) | mat("leg", color=(0.12,0.12,0.12), roughness=0.8)

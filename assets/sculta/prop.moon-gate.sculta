@@ -1,0 +1,8 @@
+# Garden gate top: lacquered beams and a tiled roof on two slim posts. Metres, Z up.
+# The stone piers are prop.gate-pier, placed 1.7 m to each side, so only they block the player.
+post_l = box(0.3, 0.3, 3.0, at=(-1.7,0,0), z0=0) | mat("lacquer", color=(0.55,0.09,0.06), roughness=0.5)
+post_r = box(0.3, 0.3, 3.0, at=(1.7,0,0), z0=0) | mat("lacquer", color=(0.55,0.09,0.06), roughness=0.5)
+beam = box(4.8, 0.45, 0.32, z0=2.95) | mat("lacquer", color=(0.55,0.09,0.06), roughness=0.5)
+beam_low = box(3.4, 0.25, 0.2, z0=2.5) | mat("lacquer", color=(0.55,0.09,0.06), roughness=0.5)
+roof = loft([(3.25,[(-2.9,-1.25),(2.9,-1.25),(2.9,1.25),(-2.9,1.25)]),(3.45,[(-2.45,-0.8),(2.45,-0.8),(2.45,0.8),(-2.45,0.8)]),(3.95,[(-2.1,-0.12),(2.1,-0.12),(2.1,0.12),(-2.1,0.12)])]) | mat("tile", color=(0.10,0.24,0.25), roughness=0.6)
+ridge = box(4.5, 0.22, 0.18, z0=3.93) | mat("gold", color=(0.75,0.55,0.18), metallic=0.6, roughness=0.4)

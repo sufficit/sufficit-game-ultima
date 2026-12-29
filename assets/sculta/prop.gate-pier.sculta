@@ -1,0 +1,4 @@
+# Medieval stone pier for the garden gate, 2.4 m tall. Metres, Z up.
+foot = box(1.0, 1.0, 0.35, z0=0) | mat("stone_dark", color=(0.33,0.33,0.32), roughness=0.95)
+shaft = box(0.8, 0.8, 1.9, z0=0.33) | bevel(vertical, 0.06) | mat("stone", color=(0.46,0.45,0.42), roughness=0.95)
+cap = box(0.95, 0.95, 0.2, z0=2.2) | mat("stone_dark", color=(0.33,0.33,0.32), roughness=0.95)

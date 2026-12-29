@@ -1,0 +1,6 @@
+# Koi carp, 0.6 m long, swimming towards +X. Metres, Z up.
+body = ellipsoid(0.24, 0.075, 0.085, at=(0,0,0.09)) | mat("koi_white", color=(0.94,0.88,0.80), roughness=0.35) | smooth(60)
+patch_a = ellipsoid(0.09, 0.066, 0.055, at=(0.09,0,0.13)) | mat("koi_red", color=(0.90,0.22,0.05), roughness=0.35) | smooth(60)
+patch_b = ellipsoid(0.075, 0.06, 0.05, at=(-0.08,0,0.13)) | mat("koi_red", color=(0.90,0.22,0.05), roughness=0.35) | smooth(60)
+tail = extrude2d([(-0.20,0.09),(-0.36,0.18),(-0.32,0.09),(-0.36,0.01)], -0.008, 0.008, plane="xz") | mat("koi_red", color=(0.90,0.22,0.05), roughness=0.35)
+fins = extrude2d([(0.10,0),(0.02,0.15),(-0.03,0.13),(0.03,0),(-0.03,-0.13),(0.02,-0.15)], 0.065, 0.075) | mat("koi_white", color=(0.94,0.88,0.80), roughness=0.35)
