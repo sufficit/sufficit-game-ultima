@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text;
 using System.Text.Json;
 using Sufficit.Graphics;
+using Sufficit.Graphics.Assets;
 
 namespace Ultima.Terrain.Graphics;
 
