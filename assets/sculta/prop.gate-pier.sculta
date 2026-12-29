@@ -1,4 +1,12 @@
-# Medieval stone pier for the garden gate, 2.4 m tall. Metres, Z up.
-foot = box(1.0, 1.0, 0.35, z0=0) | mat("stone_dark", color=(0.33,0.33,0.32), roughness=0.95)
-shaft = box(0.8, 0.8, 1.9, z0=0.33) | bevel(vertical, 0.06) | mat("stone", color=(0.46,0.45,0.42), roughness=0.95)
-cap = box(0.95, 0.95, 0.2, z0=2.2) | mat("stone_dark", color=(0.33,0.33,0.32), roughness=0.95)
+# Medieval ashlar pier for the garden gate, 2.4 m tall: stepped foot, staggered blocks over mortar, moulded cap. Metres, Z up.
+_foot = box(1.0, 1.0, 0.22, z0=0) | bevel(sharp, 0.025)
+_step = box(0.9, 0.9, 0.14, z0=0.2) | bevel(sharp, 0.02)
+_cap_a = box(0.88, 0.88, 0.1, z0=2.12) | bevel(sharp, 0.02)
+_cap_b = box(1.0, 1.0, 0.14, z0=2.2) | bevel(sharp, 0.025)
+_cap_c = box(0.7, 0.7, 0.08, z0=2.32) | bevel(sharp, 0.02)
+foot = union([_foot, _step]) | mat("stone_dark", color=(0.33,0.33,0.31), roughness=0.95)
+cap = union([_cap_a, _cap_b, _cap_c]) | mat("stone_dark", color=(0.33,0.33,0.31), roughness=0.95)
+mortar = box(0.72, 0.72, 1.82, z0=0.32) | mat("mortar", color=(0.24,0.23,0.21), roughness=1.0)
+def course(z, a) = [box(a-0.012, 0.8, 0.285, at=(-0.4+a/2,0,0), z0=z) | bevel(sharp, 0.022), box(0.8-a-0.012, 0.8, 0.285, at=(0.4-(0.8-a)/2,0,0), z0=z) | bevel(sharp, 0.022)]
+blocks_a = union([union(course(0.345+i*0.6, 0.5)) for i in range(3)]) | mat("stone", color=(0.47,0.45,0.41), roughness=0.93)
+blocks_b = union([union(course(0.645+i*0.6, 0.3)) for i in range(3)]) | mat("stone_warm", color=(0.42,0.40,0.36), roughness=0.93)
