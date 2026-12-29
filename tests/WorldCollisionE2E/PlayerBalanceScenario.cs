@@ -7,6 +7,7 @@ internal static partial class PlayerBalanceScenario
     {
         var page = await browser.NewPageAsync();
         var errors = TrackErrors(page);
+        await LightenSceneAsync(page);
         await page.GotoAsync(GameUrl(forceWebGl: !GraphicsRenderer));
         var build = await CheckBuildAsync(page);
         await WaitAsync(async () => await ReadAsync<string?>(page,
