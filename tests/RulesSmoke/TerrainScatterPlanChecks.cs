@@ -62,6 +62,10 @@ internal static class TerrainScatterPlanChecks
         slope.Settle((x, _) => .4 * x + 1);
         check("A plant a player put down in a tunnel stays under the ground", Math.Abs(slope.Current.Translation(2).Y - .32) < 1e-4);
 
+        check("A placed object rests on the lowest ground within its reach, or under its centre without one",
+            Math.Abs(GraphicsScatterSet.Lowest((x, z) => .4 * x + z, 1, 2, .2) - 2.2) < 1e-9 &&
+            GraphicsScatterSet.Lowest((x, z) => .4 * x + z, 1, 2, 0) == 2.4);
+
         var stem = new Sufficit.Graphics.Mesh();
         stem.Primitives.Add(new Sufficit.Graphics.MeshPrimitive { Positions = [new(.1f, 0, 0), new(0, 0, -.05f), new(.6f, 1, 0)] });
         check("A plant's foot is measured where it touches the ground, not at its crown",

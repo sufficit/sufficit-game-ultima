@@ -104,7 +104,7 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
     private const float LargestSettle = .3f;
 
     // The lowest ground at a point and on a circle around it.
-    private static double Lowest(Func<double, double, double> height, double x, double z, double reach)
+    internal static double Lowest(Func<double, double, double> height, double x, double z, double reach)
     {
         var lowest = height(x, z);
         if (reach <= 0) return lowest;

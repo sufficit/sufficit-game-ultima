@@ -93,17 +93,35 @@ internal sealed partial class GraphicsGameScene
         HideCollectedPlacements();
     }
 
-    // Placements without a height of their own stand on the ground, also after it is reshaped.
+    // How far each loaded asset reaches where it touches the ground, at scale 1 (GraphicsScatterSet.FootOf).
+    private readonly Dictionary<Scene, double> _placementFeet = [];
+
+    private double PlacementFoot(string asset)
+    {
+        if (asset == "prop.lantern") return LanternFoot;
+        if (!AssetLoaded(asset)) return 0;
+        var source = _assets[asset].Result!;
+        if (!_placementFeet.TryGetValue(source, out var foot))
+            _placementFeet[source] = foot = GraphicsScatterSet.FootOf(
+                BakePrototype(source, _workshopSizes.GetValueOrDefault(asset, WorldAssetCanon.Size(asset)), asset));
+        return foot;
+    }
+
+    // Placements without a height of their own stand on the ground, also after it is reshaped. As with the scattered
+    // plants, they rest on the lowest ground under their foot, so a slope shows no gap on its low side.
     private void GroundPlacements()
     {
-        foreach (var (uid, node) in _placements)
-        {
-            if (!_placementList.TryGetValue(uid, out var placement) ||
-                placement["y"] is JsonValue value && value.TryGetValue<double>(out var y) && y != 0) continue;
-            var place = node.Translation;
-            var grounded = place with { Y = (float)(GroundHeight(place.X, -place.Z) - .02) };
-            if (grounded != place) node.Translation = grounded;
-        }
+        foreach (var (uid, node) in _placements) GroundPlacement(uid, node);
+    }
+
+    private void GroundPlacement(string uid, Node node)
+    {
+        if (!_placementList.TryGetValue(uid, out var placement) ||
+            placement["y"] is JsonValue value && value.TryGetValue<double>(out var y) && y != 0) return;
+        var place = node.Translation;
+        var reach = _placementAssets.TryGetValue(uid, out var asset) ? PlacementFoot(asset) * Math.Max(node.Scale.X, node.Scale.Z) : 0;
+        var grounded = place with { Y = (float)(GraphicsScatterSet.Lowest(GroundHeight, place.X, -place.Z, reach) - .02) };
+        if (grounded != place) node.Translation = grounded;
     }
 
     private void Show(string uid, string asset, Node node)
@@ -111,6 +129,7 @@ internal sealed partial class GraphicsGameScene
         node.Visible = !_collected.Contains("placed:" + uid);
         _placements[uid] = Scene.Add(node);
         _placementAssets[uid] = asset;
+        GroundPlacement(uid, node);
         _obstaclesDirty = true;
     }
 

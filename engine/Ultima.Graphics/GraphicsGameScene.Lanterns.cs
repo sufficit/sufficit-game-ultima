@@ -34,6 +34,9 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Lanterns shining, for the measurement probe.</summary>
     internal int LitLanterns => _lanterns.Count(lantern => lantern.Light.Light!.Intensity > 0);
 
+    // The radius of the lantern's base.
+    private const double LanternFoot = .17;
+
     private Node PlaceLantern(JsonElement p)
     {
         var parameters = p.TryGetProperty("parameters", out var values) ? values : default;

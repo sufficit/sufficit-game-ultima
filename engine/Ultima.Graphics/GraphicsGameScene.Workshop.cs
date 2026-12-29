@@ -60,7 +60,9 @@ internal sealed partial class GraphicsGameScene
             Mesh = mesh,
             Instances = Scatter("workshop", id, [Option("count"), Option("minScale"), Option("maxScale"),
                 double.NaN, double.NaN, Option("sink"), double.NaN], id, $"catalog:glb-{id}:", id,
-                WorldObstacleRules.Label(id, true) is null ? null : GraphicsObstacleShape.From(mesh)),
+                WorldObstacleRules.Label(id, true) is null ? null : GraphicsObstacleShape.From(mesh),
+                // A negative sink raises the copies on purpose: those keep their height.
+                foot: Option("sink") < 0 ? 0 : GraphicsScatterSet.FootOf(mesh)),
         });
         return true;
     }
