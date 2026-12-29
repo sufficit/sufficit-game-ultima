@@ -25,6 +25,11 @@ O catálogo servido (`src/wwwroot/assets/assets.json`) é gerado por
 `scripts/build-assets.sh` com o SHA-256 de cada GLB — o cliente recusa bytes
 que não conferem com o hash do catálogo.
 
+## Models authored in this repository with Sculta
+
+`glb/prop.barrel.glb` is original work, exported from `sculta/prop.barrel.sculta`.
+It uses no third-party model. See [the Sculta guide](../docs/USAGE-SCULTA.md).
+
 ## src/wwwroot/js/vendor/babylonjs.loaders-9.36.0.min.js
 
 Cópia vendorizada (pinada) do loader glTF oficial do Babylon.js, versão 9.36.0
