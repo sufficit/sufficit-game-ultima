@@ -10,7 +10,7 @@ using static BrowserTest;
 internal static class BaseGardenView
 {
     private static readonly (string Name, double X, double Z, double Yaw)[] Views =
-        [("gate", 0, 13, Math.PI), ("pond-east", 3.5, -8, Math.PI / 2), ("pond-west", -3.5, -17, -Math.PI / 2), ("orchard", 3, -15, 2.4)];
+        [("gate", 0, 1, 0), ("pond-east", 9.5, -14, 0), ("pond-west", -9.5, -23, 0), ("orchard", 9, -3, 0)];
 
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -60,30 +60,30 @@ internal static class BaseGardenView
             stats = await StatsAsync();
             Log(new { moment, sun = stats.GetProperty("sceneSun").GetDouble(), fps = stats.TryGetProperty("fps", out var fps) ? fps.ToString() : null });
         }
-        // Walking north to south: the gate lets the player through; piers, trunks and pagodas do not.
+        // The outdoor camera starts looking at +Z, so W walks that way: the gate lets the player through; piers, trunks and pagodas do not.
         var gate = await WalkAsync("prop.moon-gate");
         Log(new { walk = "prop.moon-gate", gate.Nearest, gate.EndZ });
-        Check(gate.EndZ < -1, "The player walks through the gate.", gate);
+        Check(gate.EndZ > 1, "The player walks through the gate.", gate);
         foreach (var asset in new[] { "prop.gate-pier", "flora.peach", "prop.pagoda" })
         {
             var solid = await WalkAsync(asset);
             Log(new { walk = asset, solid.Nearest, solid.EndZ });
-            Check(solid.Nearest is > .15 and < 2.5, $"{asset} stops the player.", solid);
+            Check(solid.EndZ < -.15 && solid.Nearest < 2.5, $"{asset} stops the player.", solid);
         }
 
-        // Starts 4 m in front of the last object of this kind and walks at it. EndZ is relative to the object.
+        // Starts 3 m on the -Z side of the last object of this kind and walks at it. EndZ is relative to the object.
         async Task<(double Nearest, double EndZ)> WalkAsync(string asset)
         {
             var target = placed.Last(item => item.GetProperty("asset").GetString() == asset);
             var (tx, tz) = (target.GetProperty("x").GetDouble(), target.GetProperty("z").GetDouble());
-            await page.EvaluateAsync("json => ultimaGraphicsWorld('spawn', json)", JsonSerializer.Serialize(new { x = tx, z = tz + 4, ry = 0 }));
+            await page.EvaluateAsync("json => ultimaGraphicsWorld('spawn', json)", JsonSerializer.Serialize(new { x = tx, z = tz - 3, ry = 0 }));
             await Task.Delay(1500);
             await page.Locator("#game-canvas").FocusAsync();
-            var (nearest, endZ) = (double.PositiveInfinity, 4d);
+            var (nearest, endZ) = (double.PositiveInfinity, -3d);
             await page.Keyboard.DownAsync("KeyW");
             try
             {
-                for (var i = 0; i < 80 && endZ > -1.5; i++)
+                for (var i = 0; i < 80 && endZ < 1.5; i++)
                 {
                     await Task.Delay(100);
                     var player = (await StatsAsync()).GetProperty("player");
