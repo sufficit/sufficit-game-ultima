@@ -93,7 +93,13 @@ internal static partial class DialogLogLive
             Check(!unavailable || reply.StartsWith(Unavailable, StringComparison.Ordinal),
                 "sem IA no servidor, a Guardiã avisa que está indisponível", new { reply, unavailable });
 
-            DialogEntry[] queue = [];
+            // The Genius transcript in the browser owns the conversation: a Guardian turn must not reach
+            // the server log. The queue itself is exercised through its public entry point.
+            await Task.Delay(2_000);
+            DialogEntry[] queue = await QueueAsync(page);
+            Check(queue.Length == 0 && (await DebugAsync(page)).Queued == 0, "a conversa não entra na fila do servidor", queue);
+            await page.EvaluateAsync("([player, reply]) => game.dialogLog.turn('Guardiã', player, reply, 'servidor · regras', 42)",
+                new[] { Question, reply });
             await WaitAsync(async () => (queue = await QueueAsync(page)).Length >= 1, "turno na fila", 10_000, 500);
             var turn = queue.Last();
             Check(turn.Npc.Contains("Guardi", StringComparison.Ordinal) && turn.Player == Question && turn.Reply == reply,
