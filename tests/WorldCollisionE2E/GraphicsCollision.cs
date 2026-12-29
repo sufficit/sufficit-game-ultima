@@ -36,13 +36,16 @@ internal sealed class GraphicsCollision(IPage page)
     private async Task PropsAsync()
     {
         var blocked = await PastPropAsync(Tree, 69);
-        Check(blocked.Z is > 1.28 and < 1.61, "The trunk stops the player.", blocked);
+        // A low branch reaches about 1.2 m out of the trunk on this side and blocks at head height.
+        Check(blocked.Z is > .6 and < 1.61, "A branch or the trunk of the pine stops the player.", blocked);
 
-        await PlaceAsync(Tree);
+        // The stump has no branches, so only its round side guides the player.
+        var round = Tree with { Uid = "browser-round", Asset = "prop.stump", Scale = 1.45 };
+        await PlaceAsync(round);
         await WalkAsync(["w"], 69);
         var slide = await WalkAsync(["w", "d"], 27);
-        await RemoveAsync(Tree.Uid);
-        Check(slide.X > .45 && slide.Z > 2, "The player slides around the trunk.", slide);
+        await RemoveAsync(round.Uid);
+        Check(slide.X > .45 && slide.Z > 2, "The player slides around a stump.", slide);
 
         await ResetAsync();
         var free = await WalkAsync(["w"], 49);
