@@ -33,8 +33,6 @@
     <Compile Include="../../engine/Ultima.Graphics/GraphicsCast*.cs" Link="Graphics/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsPlayer*.cs" Link="Graphics/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsCharacterModel.cs" Link="Graphics/GraphicsCharacterModel.cs" />
-    <Compile Include="../../engine/Ultima.Graphics/GraphicsModelBuilder.cs" Link="Graphics/GraphicsModelBuilder.cs" />
-    <Compile Include="../../engine/Ultima.Graphics/GraphicsShapes.cs" Link="Graphics/GraphicsShapes.cs" />
     <Compile Include="../../engine/Ultima.Terrain/BrowserExports*.cs" Link="Terrain/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
@@ -47,5 +45,7 @@
     <ProjectReference Include="../../engine/Ultima.Simulation/Ultima.Simulation.csproj" />
     <ProjectReference Include="../../content/Ultima.Content/Ultima.Content.csproj" />
     <ProjectReference Include="../../models/Ultima.Models.Characters/Ultima.Models.Characters.csproj" />
+    <ProjectReference Include="../../models/Ultima.Models.Rocks/Ultima.Models.Rocks.csproj" />
+    <ProjectReference Include="../../models/Ultima.Models.Trees/Ultima.Models.Trees.csproj" />
   </ItemGroup>
 </Project>

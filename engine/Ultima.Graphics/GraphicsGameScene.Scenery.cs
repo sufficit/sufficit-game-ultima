@@ -61,15 +61,15 @@ internal sealed partial class GraphicsGameScene
     }
 
     // The small stones a player can lift: copies of a boulder mesh at hand size, resting on their lowest point.
-    private NodeInstances ScatterLooseStones(Mesh mesh, string name, string asset)
+    private NodeInstances ScatterLooseStones(WorldGeneratedModel stone, string name, string asset)
     {
         Vector3 min = new(float.PositiveInfinity), max = new(float.NegativeInfinity);
-        foreach (var primitive in mesh.Primitives)
+        foreach (var primitive in stone.Mesh.Primitives)
             foreach (var point in primitive.Positions) (min, max) = (Vector3.Min(min, point), Vector3.Max(max, point));
         var size = max - min;
         Span<double> plan = stackalloc double[TerrainScatterPlan.PlanSize];
         TerrainScatterPlan.LooseStones(plan, name, Math.Max(size.X, Math.Max(size.Y, size.Z)));
-        return Scatter(plan, name, $"scenery:{name}:", asset, GraphicsObstacleShape.From(mesh), 0, min.Y);
+        return Scatter(plan, name, $"scenery:{name}:", asset, stone.Solid, 0, min.Y);
     }
 
     // bottom is the mesh's lowest point when the copies rest on it, or 0 to stand them on their origin.

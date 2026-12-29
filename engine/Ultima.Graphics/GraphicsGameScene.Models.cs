@@ -14,42 +14,33 @@ internal sealed partial class GraphicsGameScene
     internal void AddModel(string json)
     {
         if (JsonSerializer.Deserialize(json, ModelJsonContext.Default.ModelDescriptor) is not { } descriptor || !_models.Add(descriptor.Id)) return;
-        var materials = descriptor.Materials.ToDictionary(m => m.Id, GraphicsModelBuilder.Material, StringComparer.Ordinal);
         var settings = WorldSceneryPlan.Settings(descriptor.Id);
         switch (descriptor.Id)
         {
             case "tree.pine":
-                // Trunk and crown share every tree's transform, so one mesh carries both groups.
-                var pine = new Mesh { Name = "model-tree.pine" };
-                foreach (var group in descriptor.Groups)
-                    pine.Primitives.Add(GraphicsModelBuilder.Group(group, materials.GetValueOrDefault(group.Material)));
-                // The camera passes through the crown and stops at the trunk, the first group.
-                var trunk = new Mesh();
-                trunk.Primitives.Add(pine.Primitives[0]);
                 double[] tree = [.. settings];
                 tree[5] = descriptor.GroundSink;
-                Scene.Add(new Node("scatter-tree.pine") { Mesh = pine, Instances = Scatter("tree", "tree.pine", tree, "tree.pine", "pine:", "tree.pine",
-                    Blocker(pine, descriptor), descriptor.CollisionRadius, GraphicsObstacleShape.From(trunk)) });
-                RainSplashes.Register(pine, _scatters[^1]);
+                foreach (var pine in WorldGeneratedModel.Create(descriptor))
+                {
+                    Scene.Add(new Node("scatter-tree.pine") { Mesh = pine.Mesh, Instances = Scatter("tree", "tree.pine", tree, "tree.pine", "pine:", "tree.pine",
+                        pine.Shape, pine.Radius, pine.CameraShape) });
+                    RainSplashes.Register(pine.Mesh, _scatters[^1]);
+                }
                 break;
             case "rock.boulder":
-                foreach (var group in descriptor.Groups)
+                foreach (var stone in WorldGeneratedModel.Create(descriptor))
                 {
-                    var name = $"model-{descriptor.Id}-{group.Id}";
-                    var mesh = new Mesh { Name = name };
-                    mesh.Primitives.Add(GraphicsModelBuilder.Group(group, materials.GetValueOrDefault(group.Material)));
-                    Scene.Add(new Node("scatter-" + name) { Mesh = mesh, Instances = Scatter("instances", name, settings, descriptor.Id, $"scenery:{name}:", descriptor.Id,
-                        Blocker(mesh, descriptor), descriptor.CollisionRadius) });
-                    Scene.Add(new Node($"scatter-{name}-loose") { Mesh = mesh, Instances = ScatterLooseStones(mesh, name + "-loose", descriptor.Id) });
+                    var name = stone.Mesh.Name!;
+                    Scene.Add(new Node("scatter-" + name) { Mesh = stone.Mesh, Instances = Scatter("instances", name, settings, descriptor.Id, $"scenery:{name}:", descriptor.Id,
+                        stone.Shape, stone.Radius) });
+                    Scene.Add(new Node($"scatter-{name}-loose") { Mesh = stone.Mesh, Instances = ScatterLooseStones(stone, name + "-loose", descriptor.Id) });
                 }
                 break;
             default:
-                if (descriptor.Category == "character") AddCharacter(descriptor, materials);
+                if (descriptor.Category == "character")
+                    AddCharacter(descriptor, descriptor.Materials.ToDictionary(m => m.Id, GraphicsModelBuilder.Material, StringComparer.Ordinal));
                 AddCrowdBody(descriptor);
                 break;
         }
     }
-
-    private static ObstacleShape? Blocker(Mesh mesh, ModelDescriptor descriptor) =>
-        descriptor.CollisionRadius > 0 ? GraphicsObstacleShape.From(mesh) : null;
 }
