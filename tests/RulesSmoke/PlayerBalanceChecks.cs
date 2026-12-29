@@ -56,6 +56,15 @@ internal static class PlayerBalanceChecks
         posture.SetJumpInput(false);
         check("Falling locks movement and recovery waits for ground contact",
             locked && posture.Target == PlayerPosture.Kind.Standing && posture.SpeedScale == 0);
+
+        var session = new PlayerSession();
+        var refused = !session.PushBalance(20, 0);
+        session.UseNaturalGait();
+        check("Events select known balance profiles only and push a player who walks naturally",
+            refused && session.SetBalanceProfile("drunk") && !session.SetBalanceProfile("unknown") && !session.SetBalanceProfile(null) &&
+            session.Balance.Mode == PlayerBalance.Profile.Drunk && session.PushBalance(20, 0) && !session.PushBalance(double.NaN, 0));
+        session.Posture.Fall(0);
+        check("A fallen player takes no further push", !session.PushBalance(20, 0));
         PhysicsPackageChecks.Run(check);
     }
 

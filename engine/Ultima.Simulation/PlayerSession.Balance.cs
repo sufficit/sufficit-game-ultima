@@ -5,6 +5,37 @@ namespace Ultima.Terrain;
 // How one player keeps its balance over the planted feet.
 internal sealed partial class PlayerSession
 {
+    // Newton-seconds one event may push the player with.
+    private const float MaxBalanceImpulse = 350;
+
+    /// <summary>Selects the balance profile an event names; an unknown name changes nothing and answers false.</summary>
+    internal bool SetBalanceProfile(string? profile)
+    {
+        PlayerBalance.Profile? mode = profile switch
+        {
+            "normal" => PlayerBalance.Profile.Normal,
+            "drunk" => PlayerBalance.Profile.Drunk,
+            "focused" => PlayerBalance.Profile.Focused,
+            _ => null
+        };
+        if (mode is not { } known) return false;
+        Balance.Mode = known;
+        return true;
+    }
+
+    /// <summary>Pushes a player who stands or crouches, in newton-seconds; answers whether the push was applied.</summary>
+    internal bool PushBalance(double lateral, double forward)
+    {
+        if (!Movement.NaturalGait || !double.IsFinite(lateral) || !double.IsFinite(forward) ||
+            Posture.Target is not (PlayerPosture.Kind.Standing or PlayerPosture.Kind.Crouching)) return false;
+        var impulse = new Vector2((float)Math.Clamp(lateral, -MaxBalanceImpulse, MaxBalanceImpulse),
+            (float)Math.Clamp(forward, -MaxBalanceImpulse, MaxBalanceImpulse));
+        var magnitude = impulse.Length();
+        if (magnitude > MaxBalanceImpulse) impulse *= MaxBalanceImpulse / magnitude;
+        Balance.Impulse(impulse, Body.Mass, Math.Max(.32, Balance.Center.Y > 0 ? Balance.Center.Y : Body.HipHeight));
+        return true;
+    }
+
     private void AdvanceBalance(Span<double> pose, Span<double> gait, double speed, double delta)
     {
         gait[2] += Ledge.Lean * Body.LegSpacing;
