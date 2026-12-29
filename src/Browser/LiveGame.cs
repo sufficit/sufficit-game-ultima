@@ -6,7 +6,7 @@ using Microsoft.JSInterop;
 
 namespace Ultima.Browser;
 
-public sealed partial class LiveGame(HttpClient http, IJSRuntime js, Ultima.Rules.MapRevisionGate maps)
+public sealed partial class LiveGame(HttpClient http, IJSRuntime js, Ultima.Rules.MapRevisionGate maps, AssetSignal assets)
 {
     private string _api = "";
     private string? _token;
@@ -170,6 +170,9 @@ public sealed partial class LiveGame(HttpClient http, IJSRuntime js, Ultima.Rule
                 break;
             case "npc" when string.IsNullOrEmpty(message.To) || message.To == _id:
                 Chat?.Invoke(message.Name ?? "Guardiã", message.Text ?? "");
+                break;
+            case "asset_updated":
+                assets.Raise();
                 break;
             case "world_edited" when message.Op is { ValueKind: JsonValueKind.Object } op &&
                 op.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.String && kind.ValueEquals("customize"):

@@ -8,11 +8,12 @@ using Microsoft.JSInterop;
 
 namespace Ultima.Browser;
 
-public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGenius genius, Ultima.Rules.MapRevisionGate maps)
+public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGenius genius, Ultima.Rules.MapRevisionGate maps, AssetSignal assets)
 {
     private readonly GuardianGenius _genius = genius;
     public const int MaxUploadBytes = 2 * 1024 * 1024;
-    private readonly HashSet<string> _known = new(StringComparer.Ordinal);
+    // Registered model ids and the SHA-256 of the file each one shows.
+    private readonly Dictionary<string, string> _known = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _register = new(1);
     private readonly SemaphoreSlim _editGate = new(1);
     private readonly Stack<string> _surfaceEdits = new();
@@ -41,9 +42,9 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
 
     private async Task WatchCatalogAsync(CancellationToken token)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
-        do
+        while (true)
         {
+            var changed = assets.Next;
             try
             {
                 var endpoint = await EndpointAsync(token);
@@ -56,7 +57,9 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
                 await RefreshBuildAssetsAsync(token);
             }
             catch (Exception) when (!token.IsCancellationRequested) { /* catálogo opcional */ }
-        } while (await timer.WaitForNextTickAsync(token));
+            await Task.WhenAny(changed, Task.Delay(TimeSpan.FromSeconds(30), token));
+            token.ThrowIfCancellationRequested();
+        }
     }
 
     public async Task<bool> RefreshBuildAssetsAsync(CancellationToken token)
@@ -224,7 +227,9 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
         await _register.WaitAsync(token);
         try
         {
-            if (_known.Contains(asset.Id)) return;
+            // Only the Guardian's models change in place; a player's upload keeps the shape first loaded.
+            var guardian = asset.Id.StartsWith(GuardianModelPrefix, StringComparison.Ordinal);
+            if (_known.TryGetValue(asset.Id, out var shown) && (!guardian || shown == asset.Sha256)) return;
             using var request = Request(new Endpoint(endpoint.Api, null), HttpMethod.Get,
                 "/v1/assets/" + asset.File + "?h=" + Uri.EscapeDataString(asset.Sha256));
             using var timeout = TimeoutToken(20, token);
@@ -237,9 +242,10 @@ public sealed partial class Workshop(HttpClient http, IJSRuntime js, GuardianGen
             var registered = await js.InvokeAsync<bool>("game.glb.register", token,
                 asset.Id, bytes, new { ScaleM = asset.ScaleM is > 0 ? asset.ScaleM : 1, Shadows = true });
             if (!registered) throw new InvalidDataException("O motor recusou o modelo.");
-            await js.InvokeVoidAsync("game.glb.scatter", token,
-                asset.Id, new { Count = 3, MinScale = 0.85, MaxScale = 1.25, Sink = 0.02 });
-            _known.Add(asset.Id);
+            if (!guardian)
+                await js.InvokeVoidAsync("game.glb.scatter", token,
+                    asset.Id, new { Count = 3, MinScale = 0.85, MaxScale = 1.25, Sink = 0.02 });
+            _known[asset.Id] = asset.Sha256;
         }
         finally { _register.Release(); }
         await RefreshBuildAssetsAsync(token);

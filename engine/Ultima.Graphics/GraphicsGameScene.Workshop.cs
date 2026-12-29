@@ -8,14 +8,22 @@ internal sealed partial class GraphicsGameScene
 {
     private readonly Dictionary<string, double> _workshopSizes = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Registers a model received while the game runs. Registering the same workshop id again replaces its shape in
+    /// every placement; ids of the site's own catalog are refused.
+    /// </summary>
     internal async Task<bool> RegisterAssetAsync(string id, byte[] bytes, double size)
     {
         if (string.IsNullOrEmpty(id) || !double.IsFinite(size) || size <= 0 || bytes.Length < 12 ||
-            !bytes.AsSpan(0, 4).SequenceEqual("glTF"u8) || await AssetAsync(id) is not null ||
-            _workshopSizes.ContainsKey(id)) return false;
+            !bytes.AsSpan(0, 4).SequenceEqual("glTF"u8) || (!_workshopSizes.ContainsKey(id) && await AssetAsync(id) is not null)) return false;
 
         var source = GltfReader.Read(bytes);
         if (!source.Traverse().Any(node => node.Mesh?.Primitives.Any(p => p.Positions.Length > 0) == true)) return false;
+        if (_assets.TryGetValue(id, out var previous) && await previous is { } old)
+        {
+            var meshes = old.Traverse().Select(node => node.Mesh).OfType<Mesh>().ToHashSet();
+            foreach (var key in _tinted.Keys.Where(key => meshes.Contains(key.Mesh)).ToArray()) _tinted.Remove(key);
+        }
         _assets[id] = Task.FromResult<Scene?>(source);
         _workshopSizes[id] = size;
         // A map may have arrived before the workshop catalog.

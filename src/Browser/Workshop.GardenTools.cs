@@ -72,12 +72,17 @@ public sealed partial class Workshop
                 instructions += "\n" + ProfileText(profile, "catalogHeading") + sceneCatalog.ToJsonString();
             }
 
+            JsonElement? models = result.TryGetProperty("editableModels", out var editable) && editable.ValueKind == JsonValueKind.Array
+                ? editable : null;
+            if (models is { } shapes)
+                instructions += "\n" + ProfileText(profile, "modelTools") + "\n" + shapes.GetRawText();
+
             var baseInstructions = instructions;
             var nearby = inspect ? await ReadNearbySceneAsync() : null;
             if (nearby is not null)
                 instructions += "\n" + ProfileText(profile, "nearbyScene") + nearby.ToJsonString();
 
-            var tools = BuildGardenTools(properties, inspect);
+            var tools = BuildGardenTools(properties, inspect, models);
             instructions += PropertyInstructions(profile, properties.Values);
             failure = "generation_failed";
             var scope = GardenRecoveryScope(endpoint);
@@ -150,7 +155,7 @@ public sealed partial class Workshop
                             Instructions = baseInstructions + PropertyInstructions(profile, properties.Values) + "\n" +
                                 ProfileText(profile, "sceneObservation") + ToolResultJson(observation)
                         };
-                        return (next, BuildGardenTools(properties, inspect: false));
+                        return (next, BuildGardenTools(properties, inspect: false, models));
                     }
 
                     // The observer runs once per turn. Invalid calls can be regenerated,
@@ -171,7 +176,7 @@ public sealed partial class Workshop
                             : request.Instructions + "\n" + ProfileText(profile, "repairToolReply")
                     };
                     failure = "generation_failed";
-                    return (retry, BuildGardenTools(properties, inspect: false, includePlan: !simple));
+                    return (retry, BuildGardenTools(properties, inspect: false, models, includePlan: !simple));
                 }
             }
         }
@@ -217,6 +222,7 @@ public sealed partial class Workshop
         var name = call.Name;
         var args = GardenModelOutput.ReadObjectArguments(call);
         if (name == SetModelColorTool) return ReadColorProposal(args, properties);
+        if (name is CreateModelTool or ReshapeModelTool) return ReadShapeProposal(name, args);
         if (name == SubmitGardenPlan)
         {
             var actions = args.GetProperty("actions");
@@ -296,14 +302,15 @@ public sealed partial class Workshop
                 command["actions"] = JsonNode.Parse(proposal.Arguments.GetProperty("actions").GetRawText());
             else
             {
-                command["name"] = CustomizeModelTool;
+                command["name"] = proposal.ToolName;
                 command["arguments"] = JsonNode.Parse(proposal.Arguments.GetRawText());
             }
             if (proposal.OperationId is { } operationId)
                 command["operationId"] = operationId.ToString("D");
             using var request = JsonContent.Create(command);
             var result = await SendAsync<JsonElement>(endpoint, HttpMethod.Post,
-                GardenRoute + (proposal.IsPlan ? "/edits" : "/tools"), request, 12, token);
+                GardenRoute + (proposal.IsPlan ? "/edits" : "/tools"), request, proposal.IsShape ? 40 : 12, token);
+            if (proposal.IsShape) assets.Raise();
             var outcome = await ReadGardenReceiptAsync(proposal, result, source, token);
             if (!outcome.KeepDraft)
                 await TryUpdateGardenRecoveryAsync(proposal, "confirmed", "received", token);

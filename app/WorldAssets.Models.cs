@@ -22,7 +22,7 @@ sealed partial class WorldAssets
         lock (_lock)
             return J.Arr(AssetsOf(LoadCatalog()).OfType<JsonObject>()
                 .Select(entry => (Entry: entry, Recipe: ModelRecipe.Read(entry["recipe"])))
-                .Where(item => item.Recipe is not null).TakeLast(12)
+                .Where(item => item.Recipe is not null).TakeLast(6)
                 .Select(item => (JsonNode?)Describe(J.Str(item.Entry["id"]), item.Recipe!)));
     }
 
@@ -121,8 +121,8 @@ sealed partial class WorldAssets
         }
         result["model"] = Describe(id, recipe);
         result["reply"] = $"{(place ? "Criei" : "Refiz")} {id[GuardianPrefix.Length..]}: " +
-            FormattableString.Invariant($"{height:0.##} m de altura, {width:0.##} m de largura e {depth:0.##} m de profundidade.").Replace('.', ',')
-                .TrimEnd(',') + ".";
+            FormattableString.Invariant($"{height:0.##} m de altura, {width:0.##} m de largura e {depth:0.##} m de profundidade")
+                .Replace('.', ',') + ".";
         return (200, result);
     }
 

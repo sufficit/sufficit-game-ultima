@@ -265,7 +265,7 @@ sealed class Api(ContentStore content, GameWorld game, Signaling net, NpcChat ch
             if (family == "dialog")
                 await Json(ctx, await game.GardenDialogAsync(token, data, Ip(ctx), ctx.RequestAborted));
             else if (family == "tools")
-                await Json(ctx, game.GardenTool(token, data));
+                await Json(ctx, await assets.GardenToolAsync(token, data, ctx.RequestAborted));
             else if (family == "edits" && data.ContainsKey("operationId"))
                 await Json(ctx, game.ConfirmGardenPlan(token, data));
             else

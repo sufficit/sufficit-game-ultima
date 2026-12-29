@@ -21,8 +21,10 @@ sealed partial class GameWorld
                 .Select(p => p.AssetId).Distinct().Take(12);
             foreach (var asset in assets)
                 models[asset] = DescribeModel(PlacementContract(asset));
-            return (200, new JsonObject { ["models"] = models, ["sceneInspectionSupported"] = true,
-                ["toolOperationReceiptsSupported"] = true });
+            var context = new JsonObject { ["models"] = models, ["sceneInspectionSupported"] = true,
+                ["toolOperationReceiptsSupported"] = true };
+            if (EditableModels?.Invoke() is { } editable) context["editableModels"] = editable;
+            return (200, context);
         }
     }
 
