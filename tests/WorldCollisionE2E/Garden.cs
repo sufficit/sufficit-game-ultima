@@ -43,7 +43,9 @@ internal static partial class Garden
                                 throw Error('Expected real player and placement context on the first model call.');
                             return tool('inspect_scene', {asset:'flora.fern',x:3,z:-12,radius:1});
                         }
-                        const fern = scene.instances.find(p => p.asset === 'flora.fern' && p.x === 3);
+                        // The inspection arrives as a correlated tool receipt.
+                        if (scene.outcome !== 'succeeded') throw Error('Expected a successful scene inspection.');
+                        const fern = scene.result.instances.find(p => p.asset === 'flora.fern' && p.x === 3);
                         return plan('Ajustei a samambaia.',
                             [{action: 'customize', uid: fern.uid, parameters: {scaleY: 2, rotationY: 1.2}}]);
                     }
