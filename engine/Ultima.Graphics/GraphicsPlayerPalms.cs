@@ -60,7 +60,7 @@ internal sealed class GraphicsPlayerPalms
     private static Node Forearm(GraphicsCharacterRig rig, GraphicsPlayerArmBones? bones, int side) =>
         bones?.Forearm(side) ?? rig.Elbow(side);
 
-    private static Vector3 Mirror(Vector3 point) => point with { Z = -point.Z };
+    internal static Vector3 Mirror(Vector3 point) => point with { Z = -point.Z };
 
     private void ReadArms(GraphicsCharacterRig rig, GraphicsPlayerArmBones? bones)
     {

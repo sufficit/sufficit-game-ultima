@@ -77,6 +77,7 @@ internal static class PlayerSessionChecks
 
         CheckSteps(check, ground);
         CheckGrip(check, ground);
+        CheckPutDown(check, ground);
         CheckSetup(check, ground);
         check("A floor without tunnels is the surface height", ground.FloorHeight(3, 4, 0, .5) == ground.Surface.Height(3, 4));
     }
@@ -106,6 +107,27 @@ internal static class PlayerSessionChecks
         var bodiless = walker.AdvanceFrame(ground, walkerBody, null, null, 0, 1, 1d / 60, false, [], () => during = walkerBody.Z);
         check("A view hears of the resolved step before the player leaves the old place, and moves it without a body",
             during == before && walkerBody.Z > before && bodiless is null);
+    }
+
+    // One player lifts an object from its measures and puts it down where the solids allow, without a view.
+    private static void CheckPutDown(Action<string, bool> check, WorldGround ground)
+    {
+        var player = new PlayerSession();
+        var body = new PlayerSimulation();
+        player.Configure(PlayerSession.DefaultBody, ground.Surface);
+        player.ResetPosture(1);
+        check("An object too wide for the arms is not lifted", player.BeginLift(1, false, 2, .2, 2, .1, .5) < 0 && !player.Carry.Active);
+        var effort = player.BeginLift(1, false, 2, .2, .2, .1, .5);
+        var held = new PlayerCarry(.2, .1, .5, 0);
+        held.Advance(player.Carry, 5);
+        held.Take(0, 0, 0, 0);
+        double[] wall = [-50, 50, -50, 50, -50, 50];
+        var refused = !player.PutDown(held, ground, body, .5, (_, _, _, _) => wall);
+        check("A solid in the way keeps the object in the player's hands", effort > 0 && refused && player.Carry.Active);
+        var asked = double.NaN;
+        var placed = player.PutDown(held, ground, body, .5, (_, z, _, _) => { asked = z; return []; });
+        check("Free ground in front of the player takes the object and frees the hands",
+            placed && asked > .5 && Math.Abs(held.Z - asked) < .001 && !player.Carry.Active && player.Movement.CarryEffort == 0);
     }
 
     // One player grips a load; the other session's hands stay free and its palm answers are its own.

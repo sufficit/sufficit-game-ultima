@@ -26,14 +26,15 @@ internal sealed partial class GraphicsGameScene
         if (indices.Count == 0) return [];
         var (translation, rotation, scale) = (copies.Translation(item.Index), copies.Rotation(item.Index), copies.Scale(item.Index));
         Vector3 left = ShoulderOf(rig, 0), right = ShoulderOf(rig, 1);
-        var top = translation.Y + item.Bottom + item.Height;
+        if (held.Drag is not { } drag) return [];
+        drag.Follow(translation.X, translation.Y, -translation.Z);
+        Vector3 middle = GraphicsPlayerPalms.Mirror((left + right) / 2);
+        Vector3? contact = held.Contact is { } chosen ? GraphicsPlayerPalms.Mirror(chosen) : null;
         var query = new double[9];
         for (var side = 0; side < 2; side++)
         {
-            // Ask for the near side at a comfortable hand height, or around the point the player clicked.
-            var point = side == 0 ? left : right;
-            if (held.Contact is { } contact) point += contact - (left + right) / 2;
-            else point.Y = (float)Math.Min(point.Y - .28, top - .25 * item.Height);
+            var goal = drag.PalmGoal(GraphicsPlayerPalms.Mirror(side == 0 ? left : right), middle, contact);
+            var point = GraphicsPlayerPalms.Mirror(goal);
             GraphicsPlayerPalms.Write(query, side * 3, Vector3.Transform(point - translation, Quaternion.Inverse(rotation)) / scale);
         }
         (query[6], query[7], query[8]) = (scale.X, scale.Y, scale.Z);

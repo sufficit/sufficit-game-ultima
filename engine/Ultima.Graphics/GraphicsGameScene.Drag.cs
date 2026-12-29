@@ -65,12 +65,12 @@ internal sealed partial class GraphicsGameScene
         if (drag.Moved)
         {
             var spot = item.Set.Current.Translation(item.Index);
-            // The journal keeps millimetres; placing the same values keeps every client identical.
-            double x = Math.Round((double)spot.X, 3), y = Math.Round((double)spot.Y, 3), z = Math.Round(-(double)spot.Z, 3);
-            var place = (Translation: ToGraphics(x, y, z), Rotation: Turned(drag.Yaw));
+            drag.Follow(spot.X, spot.Y, -spot.Z);
+            drag.Settle();
+            var place = (Translation: ToGraphics(drag.X, drag.Y, drag.Z), Rotation: Turned(drag.Yaw));
             _relocations[item.Id] = place;
             item.Set.Place(item.Index, place.Translation, place.Rotation, true);
-            ShareRelocation(item, x, y, z, drag.Yaw);
+            ShareRelocation(item, drag.X, drag.Y, drag.Z, drag.Yaw);
         }
         // Another player may have moved it while it was held here without moving.
         else if (_relocations.TryGetValue(item.Id, out var shared)) item.Set.Place(item.Index, shared.Translation, shared.Rotation, true);

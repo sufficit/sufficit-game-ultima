@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
 /// <summary>
@@ -7,6 +9,9 @@ namespace Ultima.Terrain;
 internal sealed class PlayerCarry(double halfX, double halfZ, double height, double bottom)
 {
     private double _fromX, _fromY, _fromZ, _fromYaw;
+
+    internal double HalfX => halfX;
+    internal double HalfZ => halfZ;
 
     /// <summary>The pose of <see cref="WorldCarry.Advance"/>; it stops changing once the lift is complete.</summary>
     internal double[] Pose { get; } = new double[WorldCarry.PoseLength];
@@ -45,11 +50,27 @@ internal sealed class PlayerCarry(double halfX, double halfZ, double height, dou
             Closure[side] * sign, shoulderHalf, Pose[9]);
     }
 
+    /// <summary>Turns both shoulders until each palm rests on the object instead of hanging beside it. Engine space.</summary>
+    internal void CloseHands(Vector3 leftShoulder, Vector3 rightShoulder, Vector3 leftPalm, Vector3 rightPalm, double yaw)
+    {
+        var shoulderHalf = double.Hypot(rightShoulder.X - leftShoulder.X, rightShoulder.Z - leftShoulder.Z) / 2;
+        Vector3 left = leftPalm - leftShoulder, right = rightPalm - rightShoulder;
+        Close(0, left.X, left.Z, yaw, shoulderHalf);
+        Close(1, right.X, right.Z, yaw, shoulderHalf);
+    }
+
     /// <summary>The object leaves the place where it was standing.</summary>
     internal void Take(double x, double y, double z, double yaw)
     {
         (_fromX, _fromY, _fromZ, _fromYaw) = (X, Y, Z, Yaw) = (x, y, z, yaw);
         Attached = true;
+    }
+
+    /// <summary>Places the object between the two palms, in engine space.</summary>
+    internal void Hold(Vector3 leftPalm, Vector3 rightPalm, double yaw)
+    {
+        var middle = (leftPalm + rightPalm) / 2;
+        Hold(middle.X, middle.Y, middle.Z, yaw);
     }
 
     /// <summary>Places the object between the palms, given their middle point and the way the player faces.</summary>

@@ -19,6 +19,14 @@ internal sealed partial class PlayerSession
         return Carry.Effort;
     }
 
+    /// <summary>
+    /// Starts lifting an object from its measures. A plant already out of the ground (<paramref name="loose"/>) is lifted
+    /// like any loose object. Returns the effort, or -1 when this player cannot lift it.
+    /// </summary>
+    internal double BeginLift(int kind, bool loose, double mass, double reach, double halfX, double halfZ, double height)
+        => BeginCarry(loose ? 1 : kind, mass, WorldCarry.GripRadius(kind, reach, Math.Min(halfX, halfZ)),
+            2 * Math.Max(halfX, halfZ), height);
+
     internal void EndCarry()
     {
         EndDrag();
@@ -30,6 +38,19 @@ internal sealed partial class PlayerSession
     internal void EndDrag()
     {
         if (Drag.End()) Movement.Stop();
+    }
+
+    /// <summary>
+    /// Puts the held object down in front of the player and frees the hands. False, with the object still held, when it
+    /// does not fit there. <paramref name="solids"/> lists the solid objects touching a rectangle.
+    /// </summary>
+    internal bool PutDown(PlayerCarry held, WorldGround ground, PlayerSimulation body, double knee, SolidsNear solids)
+    {
+        var site = WorldCarry.DropSite(body.X, body.Z, body.Yaw, held.HalfX, held.HalfZ);
+        if (!PutDown(held, ground, site, body.HeightOnGround(ground), knee, solids(site[0], site[1], site[3], site[4]).ToArray()))
+            return false;
+        EndCarry();
+        return true;
     }
 
     // Puts the held object down on the ground or tunnel floor under the site, when it fits there.

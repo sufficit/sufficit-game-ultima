@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
 /// <summary>
@@ -40,6 +42,20 @@ internal sealed class PlayerDrag(double yaw, double halfX, double halfZ, double 
 
     /// <summary>Takes the object's present place; another player may have moved it.</summary>
     internal void Follow(double x, double y, double z) => (X, Y, Z) = (x, y, z);
+
+    /// <summary>Lets the object rest where it is, in the whole millimetres the journal keeps, so every client agrees.</summary>
+    internal void Settle() => (X, Y, Z) = (Math.Round(X, 3), Math.Round(Y, 3), Math.Round(Z, 3));
+
+    /// <summary>
+    /// Where one palm wants to rest when the grip begins: around the point the player chose, or on the near side at a
+    /// comfortable hand height. <paramref name="middle"/> lies between the shoulders. Engine space.
+    /// </summary>
+    internal Vector3 PalmGoal(Vector3 shoulder, Vector3 middle, Vector3? contact)
+    {
+        if (contact is { } chosen) return shoulder + (chosen - middle);
+        var top = Y + Bottom + Height;
+        return shoulder with { Y = (float)Math.Min(shoulder.Y - .28, top - .25 * Height) };
+    }
 
     /// <summary>Leaves the player and the object where they are.</summary>
     internal double[] Stay(PlayerSimulation body)

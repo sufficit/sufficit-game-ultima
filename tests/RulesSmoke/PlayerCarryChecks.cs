@@ -1,3 +1,4 @@
+using System.Numerics;
 using Ultima.Terrain;
 
 // The object in the player's hands from the reach to the ground, without a scene.
@@ -36,6 +37,24 @@ internal static class PlayerCarryChecks
             !held.PutDown(site, 0, static (_, _) => 0, [-1, 1, 0, 1, 0, 1]) && Near(held.Z, .4));
         check("Level ground receives the object on its base, in whole millimetres",
             held.PutDown(site, 0, static (_, _) => .01234, []) && Near(held.X, 0) && Near(held.Z, .62) && Near(held.Y, .112));
+
+        var paired = new PlayerCarry(.2, .1, height, bottom);
+        paired.Advance(lift, 5);
+        paired.CloseHands(new(-.19f, 1.4f, 0), new(.19f, 1.4f, 0), new(-.12f, 1, .385f), new(.12f, 1, .385f), 0);
+        paired.Take(0, 0, 0, 0);
+        paired.Hold(new(-.12f, 1, .4f), new(.12f, 1, .4f), 0);
+        check("Two measured palms close evenly and hold the object at their middle",
+            paired.Closure[0] != 0 && Math.Abs(paired.Closure[0] + paired.Closure[1]) < 1e-6 &&
+            Math.Abs(paired.X) < 1e-6 && Math.Abs(paired.Z - .4) < 1e-6);
+
+        var load = new PlayerDrag(0, .3, .3, 1, 0, new double[WorldCarry.PoseLength]);
+        load.Follow(1.00049, .20051, -2.00049);
+        var near = load.PalmGoal(new(.2f, 1.4f, 0), new(0, 1.4f, 0), null);
+        var chosen = load.PalmGoal(new(.2f, 1.4f, 0), new(0, 1.4f, 0), new Vector3(1, .8f, .5f));
+        check("The palms ask for a comfortable height, or keep their width around the chosen point",
+            Math.Abs(near.Y - .95051) < 1e-5 && near.X == .2f && Vector3.Distance(chosen, new(1.2f, .8f, .5f)) < 1e-5f);
+        load.Settle();
+        check("A released load rests in whole millimetres", Near(load.X, 1) && Near(load.Y, .201) && Near(load.Z, -2));
 
         var deep = new PlayerCarry(.3, .4, height, bottom);
         lift.End();

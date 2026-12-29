@@ -4,7 +4,8 @@ Status: step 1 in progress: [player state](activities/202612250001-player-simula
 [walking step and jump](activities/202612250005-player-simulation-step.md) and
 [obstacles](activities/202612250019-player-obstacles.md) and
 [dragging](activities/202612250035-player-drag.md) moved, and so did the
-[player's frame order](activities/202612291659-player-frame-order.md). Lifting, dropping and the palms remain in the scene.
+[player's frame order](activities/202612291659-player-frame-order.md). [Lifting, dropping and the palm goals](activities/202612292018-player-carry-rules.md)
+followed.
 Requested by the owner on 2026-12-24.
 
 ## Goal
@@ -30,7 +31,7 @@ one room.
 
 ## What is missing
 
-- Lifting, dropping and the palms on the load still live in the 3D scene.
+- The 3D scene still chooses which object is in reach, measures the drawn palms and shows the held object.
 - The 3D scene lists the obstacle copies and supplies their shapes (`GraphicsGameScene.Obstacles.cs`), so
   collision still depends on what that view loaded.
 

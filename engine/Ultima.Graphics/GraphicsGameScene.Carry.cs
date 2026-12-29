@@ -61,10 +61,9 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         var (item, point) = choice;
-        // A plant already out of the ground is lifted like any loose object.
-        var kind = item.Set.IsMoved(item.Index) ? 1 : item.Kind;
-        var grip = WorldCarry.GripRadius(item.Kind, item.Reach, Math.Min(item.HalfX, item.HalfZ));
-        var effort = _playerSession.BeginCarry(kind, item.Mass, grip, 2 * Math.Max(item.HalfX, item.HalfZ), item.Height);
+        var loose = item.Set.IsMoved(item.Index);
+        var kind = loose ? 1 : item.Kind;
+        var effort = _playerSession.BeginLift(item.Kind, loose, item.Mass, item.Reach, item.HalfX, item.HalfZ, item.Height);
         var label = WorldResourceLabels.Label(item.Set.Asset);
         var weight = item.Mass.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',') + " kg";
         if (effort < 0)
@@ -119,17 +118,9 @@ internal sealed partial class GraphicsGameScene
         _obstaclesDirty = true;
     }
 
-    // Turn each shoulder until its palm rests on the object instead of hanging beside it.
-    private void CloseHands(GraphicsCharacterRig rig, PlayerCarry carry)
-    {
-        Vector3 left = ShoulderOf(rig, 0), right = ShoulderOf(rig, 1);
-        var shoulderHalf = double.Hypot(right.X - left.X, right.Z - left.Z) / 2;
-        for (var side = 0; side < 2; side++)
-        {
-            var arm = PalmOf(rig, side) - (side == 0 ? left : right);
-            carry.Close(side, arm.X, -arm.Z, _sim.Yaw, shoulderHalf);
-        }
-    }
+    private void CloseHands(GraphicsCharacterRig rig, PlayerCarry carry) => carry.CloseHands(
+        GraphicsPlayerPalms.Mirror(ShoulderOf(rig, 0)), GraphicsPlayerPalms.Mirror(ShoulderOf(rig, 1)),
+        GraphicsPlayerPalms.Mirror(PalmOf(rig, 0)), GraphicsPlayerPalms.Mirror(PalmOf(rig, 1)), _sim.Yaw);
 
     // The drawn body's hand when it has one, the rig's own otherwise.
     private Vector3 PalmOf(GraphicsCharacterRig rig, int side) => GraphicsPlayerPalms.Palm(rig, _playerAvatar?.Arms, side);
@@ -147,8 +138,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         var (item, carry) = (held.Item, held.Carry);
-        var palms = (PalmOf(rig, 0) + PalmOf(rig, 1)) / 2;
-        carry.Hold(palms.X, palms.Y, -palms.Z, _sim.Yaw);
+        carry.Hold(GraphicsPlayerPalms.Mirror(PalmOf(rig, 0)), GraphicsPlayerPalms.Mirror(PalmOf(rig, 1)), _sim.Yaw);
         item.Set.Place(item.Index, ToGraphics(carry.X, carry.Y, carry.Z), Turned(carry.Yaw), true);
         FollowRootBall(item);
     }
@@ -159,9 +149,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (_held is not { Carry: { Settled: true } carry } held) return;
         var item = held.Item;
-        var site = WorldCarry.DropSite(_sim.X, _sim.Z, _sim.Yaw, item.HalfX, item.HalfZ);
-        var solids = SolidBounds(site[0], site[1], site[3], site[4]);
-        if (!PlayerSession.PutDown(carry, _world.Ground, site, PlayerHeightOnGround, _packet.Body.KneeHeight, solids.ToArray()))
+        if (!_playerSession.PutDown(carry, _world.Ground, _sim, _packet.Body.KneeHeight, SolidBounds))
         {
             Notice("Não há espaço para colocar o objeto aqui.");
             return;
