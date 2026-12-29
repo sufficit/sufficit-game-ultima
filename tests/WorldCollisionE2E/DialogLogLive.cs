@@ -17,7 +17,7 @@ internal static partial class DialogLogLive
 {
     private const string QueueKey = "ultima-dialog-queue";
     private const string Question = "Onde fica o santuário?";
-    private const string Unavailable = "Minha IA está indisponível";
+    private const string Unavailable = "A IA do servidor está indisponível";
 
     private static readonly Regex LocalBackend = new(@"^http://127\.0\.0\.1:\d+$", RegexOptions.CultureInvariant);
 
