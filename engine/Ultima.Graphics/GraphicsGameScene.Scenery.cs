@@ -76,29 +76,18 @@ internal sealed partial class GraphicsGameScene
     private NodeInstances Scatter(ReadOnlySpan<double> plan, string key, string idPrefix, string asset,
         ObstacleShape? shape, double radius, double bottom, ObstacleShape? cameraShape = null, double foot = 0)
     {
-        double state = plan[0], total = plan[1], remaining = plan[2];
-        var translations = new List<Vector3>();
-        var rotations = new List<Quaternion>();
-        var scales = new List<Vector3>();
-        // The same resumable loop as the Babylon.js placer: batches until the count or the attempt budget runs out.
-        var values = new double[TerrainScatter.Header + TerrainScatter.Batch * TerrainScatter.Channels];
-        while (translations.Count < total && remaining > 0)
+        var values = TerrainScatter.All(plan, _world.Ground.Surface, GuideX, GuideZ);
+        var count = values.Length / TerrainScatter.Channels;
+        if (count > 0) _firstScatter[key] = values[..TerrainScatter.Channels];
+        var (translations, rotations, scales) = (new Vector3[count], new Quaternion[count], new Vector3[count]);
+        for (var (copy, i) = (0, 0); copy < count; copy++, i += TerrainScatter.Channels)
         {
-            TerrainScatter.Fill(values, _world.Ground.Surface, (uint)state, (int)Math.Min(TerrainScatter.Batch, total - translations.Count), (int)remaining,
-                plan[9] == 1, plan[10] == 1, GuideX, GuideZ, plan[3], plan[4], plan[5], plan[6], plan[7], plan[8]);
-            (state, remaining) = (values[0], values[1]);
-            var last = 3 + (int)values[2] * 6;
-            if (last == 3) break;
-            for (var i = 3; i < last; i += 6)
-            {
-                if (translations.Count == 0) _firstScatter[key] = values[i..(i + 6)];
-                translations.Add(ToGraphics(values[i], values[i + 1] - bottom * values[i + 4], values[i + 2]));
-                scales.Add(new((float)values[i + 3], (float)values[i + 4], (float)values[i + 3]));
-                rotations.Add(Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-values[i + 5]));
-            }
+            translations[copy] = ToGraphics(values[i], values[i + 1] - bottom * values[i + 4], values[i + 2]);
+            scales[copy] = new((float)values[i + 3], (float)values[i + 4], (float)values[i + 3]);
+            rotations[copy] = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-values[i + 5]);
         }
-        SceneryCount += translations.Count;
-        var set = new GraphicsScatterSet(idPrefix, asset, translations.ToArray(), rotations.ToArray(), scales.ToArray(), shape, radius, cameraShape, foot);
+        SceneryCount += count;
+        var set = new GraphicsScatterSet(idPrefix, asset, translations, rotations, scales, shape, radius, cameraShape, foot);
         set.Ground(GroundHeight);
         // The map may have arrived before this asset: its moved copies start where the players left them.
         foreach (var (id, place) in _relocations) set.Relocate(id, place.Translation, place.Rotation);

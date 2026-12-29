@@ -21,13 +21,7 @@ internal sealed partial class GraphicsGameScene
         SyncRootSoil();
         _obstacles.Clear();
         foreach (var set in _scatters)
-        {
-            if (set.Shape is not { } shape) continue;
-            var copies = set.Current;
-            for (var i = 0; i < copies.Count; i++)
-                if (set.IsShown(i) && !Holds(set, i))
-                    _obstacles.Add(set.Asset, shape, set.CameraShape, set.Radius, copies.Translation(i), copies.Rotation(i), copies.Scale(i));
-        }
+            _obstacles.Add(set, _held is { Attached: true } held && held.Item.Set == set ? held.Item.Index : -1);
         foreach (var (uid, node) in _placements)
         {
             if (!node.Visible || !_placementAssets.TryGetValue(uid, out var asset) || WorldObstacleRules.Label(asset, true) is null) continue;

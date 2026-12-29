@@ -9,6 +9,28 @@ internal static class TerrainScatter
     internal const int Batch = 24;
     private const double Extent = 52;
 
+    /// <summary>
+    /// Every copy a filled plan (<see cref="TerrainScatterPlan"/>) places, <see cref="Channels"/> values each: x, y, z,
+    /// scale, height scale and yaw. Runs in batches until the count or the attempt budget runs out.
+    /// </summary>
+    internal static double[] All(ReadOnlySpan<double> plan, TerrainSurface surface, double guardianX, double guardianZ)
+    {
+        double state = plan[TerrainScatterPlan.Seed], total = plan[TerrainScatterPlan.Total], remaining = plan[TerrainScatterPlan.Budget];
+        var copies = new List<double>();
+        var values = new double[Header + Batch * Channels];
+        while (copies.Count / Channels < total && remaining > 0)
+        {
+            Fill(values, surface, (uint)state, (int)Math.Min(Batch, total - copies.Count / Channels), (int)remaining,
+                plan[TerrainScatterPlan.Tree] == 1, plan[TerrainScatterPlan.Workshop] == 1, guardianX, guardianZ,
+                plan[TerrainScatterPlan.MinRadius], plan[TerrainScatterPlan.MaxAltitude], plan[TerrainScatterPlan.MaxSlope],
+                plan[TerrainScatterPlan.MinScale], plan[TerrainScatterPlan.MaxScale], plan[TerrainScatterPlan.Sink]);
+            (state, remaining) = (values[0], values[1]);
+            if (values[2] == 0) break;
+            copies.AddRange(values.AsSpan(Header, (int)values[2] * Channels));
+        }
+        return [.. copies];
+    }
+
     internal static void Fill(Span<double> output, TerrainSurface surface, uint state, int remaining, int attempts,
         bool tree, bool workshop, double guardianX, double guardianZ, double minRadius, double maxAltitude,
         double maxSlope, double minScale, double maxScale, double sink)

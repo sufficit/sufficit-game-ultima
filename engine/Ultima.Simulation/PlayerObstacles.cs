@@ -43,6 +43,15 @@ internal sealed class PlayerObstacles
         Count++;
     }
 
+    /// <summary>Adds the copies of a scatter that are in the garden, except the one being carried (-1 for none).</summary>
+    internal void Add(WorldScatterSet set, int carried)
+    {
+        if (set.Shape is not { } shape) return;
+        for (var i = 0; i < set.Count; i++)
+            if (i != carried && set.IsShown(i))
+                Add(set.Asset, shape, set.CameraShape, set.Radius, set.Translation(i), set.Rotation(i), set.Scale(i));
+    }
+
     /// <summary>Adds a copy that stops the camera and not the player.</summary>
     internal void AddCameraBlocker(ObstacleShape shape, Vector3 translation, Quaternion rotation, Vector3 scale)
     {
