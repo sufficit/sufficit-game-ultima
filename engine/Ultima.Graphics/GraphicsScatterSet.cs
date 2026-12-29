@@ -56,6 +56,26 @@ internal sealed class GraphicsScatterSet(string idPrefix, string asset, Vector3[
         return true;
     }
 
+    // How far each copy stands above the ground it was planted on (a sink is negative).
+    private double[]? _lifts;
+
+    /// <summary>
+    /// Keeps the planted copies on the ground when it is reshaped. The first call, right after planting, remembers how
+    /// each copy stands; later ones move it up or down with the ground. A copy a player put down keeps its place.
+    /// </summary>
+    internal void Ground(Func<double, double, double> height)
+    {
+        var planting = _lifts is null;
+        var lifts = _lifts ??= new double[Current.Count];
+        for (var i = 0; i < lifts.Length; i++)
+        {
+            var place = Current.Translation(i);
+            if (planting) lifts[i] = place.Y - height(place.X, -place.Z);
+            else if (!_moved.Contains(i))
+                Place(i, place with { Y = (float)(height(place.X, -place.Z) + lifts[i]) }, Current.Rotation(i), false);
+        }
+    }
+
     // Copies the rules hide, and copies another node draws bent in their place (GraphicsShrubContact).
     private readonly bool[] _cut = new bool[translations.Length];
     private readonly HashSet<int> _bent = [];

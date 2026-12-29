@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Formats.Gltf;
 
@@ -84,7 +85,22 @@ internal sealed partial class GraphicsGameScene
         foreach (var (uid, node) in loaded) _placements[uid] = Scene.Add(node);
         _placementAssets.Clear();
         foreach (var (uid, asset, _) in wanted) _placementAssets[uid] = asset;
+        // The ground may have been reshaped while the assets loaded.
+        GroundPlacements();
         HideCollectedPlacements();
+    }
+
+    // Placements without a height of their own stand on the ground, also after it is reshaped.
+    private void GroundPlacements()
+    {
+        foreach (var (uid, node) in _placements)
+        {
+            if (!_placementList.TryGetValue(uid, out var placement) ||
+                placement["y"] is JsonValue value && value.TryGetValue<double>(out var y) && y != 0) continue;
+            var place = node.Translation;
+            var grounded = place with { Y = (float)(GroundHeight(place.X, -place.Z) - .02) };
+            if (grounded != place) node.Translation = grounded;
+        }
     }
 
     private void Show(string uid, string asset, Node node)
