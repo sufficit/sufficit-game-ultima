@@ -28,10 +28,13 @@ internal static partial class PlayerBalanceScenario
         Check(await ReadAsync<bool>(page, "() => game.balance.impulse(300, 0)"), "A strong lateral impulse is accepted.");
         await WaitAsync(async () => (await Snapshot(page)).State == "fallen", "The player should fall after losing support.");
         await WaitAsync(async () => await LiesDownAsync(page), "The visible avatar did not reach the ground pose.");
+        // The body turns towards the push while it drops, so its direction counts once the drop has ended.
+        if (GraphicsRenderer) await page.WaitForTimeoutAsync(1500 * WaitScale);
 
         var fall = await Snapshot(page);
         var orientation = await FallYawAsync(page);
-        Check(Math.Abs(Math.Abs(orientation) - Math.PI / 2) < .3, "The avatar falls towards the lateral impulse.", orientation);
+        Check(Math.Abs(Math.Abs(orientation) - Math.PI / 2) < .3, "The avatar falls towards the lateral impulse.",
+            new { orientation, fall, head = GraphicsRenderer ? await ReadAsync<double[]>(page, HeadFromPelvis) : null });
         var before = await ReadAsync<Position>(page, "() => game.playerState()");
         await page.Keyboard.DownAsync("w");
         await page.WaitForTimeoutAsync(280 * WaitScale);
