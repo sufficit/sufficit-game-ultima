@@ -18,13 +18,13 @@ internal sealed partial class GraphicsGameScene
     private static double GuideX => WorldCast.Current.GuideX;
     private static double GuideZ => WorldCast.Current.GuideZ;
 
-    private readonly WorldScatters<GraphicsScatterSet> _scatters = new();
+    private readonly WorldGardenObjects<GraphicsScatterSet> _garden = new();
 
     /// <summary>Scattered copies not drawn (inside a carve or collected), for the measurement probe.</summary>
-    internal int SceneryCut => _scatters.Hidden;
+    internal int SceneryCut => _garden.Scatters.Hidden;
 
     /// <summary>Scattered copies placed (drawn or hidden by a carve), for the measurement probe.</summary>
-    internal int SceneryCount => _scatters.Count;
+    internal int SceneryCount => _garden.Scatters.Count;
 
     /// <summary>Loads and scatters the standard scenery assets; each appears as soon as its file arrives.</summary>
     internal async Task ScatterSceneryAsync()
@@ -44,7 +44,7 @@ internal sealed partial class GraphicsGameScene
                 shape, foot: foot),
         };
         PrepareShrubs(id, node, mesh);
-        RainSplashes.Register(mesh, _scatters.All[^1]);
+        RainSplashes.Register(mesh, _garden.Scatters.All[^1]);
         return node;
     }
 
@@ -64,17 +64,17 @@ internal sealed partial class GraphicsGameScene
         if (copies.Count > 0) _firstScatter[key] = copies.First;
         var set = new GraphicsScatterSet(idPrefix, asset, copies.Translations, copies.Rotations, copies.Scales, shape, radius,
             cameraShape, foot);
-        _scatters.Add(set, GroundHeight, _world.Ground.Edits);
-        _obstaclesDirty = true;
+        _garden.Scatters.Add(set, GroundHeight, _world.Ground.Edits);
+        _garden.Touch();
         return set.Current;
     }
 
     private void CutScenery()
     {
-        _scatters.Refresh(GroundHeight, _world.Ground.Edits);
+        _garden.Scatters.Refresh(GroundHeight, _world.Ground.Edits);
         GroundPlacements();
         HideCollectedRoofs();
-        _obstaclesDirty = true;
+        _garden.Touch();
     }
 
     // {asset: [x, y, z, scale, scale y, yaw]} of each asset's first copy, in engine coordinates, for parity tests.

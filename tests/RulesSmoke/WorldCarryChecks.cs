@@ -17,6 +17,7 @@ internal static class WorldCarryChecks
         WorldScattersChecks.Run(check);
         WorldPlacedObjectsChecks.Run(check);
         WorldCarveRoofsChecks.Run(check);
+        WorldGardenObjectsChecks.Run(check);
         WorldLanternShapeChecks.Run(check);
         WorldGeneratedModelChecks.Run(check);
         double[] face = [0, 0, 0, 1, 0, 0, 0, 1, 0];

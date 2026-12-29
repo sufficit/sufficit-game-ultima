@@ -117,8 +117,6 @@ internal sealed partial class GraphicsGameScene
     {
         InterruptCarry();
         _packet = _playerSession.ConfigureProfile(json, _world.Ground.Surface);
-        // The engine starts a new movement state for the new body, without the garden's blockers.
-        _obstaclesDirty = true;
         if (_player is not null)
         {
             // The villager when its package is already here, otherwise the stand-in rebuilt for the new body.

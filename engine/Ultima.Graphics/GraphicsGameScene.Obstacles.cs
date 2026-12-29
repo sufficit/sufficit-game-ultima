@@ -1,29 +1,18 @@
-using Sufficit.Graphics;
-
 namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // The garden objects that block the player, as the Babylon.js game registers them: the engine decides what blocks
-    // (WorldObstacleRules) and builds the circles, steps and camera blockers (PlayerObstacles). The scene only lists
-    // the copies it shows, whenever that set changes. The list is empty inside a building, which has its own camera boxes.
-    private readonly PlayerObstacles _obstacles = new();
-    private bool _obstaclesDirty = true;
+    // The garden objects that block the player: the engine decides what blocks and when to build it again
+    // (WorldGardenObjects). Nothing blocks inside a building this way, which has its own camera boxes.
 
     /// <summary>Objects blocking the player, for the measurement probe.</summary>
-    internal int ObstacleCount => _obstacles.Count;
+    internal int ObstacleCount => _garden.Obstacles.Count;
 
     private void SyncObstacles()
     {
-        if (!_obstaclesDirty) return;
-        _obstaclesDirty = false;
+        if (!_garden.IsStale(_playerSession)) return;
         SyncRootSoil();
-        _obstacles.Clear();
         var carried = _held is { Attached: true } held ? held.Item : null;
-        _scatters.AddTo(_obstacles, carried?.Set, carried?.Index ?? -1);
-        _placed.AddTo(_obstacles);
-        _carveRoofs.AddTo(_obstacles);
-        _playerSession.Movement.SetColliders(_obstacles.Colliders);
-        _playerSession.StepSurfaces.Set(_obstacles.Steps);
+        _garden.Block(_playerSession, carried?.Set, carried?.Index ?? -1);
     }
 }

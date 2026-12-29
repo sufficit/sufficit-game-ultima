@@ -33,11 +33,11 @@ internal sealed partial class GraphicsGameScene
         if (!double.IsFinite(x + y + z)) return false;
         if (!double.IsFinite(yaw)) yaw = 0;
         var place = (Translation: ToGraphics(x, y, z), Rotation: Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-yaw));
-        _scatters.Relocations[id] = place;
+        _garden.Scatters.Relocations[id] = place;
         ReadHollow(id, edit);
         // The copy in the player's hands stays there until it is put down.
         if (_held?.Item.Id == id) return true;
-        _scatters.Relocate(id, place.Translation, place.Rotation);
+        _garden.Scatters.Relocate(id, place.Translation, place.Rotation);
         return true;
     }
 }

@@ -66,9 +66,9 @@ internal sealed partial class GraphicsGameScene
     private void SyncRootSoil()
     {
         foreach (var hollow in _hollows.Values) Regrow(hollow);
-        foreach (var id in _scatters.Relocations.Keys)
+        foreach (var id in _garden.Scatters.Relocations.Keys)
         {
-            foreach (var set in _scatters.All)
+            foreach (var set in _garden.Scatters.All)
             {
                 var index = set.IndexOf(id);
                 if (index < 0) continue;

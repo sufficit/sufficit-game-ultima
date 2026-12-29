@@ -9,7 +9,6 @@ internal sealed partial class GraphicsGameScene
 {
     // Shared placements use signed catalog assets, registered workshop models and garden lanterns.
     // The engine holds where each one stands and what it blocks; the nodes only draw it.
-    private readonly WorldPlacedObjects _placed = new();
     private readonly Dictionary<string, Node> _placements = new(StringComparer.Ordinal);
     private readonly WorldModelLibrary _library;
     private HttpClient? _http;
@@ -35,9 +34,9 @@ internal sealed partial class GraphicsGameScene
     // A collected placement stays in the map until the server removes it; meanwhile it is not drawn.
     private void HideCollectedPlacements()
     {
-        _placed.Refresh(_scatters.Collected);
-        foreach (var (uid, node) in _placements) node.Visible = _placed.All[uid].Shown;
-        _obstaclesDirty = true;
+        _garden.Placed.Refresh(_garden.Scatters.Collected);
+        foreach (var (uid, node) in _placements) node.Visible = _garden.Placed.All[uid].Shown;
+        _garden.Touch();
     }
 
     /// <summary>
@@ -87,7 +86,7 @@ internal sealed partial class GraphicsGameScene
         {
             foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
             _placements.Clear();
-            _placed.Clear();
+            _garden.Placed.Clear();
         }
         _lanterns.Clear();
         foreach (var (uid, placement) in lanterns)
@@ -111,7 +110,7 @@ internal sealed partial class GraphicsGameScene
     {
         var ownHeight = !_placementList.TryGetValue(uid, out var placement) ||
             placement["y"] is JsonValue value && value.TryGetValue<double>(out var y) && y != 0;
-        _placed.Set(uid, new(asset, node.Translation, node.Rotation, node.Scale, ownHeight,
+        _garden.Placed.Set(uid, new(asset, node.Translation, node.Rotation, node.Scale, ownHeight,
             ownHeight ? 0 : PlacementFoot(asset),
             () => shape ?? _library.Shape(asset)));
         _placements[uid] = Scene.Add(node);
@@ -125,7 +124,7 @@ internal sealed partial class GraphicsGameScene
 
     private void GroundPlacement(string uid, Node node)
     {
-        var placed = _placed.All[uid];
+        var placed = _garden.Placed.All[uid];
         if (placed.Ground(GroundHeight)) node.Translation = placed.Translation;
     }
 
@@ -133,9 +132,9 @@ internal sealed partial class GraphicsGameScene
     {
         _placementAssets[uid] = asset;
         Hold(uid, asset, node);
-        node.Visible = _placed.All[uid].Shown = !_scatters.Collected.Contains("placed:" + uid);
+        node.Visible = _garden.Placed.All[uid].Shown = !_garden.Scatters.Collected.Contains("placed:" + uid);
         GroundPlacement(uid, node);
-        _obstaclesDirty = true;
+        _garden.Touch();
     }
 
     private double PlayerDistance(JsonElement placement)

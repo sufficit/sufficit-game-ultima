@@ -35,7 +35,7 @@ internal sealed partial class GraphicsGameScene
     // ground meanwhile. A single edit made during play is built at once, so that the player sees it immediately.
     private void RepaintGround(double[] brushes, bool gradual = false)
     {
-        _world.Ground.SyncPaints(_scatters.Collected);
+        _world.Ground.SyncPaints(_garden.Scatters.Collected);
         _raster = null;
         foreach (var key in _chunks.Keys.ToArray())
         {

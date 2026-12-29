@@ -6,7 +6,6 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // Draws the engine's rock slabs over closed excavations, as the Babylon.js game does. A click passes through them.
-    private readonly WorldCarveRoofs _carveRoofs = new();
     private readonly List<Node> _carveRoofNodes = [];
     private Material? _carveRock;
 
@@ -17,8 +16,8 @@ internal sealed partial class GraphicsGameScene
     {
         foreach (var node in _carveRoofNodes) Scene.Nodes.Remove(node);
         _carveRoofNodes.Clear();
-        _carveRoofs.Sync(_world.Ground.Edits.Carves, _world.Ground.Surface);
-        foreach (var roof in _carveRoofs.All)
+        _garden.Roofs.Sync(_world.Ground.Edits.Carves, _world.Ground.Surface);
+        foreach (var roof in _garden.Roofs.All)
         {
             _carveRock ??= CarveRock();
             var mesh = new Mesh { Name = "carve-ceil" };
@@ -29,8 +28,8 @@ internal sealed partial class GraphicsGameScene
 
     private void HideCollectedRoofs()
     {
-        _carveRoofs.Refresh(_scatters.Collected);
-        for (var i = 0; i < _carveRoofNodes.Count; i++) _carveRoofNodes[i].Visible = _carveRoofs.All[i].Shown;
+        _garden.Roofs.Refresh(_garden.Scatters.Collected);
+        for (var i = 0; i < _carveRoofNodes.Count; i++) _carveRoofNodes[i].Visible = _garden.Roofs.All[i].Shown;
     }
 
     private static Material CarveRock()

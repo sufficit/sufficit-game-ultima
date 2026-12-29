@@ -44,7 +44,8 @@ one room.
   builds the pine and boulder [generated in C#](activities/202612292253-generated-shapes.md) with their shapes, and
   `WorldScatterCopies` [plants the scattered copies](activities/202612292258-scatter-planting.md),
   [with their plan and the size of loose stones](activities/202612292313-scatter-plans.md).
-  `WorldScatters` [lists those copies](activities/202612292322-scatter-list.md) and what was collected or moved. The 3D
+  `WorldScatters` [lists those copies](activities/202612292322-scatter-list.md) and what was collected or moved.
+  `WorldGardenObjects` [joins them all](activities/202612292340-garden-objects.md) and decides when to build the collision again. The 3D
   scene still decides when to load and build models, so collision still starts from that view.
 
 ## Steps

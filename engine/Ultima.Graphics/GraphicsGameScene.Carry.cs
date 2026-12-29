@@ -115,7 +115,7 @@ internal sealed partial class GraphicsGameScene
         held.Uprooted = held.Item.Root is not null && !held.WasMoved;
         held.Carry.Take(held.From.X, held.From.Y, -held.From.Z, -2 * Math.Atan2(held.FromRotation.Y, held.FromRotation.W));
         if (held.Uprooted) Uproot(held.Item, held.From);
-        _obstaclesDirty = true;
+        _garden.Touch();
     }
 
     private void CloseHands(GraphicsCharacterRig rig, PlayerCarry carry) => carry.CloseHands(
@@ -155,7 +155,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         var place = (Translation: ToGraphics(carry.X, carry.Y, carry.Z), Rotation: Turned(carry.Yaw));
-        _scatters.Relocations[item.Id] = place;
+        _garden.Scatters.Relocations[item.Id] = place;
         item.Set.Place(item.Index, place.Translation, place.Rotation, true);
         FollowRootBall(item);
         EndCarry();
@@ -196,7 +196,7 @@ internal sealed partial class GraphicsGameScene
     private void EndCarry()
     {
         _held = null;
-        _obstaclesDirty = true;
+        _garden.Touch();
         _playerSession.EndCarry();
     }
 }

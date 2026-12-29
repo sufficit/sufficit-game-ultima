@@ -52,7 +52,7 @@ internal sealed partial class GraphicsGameScene
         var values = new List<double>();
         var feet = PlayerHeightOnGround;
         var player = ToGraphics(_sim.X, feet, _sim.Z);
-        foreach (var set in _scatters.All)
+        foreach (var set in _garden.Scatters.All)
         {
             if (!Carriable(set)) continue;
             for (var i = 0; i < set.Current.Count; i++)
@@ -118,7 +118,7 @@ internal sealed partial class GraphicsGameScene
             values.Add(min.Y);
             values.Add(max.Y);
         }
-        foreach (var set in _scatters.All)
+        foreach (var set in _garden.Scatters.All)
         {
             if (set.Shape is not { } shape) continue;
             for (var i = 0; i < set.Current.Count; i++)
@@ -129,7 +129,7 @@ internal sealed partial class GraphicsGameScene
                 if (set.IsShown(i) && !Holds(set, i)) Add(shape, place, set.Current.Rotation(i), set.Current.Scale(i));
             }
         }
-        foreach (var placed in _placed.All.Values)
+        foreach (var placed in _garden.Placed.All.Values)
             if (placed.Shown && placed.Shape is { } shape) Add(shape, placed.Translation, placed.Rotation, placed.Scale);
         return System.Runtime.InteropServices.CollectionsMarshal.AsSpan(values);
     }

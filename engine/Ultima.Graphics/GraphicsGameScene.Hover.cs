@@ -30,7 +30,7 @@ internal sealed partial class GraphicsGameScene
         if (!PlayerPose.CanCollect(hit.Point.X - _sim.X, hit.Point.Y - feet - PlayerHeight / 2, -hit.Point.Z - _sim.Z)) return;
         if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0)
         {
-            if (_scatters.Collected.Contains(set.ResourceId(hit.Instance)) || hit.Node.Mesh is not { } mesh) return;
+            if (_garden.Scatters.Collected.Contains(set.ResourceId(hit.Instance)) || hit.Node.Mesh is not { } mesh) return;
             var instances = set.Current;
             _previewName = $"{hit.Node.Name}#{hit.Instance}";
             _previewObject = Scene.Add(new Node("collect-preview:" + _previewName)
@@ -41,7 +41,7 @@ internal sealed partial class GraphicsGameScene
         }
         else if (PlacementUid(hit.Node) is { } uid && _placements.TryGetValue(uid, out var placement))
         {
-            if (_scatters.Collected.Contains("placed:" + uid)) return;
+            if (_garden.Scatters.Collected.Contains("placed:" + uid)) return;
             _previewName = placement.Name;
             _previewObject = Scene.Add(GlowCopy(placement, "collect-preview:" + placement.Name));
             _previewObject.Scale *= 1.03f;

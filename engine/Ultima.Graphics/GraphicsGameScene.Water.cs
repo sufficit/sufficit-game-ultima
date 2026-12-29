@@ -24,7 +24,7 @@ internal sealed partial class GraphicsGameScene
     private void SyncWater()
     {
         var remaining = new HashSet<string>(_water.Keys, StringComparer.Ordinal);
-        foreach (var op in _world.Ground.Edits.Water(_scatters.Collected))
+        foreach (var op in _world.Ground.Edits.Water(_garden.Scatters.Collected))
         {
             var (x, z, radius) = (op.X, op.Z, op.R);
             if (!double.IsFinite(x + z + radius) || radius <= 0) continue;
