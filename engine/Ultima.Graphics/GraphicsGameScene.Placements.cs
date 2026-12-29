@@ -58,6 +58,7 @@ internal sealed partial class GraphicsGameScene
             if (asset != "prop.lantern") _ = AssetAsync(asset);
         var loaded = new List<(string Uid, Node Node)>();
         var lanterns = new List<(string Uid, JsonElement Placement)>();
+        var stoneLanterns = new List<(Node Node, JsonElement Placement)>();
         foreach (var (uid, asset, placement) in wanted)
         {
             if (asset == "prop.lantern")
@@ -70,6 +71,7 @@ internal sealed partial class GraphicsGameScene
             if (revision != _placementRevision) return;
             if (source is null) continue;
             var node = Place(source, _workshopSizes.GetValueOrDefault(asset, WorldAssetCanon.Size(asset)), placement);
+            if (asset == StoneLanternAsset) stoneLanterns.Add((node, placement));
             if (filling) Show(uid, asset, node);
             else loaded.Add((uid, node));
         }
@@ -81,6 +83,7 @@ internal sealed partial class GraphicsGameScene
         }
         _lanterns.Clear();
         foreach (var (uid, placement) in lanterns) loaded.Add((uid, PlaceLantern(placement)));
+        foreach (var (node, placement) in stoneLanterns) LightStoneLantern(node, placement);
         foreach (var (uid, node) in loaded) _placements[uid] = Scene.Add(node);
         _placementAssets.Clear();
         foreach (var (uid, asset, _) in wanted) _placementAssets[uid] = asset;

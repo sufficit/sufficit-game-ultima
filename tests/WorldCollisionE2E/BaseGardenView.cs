@@ -10,7 +10,7 @@ using static BrowserTest;
 internal static class BaseGardenView
 {
     private static readonly (string Name, double X, double Z, double Yaw)[] Views =
-        [("gate", 0, 1, 0), ("pond-east", 9.5, -14, 0), ("pond-west", -9.5, -23, 0), ("orchard", 9, -3, 0)];
+        [("gate", 0, 1, 0), ("pond-east", 9.5, -14, 0), ("pond-west", -9.5, -23, 0), ("orchard", 9.5, -26, 0), ("pagoda", 0, -20, Math.PI)];
 
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -32,7 +32,7 @@ internal static class BaseGardenView
         await WaitAsync(async () => (await StatsAsync()).GetProperty("placements").GetInt32() >= placed.Length, "Every object is drawn.", 90_000);
 
         var stats = await StatsAsync();
-        Check(stats.GetProperty("water").GetInt32() >= 3, "The three ponds hold water.");
+        Check(stats.GetProperty("water").GetInt32() >= 2, "The two ponds hold water.");
         Check(stats.GetProperty("carveRoofs").GetInt32() == 0, "The ponds are open to the sky.");
         var koi = placed.First(item => item.GetProperty("asset").GetString() == "fauna.koi").GetProperty("uid").GetString()!;
         const string position = "async uid => { const b = (await ultimaGraphicsStats()).placementBounds?.[uid]; return b ? [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2] : null; }";
@@ -58,6 +58,7 @@ internal static class BaseGardenView
                     await page.ScreenshotAsync(new() { Path = Path.Combine(directory, $"garden-{moment}-{name}.png") });
             }
             stats = await StatsAsync();
+            Check(stats.GetProperty("litLanterns").GetInt32() == Count("prop.stone-lantern"), "Every stone lantern gives light.");
             Log(new { moment, sun = stats.GetProperty("sceneSun").GetDouble(), fps = stats.TryGetProperty("fps", out var fps) ? fps.ToString() : null });
         }
         // The outdoor camera starts looking at +Z, so W walks that way: the gate lets the player through; piers, trunks and pagodas do not.
@@ -94,7 +95,7 @@ internal static class BaseGardenView
             finally { await page.Keyboard.UpAsync("KeyW"); }
             return (nearest, endZ);
         }
-        Log(new { baseGarden = true, objects = placed.Length, koi = Count("fauna.koi"), lanterns = Count("prop.lantern"), swum });
+        Log(new { baseGarden = true, objects = placed.Length, koi = Count("fauna.koi"), lanterns = Count("prop.stone-lantern"), swum });
 
         async Task<JsonElement> StatsAsync() =>
             JsonDocument.Parse(await page.EvaluateAsync<string>("async () => JSON.stringify(await ultimaGraphicsStats())")).RootElement;

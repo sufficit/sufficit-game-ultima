@@ -1,7 +1,7 @@
 # Floating lotus, about 1 m wide: notched, dished pads with veins, three rings of cupped petals, seed head. Metres, Z up.
 def padz(r, big) = 0.137 + 0.022*(r/big)*(r/big)*(r/big)
 def pad(big, x, y, turn) = sheet([[(x+big*(0.03+0.97*k/6)*cos(turn+0.16+j*(2*pi-0.32)/40), y+big*(0.03+0.97*k/6)*sin(turn+0.16+j*(2*pi-0.32)/40), padz(big*k/6,big)+0.004*(k/6)*sin(j*0.9)) for j in range(41)] for k in range(7)], t=0.006)
-def veins(big, x, y, turn) = [tube([(x+big*q*cos(turn+0.45+j*0.538), y+big*q*sin(turn+0.45+j*0.538), padz(big*q,big)+0.003) for q in [0.06,0.35,0.65,0.92]], r=0.0032, segs=5) for j in range(11)]
+def veins(big, x, y, turn) = [tube([(x+big*q*cos(turn+0.45+j*0.538), y+big*q*sin(turn+0.45+j*0.538), padz(big*q,big)+0.003) for q in [0.06,0.35,0.65,0.92]], r=0.0032, segs=6) for j in range(11)]
 pad_a = pad(0.30, 0, 0, 0.6) | smooth(angle=60) | mat("pad", color=(0.07,0.22,0.07), roughness=0.55)
 pad_b = pad(0.22, 0.46, 0.22, 2.4) | smooth(angle=60) | mat("pad_light", color=(0.10,0.27,0.08), roughness=0.55)
 pad_c = pad(0.19, -0.18, 0.46, 4.1) | smooth(angle=60) | mat("pad", color=(0.07,0.22,0.07), roughness=0.55)
@@ -15,4 +15,4 @@ petals_out = crownring(8, 0.175, 0.040, 0.90, 0) | smooth(angle=70) | mat("petal
 petals_mid = crownring(8, 0.155, 0.036, 0.62, 22.5) | smooth(angle=70) | mat("petal_mid", color=(0.88,0.48,0.61), roughness=0.55)
 petals_in = crownring(6, 0.125, 0.030, 0.36, 10) | smooth(angle=70) | mat("petal_light", color=(0.93,0.68,0.76), roughness=0.55)
 heart = revolve([(0,0.175),(0.012,0.175),(0.020,0.205),(0.026,0.232),(0.023,0.238),(0,0.238)], segs=24) | smooth(angle=40) | mat("seed_head", color=(0.62,0.55,0.13), roughness=0.7)
-stamens = [tube([(0.020*cos(i*pi/10),0.020*sin(i*pi/10),0.185),(0.034*cos(i*pi/10),0.034*sin(i*pi/10),0.215),(0.038*cos(i*pi/10),0.038*sin(i*pi/10),0.238)], r=0.0022, segs=5) for i in range(20)] | mat("stamen", color=(0.86,0.58,0.10), roughness=0.6)
+stamens = [tube([(0.020*cos(i*pi/10),0.020*sin(i*pi/10),0.185),(0.034*cos(i*pi/10),0.034*sin(i*pi/10),0.215),(0.038*cos(i*pi/10),0.038*sin(i*pi/10),0.238)], r=0.0022, segs=6) for i in range(20)] | mat("stamen", color=(0.86,0.58,0.10), roughness=0.6)

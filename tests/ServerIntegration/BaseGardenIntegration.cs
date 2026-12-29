@@ -13,7 +13,11 @@ internal static class BaseGardenIntegration
         var placed = Arr(map["placements"]).Select(Obj).ToList();
         var edits = Arr(map["edits"]).Select(Obj).ToList();
         var ponds = edits.Where(op => Str(op["mat"]) == "water").ToList();
-        Check(ponds.Count == 3 && edits.Count(op => Str(op["kind"]) == "carve") == 3, "The garden has three excavated ponds.");
+        Check(ponds.Count == 2 && edits.Count(op => Str(op["kind"]) == "carve") == 2, "The garden has two excavated ponds.");
+        Check(edits.Count(op => op["clear"] is not null) == 1, "The garden clears the scattered scenery.");
+        string[] models = ["prop.moon-gate", "prop.gate-pier", "prop.pagoda", "prop.stone-lantern", "flora.peach", "flora.persimmon", "flora.lotus",
+            "fauna.koi", "fauna.crane", "fauna.deer"];
+        Check(placed.Select(item => Str(item["asset"])).ToHashSet().SetEquals(models), "The garden uses only its own models.");
 
         double Distance(JsonObject a, JsonObject b) => double.Hypot(Num(a["x"]) - Num(b["x"]), Num(a["z"]) - Num(b["z"]));
         foreach (var item in placed)

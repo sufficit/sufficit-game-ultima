@@ -8,6 +8,9 @@ namespace Ultima.Terrain;
 internal sealed record WorldEditOp(string Kind, double X, double Z, double R, double Dh, string? Material, double Y0, double Y1,
     double Radius, double[] Points, string? Revision, string Json)
 {
+    // The scattered scenery under this edit is hidden, as inside a carve.
+    internal bool Clears { get; init; }
+
     internal bool ChangesGeometry => Kind != "paint";
 
     // Parses a server op; returns null for anything that is not a surface edit (placements, unknown kinds, tunnels
@@ -37,7 +40,8 @@ internal sealed record WorldEditOp(string Kind, double X, double Z, double R, do
             ? rev.ValueKind == JsonValueKind.String ? rev.GetString() : rev.GetRawText()
             : null;
         return new(kind, Number(op, "x"), Number(op, "z"), Number(op, "r"), Number(op, "dh"), material, Number(op, "y0"),
-            Number(op, "y1"), Number(op, "radius"), points, revision, op.GetRawText());
+            Number(op, "y1"), Number(op, "radius"), points, revision, op.GetRawText())
+            { Clears = op.TryGetProperty("clear", out var clear) && clear.ValueKind == JsonValueKind.True };
     }
 
     // Resource id shared with the browser (surfaceResourceId): kind and revision, or kind and "x,z,r".

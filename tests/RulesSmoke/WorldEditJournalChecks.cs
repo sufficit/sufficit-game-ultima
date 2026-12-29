@@ -43,6 +43,12 @@ internal static class WorldEditJournalChecks
             WorldEditOp.Parse(second.RootElement[0])!.ResourceId("water") == "water:-1.5,0.25,2" &&
             journal.WaterPaintsJson().Contains("\"mat\":\"water\""));
 
+        using var clearing = JsonDocument.Parse("""[{"kind":"paint","x":0,"z":0,"r":5,"mat":"grass","clear":true},{"kind":"paint","x":20,"z":0,"r":5,"mat":"grass"}]""");
+        var cleared = new WorldEditJournal();
+        cleared.Replace(clearing.RootElement);
+        check("Only a paint marked as clear hides the scattered scenery under it",
+            cleared.CutsScenery(3, 3) && !cleared.CutsScenery(5, 1) && !cleared.CutsScenery(20, 0));
+
         const string hill = """{"kind":"sculpt","x":1,"z":2,"r":3,"dh":0.5}""", sand = """{"kind":"paint","x":4,"z":5,"r":2,"mat":"sand"}""",
             rock = """{"kind":"paint","x":5,"z":5,"r":2,"mat":"rock"}""", snow = """{"kind":"paint","x":9,"z":9,"r":1,"mat":"snow"}""";
         var reloaded = new WorldGround(authored: true);

@@ -101,8 +101,10 @@ internal sealed partial class WorldEditJournal
         return Math.Abs(cx * Chunk - x) <= reach && Math.Abs(cz * Chunk - z) <= reach;
     }
 
-    // Scattered scenery inside a carve is cut away.
-    internal bool CutsScenery(double x, double z) => _carves.Any(op => Math.Sqrt((x - op.X) * (x - op.X) + (z - op.Z) * (z - op.Z)) < op.R);
+    // Scattered scenery inside a carve, or under a paint that clears it, is cut away.
+    internal bool CutsScenery(double x, double z) => _carves.Any(op => Covers(op, x, z)) || _paints.Any(op => op.Clears && Covers(op, x, z));
+
+    private static bool Covers(WorldEditOp op, double x, double z) => Math.Sqrt((x - op.X) * (x - op.X) + (z - op.Z) * (z - op.Z)) < op.R;
 
     // The server objects of the water paints, for the renderer's water surfaces.
     internal string WaterPaintsJson() => JsonArray(_paints.Where(op => op.Material == "water"));

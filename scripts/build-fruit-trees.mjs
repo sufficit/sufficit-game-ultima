@@ -28,7 +28,7 @@ const trees = {
 
 const levels = values => Object.fromEntries(values.map((value, i) => [i, value]));
 const above = values => Object.fromEntries(values.map((value, i) => [i + 1, value]));
-const mesh = (name, color, roughness, doubleSided = false) => ({ name, color, roughness, doubleSided, pos: [], nor: [], idx: [] });
+const mesh = (name, color, roughness, doubleSided = false) => ({ name, color, roughness, doubleSided, pos: [], nor: [], uv: [], idx: [] });
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l); };
@@ -75,6 +75,16 @@ function build(id, spec) {
   bark.pos = tree.branches.verts.map(v => v * UNIT);
   bark.nor = tree.branches.normals.slice();
   bark.idx = tree.branches.indices.slice();
+  // EZ-Tree restarts v on every ring; measure it along the branch so the bark keeps its proportions.
+  const around = tree.branches.uvs, count = bark.pos.length / 3;
+  for (let i = 0, along = 0, last = null; i < count;) {
+    let end = i + 1;
+    while (end < count && around[end * 2] > around[end * 2 - 2]) end++;
+    const centre = [0, 1, 2].map(k => { let sum = 0; for (let j = i; j < end; j++) sum += bark.pos[j * 3 + k]; return sum / (end - i); });
+    if (last) along += Math.hypot(...sub(centre, last)) / 0.35;
+    last = centre;
+    for (; i < end; i++) bark.uv.push(around[i * 2] * 2, along);
+  }
   // Root flare, so the trunk does not leave the ground as a plain cylinder.
   for (let i = 0; i < bark.pos.length; i += 3) {
     const y = bark.pos[i + 1], r = Math.hypot(bark.pos[i], bark.pos[i + 2]);
@@ -85,13 +95,15 @@ function build(id, spec) {
   }
 
   // Each leaf is folded along its midrib and droops towards the tip.
-  const foliage = spec.leaves.map((color, i) => mesh(`Leaves_${i}`, color, 0.7, true));
+  const foliage = spec.leaves.map(color => mesh('Leaves', color, 0.7, true));
   for (const a of anchors) {
     const size = 0.75 + random() * 0.5, L = spec.leaf.length * size, W = spec.leaf.width * size / 2;
     const dir = unit(a.dir), side = unit(a.side), up = cross(side, dir);
     const point = (t, s, lift) => a.at.map((v, k) => v + dir[k] * L * t + side[k] * W * s + up[k] * lift * L - (k === 1 ? spec.leaf.droop * L * t * t : 0));
     const points = [point(0, 0, 0), point(0.38, -1, 0.05), point(0.45, 0, 0), point(0.38, 1, 0.05), point(1, 0, 0)];
-    append(foliage[Math.floor(random() * foliage.length)], points, [[0, 2, 1], [0, 3, 2], [1, 2, 4], [2, 3, 4]]);
+    const leaves = foliage[Math.floor(random() * foliage.length)];
+    append(leaves, points, [[0, 2, 1], [0, 3, 2], [1, 2, 4], [2, 3, 4]]);
+    leaves.uv.push(0.5, 0, 0, 0.38, 0.5, 0.45, 1, 0.38, 0.5, 1);
   }
 
   const fruit = mesh('fruit', spec.fruit.color, 0.5), calyx = mesh('calyx', [0.16, 0.22, 0.05], 0.8, true), hung = [];
@@ -131,13 +143,14 @@ function save(id, meshes) {
     chunks.push(bytes, Buffer.alloc(pad));
     offset += bytes.length + pad;
     accessors.push({ bufferView: views.length - 1, componentType: array instanceof Float32Array ? 5126 : array instanceof Uint16Array ? 5123 : 5125,
-      count: array.length / (type === 'VEC3' ? 3 : 1), type, ...extra });
+      count: array.length / { VEC3: 3, VEC2: 2, SCALAR: 1 }[type], type, ...extra });
     return accessors.length - 1;
   };
   const primitives = meshes.map((m, material) => {
     const position = new Float32Array(m.pos), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     position.forEach((v, i) => { min[i % 3] = Math.min(min[i % 3], v); max[i % 3] = Math.max(max[i % 3], v); });
-    return { material, attributes: { POSITION: add(position, 'VEC3', 34962, { min, max }), NORMAL: add(new Float32Array(m.nor), 'VEC3', 34962) },
+    return { material, attributes: { POSITION: add(position, 'VEC3', 34962, { min, max }), NORMAL: add(new Float32Array(m.nor), 'VEC3', 34962),
+      ...(m.uv.length && { TEXCOORD_0: add(new Float32Array(m.uv), 'VEC2', 34962) }) },
       indices: add(m.pos.length / 3 < 65535 ? new Uint16Array(m.idx) : new Uint32Array(m.idx), 'SCALAR', 34963) };
   });
   const json = Buffer.from(JSON.stringify({
