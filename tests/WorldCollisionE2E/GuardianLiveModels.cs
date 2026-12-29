@@ -5,11 +5,12 @@ using static BrowserTest;
 /// <summary>
 /// A player asks the Guardian for a barrel, then for a taller one, while a second player watches. Both pages must
 /// show each change without reloading. The language model's answers are fixed; the interface, API, Sculta and
-/// Sufficit.Graphics are real. Needs ULTIMA_SITE, ULTIMA_GARDEN_API (server with ULTIMA_SCULTA_MCP) and WebGPU.
+/// Sufficit.Graphics are real. ULTIMA_REAL_AI=1 uses the browser's CPU model instead of fixed answers. Needs ULTIMA_SITE, ULTIMA_GARDEN_API (server with ULTIMA_SCULTA_MCP) and WebGPU.
 /// </summary>
 internal static class GuardianLiveModels
 {
     private const string Id = "guardian.barril";
+    private static readonly bool RealAi = Environment.GetEnvironmentVariable("ULTIMA_REAL_AI") == "1";
 
     internal static async Task RunAsync(IBrowser browser)
     {
@@ -21,6 +22,17 @@ internal static class GuardianLiveModels
         var player = await OpenAsync(playerContext);
         var watcher = await OpenAsync(watcherContext);
 
+        if (RealAi)
+        {
+            await player.EvaluateAsync("() => { void game.aiCpu.load(); }");
+            await WaitAsync(async () =>
+            {
+                var state = await player.EvaluateAsync<string>("() => game.aiCpu.status().state");
+                Check(state is not ("error" or "stalled" or "unsupported"), "The real model loads.", state);
+                return state == "ready";
+            }, "The real model becomes ready.", 900_000, 1000);
+            Log(new { realModel = await player.EvaluateAsync<string>("() => game.aiCpu.status().model") });
+        }
         await WaitAsync(() => player.EvaluateAsync<bool>("async () => !!(await game.teleportToGuardian())"), "The Guardian is reachable.");
         await player.Locator("#game-canvas").FocusAsync();
         await player.Locator(".ultima-hint").GetByText("para conversar").WaitForAsync();
@@ -44,15 +56,21 @@ internal static class GuardianLiveModels
         await confirm.ClickAsync();
         await WaitAsync(async () => await PlacedUidAsync() is not null, "The server placed the barrel.");
         var uid = (await PlacedUidAsync())!;
-        await ShowsAsync(uid, .9, "created");
+        // A real model chooses its own proportions; the edit is then measured against them.
+        var start = RealAi ? await HeightAsync(uid) : .9;
+        await ShowsAsync(uid, start, "created");
 
         await AskAsync("deixe o barril 50 cm mais alto", "reshape_model",
             new { asset = Id, dimension = "height", operation = "add", value = .5 });
         await confirm.ClickAsync();
-        await ShowsAsync(uid, 1.4, "taller");
+        await ShowsAsync(uid, start + .5, "taller");
         foreach (var page in new[] { player, watcher })
             Check(await page.EvaluateAsync<bool>("() => window.liveModelMarker === true"), "The page was never reloaded.");
-        Log(new { guardianLiveModels = true, uid, heights = new[] { .9, 1.4 }, players = 2 });
+        Log(new { guardianLiveModels = true, uid, heights = new[] { start, start + .5 }, players = 2, realAi = RealAi });
+        await player.Keyboard.PressAsync("Escape");
+        await dialog.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+        if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_VIEWS") is { Length: > 0 } views)
+            await player.ScreenshotAsync(new() { Path = Path.Combine(views, "live-model-world.png") });
 
         async Task<IPage> OpenAsync(IBrowserContext context)
         {
@@ -64,9 +82,19 @@ internal static class GuardianLiveModels
             };
             page.Response += (_, response) =>
             {
-                if (response.Status >= 400) Console.WriteLine($"HTTP {response.Status}: {response.Url}");
+                if (response.Status >= 400) _ = LogFailureAsync(response);
             };
-            await page.AddInitScriptAsync("""
+            await page.AddInitScriptAsync(RealAi ? """
+                document.addEventListener('DOMContentLoaded', () => {
+                    const generate = game.aiCpu.garden;
+                    window.guardianOutputs = [];
+                    game.aiCpu.garden = async (...args) => {
+                        const output = await generate(...args);
+                        window.guardianOutputs.push(JSON.stringify(output));
+                        return output;
+                    };
+                }, { once: true });
+                """ : """
                 document.addEventListener('DOMContentLoaded', () => {
                     game.aiCpu.status = () => ({ state: 'ready', modelKey: 'lfm350' });
                     game.aiCpu.garden = (...args) => { window.guardianInput = JSON.stringify(args); return window.guardianReply; };
@@ -82,6 +110,27 @@ internal static class GuardianLiveModels
 
         async Task AskAsync(string text, string tool, object arguments)
         {
+            if (RealAi)
+            {
+                await player.EvaluateAsync("() => { window.guardianOutputs = []; }");
+                await dialog.Locator("#dialog-input").FillAsync(text);
+                await send.ClickAsync();
+                try
+                {
+                    await WaitAsync(async () => await confirm.IsVisibleAsync()
+                        || await player.EvaluateAsync<bool>("() => window.guardianOutputs.length > 0 && game.aiCpu.status().state === 'ready'")
+                            && await send.IsEnabledAsync(), "The real model answers.", 600_000, 1000);
+                }
+                finally
+                {
+                    Log(new { text, at = DateTime.Now, dialog = await dialog.InnerTextAsync(), outputs = await player.EvaluateAsync<string[]>("() => window.guardianOutputs"),
+                        events = await player.EvaluateAsync<string>("() => JSON.stringify(game.aiCpu.debug().events.slice(-4))") });
+                }
+                Check(await confirm.IsVisibleAsync(), "The real model produced a proposal.", await dialog.InnerTextAsync());
+                Check(await player.EvaluateAsync<bool>("tool => window.guardianOutputs.some(output => output.includes(tool))", tool),
+                    "The real model called the expected tool.", tool);
+                return;
+            }
             await player.EvaluateAsync("reply => { window.guardianReply = reply; }", JsonSerializer.Serialize(new
             {
                 calls = new[] { new { id = "call-" + tool, type = "function",
@@ -99,21 +148,36 @@ internal static class GuardianLiveModels
             foreach (var (page, who) in new[] { (player, "player"), (watcher, "watcher") })
             {
                 await WaitAsync(() => page.EvaluateAsync<bool>("""
-                    async ({ uid, height }) => {
+                    async ({ uid, height, anyWidth }) => {
                         const box = (await ultimaGraphicsStats())?.placementBounds?.[uid];
-                        return !!box && Math.abs(box[4] - box[1] - height) < .02 && Math.abs(box[3] - box[0] - .7) < .02;
+                        return !!box && Math.abs(box[4] - box[1] - height) < .02 && (anyWidth || Math.abs(box[3] - box[0] - .7) < .02);
                     }
-                    """, new { uid, height }), $"The {who} sees the barrel {height} m tall.", 20_000);
+                    """, new { uid, height, anyWidth = RealAi }), $"The {who} sees the barrel {height} m tall.", 20_000);
                 if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_VIEWS") is { Length: > 0 } directory)
                     await page.ScreenshotAsync(new() { Path = Path.Combine(directory, $"live-model-{moment}-{who}.png") });
             }
+        }
+
+        static async Task LogFailureAsync(IResponse response)
+        {
+            var body = "";
+            try { body = await response.TextAsync(); }
+            catch (PlaywrightException) { }
+            Console.WriteLine($"{DateTime.Now:HH:mm:ss} HTTP {response.Status}: {response.Request.Method} {response.Url} {body} <- {response.Request.PostData}");
+        }
+
+        async Task<double> HeightAsync(string uid)
+        {
+            const string read = "async uid => { const box = (await ultimaGraphicsStats())?.placementBounds?.[uid]; return box ? box[4] - box[1] : 0; }";
+            await WaitAsync(async () => await player.EvaluateAsync<double>(read, uid) > 0, "The new model is drawn.", 20_000);
+            return await player.EvaluateAsync<double>(read, uid);
         }
 
         async Task<string?> PlacedUidAsync()
         {
             using var map = JsonDocument.Parse(await client.GetStringAsync("/v1/game/map"));
             return map.RootElement.GetProperty("placements").EnumerateArray()
-                .Where(item => item.GetProperty("asset").GetString() == Id)
+                .Where(item => item.GetProperty("asset").GetString() is { } asset && (RealAi ? asset.StartsWith("guardian.", StringComparison.Ordinal) : asset == Id))
                 .Select(item => item.GetProperty("uid").GetString()).SingleOrDefault();
         }
     }
