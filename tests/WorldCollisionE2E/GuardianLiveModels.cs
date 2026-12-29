@@ -1,0 +1,119 @@
+using System.Text.Json;
+using Microsoft.Playwright;
+using static BrowserTest;
+
+/// <summary>
+/// A player asks the Guardian for a barrel, then for a taller one, while a second player watches. Both pages must
+/// show each change without reloading. The language model's answers are fixed; the interface, API, Sculta and
+/// Sufficit.Graphics are real. Needs ULTIMA_SITE, ULTIMA_GARDEN_API (server with ULTIMA_SCULTA_MCP) and WebGPU.
+/// </summary>
+internal static class GuardianLiveModels
+{
+    private const string Id = "guardian.barril";
+
+    internal static async Task RunAsync(IBrowser browser)
+    {
+        var site = Loopback("ULTIMA_SITE");
+        var api = Loopback("ULTIMA_GARDEN_API").AbsoluteUri.TrimEnd('/');
+        using var client = new HttpClient { BaseAddress = new Uri(api) };
+        await using var playerContext = await browser.NewContextAsync(new() { ViewportSize = new() { Width = 1100, Height = 700 } });
+        await using var watcherContext = await browser.NewContextAsync(new() { ViewportSize = new() { Width = 640, Height = 400 } });
+        var player = await OpenAsync(playerContext);
+        var watcher = await OpenAsync(watcherContext);
+
+        await WaitAsync(() => player.EvaluateAsync<bool>("async () => !!(await game.teleportToGuardian())"), "The Guardian is reachable.");
+        await player.Locator("#game-canvas").FocusAsync();
+        await player.Locator(".ultima-hint").GetByText("para conversar").WaitForAsync();
+        await player.Keyboard.PressAsync("e");
+        var dialog = player.GetByRole(AriaRole.Dialog, new() { Name = "Conversa com a Guardiã" });
+        var send = Button(dialog, "Enviar para a Guardiã");
+        var confirm = Button(dialog, "Aplicar alteração");
+        await Assertions.Expect(send).ToBeEnabledAsync(new() { Timeout = 30_000 });
+
+        await AskAsync("crie um barril", "create_model", new
+        {
+            name = "barril",
+            parts = new object[]
+            {
+                new { shape = "barrel", width = .7, height = .9, depth = .7, color = "#8B5A2B", material = "wood" },
+                new { shape = "ring", width = .7, height = .05, depth = .7, y = .2, color = "#55565A", material = "metal" },
+                new { shape = "ring", width = .7, height = .05, depth = .7, y = .65, color = "#55565A", material = "metal" },
+            },
+        });
+        Check(await PlacedUidAsync() is null, "Nothing is built before the player confirms.");
+        await confirm.ClickAsync();
+        await WaitAsync(async () => await PlacedUidAsync() is not null, "The server placed the barrel.");
+        var uid = (await PlacedUidAsync())!;
+        await ShowsAsync(uid, .9, "created");
+
+        await AskAsync("deixe o barril 50 cm mais alto", "reshape_model",
+            new { asset = Id, dimension = "height", operation = "add", value = .5 });
+        await confirm.ClickAsync();
+        await ShowsAsync(uid, 1.4, "taller");
+        foreach (var page in new[] { player, watcher })
+            Check(await page.EvaluateAsync<bool>("() => window.liveModelMarker === true"), "The page was never reloaded.");
+        Log(new { guardianLiveModels = true, uid, heights = new[] { .9, 1.4 }, players = 2 });
+
+        async Task<IPage> OpenAsync(IBrowserContext context)
+        {
+            var page = await context.NewPageAsync();
+            page.PageError += (_, error) => Console.WriteLine("page error: " + error);
+            await page.AddInitScriptAsync("""
+                document.addEventListener('DOMContentLoaded', () => {
+                    game.aiCpu.status = () => ({ state: 'ready', modelKey: 'lfm350' });
+                    game.aiCpu.garden = (...args) => { window.guardianInput = JSON.stringify(args); return window.guardianReply; };
+                }, { once: true });
+                """);
+            await page.GotoAsync(new Uri(site, "?renderer=graphics&rede=0&guardian=local&api=" + Uri.EscapeDataString(api)).AbsoluteUri);
+            await WaitAsync(() => page.EvaluateAsync<bool>("() => document.documentElement.dataset.graphicsGame === 'ready'"),
+                "The Graphics scene starts.", 120_000);
+            await WaitAsync(() => page.EvaluateAsync<bool>("() => !!game.live.token()"), "The page joins the local server.");
+            await page.EvaluateAsync("() => { window.liveModelMarker = true; }");
+            return page;
+        }
+
+        async Task AskAsync(string text, string tool, object arguments)
+        {
+            await player.EvaluateAsync("reply => { window.guardianReply = reply; }", JsonSerializer.Serialize(new
+            {
+                calls = new[] { new { id = "call-" + tool, type = "function",
+                    function = new { name = tool, arguments = JsonSerializer.Serialize(arguments) } } },
+            }));
+            await dialog.Locator("#dialog-input").FillAsync(text);
+            await send.ClickAsync();
+            await confirm.WaitForAsync();
+            Check(await player.EvaluateAsync<bool>("tool => window.guardianInput.includes(tool)", tool),
+                "The model was offered the tool it called.", tool);
+        }
+
+        async Task ShowsAsync(string uid, double height, string moment)
+        {
+            foreach (var (page, who) in new[] { (player, "player"), (watcher, "watcher") })
+            {
+                await WaitAsync(() => page.EvaluateAsync<bool>("""
+                    async ({ uid, height }) => {
+                        const box = (await ultimaGraphicsStats())?.placementBounds?.[uid];
+                        return !!box && Math.abs(box[4] - box[1] - height) < .02 && Math.abs(box[3] - box[0] - .7) < .02;
+                    }
+                    """, new { uid, height }), $"The {who} sees the barrel {height} m tall.", 20_000);
+                if (Environment.GetEnvironmentVariable("ULTIMA_CAPTURE_VIEWS") is { Length: > 0 } directory)
+                    await page.ScreenshotAsync(new() { Path = Path.Combine(directory, $"live-model-{moment}-{who}.png") });
+            }
+        }
+
+        async Task<string?> PlacedUidAsync()
+        {
+            using var map = JsonDocument.Parse(await client.GetStringAsync("/v1/game/map"));
+            return map.RootElement.GetProperty("placements").EnumerateArray()
+                .Where(item => item.GetProperty("asset").GetString() == Id)
+                .Select(item => item.GetProperty("uid").GetString()).SingleOrDefault();
+        }
+    }
+
+    private static ILocator Button(ILocator root, string name) =>
+        root.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+
+    private static Uri Loopback(string key) =>
+        Uri.TryCreate(Environment.GetEnvironmentVariable(key), UriKind.Absolute, out var uri) && uri.IsLoopback
+            ? uri : throw new InvalidOperationException($"{key} must be a loopback URL.");
+}

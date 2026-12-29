@@ -190,6 +190,9 @@ try
         case "guardian-turn-acceptance":
             await GuardianTurnAcceptance.RunAsync(browser);
             break;
+        case "guardian-live-models":
+            await GuardianLiveModels.RunAsync(browser);
+            break;
         case "hosted-guardian":
             await HostedGuardian.RunAsync(browser);
             break;
