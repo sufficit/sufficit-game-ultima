@@ -15,6 +15,12 @@ internal sealed class WorldShrubTouch(WorldScatterSet set, Vector3 half, int cap
     /// <summary>An upright shrub is looked at within this distance of a body, on each axis.</summary>
     internal const double Reach = 3;
 
+    /// <summary>Most shrubs a view bends at once.</summary>
+    internal const int Capacity = 6;
+
+    /// <summary>Room around the model, in shrub-local metres, that no branch pushed aside (Branch) leaves.</summary>
+    internal const float Room = .3f;
+
     /// <summary>Share of its own colour a shrub keeps in the shade.</summary>
     internal const float ShadeFill = .14f;
 

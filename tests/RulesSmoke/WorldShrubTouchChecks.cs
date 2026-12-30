@@ -37,5 +37,15 @@ internal static class WorldShrubTouchChecks
         check("A branch out of reach stays as it is", WorldShrubTouch.Branch(.6f, 0, (0, 0, 1, 0)) == (0, 0, 1));
         check("A shrub without pressure keeps its shape", WorldShrubTouch.Branch(.3f, 0, (0, 0, 0, 0)) == (0, 0, 1));
         check("A shrub keeps part of its colour in the shade", WorldShrubTouch.ShadeFill == .14f);
+        check("Six shrubs bend at once", WorldShrubTouch.Capacity == 6);
+
+        var furthest = 0f;
+        for (var i = -20; i <= 20; i++)
+            for (var j = -20; j <= 20; j++)
+            {
+                var branch = WorldShrubTouch.Branch(i * .03f, j * .03f, (.1f, 0, 1, .5f));
+                furthest = Math.Max(furthest, MathF.Sqrt(branch.X * branch.X + branch.Z * branch.Z));
+            }
+        check("No pushed branch leaves the room kept around a shrub", furthest > 0 && furthest <= WorldShrubTouch.Room);
     }
 }

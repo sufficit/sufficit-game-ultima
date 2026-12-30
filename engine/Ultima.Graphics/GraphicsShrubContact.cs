@@ -10,7 +10,7 @@ namespace Ultima.Terrain.Graphics;
 /// </summary>
 internal sealed class GraphicsShrubContact
 {
-    internal const int Capacity = 6;
+    internal const int Capacity = WorldShrubTouch.Capacity;
 
     private readonly GraphicsScatterSet _set;
     private readonly WorldShrubTouch _touch;
@@ -31,7 +31,7 @@ internal sealed class GraphicsShrubContact
         var mesh = new Mesh { Name = prototype.Name + "-bent" };
         foreach (var primitive in prototype.Primitives) mesh.Primitives.Add(Bind(primitive));
         // Room for the largest displacement, so a bent copy is never culled while it shows.
-        _poses.Bounds = new(bounds.Min - new Vector3(.3f), bounds.Max + new Vector3(.3f));
+        _poses.Bounds = new(bounds.Min - new Vector3(WorldShrubTouch.Room), bounds.Max + new Vector3(WorldShrubTouch.Room));
         var skin = new Skin();
         for (var i = 0; i < WorldShrubGrid.Count; i++) skin.Joints.Add(new Node());
         for (var i = 0; i < Capacity; i++) _copies.SetVisible(i, false);
