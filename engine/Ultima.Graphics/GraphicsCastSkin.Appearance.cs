@@ -67,7 +67,7 @@ internal sealed partial class GraphicsCastSkin
                 material.BaseColorFactor = new(color, material.BaseColorFactor.W);
                 if (hair)
                 {
-                    material.RoughnessFactor = Math.Clamp(material.RoughnessFactor - .30f * style.HairOil + .30f * style.HairDryness, .12f, .96f);
+                    material.RoughnessFactor = WorldHairWetness.Groomed(material.RoughnessFactor, style.HairOil, style.HairDryness);
                     _hairMaterials.Add((material, material.BaseColorFactor, material.RoughnessFactor));
                 }
             }
