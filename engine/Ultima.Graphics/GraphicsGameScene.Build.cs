@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Sufficit.Graphics;
 
@@ -44,13 +43,13 @@ internal sealed partial class GraphicsGameScene
             PointCarry(ray);
             return "";
         }
-        var cid = "c" + (++_clicks).ToString(CultureInfo.InvariantCulture) + Random.Shared.Next(0x10000).ToString("x4", CultureInfo.InvariantCulture);
+        var cid = WorldBuildCommand.ClientId(++_clicks, Random.Shared.Next(WorldBuildCommand.SaltLimit));
         if (mode == "remove")
         {
             // The node under the pointer belongs to a placement when one of its ancestors is the placement's root.
             var placed = Scene.Raycast(ray, 400, node => PlacementUid(node) is not null);
             return placed is { } hit && PlacementUid(hit.Node) is { } uid
-                ? $"{{\"action\":\"remove\",\"uid\":\"{System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(uid)}\",\"cid\":\"{cid}\"}}"
+                ? WorldBuildCommand.Remove(uid, cid)
                 : "";
         }
         if (mode == "collect")
@@ -77,10 +76,7 @@ internal sealed partial class GraphicsGameScene
         if (answer.Length == 0) return "";
         using var document = JsonDocument.Parse(answer);
         if (document.RootElement.TryGetProperty("guide", out var guide)) DrawTunnelGuide(guide);
-        if (!document.RootElement.TryGetProperty("op", out var op) || op.ValueKind != JsonValueKind.Object) return "";
-        // The engine's op gains the client id the page uses to match the server's answer.
-        var text = op.GetRawText().TrimEnd();
-        return text[..^1] + $",\"cid\":\"{cid}\"}}";
+        return WorldBuildCommand.Operation(document.RootElement, cid);
     }
 
     private GraphicsScatterSet? ScatterOf(Node node) =>
