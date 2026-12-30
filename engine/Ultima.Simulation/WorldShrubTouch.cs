@@ -1,0 +1,93 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+
+namespace Ultima.Terrain;
+
+/// <summary>
+/// Which scattered shrubs give way to a body and how much (WorldShrubContact). A fixed number of places holds the touched
+/// copies; a view draws one bent double per place.
+/// </summary>
+/// <param name="set">The scattered shrubs, in renderer axes.</param>
+/// <param name="half">Half the size of the shrub's model.</param>
+/// <param name="capacity">Most shrubs bent at once.</param>
+internal sealed class WorldShrubTouch(WorldScatterSet set, Vector3 half, int capacity)
+{
+    /// <summary>An upright shrub is looked at within this distance of a body, on each axis.</summary>
+    internal const double Reach = 3;
+    private readonly WorldShrubContact _contact = new();
+    private readonly int[] _copies = [.. Enumerable.Repeat(-1, capacity)];
+    private readonly (float X, float Z, float Pressure, float Phase)[] _presses = new (float, float, float, float)[capacity];
+    private readonly List<int> _near = [];
+    private readonly List<double> _values = [];
+
+    /// <summary>Shrubs bent now.</summary>
+    internal int Bent
+    {
+        get
+        {
+            var count = 0;
+            foreach (var copy in _copies) if (copy >= 0) count++;
+            return count;
+        }
+    }
+
+    /// <summary>The scattered copy that a place holds, or -1.</summary>
+    internal int CopyAt(int slot) => slot >= 0 && slot < capacity ? _copies[slot] : -1;
+
+    /// <summary>Where the copy of a place is pressed, in shrub-local metres, how hard, and its own variation.</summary>
+    internal (float X, float Z, float Pressure, float Phase) Press(int slot) => _presses[slot];
+
+    /// <summary>
+    /// Advances the contacts by <paramref name="delta"/> seconds. <paramref name="actors"/> are renderer positions
+    /// [x, y, z] of the bodies; <paramref name="held"/> tells whether a copy is being carried.
+    /// </summary>
+    internal void Advance(double delta, ReadOnlySpan<double> actors, Func<int, bool> held)
+    {
+        _near.Clear();
+        _values.Clear();
+        for (var i = 0; i < set.Count; i++)
+        {
+            var slot = Array.IndexOf(_copies, i);
+            if (!set.IsShown(i) || held(i))
+            {
+                if (slot >= 0) _copies[slot] = -1;
+                continue;
+            }
+            var place = set.Translation(i);
+            if (slot < 0 && !IsNear(actors, place)) continue;
+            var rotation = set.Rotation(i);
+            var scale = set.Scale(i);
+            _near.Add(i);
+            // The rule's yaw turns like the renderer's: both map local x to (cos, -sin) on the ground.
+            _values.AddRange([i, place.X, place.Y, place.Z, 2 * Math.Atan2(rotation.Y, rotation.W), scale.X, scale.Y, scale.Z]);
+        }
+        if (_near.Count == 0) return;
+        var states = _contact.Update(actors, CollectionsMarshal.AsSpan(_values), half.X, half.Y, half.Z, delta);
+        for (var s = 0; s + WorldShrubContact.OutputStride <= states.Length; s += WorldShrubContact.OutputStride)
+            Hold(_near[(int)states[s]], ((float)states[s + 1], (float)states[s + 2], (float)states[s + 3], (float)states[s + 4]));
+    }
+
+    /// <summary>Stands every shrub up at once.</summary>
+    internal void Clear() => Array.Fill(_copies, -1);
+
+    private static bool IsNear(ReadOnlySpan<double> actors, Vector3 place)
+    {
+        for (var a = 0; a + 2 < actors.Length; a += 3)
+            if (Math.Abs(actors[a] - place.X) < Reach && Math.Abs(actors[a + 2] - place.Z) < Reach) return true;
+        return false;
+    }
+
+    // With every place taken, a further shrub stays upright until one is free.
+    private void Hold(int copy, (float X, float Z, float Pressure, float Phase) press)
+    {
+        var slot = Array.IndexOf(_copies, copy);
+        if (press.Pressure <= 0)
+        {
+            if (slot >= 0) _copies[slot] = -1;
+            return;
+        }
+        if (slot < 0) slot = Array.IndexOf(_copies, -1);
+        if (slot < 0) return;
+        (_copies[slot], _presses[slot]) = (copy, press);
+    }
+}

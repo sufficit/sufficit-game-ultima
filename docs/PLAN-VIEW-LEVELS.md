@@ -76,6 +76,7 @@ one room.
   `WorldCoverRing` [decides which tiles of grass surround the player](activities/202612300433-cover-rings.md).
   `WorldRootHollows` [keeps the bare soil uprooted plants leave](activities/202612300443-root-hollows.md).
   `WorldFootprints` [keeps the boot prints and fades them](activities/202612300450-footprints.md).
+  `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
 
 ## Steps
 

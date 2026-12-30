@@ -4,33 +4,31 @@ using Sufficit.Graphics;
 namespace Ultima.Terrain.Graphics;
 
 /// <summary>
-/// Shrubs that give way to a body (WorldShrubContact). A touched copy is drawn by a small pool of posed copies instead of
-/// its scatter, so the other shrubs keep their plain instanced draw. The pose is a grid of joints over the shrub: each
-/// takes the displacement the Babylon.js vertex shader gave a branch at that point.
+/// Draws the shrubs that give way to a body (WorldShrubTouch). A touched copy is drawn by a small pool of posed copies
+/// instead of its scatter, so the other shrubs keep their plain instanced draw. The pose is a grid of joints over the
+/// shrub: each takes the displacement the Babylon.js vertex shader gave a branch at that point.
 /// </summary>
 internal sealed class GraphicsShrubContact
 {
     internal const int Capacity = 6;
     private const int Side = 5, Root = Side * Side, JointCount = Root + 1;
-    private const float Reach = 3;
 
     private readonly GraphicsScatterSet _set;
-    private readonly WorldShrubContact _contact = new();
+    private readonly WorldShrubTouch _touch;
     private readonly Node _node;
     private readonly NodeInstances _copies = new(Capacity);
     private readonly InstancePoses _poses = new(Capacity, JointCount);
-    private readonly int[] _slots = new int[Capacity];
-    private readonly Vector3 _min, _cell, _half;
-    private readonly List<int> _near = [];
-    private readonly List<double> _values = [];
+    // The copy each bent double stands for on screen, or -1.
+    private readonly int[] _drawn = new int[Capacity];
+    private readonly Vector3 _min, _cell;
 
     internal GraphicsShrubContact(Scene scene, Mesh prototype, GraphicsScatterSet set)
     {
         _set = set;
-        Array.Fill(_slots, -1);
+        Array.Fill(_drawn, -1);
         var bounds = prototype.Bounds;
         _min = bounds.Min;
-        _half = (bounds.Max - bounds.Min) / 2;
+        _touch = new(set, (bounds.Max - bounds.Min) / 2, Capacity);
         _cell = Vector3.Max((bounds.Max - bounds.Min) / (Side - 1), new(1e-4f));
         var mesh = new Mesh { Name = prototype.Name + "-bent" };
         foreach (var primitive in prototype.Primitives) mesh.Primitives.Add(Bind(primitive));
@@ -44,93 +42,56 @@ internal sealed class GraphicsShrubContact
     }
 
     /// <summary>Shrubs drawn bent.</summary>
-    internal int Bent => _slots.Count(index => index >= 0);
+    internal int Bent => _touch.Bent;
 
     /// <summary>Whether this node draws the bent shrubs.</summary>
     internal bool Draws(Node node) => ReferenceEquals(node, _node);
 
     /// <summary>The scattered copy that a bent instance stands for, or -1.</summary>
-    internal int CopyAt(int slot) => slot >= 0 && slot < Capacity ? _slots[slot] : -1;
+    internal int CopyAt(int slot) => _touch.CopyAt(slot);
 
-    /// <summary>
-    /// Advances the contacts by <paramref name="delta"/> seconds. <paramref name="actors"/> are renderer positions
-    /// [x, y, z] of the bodies; <paramref name="held"/> tells whether a copy is being carried.
-    /// </summary>
+    /// <summary>Advances the contacts (WorldShrubTouch.Advance) and poses the bent shrubs.</summary>
     internal void Advance(double delta, ReadOnlySpan<double> actors, Func<int, bool> held)
     {
-        _near.Clear();
-        _values.Clear();
-        var copies = _set.Current;
-        for (var i = 0; i < copies.Count; i++)
-        {
-            var slot = Array.IndexOf(_slots, i);
-            if (!_set.IsShown(i) || held(i))
-            {
-                if (slot >= 0) Release(slot);
-                continue;
-            }
-            var place = copies.Translation(i);
-            if (slot < 0 && !IsNear(actors, place)) continue;
-            var rotation = copies.Rotation(i);
-            var scale = copies.Scale(i);
-            _near.Add(i);
-            // The rule's yaw turns like the renderer's: both map local x to (cos, -sin) on the ground.
-            _values.AddRange([i, place.X, place.Y, place.Z, 2 * Math.Atan2(rotation.Y, rotation.W), scale.X, scale.Y, scale.Z]);
-        }
-        if (_near.Count > 0)
-        {
-            var states = _contact.Update(actors, _values.ToArray(), _half.X, _half.Y, _half.Z, delta);
-            for (var s = 0; s + WorldShrubContact.OutputStride <= states.Length; s += WorldShrubContact.OutputStride)
-                Show(_near[(int)states[s]], (float)states[s + 1], (float)states[s + 2], (float)states[s + 3], (float)states[s + 4]);
-        }
-        _node.Visible = Bent > 0;
+        _touch.Advance(delta, actors, held);
+        Draw();
     }
 
     /// <summary>Stands every bent shrub up at once.</summary>
     internal void Clear()
     {
-        for (var slot = 0; slot < Capacity; slot++) if (_slots[slot] >= 0) Release(slot);
-        _node.Visible = false;
+        _touch.Clear();
+        Draw();
     }
 
-    private static bool IsNear(ReadOnlySpan<double> actors, Vector3 place)
+    private void Draw()
     {
-        for (var a = 0; a + 2 < actors.Length; a += 3)
-            if (Math.Abs(actors[a] - place.X) < Reach && Math.Abs(actors[a + 2] - place.Z) < Reach) return true;
-        return false;
+        for (var slot = 0; slot < Capacity; slot++)
+        {
+            var copy = _touch.CopyAt(slot);
+            if (_drawn[slot] != copy)
+            {
+                if (_drawn[slot] >= 0) _set.Bend(_drawn[slot], false);
+                if (copy >= 0) _set.Bend(copy, true);
+                _drawn[slot] = copy;
+                _copies.SetVisible(slot, copy >= 0);
+            }
+            if (copy >= 0) Pose(slot, copy);
+        }
+        _node.Visible = _touch.Bent > 0;
     }
 
-    private void Show(int index, float x, float z, float pressure, float phase)
+    private void Pose(int slot, int index)
     {
-        var slot = Array.IndexOf(_slots, index);
-        if (pressure <= 0)
-        {
-            if (slot >= 0) Release(slot);
-            return;
-        }
-        if (slot < 0)
-        {
-            slot = Array.IndexOf(_slots, -1);
-            if (slot < 0) return;
-            _slots[slot] = index;
-            _set.Bend(index, true);
-            _copies.SetVisible(slot, true);
-        }
         var source = _set.Current;
         if (_copies.Translation(slot) != source.Translation(index) || _copies.Rotation(slot) != source.Rotation(index) ||
             _copies.Scale(slot) != source.Scale(index))
             _copies.Set(slot, source.Translation(index), source.Rotation(index), source.Scale(index));
+        var (x, z, pressure, phase) = _touch.Press(slot);
         var palette = _poses.Palette(slot);
         for (var row = 0; row < Side; row++)
         for (var column = 0; column < Side; column++)
             palette[row * Side + column] = Displace(_min.X + column * _cell.X, _min.Z + row * _cell.Z, x, z, pressure, phase);
-    }
-
-    private void Release(int slot)
-    {
-        _set.Bend(_slots[slot], false);
-        _slots[slot] = -1;
-        _copies.SetVisible(slot, false);
     }
 
     // The branch displacement of game-shrub-contact.js at one point; the vertex weights carry the flex by height.
