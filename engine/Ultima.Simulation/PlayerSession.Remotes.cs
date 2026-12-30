@@ -44,6 +44,23 @@ internal sealed partial class PlayerSession
             TargetRemote(serial, update.X, update.Z, double.IsFinite(update.Yaw) ? update.Yaw : 0, double.NaN);
     }
 
+    // Reused between frames and resized only when a player joins or leaves, so the lantern rule reserves no memory
+    // per frame.
+    private double[] _avatarPositions = [];
+
+    /// <summary>
+    /// Where everyone stands on the horizontal plane, as (x, z) pairs: this player at the given place first, then the
+    /// others. The next call overwrites the values.
+    /// </summary>
+    internal ReadOnlySpan<double> AvatarPositions(double x, double z)
+    {
+        var size = 2 + (RemoteAvatars?.Count ?? 0) * 2;
+        if (_avatarPositions.Length != size) _avatarPositions = new double[size];
+        (_avatarPositions[0], _avatarPositions[1]) = (x, z);
+        RemoteAvatars?.CopyPositions(_avatarPositions.AsSpan(2));
+        return _avatarPositions;
+    }
+
     // limit is the outdoor world half size, NaN in an authored scene (see WorldRemoteSpawn.Target).
     internal bool TargetRemote(int id, double x, double z, double yaw, double limit)
     {
