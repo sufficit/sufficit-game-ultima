@@ -19,6 +19,9 @@ internal sealed class PlayerDrag(double yaw, double halfX, double halfZ, double 
     /// <summary>Height of the lowest point above the object's origin.</summary>
     internal double Bottom { get; } = bottom;
 
+    /// <summary>How far from its origin, on each axis, solids can matter to the next step, whatever way the object faces.</summary>
+    internal double Reach => HalfX + HalfZ + .10;
+
     /// <summary>The arm pose of this drag: torso, shoulder, elbow and finger angles change with the push.</summary>
     internal double[] Pose { get; } = pose;
 

@@ -27,8 +27,7 @@ internal sealed partial class GraphicsGameScene
         if (_held is not { Drag: { } drag, Item: var item }) return [];
         var place = item.Set.Current.Translation(item.Index);
         drag.Follow(place.X, place.Y, -place.Z);
-        var radius = item.HalfX + item.HalfZ + .10;
-        return _sim.Moving ? SolidBounds(drag.X, drag.Z, radius, radius) : [];
+        return _sim.Moving ? SolidBounds(drag.X, drag.Z, drag.Reach, drag.Reach) : [];
     }
 
     // Shows what the engine's step did to the held object.

@@ -9,6 +9,9 @@ internal static class PlayerDragChecks
         var drag = new PlayerDrag(.2, .5, .4, .8, -.1, new double[10]);
         drag.Follow(1, 3, 3);
 
+        check("Solids are looked for past the object's corners, whatever way it faces",
+            Math.Abs(drag.Reach - 1) < 1e-9 && drag.Reach > double.Hypot(drag.HalfX, drag.HalfZ));
+
         // A blocked load: the player faces it, the arms brace and nothing moves.
         var frame = new double[18];
         (frame[2], frame[3], frame[7], frame[10]) = (2.9, .7, .56, .14);
