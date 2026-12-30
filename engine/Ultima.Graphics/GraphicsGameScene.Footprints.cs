@@ -2,8 +2,8 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Shoes are sampled 20 times a second within this distance of the player, as in the Babylon.js game.
-    private const double PrintInterval = .05, PrintReach = 10;
+    // Shoes are sampled 20 times a second, as in the Babylon.js game.
+    private const double PrintInterval = .05;
     private GraphicsFootprints? _footprints;
     private GraphicsStepDust? _dust;
     private GraphicsGrassPress? _grassPress;
@@ -29,7 +29,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var (root, rig) in _rigs)
         {
             if (!root.Visible && !ReferenceEquals(root, _player)) continue;
-            if (Math.Abs(root.Translation.X - _sim.X) > PrintReach || Math.Abs(-root.Translation.Z - _sim.Z) > PrintReach) continue;
+            if (!WorldFootprints.Near(root.Translation.X, -root.Translation.Z, _sim.X, _sim.Z)) continue;
             for (var side = 0; side < 2; side++)
             {
                 if (rig.Shoe(side) is not { } shoe) continue;

@@ -5,21 +5,18 @@ using Sufficit.Graphics.Assets;
 namespace Ultima.Terrain.Graphics;
 
 /// <summary>
-/// Boot prints on exposed dirt: a fixed pool of small translucent quads, reused oldest first. The engine decides where
-/// a shoe prints (WorldFootsteps) and how fast the print fades (TerrainDirtTracks).
+/// Boot prints on exposed dirt: a fixed pool of small translucent quads. The engine decides where a shoe prints
+/// (WorldFootsteps), which quad the print takes and how fast it fades (WorldFootprints).
 /// Editing a material or a mesh makes the renderer rebuild its part table and redraw every shadow map, so a print fades
 /// by showing another node with a fixed, fainter material: after construction only transforms and visibility change.
 /// </summary>
 internal sealed class GraphicsFootprints
 {
     internal const int Capacity = 48, Levels = 8;
-    private const double FadeStep = .07;
     // One node per print and opacity level; at most one of a print's nodes is visible.
     private readonly Node[] _nodes = new Node[Capacity * Levels];
     private readonly int[] _shown = new int[Capacity];
-    private readonly double[] _opacity = new double[Capacity], _fade = new double[Capacity];
-    private double _moisture, _elapsed;
-    private int _cursor;
+    private readonly WorldFootprints _prints = new(Capacity, Levels);
 
     // Built with the scene, so the first print does not rebuild anything during play.
     internal GraphicsFootprints(Scene scene)
@@ -28,7 +25,7 @@ internal sealed class GraphicsFootprints
         Build(scene);
     }
 
-    internal int Visible => _fade.Count(fade => fade > 0);
+    internal int Visible => _prints.Visible;
 
     /// <summary>Lowest point (engine coordinates) and heading of a shoe ellipsoid with these half sizes: [x, y, z, east, north].</summary>
     internal static double[] Sole(Matrix4x4 world, Vector3 half)
@@ -46,7 +43,7 @@ internal sealed class GraphicsFootprints
     /// <summary>Places one print from the engine's answer: opacity, then four corners as x, y, z.</summary>
     internal void Stamp(ReadOnlySpan<double> print)
     {
-        var slot = _cursor++ % Capacity;
+        var slot = _prints.Stamp(print[0]);
         var corners = new Vector3[4];
         for (var i = 0; i < 4; i++) corners[i] = new((float)print[1 + i * 3], (float)print[2 + i * 3], -(float)print[3 + i * 3]);
         var forward = (corners[0] + corners[1] - corners[2] - corners[3]) / 2;
@@ -63,45 +60,35 @@ internal sealed class GraphicsFootprints
             var node = _nodes[slot * Levels + level];
             (node.Translation, node.Rotation, node.Scale) = (translation, rotation, scale);
         }
-        (_opacity[slot], _fade[slot]) = (print[0], 1);
         Show(slot);
     }
 
     internal void Advance(double delta, double rain)
     {
-        _elapsed += delta;
-        if (_elapsed < FadeStep) return;
-        (_moisture, var fadePerSecond) = TerrainDirtTracks.AdvanceWeather(_moisture, rain, _elapsed);
-        for (var i = 0; i < Capacity; i++)
-        {
-            if (_fade[i] <= 0) continue;
-            _fade[i] = Math.Max(0, _fade[i] - _elapsed * fadePerSecond);
-            Show(i);
-        }
-        _elapsed = 0;
+        if (_prints.Advance(delta, rain)) ShowAll();
     }
 
     /// <summary>Hides the prints at once, or lets new ones appear again.</summary>
     internal void Show(bool visible)
     {
         if (visible) return;
-        for (var i = 0; i < Capacity; i++)
-        {
-            _fade[i] = 0;
-            Show(i);
-        }
+        _prints.Clear();
+        ShowAll();
+    }
+
+    private void ShowAll()
+    {
+        for (var i = 0; i < Capacity; i++) Show(i);
     }
 
     private void Show(int slot)
     {
-        var level = _fade[slot] > 0 ? Level(_opacity[slot] * Math.Sqrt(_fade[slot])) : -1;
+        var level = _prints.Level(slot);
         if (level == _shown[slot]) return;
         if (_shown[slot] >= 0) _nodes[slot * Levels + _shown[slot]].Visible = false;
         if (level >= 0) _nodes[slot * Levels + level].Visible = true;
         _shown[slot] = level;
     }
-
-    private static int Level(double opacity) => Math.Clamp((int)Math.Round(opacity * Levels) - 1, 0, Levels - 1);
 
     private void Build(Scene scene)
     {
