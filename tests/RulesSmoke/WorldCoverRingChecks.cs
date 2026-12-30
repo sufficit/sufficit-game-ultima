@@ -29,6 +29,11 @@ internal static class WorldCoverRingChecks
         check("Far grass hides wholly past the horizon",
             far.Crosses((2, 0), 12, 12, 12.8, 60) && !far.Crosses((3, 0), 12, 12, 12.8, 60));
 
+        check("Far grass shows from where the near grass starts to shrink",
+            far.ShowsFar((0, 0), 12, 12, 26, 60) && !far.ShowsFar((0, 0), 12, 12, 27, 60));
+        check("Far grass past the horizon does not show",
+            far.ShowsFar((2, 0), 12, 12, 20, 60) && !far.ShowsFar((3, 0), 12, 12, 20, 60));
+
         check("An edit reaches the tiles around its brush",
             near.Touched((0, 0), [20, 4, 8, 0]) && !near.Touched((0, 0), [21, 4, 8, 0]));
         check("Any brush of an edit counts, and none means no change",
