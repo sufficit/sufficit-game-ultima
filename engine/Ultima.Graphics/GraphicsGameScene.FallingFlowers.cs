@@ -47,11 +47,5 @@ internal sealed partial class GraphicsGameScene
     };
 
     // Flowers float on the ponds; elsewhere they lie on the ground.
-    private double FlowerFloor(double x, double z)
-    {
-        var floor = GroundHeight(x, z);
-        foreach (var (node, op) in _waterOps)
-            if (double.Hypot(x - op.X, z - op.Z) < op.R) floor = Math.Max(floor, node.Translation.Y);
-        return floor;
-    }
+    private double FlowerFloor(double x, double z) => _waters.Float(x, z, GroundHeight(x, z));
 }

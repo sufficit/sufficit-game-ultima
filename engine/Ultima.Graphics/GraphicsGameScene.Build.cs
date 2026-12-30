@@ -66,8 +66,8 @@ internal sealed partial class GraphicsGameScene
             if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0) CollectObject(set.ResourceId(hit.Instance), set.Asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
             else if (PlacementUid(hit.Node) is { } placed && _garden.Placed.Asset(placed) is { } asset)
                 CollectObject("placed:" + placed, asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
-            else if (_waterOps.TryGetValue(hit.Node, out var water))
-                CollectObject(water.ResourceId("water"), "material.water", hit.Point.X, hit.Point.Y, -hit.Point.Z, water);
+            else if (_waterNodes.TryGetValue(hit.Node, out var water))
+                CollectObject(water.Id, "material.water", hit.Point.X, hit.Point.Y, -hit.Point.Z, water.Op);
             else CollectSoil(hit.Point.X, hit.Point.Y, -hit.Point.Z);
             return "";
         }

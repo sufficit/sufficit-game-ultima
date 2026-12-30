@@ -47,7 +47,7 @@ internal sealed partial class GraphicsGameScene
             _previewObject.Scale *= 1.03f;
         }
         else if (!Collectable(null)) return;
-        else if (_waterOps.ContainsKey(hit.Node))
+        else if (_waterNodes.ContainsKey(hit.Node))
         {
             _previewName = hit.Node.Name;
             _previewObject = Scene.Add(GlowCopy(hit.Node, "collect-preview:" + _previewName));
