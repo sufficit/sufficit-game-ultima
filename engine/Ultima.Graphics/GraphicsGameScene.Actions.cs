@@ -27,43 +27,31 @@ internal sealed partial class GraphicsGameScene
         return json;
     }
 
+    // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
+    private bool Collect(string action, double x, double y, double z, bool collected)
+    {
+        var (started, refusal) = _playerSession.Collect(_sim, _world.Ground, action, x, y, z, collected, _held is not null, _playerSkin is not null);
+        if (refusal is not null) _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
+        return started;
+    }
+
     // A click in collect mode on the ground at an engine-space point: refuses with the engine's reason or digs.
     private void CollectSoil(double x, double y, double z)
     {
-        // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
-        if (_sim.Frozen || _held is not null) return;
-        var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : GroundHeight(_sim.X, _sim.Z) + StandGap;
-        var refusal = WorldInteraction.CollectionRefusal(PlayerPose.CanCollect(x - _sim.X, y - feet - PlayerHeight / 2, z - _sim.Z), false);
-        if (refusal is not null)
-        {
-            _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
-            return;
-        }
-        if (BeginAction("dig") is not { } clip) return;
+        if (!Collect("dig", x, y, z, false)) return;
         static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
         var item = JavaScriptEncoder.Default.Encode(_world.Ground.Palette.MaterialLabel(x, y, z));
         _actionTarget = $"{{\"resource\":{{\"item\":\"{item}\",\"kind\":\"soil\",\"x\":{N(x)},\"z\":{N(z)}}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
-        _playerSession.Action.Begin(clip, x, z);
     }
 
     // A click in collect mode on a scattered object: refuses with the engine's reason or gathers it.
     private void CollectObject(string id, string asset, double x, double y, double z, WorldEditOp? water = null)
     {
-        // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
-        if (_sim.Frozen || _held is not null) return;
-        var feet = double.IsFinite(_sim.Feet) ? _sim.Feet : GroundHeight(_sim.X, _sim.Z) + StandGap;
-        var refusal = WorldInteraction.CollectionRefusal(PlayerPose.CanCollect(x - _sim.X, y - feet - PlayerHeight / 2, z - _sim.Z), _garden.Scatters.Collected.Contains(id));
-        if (refusal is not null)
-        {
-            _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
-            return;
-        }
-        if (BeginAction("gather") is not { } clip) return;
+        if (!Collect("gather", x, y, z, _garden.Scatters.Collected.Contains(id))) return;
         static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
         var item = JavaScriptEncoder.Default.Encode(WorldResourceLabels.Label(asset));
         var brush = water is null ? "" : $",\"brush\":{{\"x\":{N(water.X)},\"z\":{N(water.Z)},\"r\":{N(water.R)}}}";
         _actionTarget = $"{{\"resource\":{{\"id\":\"{JavaScriptEncoder.Default.Encode(id)}\",\"item\":\"{item}\",\"kind\":\"object\"{brush}}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
-        _playerSession.Action.Begin(clip, x, z);
     }
 
     /// <summary>
@@ -93,11 +81,6 @@ internal sealed partial class GraphicsGameScene
         HideCollectedPlacements();
         if (brushes.Count > 0) RepaintGround([.. brushes]);
     }
-
-    // The engine resolves the clip (PlayerActions) and, for the dressed avatar, starts the authored clip whose
-    // duration replaces the procedural one, as the Babylon.js game does through BeginPlayerAction.
-    private ActionClip? BeginAction(string name) =>
-        _playerSession.BeginAction(name, null, _playerSkin is not null);
 
     // After the player's character frame: sends the markers the action crossed.
     private void AdvanceAction(double[] frame)

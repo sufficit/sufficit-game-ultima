@@ -2,7 +2,6 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private const double PlayerHeight = PlayerCameraRig.BodyHeight;
     // The camera's state and rules belong to the engine; the scene copies the result to the renderer.
     private readonly PlayerCameraRig _camera = new();
     private PlayerCameraReach? _cameraReach;
