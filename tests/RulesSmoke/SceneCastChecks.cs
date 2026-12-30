@@ -50,6 +50,7 @@ internal static class SceneCastChecks
         WorldCastRosterChecks.Run(check);
         WorldCastStyleChecks.Run(check);
         WorldFaceShapeChecks.Run(check);
+        WorldColourChecks.Run(check);
         WorldCastTaskChecks.Run(check);
         WorldCastPortraitChecks.Run(check);
         WorldCastLabelChecks.Run(check);

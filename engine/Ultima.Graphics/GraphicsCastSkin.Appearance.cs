@@ -56,7 +56,7 @@ internal sealed partial class GraphicsCastSkin
             if (slot >= 0 && material is not null)
             {
                 material = material.Clone();
-                var color = LinearRgb(slot switch { 3 => style.Complexion ?? _colors[3], 4 => style.HairColor ?? _colors[4], _ => _colors[slot] });
+                var color = WorldColour.Linear(slot switch { 3 => style.Complexion ?? _colors[3], 4 => style.HairColor ?? _colors[4], _ => _colors[slot] });
                 if (slot == 3)
                 {
                     color = Vector3.Min(new(1.35f), color / SkinImage.Reference);
@@ -92,13 +92,5 @@ internal sealed partial class GraphicsCastSkin
             if (hair) _hairCards.Add((mesh, primitive));
         }
         return mesh;
-    }
-
-    private static Vector3 LinearRgb(int rgb) => new(Channel(rgb >> 16), Channel(rgb >> 8), Channel(rgb));
-
-    private static float Channel(int packed)
-    {
-        var srgb = (packed & 255) / 255f;
-        return srgb <= .04045f ? srgb / 12.92f : MathF.Pow((srgb + .055f) / 1.055f, 2.4f);
     }
 }

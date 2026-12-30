@@ -98,6 +98,7 @@ one room.
   `WorldHairShape` [gives the authored locks their haircut](activities/202612300841-hair-shape.md).
   `WorldHairRibbons` [builds the loose strands](activities/202612300844-hair-ribbons.md).
   `WorldFaceShape` [gives each face its features](activities/202612300857-face-shape.md).
+  `WorldColour` [converts the colours and gives hair its pigment](activities/202612300859-linear-colour.md).
   `PlayerFingerCurl` [bends the fingers toward the palm](activities/202612300855-finger-curl.md).
   `WorldSkyPaint` and `WorldMoonPhase` [paint the sky and the phase of the moon](activities/202612300847-sky-paint.md).
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).

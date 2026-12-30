@@ -89,5 +89,5 @@ internal sealed partial class GraphicsCastSkin
     internal Node? Bone(string name) => _bones.GetValueOrDefault(name);
 
     // The skin material for a style: the complexion image when one was given, and the tint relative to its tone.
-    private (Texture? Image, Vector3 Reference) SkinImage => (_skinImage, LinearRgb(_skinImageTone));
+    private (Texture? Image, Vector3 Reference) SkinImage => (_skinImage, WorldColour.Linear(_skinImageTone));
 }

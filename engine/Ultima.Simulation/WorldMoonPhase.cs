@@ -28,7 +28,7 @@ internal static class WorldMoonPhase
         for (var i = 0; i < Shades; i++)
         {
             var light = Light(MathF.Cos(MathF.PI * (i + .5f) / Shades));
-            var encoded = light <= .0031308f ? light * 12.92f : 1.055f * MathF.Pow(light, 1 / 2.4f) - .055f;
+            var encoded = WorldColour.Encode(light);
             var value = (byte)Math.Clamp(MathF.Round(encoded * 255), 0, 255);
             (pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2], pixels[i * 4 + 3]) = (value, value, value, 255);
         }
