@@ -127,6 +127,7 @@ one room.
   `WorldLabelHeight` [says how high names and tasks stand](activities/202612300754-label-height.md).
   `WorldLabelTurn` [turns every label to the camera](activities/202612300948-label-turn.md).
   `WorldWeatherAir` [turns the weather levels into rain, fog and wind](activities/202612300954-weather-air.md).
+  `WorldHairDetail` [chooses the head drawn hair by hair](activities/202612301003-hair-detail.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)
