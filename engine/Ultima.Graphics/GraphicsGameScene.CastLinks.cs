@@ -17,7 +17,7 @@ internal sealed partial class GraphicsGameScene
             Positions = [Vector3.Zero, Vector3.UnitZ],
             Topology = PrimitiveTopology.Lines,
             Material = new Material { Name = mesh.Name, Unlit = true, DoubleSided = true,
-                AlphaMode = AlphaMode.Blend, BaseColorFactor = new(.15f, .54f, .52f, .85f) },
+                AlphaMode = AlphaMode.Blend, BaseColorFactor = WorldCastExchange.LineColour },
         });
         return mesh;
     }
@@ -33,13 +33,13 @@ internal sealed partial class GraphicsGameScene
         }
         foreach (var (key, title) in active)
         {
-            var text = WorldLabelFont.Plain(title, 32).Trim();
+            var text = WorldLabelFont.Plain(title, WorldCastExchange.TitleLetters).Trim();
             var (line, caption, previous) = _castLinks.GetValueOrDefault(key);
             line ??= Scene.Add(new Node("cast-exchange") { Mesh = CastLinkMesh, Visible = false });
             if (previous != text)
             {
                 if (caption is not null) Scene.Nodes.Remove(caption);
-                caption = text.Length == 0 ? null : Scene.Add(Label(text, tall: .16f, stateTone: 0x6bc2bf));
+                caption = text.Length == 0 ? null : Scene.Add(Label(text, tall: WorldCastExchange.TitleTall, stateTone: WorldCastExchange.TitleTone));
                 if (caption is not null) caption.Visible = false;
             }
             _castLinks[key] = (line, caption, text);

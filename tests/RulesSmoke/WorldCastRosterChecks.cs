@@ -29,6 +29,10 @@ internal static class WorldCastRosterChecks
         check("the line of a conversation runs 1.1 m above the feet and its title stands at 2.25 m, over the names",
             WorldCastExchange.LineHeight == 1.1f && WorldCastExchange.TitleHeight == 2.25f &&
             WorldCastExchange.TitleHeight > WorldLabelHeight.Name(0));
+        check("the title of a conversation is small, short and marked in teal",
+            WorldCastExchange.TitleTall == .16f && WorldCastExchange.TitleLetters == 32 && WorldCastExchange.TitleTone == 0x6bc2bf);
+        check("the line of a conversation is teal and lets a little through",
+            WorldCastExchange.LineColour is { X: .15f, Y: .54f, Z: .52f, W: .85f });
         check("the title of a conversation hides far from both characters, even halfway", !WorldCastExchange.Readable(10, 0, 0, 0, 20, 0));
         check("the title of a conversation hides at exactly the reading distance",
             !WorldCastExchange.Readable(0, WorldCastExchange.ReadingDistance, 0, 0, 20, 0));
