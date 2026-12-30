@@ -11,7 +11,6 @@ namespace Ultima.Terrain.Graphics;
 [SupportedOSPlatform("browser")]
 internal sealed class GraphicsPlayerPoses
 {
-    private static readonly string[] Legs = ["thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"];
     private static readonly Quaternion HalfTurnX = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI);
     private readonly Dictionary<string, int> _joints = new(StringComparer.OrdinalIgnoreCase);
     private readonly PlayerSession _session;
@@ -54,19 +53,15 @@ internal sealed class GraphicsPlayerPoses
     }
 
     /// <summary>Turns a retargeted joint toward its authored rotation; legs wait for <see cref="PoseLeg"/>.</summary>
-    internal Quaternion Pose(string bone, Quaternion rotation)
-    {
-        if (!_joints.TryGetValue(bone, out var joint) || Array.IndexOf(Legs, bone) >= 0) return rotation;
-        var arm = bone.StartsWith("clavicle_", StringComparison.Ordinal) || bone.StartsWith("upperarm_", StringComparison.Ordinal) ||
-            bone.StartsWith("lowerarm_", StringComparison.Ordinal) || bone.StartsWith("hand_", StringComparison.Ordinal);
-        return Blend(joint, rotation, arm ? _frame[3] : _frame[0]);
-    }
+    internal Quaternion Pose(string bone, Quaternion rotation) =>
+        _joints.TryGetValue(bone, out var joint) && !PlayerAuthoredLayers.IsLeg(joint)
+            ? Blend(joint, rotation, _frame[PlayerAuthoredLayers.WeightOf(joint)]) : rotation;
 
     /// <summary>Turns a leg joint toward its authored rotation by the leg weight.</summary>
     internal Quaternion PoseLeg(string bone, Quaternion rotation) =>
         _joints.TryGetValue(bone, out var joint) ? Blend(joint, rotation, _frame[2]) : rotation;
 
-    internal static ReadOnlySpan<string> LegBones => Legs;
+    internal static ReadOnlySpan<string> LegBones => PlayerAuthoredLayers.LegJoints;
 
     /// <summary><see cref="Pose"/> and <see cref="PoseLeg"/> as delegates kept for the frame loop.</summary>
     internal Func<string, Quaternion, Quaternion> Posing { get; }

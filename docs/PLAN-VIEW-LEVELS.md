@@ -71,6 +71,7 @@ one room.
   `WorldCastPose` [decides who sits or shows a state](activities/202612300334-cast-pose.md) in a scene.
   `PlayerSession.Collectable` [decides what the pointer marks](activities/202612300343-collect-preview.md) for collection.
   `PlayerSession.MarkScale` and `MarkLift` [say how large and how high that mark is](activities/202612300810-collect-mark.md).
+  `PlayerAuthoredLayers.WeightOf` [says which weight turns each joint](activities/202612300812-pose-weights.md) toward an authored pose.
   `WorldRelocation` [reads the copies players moved](activities/202612300348-relocation-records.md) from the map.
   `WorldMapTile` and `WorldMapJob` [read the map's finished cells and running jobs](activities/202612300358-map-marks.md),
   and `WorldMarkList` [says which changed or left](activities/202612300702-mark-changes.md).

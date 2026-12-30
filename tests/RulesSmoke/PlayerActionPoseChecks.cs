@@ -45,6 +45,11 @@ internal static class PlayerActionPoseChecks
             PlayerActions.Resolve("dig", model, 0) == model &&
             PlayerActions.Resolve("dig", null, 1.98)?.Duration == 1.98 &&
             PlayerActions.Resolve("dance", null, 0) is null);
+        string[] arms = ["clavicle_", "upperarm_", "lowerarm_", "hand_"];
+        check("Arms follow the arm weight, legs the leg weight and the rest of the body the pose weight",
+            PlayerAuthoredLayers.LegJoints.SequenceEqual(["thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]) &&
+            PlayerAuthoredPoses.Joints.Select((name, index) => PlayerAuthoredLayers.WeightOf(index) ==
+                (PlayerAuthoredLayers.LegJoints.Contains(name) ? 2 : arms.Any(name.StartsWith) ? 3 : 0)).All(same => same));
         var after = layers.Advance(1d / 60, -1, posture, 0);
         check("Ending the action clears the action layer", after[0] == 0 && after[2] == 0);
     }
