@@ -22,14 +22,15 @@ internal sealed partial class GraphicsGameScene
     internal void Hover(double x, double y, double aspect)
     {
         ClearPreview();
-        if (_renderer is null || x < 0 || _world.BuildTool.Mode != "collect" || _sim.Frozen) return;
+        if (_renderer is null || x < 0 || !PlayerSession.Previews(_sim, _world.BuildTool.Mode)) return;
         var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
         var target = PickGarden(ray, water: true);
         if (target is not { } hit) return;
-        if (!PlayerSession.Reaches(_sim, _world.Ground, hit.Point.X, hit.Point.Y, -hit.Point.Z)) return;
+        bool Collectable(string? id) => PlayerSession.Collectable(_sim, _world.Ground, hit.Point.X, hit.Point.Y, -hit.Point.Z,
+            id is not null && _garden.Scatters.Collected.Contains(id));
         if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0)
         {
-            if (_garden.Scatters.Collected.Contains(set.ResourceId(hit.Instance)) || hit.Node.Mesh is not { } mesh) return;
+            if (!Collectable(set.ResourceId(hit.Instance)) || hit.Node.Mesh is not { } mesh) return;
             var instances = set.Current;
             _previewName = $"{hit.Node.Name}#{hit.Instance}";
             _previewObject = Scene.Add(new Node("collect-preview:" + _previewName)
@@ -40,11 +41,12 @@ internal sealed partial class GraphicsGameScene
         }
         else if (PlacementUid(hit.Node) is { } uid && _placements.TryGetValue(uid, out var placement))
         {
-            if (_garden.Scatters.Collected.Contains("placed:" + uid)) return;
+            if (!Collectable("placed:" + uid)) return;
             _previewName = placement.Name;
             _previewObject = Scene.Add(GlowCopy(placement, "collect-preview:" + placement.Name));
             _previewObject.Scale *= 1.03f;
         }
+        else if (!Collectable(null)) return;
         else if (_waterOps.ContainsKey(hit.Node))
         {
             _previewName = hit.Node.Name;

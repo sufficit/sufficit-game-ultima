@@ -16,6 +16,12 @@ internal static class PlayerCollectChecks
         check("Before its first step a body reaches from the ground",
             PlayerSession.Reaches(placed, ground, 3, standing + 3.4, 4) && !PlayerSession.Reaches(placed, ground, 3, standing + 3.6, 4));
 
+        check("The pointer marks what a click would accept: in reach and not collected yet",
+            PlayerSession.Collectable(body, ground, 4, middle, 4, false) && !PlayerSession.Collectable(body, ground, 4, middle, 4, true) &&
+            !PlayerSession.Collectable(body, ground, 9, middle, 4, false));
+        check("Nothing is marked outside collect mode",
+            PlayerSession.Previews(body, "collect") && !PlayerSession.Previews(body, "place") && !PlayerSession.Previews(body, null));
+
         check("A point too far is refused and starts nothing",
             session.Collect(body, ground, "dig", 9, middle, 4, false, false, false) == (false, WorldInteraction.TooFar) && !session.Action.Active);
         check("What was already collected is refused",
@@ -25,6 +31,7 @@ internal static class PlayerCollectChecks
         body.Frozen = true;
         check("A frozen player collects nothing and gets no message",
             session.Collect(body, ground, "dig", 9, middle, 4, false, false, false) == (false, null) && !session.Action.Active);
+        check("Nothing is marked for a frozen player", !PlayerSession.Previews(body, "collect"));
         body.Frozen = false;
         check("A point in reach starts the action towards it",
             session.Collect(body, ground, "dig", 4, middle, 5, false, false, false) == (true, null) && session.Action is { Active: true, X: 4, Z: 5 });

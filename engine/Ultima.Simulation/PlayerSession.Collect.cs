@@ -7,6 +7,13 @@ internal sealed partial class PlayerSession
     internal static bool Reaches(PlayerSimulation body, WorldGround ground, double x, double y, double z) =>
         PlayerPose.CanCollect(x - body.X, y - body.HeightOnGround(ground) - PlayerCameraRig.BodyHeight / 2, z - body.Z);
 
+    /// <summary>Whether the pointer may mark what a click would collect: only in collect mode, with the player free.</summary>
+    internal static bool Previews(PlayerSimulation body, string? mode) => mode == "collect" && !body.Frozen;
+
+    /// <summary>Whether a click at a point would be accepted, by the same rule that refuses it.</summary>
+    internal static bool Collectable(PlayerSimulation body, WorldGround ground, double x, double y, double z, bool collected) =>
+        WorldInteraction.CollectionRefusal(Reaches(body, ground, x, y, z), collected) is null;
+
     /// <summary>
     /// Starts the action ("dig" or "gather") that collects at a point, replacing one still playing. Refusal is the
     /// message for the player; a frozen player, or one with an object in hand, does nothing and gets no message.
