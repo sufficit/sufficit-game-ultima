@@ -148,6 +148,7 @@ one room.
   `WorldFlowerLook` [says how a fallen flower looks](activities/202612301200-flower-look.md).
   `WorldSplashLook` [says how a rain splash looks](activities/202612301201-splash-look.md).
   `WorldTunnelGuide` and `WorldDustPuff` [say how the tunnel line and the step dust look](activities/202612301203-guide-look.md).
+  `WorldGuide` and `WorldLantern` [say how the guide's ring and the stone lantern's light look](activities/202612301205-guide-ring-look.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)

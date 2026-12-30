@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
 /// <summary>
@@ -10,6 +12,8 @@ internal sealed class WorldLantern
     internal const double LightRise = .17;
     /// <summary>Height of the flame in the stone lantern's model, in metres.</summary>
     internal const float StoneFlameHeight = 1.13f;
+    /// <summary>The colour of the light the stone lantern's flame gives.</summary>
+    internal static Vector3 StoneColour { get; } = new(1, .72f, .4f);
     // A warm light of ordinary garden strength.
     private const double StoneLumens = 2200, StoneRgb = 0xffb866;
     private readonly double[] _settings;

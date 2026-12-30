@@ -64,10 +64,10 @@ internal sealed partial class GraphicsGameScene
     private void AddGuide(GraphicsCharacterModel model)
     {
         _guardian = Body(GuideName, model);
-        var ring = new Material { Name = "npc-marker", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(.95f, .75f, .2f), MetallicFactor = 0, RoughnessFactor = 1 };
+        var ring = new Material { Name = "npc-marker", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = WorldGuide.RingGlow, MetallicFactor = 0, RoughnessFactor = 1 };
         Scene.Add(new Node("npc-marker")
         {
-            Mesh = MeshBuilder.ToMesh("npc-marker", GraphicsShapes.Torus(1.5f, .08f, 32, ring)),
+            Mesh = MeshBuilder.ToMesh("npc-marker", GraphicsShapes.Torus(WorldGuide.RingDiameter, WorldGuide.RingThickness, WorldGuide.RingSides, ring)),
             Translation = ToGraphics(GuideX, WorldGuide.RingHeight(_world.Ground), GuideZ),
         });
         PlaceCharacters();

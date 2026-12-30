@@ -31,6 +31,7 @@ internal static class WorldLanternLightChecks
         var stone = WorldLantern.Stone(10, 20);
         stone.Advance(true, 10, .3f, 0, far);
         check("The stone lantern always burns", stone.Shines && stone.Candela > 0);
+        check("The stone lantern's light is warm", WorldLantern.StoneColour is { X: 1, Y: .72f, Z: .4f });
     }
 
     // A lantern at (10, 20) with the model's default output, 1.05.

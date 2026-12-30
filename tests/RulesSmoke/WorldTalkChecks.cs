@@ -29,6 +29,9 @@ internal static class WorldTalkChecks
         var guide = new WorldGuide();
         check("The guide's ring lies just above the ground at its place",
             Math.Abs(WorldGuide.RingHeight(ground) - ground.Surface.Height(cast.GuideX, cast.GuideZ) - .06) < 1e-9);
+        check("The guide's ring is wide, thin and round",
+            WorldGuide.RingDiameter == 1.5f && WorldGuide.RingThickness == .08f && WorldGuide.RingSides == 32);
+        check("The guide's ring shines gold", WorldGuide.RingGlow is { X: .95f, Y: .75f, Z: .2f });
         void Frame(bool listening) =>
             guide.Advance(session, ground, listening, cast.GuideX + 2, cast.GuideZ, 0, 0, 0, 0, .05, 3);
         Frame(false);
