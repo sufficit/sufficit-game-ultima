@@ -145,6 +145,7 @@ one room.
   `WorldRoomFinish` [says how a room's surfaces look](activities/202612301141-room-finish.md).
   `WorldWaterLook` [says how painted water looks](activities/202612301145-water-look.md).
   `WorldWaterShape` [holds the shape of painted water](activities/202612301248-water-shape.md).
+  `WorldFootprintLook` [says how boot prints look](activities/202612301250-footprint-look.md).
   `WorldSkyDisc` [says how the sun and the moon look](activities/202612301155-sky-discs.md).
   `WorldMapJob` [says how a running job's mark looks](activities/202612301157-map-job-look.md).
   `WorldFlowerLook` [says how a fallen flower looks](activities/202612301200-flower-look.md).

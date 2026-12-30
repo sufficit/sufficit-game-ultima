@@ -63,6 +63,7 @@ internal static class WorldCarryChecks
         WorldRootHollowsChecks.Run(check);
         WorldFootprintsChecks.Run(check);
         WorldFootprintPoseChecks.Run(check);
+        WorldFootprintLookChecks.Run(check);
         WorldShrubTouchChecks.Run(check);
         WorldShrubGridChecks.Run(check);
         WorldStepDustChecks.Run(check);

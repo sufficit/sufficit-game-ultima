@@ -6,13 +6,14 @@ namespace Ultima.Terrain.Graphics;
 
 /// <summary>
 /// Boot prints on exposed dirt: a fixed pool of small translucent quads. The engine decides where a shoe prints
-/// (WorldFootsteps), which quad the print takes and how fast it fades (WorldFootprints), and how it lies on the ground (WorldFootprintPose).
+/// (WorldFootsteps), which quad the print takes and how fast it fades (WorldFootprints), how it lies on the ground
+/// (WorldFootprintPose) and how it looks (WorldFootprintLook).
 /// Editing a material or a mesh makes the renderer rebuild its part table and redraw every shadow map, so a print fades
 /// by showing another node with a fixed, fainter material: after construction only transforms and visibility change.
 /// </summary>
 internal sealed class GraphicsFootprints
 {
-    internal const int Capacity = 48, Levels = 8;
+    internal const int Capacity = WorldFootprintLook.Capacity, Levels = WorldFootprintLook.Levels;
     // One node per print and opacity level; at most one of a print's nodes is visible.
     private readonly Node[] _nodes = new Node[Capacity * Levels];
     private readonly int[] _shown = new int[Capacity];
@@ -81,7 +82,7 @@ internal sealed class GraphicsFootprints
             var material = new Material
             {
                 Name = "boot-print", BaseColorTexture = new TextureReference { Texture = texture },
-                BaseColorFactor = new(1, 1, 1, (level + 1f) / Levels),
+                BaseColorFactor = new(1, 1, 1, WorldFootprintLook.Opacity(level)),
                 MetallicFactor = 0, RoughnessFactor = 1, AlphaMode = AlphaMode.Blend,
             };
             var meshes = new Mesh[TerrainTrackMasks.Variants];
@@ -94,8 +95,7 @@ internal sealed class GraphicsFootprints
     // A unit quad on the ground, toes to -Z, counter-clockwise from above.
     private static Mesh Quad(Material material, int variant)
     {
-        var left = variant / (float)TerrainTrackMasks.Variants;
-        var right = left + 1f / TerrainTrackMasks.Variants;
+        var (left, right) = WorldFootprintLook.Span(variant);
         var primitive = new MeshPrimitive
         {
             Positions = [new(-.5f, 0, -.5f), new(.5f, 0, -.5f), new(.5f, 0, .5f), new(-.5f, 0, .5f)],
