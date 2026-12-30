@@ -13,6 +13,7 @@ internal sealed partial class GraphicsGameScene
         var hit = _garden.Obstacles.CameraHit(origin, direction, (float)probe);
         var reach = Math.Min(length, _world.Ground.LimitCamera(x, y, z, offsetX / length, offsetY / length, offsetZ / length,
             probe, Math.Min(probe, hit), _world.Ground.Edits.HasTunnels, _camera.Floor, _playerSession.Body.KneeHeight));
-        return _interior is null ? reach : InteriorCameraReach(origin, direction, reach);
+        return _interior is null ? reach : _interiorSolids.CameraReach(x, y, z,
+            offsetX / length, offsetY / length, offsetZ / length, reach);
     }
 }

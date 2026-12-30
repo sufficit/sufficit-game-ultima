@@ -20,6 +20,7 @@ internal static class WorldCarryChecks
         WorldPlacementRequestChecks.Run(check);
         WorldRelocationChecks.Run(check);
         WorldMapMarksChecks.Run(check);
+        WorldRoomSolidsChecks.Run(check);
         WorldPlacementTurnChecks.Run(check);
         WorldPlacementStandChecks.Run(check);
         WorldCarveRoofsChecks.Run(check);

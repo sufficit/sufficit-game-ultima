@@ -10,26 +10,21 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private readonly List<BoundingBox> _interiorCameraBoxes = [];
+    private WorldRoomSolids _interiorSolids = new();
     private readonly List<(string Station, Material Material, Vector4 Color)> _stationMaterials = [];
     private string _interiorStation = "";
 
     internal async Task BuildInteriorAsync(SceneSettings interior)
     {
-        var solids = interior.Boxes.Where(box => box.Solid).ToArray();
-        var collision = new List<double>(6 * (solids.Length + (interior.Colliders?.Length ?? 0)));
-        foreach (var box in solids)
-        {
-            AddBounds(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth);
-            var center = ToGraphics(box.X, box.Y, box.Z);
-            var extent = new Vector3((float)box.Width, (float)box.Height, (float)box.Depth) / 2;
-            _interiorCameraBoxes.Add(new BoundingBox(center - extent, center + extent));
-        }
+        var solids = new WorldRoomSolids();
+        foreach (var box in interior.Boxes)
+            if (box.Solid) solids.AddVisible(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth);
         foreach (var box in interior.Colliders ?? [])
-            AddBounds(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth);
+            solids.AddInvisible(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth);
+        _interiorSolids = solids;
         var walk = interior.Walk;
         double[] bounds = walk is null ? [] : [walk.MinX, walk.MaxX, walk.MinZ, walk.MaxZ];
-        _playerSession.ConfigureAuthoredScene(_world.Cast, bounds, collision.ToArray(), interior.Camera.Radius, solids.Length);
+        _playerSession.ConfigureAuthoredScene(_world.Cast, bounds, solids.Bounds, interior.Camera.Radius, solids.Visible);
 
         var textures = await InteriorTexturesAsync(interior);
         foreach (var group in interior.Boxes.GroupBy(box => (box.Color, box.Material, Station: walk is null ? box.Station : null)))
@@ -72,9 +67,6 @@ internal sealed partial class GraphicsGameScene
             Scene.Add(label);
         }
         SelectInteriorStation(interior.Stations.FirstOrDefault()?.Id ?? "");
-
-        void AddBounds(double x, double y, double z, double width, double height, double depth) =>
-            collision.AddRange([x - width / 2, x + width / 2, y - height / 2, y + height / 2, z - depth / 2, z + depth / 2]);
     }
 
     private async Task<Dictionary<string, TextureReference>> InteriorTexturesAsync(SceneSettings interior)
@@ -115,16 +107,6 @@ internal sealed partial class GraphicsGameScene
         _interiorStation = station;
         foreach (var (id, material, color) in _stationMaterials)
             material.BaseColorFactor = id == station ? new Vector4(InteriorColor("#397B78"), color.W) : color;
-    }
-
-    private double InteriorCameraReach(Vector3 target, Vector3 offset, double reach)
-    {
-        var ray = new Ray(target, Vector3.Normalize(offset));
-        var clearance = PlayerCameraTrace.Clearance;
-        foreach (var bounds in _interiorCameraBoxes)
-            if (ray.Intersects(bounds, out var distance) && distance > 0)
-                reach = Math.Min(reach, Math.Max(.12, distance - clearance));
-        return reach;
     }
 
     private void ApplyInteriorLighting(SceneLighting lighting, string background)
