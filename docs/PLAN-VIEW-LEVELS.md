@@ -74,6 +74,7 @@ one room.
   and `WorldMarkList` [says which changed or left](activities/202612300702-mark-changes.md).
   `WorldPalmContact` [says how arms and back rest on a load](activities/202612300705-arm-rest.md).
   `WorldRoomSolids` [holds what stops the player and the camera](activities/202612300405-room-solids.md) in a room.
+  `PlayerCameraRig.EnterRoom` [says where the camera starts](activities/202612300751-room-camera.md) in a room.
   `WorldChunkQueue` [decides which ground chunk comes next](activities/202612300413-chunk-queue.md).
   `WorldWaters` [holds the map's painted water](activities/202612300427-water-surfaces.md): height, current and what floats.
   `WorldWater.Drift` [moves the ripples with the current](activities/202612300736-water-drift.md).

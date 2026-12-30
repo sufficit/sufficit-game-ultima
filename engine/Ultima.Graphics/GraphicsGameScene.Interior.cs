@@ -97,9 +97,7 @@ internal sealed partial class GraphicsGameScene
     {
         var walk = interior.Walk;
         _playerSession.PlaceBody(_sim, walk?.X ?? 0, walk?.Z ?? 0, walk?.Yaw ?? 0);
-        (_camera.Alpha, _camera.Beta, _camera.Radius) = (walk is null ? interior.Camera.Alpha : PlayerCameraRig.Behind(_sim.Yaw),
-            interior.Camera.Beta, interior.Camera.Radius);
-        _camera.View = PlayerCameraView.Rear;
+        _camera.EnterRoom(interior.Camera.Alpha, interior.Camera.Beta, interior.Camera.Radius, walk is null ? null : _sim.Yaw);
     }
 
     private void SelectInteriorStation(string station)

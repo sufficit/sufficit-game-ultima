@@ -56,6 +56,13 @@ internal sealed class PlayerCameraRig
     /// <summary>Back to the default orbit.</summary>
     internal void Reset() => (Alpha, Beta, Radius, View) = (DefaultAlpha, DefaultBeta, DefaultRadius, PlayerCameraView.Rear);
 
+    /// <summary>
+    /// The view on entering a room: behind a player who walks in it, facing <paramref name="walkerYaw"/>, or the room's
+    /// own angle when nobody walks there (null). Height and distance are always the room's.
+    /// </summary>
+    internal void EnterRoom(double alpha, double beta, double radius, double? walkerYaw)
+        => (Alpha, Beta, Radius, View) = (walkerYaw is { } yaw ? Behind(yaw) : alpha, beta, radius, PlayerCameraView.Rear);
+
     /// <summary>Takes one frame of the camera rules (<see cref="PlayerCamera.Advance"/>) and spends the look input.</summary>
     internal void Take(ReadOnlySpan<double> frame, double floor)
     {

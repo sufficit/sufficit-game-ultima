@@ -29,6 +29,7 @@ internal static class WorldCarryChecks
         WorldArmRestChecks.Run(check);
         WorldRoomSolidsChecks.Run(check);
         WorldRoomShelterChecks.Run(check);
+        PlayerCameraRoomChecks.Run(check);
         WorldKoiSwimChecks.Run(check);
         WorldCrowdStandChecks.Run(check);
         WorldBuildCommandChecks.Run(check);
