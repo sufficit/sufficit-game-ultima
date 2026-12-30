@@ -63,6 +63,13 @@ internal sealed class WorldChunkQueue
         WorldTileWindow.NearestMissingInSquare(chunks, _centreX, _centreZ, View);
 
     /// <summary>
+    /// The missing chunk to paint: the nearest may change while the player walks, so the one already
+    /// <paramref name="started"/> is finished first while it is still missing and wanted.
+    /// </summary>
+    internal (int X, int Z) FinishFirst<T>(Dictionary<(int X, int Z), T> chunks, (int X, int Z) nearest, (int X, int Z)? started) =>
+        started is { } chunk && !chunks.ContainsKey(chunk) && Wants(chunk) ? chunk : nearest;
+
+    /// <summary>
     /// The chunk to paint again, or null: the one already <paramref name="started"/> while it is still marked, otherwise
     /// the nearest. It stays marked until <see cref="Painted"/>.
     /// </summary>

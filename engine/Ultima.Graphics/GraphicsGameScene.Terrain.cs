@@ -52,9 +52,8 @@ internal sealed partial class GraphicsGameScene
     // Which chunk to drop, build or build again next; the scene builds and draws it.
     private readonly WorldChunkQueue _chunkQueue = new();
     private readonly Dictionary<(int X, int Z), Node> _chunks = [];
-    // Same palette texture as the Babylon.js chunks: 128 texels for the 32 m chunk (0.25 m each) plus a 4 texel gutter
-    // sampled from the neighbours, so edges match across chunks.
-    private const int PaletteTexels = 128, PaletteGutter = 4;
+    // The chunk painted over several frames; the engine decides the order and how much each frame takes.
+    private readonly WorldChunkPainter _painter = new();
 
     // The ground tiles, shared by every chunk: grass, dirt and, when it loaded, the lawn surface.
     private Texture[]? _groundTiles;
@@ -84,7 +83,7 @@ internal sealed partial class GraphicsGameScene
             Sampler = new Sampler(),
         };
         _groundTiles = textures;
-        _raster = null;
+        _painter.Discard();
         // The palette ground stays until the streaming replaces it, nearest first and a few rows per frame: painting even
         // one whole chunk in a frame would hold it.
         _chunkQueue.MarkAll(_chunks);
@@ -104,11 +103,12 @@ internal sealed partial class GraphicsGameScene
     // The ground material of one chunk: the engine's palette (TerrainPalette, with the world paints) as base colour and,
     // once the tiles are loaded, the tiles layered over it by a splat of the same size.
     // The first image row is the chunk's smallest Z, where V is 0, so V is not mirrored.
-    private Material ChunkMaterial(int cx, int cz, PaintedChunk? painted = null)
+    private Material ChunkMaterial(int cx, int cz, WorldChunkPaint? painted = null)
     {
-        const int size = PaletteTexels + 2 * PaletteGutter;
+        const int size = WorldChunkPainter.Side;
         var tiles = _groundTiles;
-        var planes = painted?.Planes ?? _world.Ground.Palette.Rasterize(cx, cz, PaletteTexels, PaletteGutter, tiles is not null);
+        var planes = painted?.Planes ?? _world.Ground.Palette.Rasterize(cx, cz, WorldChunkPainter.Samples,
+            WorldChunkPainter.Gutter, tiles is not null);
         var material = new Material { Name = $"ground-{cx}-{cz}", MetallicFactor = 0, RoughnessFactor = GroundRoughness };
         // The layers share the sampler of layer 0, which must repeat; the gutter keeps the palette's own edges apart.
         var palette = ChunkTexture($"palette-{cx}-{cz}", planes.AsSpan(0, size * size * 4),
@@ -122,7 +122,7 @@ internal sealed partial class GraphicsGameScene
         var lawn = tiles.Length > 2;
         // A splat has four channels: on dug chunks the stone grain takes the grass tile's, which the lawn mostly covers.
         var blend = painted?.Blend;
-        var grain = blend?.Grain ?? HasGrain(planes);
+        var grain = blend?.Grain ?? WorldChunkPainter.HasGrain(planes, lawn);
         var layers = new TerrainLayers
         {
             Splat = ChunkTexture($"splat-{cx}-{cz}", blend?.Data ?? TerrainGroundSplat.Weights(planes, size, lawn, grain), TextureWrap.ClampToEdge),
@@ -151,13 +151,10 @@ internal sealed partial class GraphicsGameScene
 
     private const float GroundRoughness = .92f;
 
-    private bool HasGrain(byte[] planes) => _groundTiles is { Length: > 2 } && _groundGrain is not null &&
-        TerrainGroundSplat.HasCuts(planes, PaletteTexels + 2 * PaletteGutter);
-
     private static TextureReference ChunkTexture(string name, ReadOnlySpan<byte> pixels, TextureWrap wrap)
     {
-        const int size = PaletteTexels + 2 * PaletteGutter;
-        const float scale = (float)PaletteTexels / size, offset = (float)PaletteGutter / size;
+        const int size = WorldChunkPainter.Side;
+        const float scale = (float)WorldChunkPainter.Samples / size, offset = (float)WorldChunkPainter.Gutter / size;
         return new TextureReference
         {
             Texture = new Texture
@@ -195,35 +192,30 @@ internal sealed partial class GraphicsGameScene
         // Removing entries keeps a dictionary's enumeration valid, so the frame needs no copy of the keys.
         foreach (var (key, _) in _chunks)
             if (_chunkQueue.Left(key)) RemoveChunk(key);
-        _terrainParts.Mark(TerrainWindow);
+        _terrainParts.Mark(WorldChunkPainter.WindowPart);
 
         // An edited chunk keeps its old mesh until the new one is built, so the ground never has a hole in it
         // (a click or a camera ray in that frame still meets terrain).
         if (_chunkQueue.TakeStale(_chunks) is { } stale)
         {
-            ReplaceChunk(stale, null, null);
+            ReplaceChunk(stale, null);
             return true;
         }
 
         if (_chunkQueue.NearestMissing(_chunks) is not { } chunk) return RepaintChunk();
 
-        PaintedChunk? painted = null;
+        WorldChunkPaint? painted = null;
         if (!whole && _chunkQueue.CanWait(chunk))
         {
-            // The nearest missing chunk may change while the player walks: finish the one started if it is still wanted.
-            if (_raster is not null && !_chunks.ContainsKey((_raster.X, _raster.Z)) &&
-                _chunkQueue.Wants((_raster.X, _raster.Z)))
-                chunk = (_raster.X, _raster.Z);
-            else StartPainting(chunk);
-            painted = AdvancePainting();
+            chunk = _chunkQueue.FinishFirst(_chunks, chunk, _painter.Chunk);
+            if (chunk != _painter.Chunk) StartPainting(chunk);
+            painted = _painter.Advance(_terrainParts);
             if (painted is null) return true;
         }
 
         // The engine's shared surface, with the world edits, sculpts and tunnels; Build also registers the rendered
         // triangles for the camera trace (TerrainVisibleGround), as in the Babylon.js game.
-        var mesh = BuildChunkMesh(chunk.X, chunk.Z, painted, painted is null ? null : _heights);
-        // A chunk built at once leaves the heights of the one still being painted for its next frames.
-        if (painted is not null) _heights = null;
+        var mesh = BuildChunkMesh(chunk.X, chunk.Z, painted);
         Scene.Meshes.Add(mesh);
         _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });
         if (_world.Ground.HasTunnel(chunk.X, chunk.Z)) _volumeChunks.Add(chunk);
@@ -236,66 +228,28 @@ internal sealed partial class GraphicsGameScene
     // Advances the chunk to paint again, a few rows per frame; returns whether there was one.
     private bool RepaintChunk()
     {
-        (int X, int Z)? started = _raster is null ? null : (_raster.X, _raster.Z);
+        var started = _painter.Chunk;
         if (_chunkQueue.NextRepaint(_chunks, started) is not { } key)
         {
-            _raster = null;
+            _painter.Discard();
             return false;
         }
 
         if (key != started) StartPainting(key);
-        if (AdvancePainting() is not { } painted) return true;
+        if (_painter.Advance(_terrainParts) is not { } painted) return true;
         _chunkQueue.Painted(key);
-        ReplaceChunk(key, painted, _heights);
-        _heights = null;
+        ReplaceChunk(key, painted);
         return true;
     }
 
-    private void StartPainting((int X, int Z) chunk)
-    {
-        _raster = new(_world.Ground.Palette, chunk.X, chunk.Z, PaletteTexels, PaletteGutter, _groundTiles is not null);
-        _heights = new(_world.Ground.Surface, chunk.X, chunk.Z);
-        _blend = null;
-        _terrainParts.Mark(TerrainStart);
-    }
-
-    // One frame of the chunk being painted: its heights first, then its colours and last the
-    // weights of its tiles. Returns the paint once complete.
-    private PaintedChunk? AdvancePainting()
-    {
-        if (_heights is { Ready: false })
-        {
-            _heights.Advance(HeightRows, HeightMilliseconds);
-            _terrainParts.Mark(TerrainHeights);
-            return null;
-        }
-        var coloured = _raster!.Advance(RasterRows, RasterMilliseconds);
-        _terrainParts.Mark(TerrainColours);
-        if (!coloured) return null;
-        var planes = _raster.Data;
-        if (_groundTiles is { } tiles)
-        {
-            if (_blend is null)
-            {
-                _blend = new(planes, PaletteTexels + 2 * PaletteGutter, tiles.Length > 2, HasGrain(planes));
-                _terrainParts.Mark(TerrainBlend);
-                return null;
-            }
-            var blended = _blend.Advance(BlendRows);
-            _terrainParts.Mark(TerrainBlend);
-            if (!blended) return null;
-        }
-        var painted = new PaintedChunk(planes, _blend);
-        _raster = null;
-        _blend = null;
-        return painted;
-    }
+    private void StartPainting((int X, int Z) chunk) =>
+        _painter.Start(_world.Ground, chunk, tiles: _groundTiles is not null, lawn: _groundTiles is { Length: > 2 }, _terrainParts);
 
     // Builds a chunk again in place; the old mesh leaves the scene only once the new one is in it.
-    private void ReplaceChunk((int X, int Z) key, PaintedChunk? painted, TerrainMesh.Heights? heights)
+    private void ReplaceChunk((int X, int Z) key, WorldChunkPaint? painted)
     {
         var old = _chunks[key];
-        var rebuilt = BuildChunkMesh(key.X, key.Z, painted, heights);
+        var rebuilt = BuildChunkMesh(key.X, key.Z, painted);
         Scene.Meshes.Add(rebuilt);
         _chunks[key] = Scene.Add(new Node(rebuilt.Name) { Mesh = rebuilt });
         _volumeChunks.Remove(key);
@@ -308,15 +262,15 @@ internal sealed partial class GraphicsGameScene
     }
 
     // What a frame spends on the ground, chunk built or not; the frame loop begins it, marks the build and ends it.
-    private readonly WorldFrameParts _terrainParts = new("window", "start", "heights", "colours", "blend", "build");
-    private const int TerrainWindow = 0, TerrainStart = 1, TerrainHeights = 2, TerrainColours = 3, TerrainBlend = 4, TerrainBuild = 5;
+    private readonly WorldFrameParts _terrainParts = new(WorldChunkPainter.PartNames);
 
     // What the frame that builds a chunk spends, for the measurement panel; the caller marks the grass and ends it.
     private readonly WorldFrameParts _chunkParts = new("surface", "material", "mesh", "excavation", "grass");
     private const int ChunkSurface = 0, ChunkPaint = 1, ChunkGeometry = 2, ChunkDigging = 3, ChunkGrass = 4;
 
-    private Mesh BuildChunkMesh(int cx, int cz, PaintedChunk? painted, TerrainMesh.Heights? heights = null)
+    private Mesh BuildChunkMesh(int cx, int cz, WorldChunkPaint? painted)
     {
+        var heights = painted?.Heights;
         _chunkParts.Begin();
         // The mesh and the excavation read the same grid. A tunnel's mesh samples its own.
         if (!_world.Ground.HasTunnel(cx, cz)) heights ??= new(_world.Ground.Surface, cx, cz);
@@ -330,20 +284,6 @@ internal sealed partial class GraphicsGameScene
         _chunkParts.Mark(ChunkDigging);
         return mesh;
     }
-
-    // The chunk being painted; an edit of the ground discards it. 136 rows take 17 frames
-    // where they are cheap; a frame stops at the time limit where they are not, or on a slow machine.
-    private TerrainPalette.Raster? _raster;
-    private const int RasterRows = 8;
-    private const double RasterMilliseconds = 4;
-    // The tile weights of the chunk being painted, started once its raster is complete: 136 rows take eight frames.
-    private TerrainGroundBlend? _blend;
-    private const int BlendRows = 17;
-    // The heights of the chunk being painted, created with its raster: 67 rows take nine frames,
-    // and the fine samples around excavations some more. A frame stops at the time limit, as with the colours.
-    private TerrainMesh.Heights? _heights;
-    private const int HeightRows = 8;
-    private const double HeightMilliseconds = 4;
 
     // Chunks whose drawn mesh is the volumetric one (a tunnel passes through), as built.
     private readonly HashSet<(int X, int Z)> _volumeChunks = [];
