@@ -20,6 +20,7 @@ internal static class WorldCarryChecks
         WorldGardenObjectsChecks.Run(check);
         WorldLanternShapeChecks.Run(check);
         WorldGeneratedModelChecks.Run(check);
+        WorldGeneratedScatterChecks.Run(check);
         double[] face = [0, 0, 0, 1, 0, 0, 0, 1, 0];
         var anchor = WorldPalmContact.Anchor(new(.4f, .3f, 1), face, [0, 0, 0, 0, 1, 2], new(2, 1, 1));
         check("palm anchor uses the scaled triangle surface and skips degenerate faces",

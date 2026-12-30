@@ -46,8 +46,9 @@ one room.
   [with their plan and the size of loose stones](activities/202612292313-scatter-plans.md).
   `WorldScatters` [lists those copies](activities/202612292322-scatter-list.md) and what was collected or moved.
   `WorldGardenObjects` [joins them all](activities/202612292340-garden-objects.md) and decides when to build the collision again.
-  `WorldSceneryModel` [loads and plants the standard scenery](activities/202612292357-scenery-loading.md). The 3D
-  scene still decides when to build generated, workshop and placed models, so part of the collision still starts there.
+  `WorldSceneryModel` [loads and plants the standard scenery](activities/202612292357-scenery-loading.md).
+  `WorldGeneratedScatter` [plants the generated pines and boulders](activities/202612300014-generated-scatter.md). The 3D
+  scene still decides when to build workshop and placed models, so part of the collision still starts there.
 
 ## Steps
 

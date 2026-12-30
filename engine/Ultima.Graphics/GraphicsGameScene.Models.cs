@@ -14,26 +14,14 @@ internal sealed partial class GraphicsGameScene
     internal void AddModel(string json)
     {
         if (JsonSerializer.Deserialize(json, ModelJsonContext.Default.ModelDescriptor) is not { } descriptor || !_models.Add(descriptor.Id)) return;
-        var settings = WorldSceneryPlan.Settings(descriptor.Id);
         switch (descriptor.Id)
         {
-            case "tree.pine":
-                double[] tree = [.. settings];
-                tree[5] = descriptor.GroundSink;
-                foreach (var pine in WorldGeneratedModel.Create(descriptor))
+            case WorldGeneratedScatter.Pine or WorldGeneratedScatter.Boulder:
+                foreach (var model in WorldGeneratedScatter.Plant(descriptor, _world.Ground.Surface))
                 {
-                    Scene.Add(new Node("scatter-tree.pine") { Mesh = pine.Mesh, Instances = Scatter("tree", "tree.pine", tree, "tree.pine", "pine:", "tree.pine",
-                        pine.Shape, pine.Radius, pine.CameraShape) });
-                    RainSplashes.Register(pine.Mesh, _garden.Scatters.All[^1]);
-                }
-                break;
-            case "rock.boulder":
-                foreach (var stone in WorldGeneratedModel.Create(descriptor))
-                {
-                    var name = stone.Mesh.Name!;
-                    Scene.Add(new Node("scatter-" + name) { Mesh = stone.Mesh, Instances = Scatter("instances", name, settings, descriptor.Id, $"scenery:{name}:", descriptor.Id,
-                        stone.Shape, stone.Radius) });
-                    Scene.Add(new Node($"scatter-{name}-loose") { Mesh = stone.Mesh, Instances = ScatterLooseStones(stone, name + "-loose", descriptor.Id) });
+                    Scene.Add(new Node("scatter-" + model.Name) { Mesh = model.Mesh, Instances = Scatter(model.Copies, model.Key, model.IdPrefix,
+                        model.Asset, model.Shape, model.Radius, model.CameraShape) });
+                    if (model.Asset == WorldGeneratedScatter.Pine) RainSplashes.Register(model.Mesh, _garden.Scatters.All[^1]);
                 }
                 break;
             default:

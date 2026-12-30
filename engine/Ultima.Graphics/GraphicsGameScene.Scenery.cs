@@ -52,9 +52,6 @@ internal sealed partial class GraphicsGameScene
         Scatter(WorldScatterCopies.Plant(kind, seedId, settings, _world.Ground.Surface, GuideX, GuideZ), key, idPrefix, asset,
             shape, radius, cameraShape, foot);
 
-    private NodeInstances ScatterLooseStones(WorldGeneratedModel stone, string name, string asset) =>
-        Scatter(stone.PlantLoose(name, _world.Ground.Surface, GuideX, GuideZ), name, $"scenery:{name}:", asset, stone.Solid, 0);
-
     private NodeInstances Scatter(WorldScatterCopies copies, string key, string idPrefix, string asset,
         ObstacleShape? shape, double radius, ObstacleShape? cameraShape = null, double foot = 0)
     {
