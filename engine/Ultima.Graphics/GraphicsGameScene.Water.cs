@@ -9,7 +9,6 @@ internal sealed partial class GraphicsGameScene
     // Painted water: one translucent disc per water of the engine (WorldWaters), with the engine's ripple normal
     // map repeating every three metres, as the Babylon.js game draws it (game-water.js). The current of the
     // ground's slope scrolls the ripples.
-    private const int WaterSides = 24, WaterTextureSize = 128;
     private readonly Dictionary<string, Node> _water = new(StringComparer.Ordinal);
     private readonly Dictionary<Node, WorldWater> _waterNodes = [];
     private readonly WorldWaters _waters = new();
@@ -55,7 +54,8 @@ internal sealed partial class GraphicsGameScene
         _ripples ??= new Texture
         {
             Name = "water-ripples",
-            Image = Image.FromPixels(WaterTextureSize, WaterTextureSize, TerrainSceneryTextures.Water(WaterTextureSize), name: "water-ripples"),
+            Image = Image.FromPixels(WorldWaterShape.RippleSize, WorldWaterShape.RippleSize,
+                TerrainSceneryTextures.Water(WorldWaterShape.RippleSize), name: "water-ripples"),
         };
         var look = WorldWaterLook.Painted;
         var material = new Material
@@ -64,20 +64,18 @@ internal sealed partial class GraphicsGameScene
             RoughnessFactor = look.Roughness, AlphaMode = AlphaMode.Blend,
             NormalTexture = new TextureReference { Texture = _ripples, Transform = new TextureTransform(Vector2.Zero, 0, new Vector2(repeat, repeat)) },
         };
-        var positions = new Vector3[WaterSides + 1];
-        var normals = new Vector3[WaterSides + 1];
-        var uvs = new Vector2[WaterSides + 1];
-        var indices = new uint[WaterSides * 3];
-        (normals[0], uvs[0]) = (Vector3.UnitY, new(.5f, .5f));
-        for (var i = 0; i < WaterSides; i++)
+        const int sides = WorldWaterShape.Sides;
+        var positions = new Vector3[sides + 1];
+        var normals = new Vector3[sides + 1];
+        var uvs = new Vector2[sides + 1];
+        var indices = new uint[sides * 3];
+        (normals[0], uvs[0]) = (Vector3.UnitY, WorldWaterShape.CentreRipple);
+        for (var i = 0; i < sides; i++)
         {
-            var (sin, cos) = MathF.SinCos(MathF.Tau * i / WaterSides);
-            positions[i + 1] = new(cos * radius, 0, sin * radius);
+            (positions[i + 1], uvs[i + 1]) = WorldWaterShape.RimPoint(i, radius);
             normals[i + 1] = Vector3.UnitY;
-            // U follows east and V north, so the ripples keep their world direction on every brush.
-            uvs[i + 1] = new(.5f + cos / 2, .5f - sin / 2);
             // Counter-clockwise seen from above.
-            (indices[i * 3], indices[i * 3 + 1], indices[i * 3 + 2]) = (0, (uint)((i + 1) % WaterSides + 1), (uint)(i + 1));
+            (indices[i * 3], indices[i * 3 + 1], indices[i * 3 + 2]) = (0, (uint)((i + 1) % sides + 1), (uint)(i + 1));
         }
         var primitive = new MeshPrimitive { Positions = positions, Normals = normals, Indices = indices, Material = material };
         primitive.TexCoords.Add(uvs);
