@@ -9,7 +9,6 @@ internal sealed partial class GraphicsGameScene
 {
     // The server map's marks, as the Babylon.js game draws them: a coloured disc on each finished cell, and an amber
     // ring with the owner and the progress over each running job. Neither blocks the player nor takes a click.
-    private const float MapJobLabelTall = .4f;
     private readonly Dictionary<(long X, long Z), Node> _mapTiles = [];
     private readonly Dictionary<string, GraphicsMapJob> _mapJobs = new(StringComparer.Ordinal);
     private readonly WorldMarkList<(long X, long Z), WorldMapTile> _mapTileList = new(tile => (tile.X, tile.Z));
@@ -59,15 +58,15 @@ internal sealed partial class GraphicsGameScene
                 if (job.Text != text)
                 {
                     Scene.Nodes.Remove(job.Label);
-                    job = job with { Label = Scene.Add(Label(text, tall: MapJobLabelTall, stateTone: 0xFFD27D)), Text = text };
+                    job = job with { Label = Scene.Add(Label(text, tall: WorldMapJob.LineTall, stateTone: WorldMapJob.LineTone)), Text = text };
                 }
                 _mapJobs[id] = job = job with { X = cx, Z = cz };
             }
             else
             {
-                _mapJobGlow ??= new Material { Name = "map-job", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(.95f, .62f, .12f), MetallicFactor = 0, RoughnessFactor = 1 };
-                var ring = Scene.Add(new Node("map-job") { Mesh = MeshBuilder.ToMesh("map-job", GraphicsShapes.Torus(3.2f, .2f, 24, _mapJobGlow)) });
-                _mapJobs[id] = job = new(cx, cz, ring, Scene.Add(Label(text, tall: MapJobLabelTall, stateTone: 0xFFD27D)), text);
+                _mapJobGlow ??= new Material { Name = "map-job", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = WorldMapJob.RingGlow, MetallicFactor = 0, RoughnessFactor = 1 };
+                var ring = Scene.Add(new Node("map-job") { Mesh = MeshBuilder.ToMesh("map-job", GraphicsShapes.Torus(WorldMapJob.RingDiameter, WorldMapJob.RingThickness, 24, _mapJobGlow)) });
+                _mapJobs[id] = job = new(cx, cz, ring, Scene.Add(Label(text, tall: WorldMapJob.LineTall, stateTone: WorldMapJob.LineTone)), text);
             }
             PlaceMapJob(job);
         }
