@@ -2,12 +2,10 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Shoes are sampled 20 times a second, as in the Babylon.js game.
-    private const double PrintInterval = .05;
     private GraphicsFootprints? _footprints;
     private GraphicsStepDust? _dust;
     private GraphicsGrassPress? _grassPress;
-    private double _printClock;
+    private readonly WorldStepClock _stepClock = new();
 
     /// <summary>Boot prints on the ground, for the measurement probe.</summary>
     internal int PrintCount => _footprints?.Visible ?? 0;
@@ -19,12 +17,11 @@ internal sealed partial class GraphicsGameScene
         var rain = _light[WorldLighting.Rain];
         _footprints.Advance(delta, rain);
         if (_renderer is { } renderer) _dust.Advance(delta, renderer.Camera.Alpha, renderer.Camera.Beta);
-        _printClock += delta;
-        if (_printClock < PrintInterval) return;
+        var sampled = _stepClock.Advance(delta);
+        if (sampled <= 0) return;
         // The renderer redraws grass shadows when a press changes, so presses move at the sampling rate, not every frame.
         _grassPress ??= new(Scene.Presses);
-        _grassPress.Advance(_printClock, Scene.Weather.Wetness);
-        _printClock = 0;
+        _grassPress.Advance(sampled, Scene.Weather.Wetness);
         var seconds = WorldNowMs / 1000;
         foreach (var (root, rig) in _rigs)
         {
