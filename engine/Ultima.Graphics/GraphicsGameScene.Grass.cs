@@ -79,10 +79,11 @@ internal sealed partial class GraphicsGameScene
     // Keeps the layers progressing without building more than one tile in a frame.
     private void StreamCoverLayers(double[] quality, bool hasLawn)
     {
-        if (hasLawn && _tickFrames % 3 == 1 && StreamLawn(quality)) return;
+        var lawnFirst = WorldCoverRing.LawnFirst(_tickFrames);
+        if (hasLawn && lawnFirst && StreamLawn(quality)) return;
         var built = StreamGroundCover(_grass, NearRing, (int)quality[2], false);
         _coverParts.Mark(CoverNear);
-        if (built || (hasLawn && _tickFrames % 3 != 1 && StreamLawn(quality))) return;
+        if (built || (hasLawn && !lawnFirst && StreamLawn(quality))) return;
         StreamFarGrass(quality);
         _coverParts.Mark(CoverFar);
     }

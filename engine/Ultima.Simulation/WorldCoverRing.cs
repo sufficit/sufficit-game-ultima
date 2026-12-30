@@ -15,6 +15,12 @@ internal readonly record struct WorldCoverRing(int Size, double Reach, double Sp
 
     internal static WorldCoverRing Far(double range) => new(24, range + 24 * Math.Sqrt(.5), 6);
 
+    /// <summary>
+    /// Whether the lawn builds before the near grass in this frame. A frame builds one tile at most, so one frame in
+    /// three starts with the lawn and neither layer waits for the other to finish.
+    /// </summary>
+    internal static bool LawnFirst(int frame) => frame % 3 == 1;
+
     /// <summary>The nearest tile within reach that is not built yet, or null.</summary>
     internal (int X, int Z)? NearestMissing<T>(Dictionary<(int X, int Z), T> tiles, double x, double z) =>
         WorldTileWindow.NearestMissing(tiles, x, z, Size, Reach);

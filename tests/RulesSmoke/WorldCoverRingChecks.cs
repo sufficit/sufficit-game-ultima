@@ -18,6 +18,11 @@ internal static class WorldCoverRingChecks
         check("A lawn tile just past the reach is kept but hidden", !lawn.Within((3, 0), 0, 0) && !lawn.Left((3, 0), 0, 0));
         check("A lawn tile far past the reach is dropped", lawn.Left((4, 0), 0, 0));
 
+        check("The lawn builds first in one frame of every three",
+            Enumerable.Range(0, 60).Count(WorldCoverRing.LawnFirst) == 20);
+        check("The near grass goes first in the two frames between lawn turns",
+            WorldCoverRing.LawnFirst(1) && !WorldCoverRing.LawnFirst(2) && !WorldCoverRing.LawnFirst(3) && WorldCoverRing.LawnFirst(4));
+
         var far = WorldCoverRing.Far(60);
         check("Far grass hides wholly inside the near grass",
             far.Crosses((0, 0), 12, 12, 12.8, 60) && !far.Crosses((0, 0), 12, 12, 20, 60));
