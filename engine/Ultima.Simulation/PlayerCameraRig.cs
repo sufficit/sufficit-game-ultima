@@ -10,6 +10,7 @@ internal sealed class PlayerCameraRig
     // Behind the player, slightly above, 7.5 m away.
     internal const double DefaultAlpha = -Math.PI / 2, DefaultBeta = 1.12, DefaultRadius = 7.5;
     internal const double BodyHeight = 1.75, MaxZoom = 40;
+    private const double RoomMinimumZoom = 3.8, RoomZoomFactor = 1.5;
 
     internal double Alpha = DefaultAlpha, Beta = DefaultBeta, Radius = DefaultRadius;
     internal PlayerCameraView View;
@@ -41,6 +42,16 @@ internal sealed class PlayerCameraRig
 
     /// <summary>The orbit angle that puts the camera behind a player facing this way.</summary>
     internal static double Behind(double yaw) => DefaultAlpha - yaw;
+
+    /// <summary>How far the zoom goes: <see cref="MaxZoom"/> outdoors, or a limit from the room's own camera distance.</summary>
+    internal static double ZoomLimit(double? roomRadius)
+        => roomRadius is { } radius ? Math.Max(RoomMinimumZoom, radius * RoomZoomFactor) : MaxZoom;
+
+    /// <summary>
+    /// Whether the target is a subject the lens can focus on. The first person target is only a point one metre ahead:
+    /// focusing on it would blur the whole view. A room without walking always has a fixed subject.
+    /// </summary>
+    internal bool FocusesSubject(bool fixedTarget) => fixedTarget || View != PlayerCameraView.FirstPerson;
 
     /// <summary>Back to the default orbit.</summary>
     internal void Reset() => (Alpha, Beta, Radius, View) = (DefaultAlpha, DefaultBeta, DefaultRadius, PlayerCameraView.Rear);

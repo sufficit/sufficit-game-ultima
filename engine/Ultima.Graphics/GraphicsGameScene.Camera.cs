@@ -20,12 +20,9 @@ internal sealed partial class GraphicsGameScene
     private void AdvanceCamera(double delta)
     {
         if (_renderer is null) return;
-        var zoomLimit = _interior is null ? PlayerCameraRig.MaxZoom : Math.Max(3.8, _interior.Camera.Radius * 1.5);
-        _playerSession.AdvanceCamera(_sim, _camera, _world.Ground, zoomLimit, delta);
+        _playerSession.AdvanceCamera(_sim, _camera, _world.Ground, PlayerCameraRig.ZoomLimit(_interior?.Camera.Radius), delta);
         var camera = _renderer.Camera;
-        // The first person target is a point one metre ahead, not a subject: focusing on it would blur the whole view.
-        var focuses = _interior is { Walk: null } || _camera.View != PlayerCameraView.FirstPerson;
-        _renderer.Lighting.DepthOfField = focuses ? _depthOfField : 0;
+        _renderer.Lighting.DepthOfField = _camera.FocusesSubject(_interior is { Walk: null }) ? _depthOfField : 0;
         if (_interior is { Walk: null } interior)
         {
             camera.Target = ToGraphics(interior.Camera.TargetX, interior.Camera.TargetY, interior.Camera.TargetZ);

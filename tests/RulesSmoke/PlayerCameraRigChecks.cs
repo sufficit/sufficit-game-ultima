@@ -10,6 +10,10 @@ internal static class PlayerCameraRigChecks
         var frame = new double[12];
         var rig = new PlayerCameraRig { DragX = 5, Wheel = 0 };
         check("A camera that was never solved looks ahead", rig is { ForwardX: 0, ForwardZ: 1 });
+        check("Outdoors the zoom goes to the general limit", Near(PlayerCameraRig.ZoomLimit(null), PlayerCameraRig.MaxZoom));
+        check("In a room the zoom goes half as far again as the room's camera", Near(PlayerCameraRig.ZoomLimit(6), 9));
+        check("A small room still leaves some zoom", Near(PlayerCameraRig.ZoomLimit(1), 3.8));
+        check("The orbit camera focuses on the player", rig.FocusesSubject(false));
 
         void Solve(PlayerCameraReach reach)
         {
@@ -37,6 +41,8 @@ internal static class PlayerCameraRigChecks
         check("The first person eye is at the body's eye height, hides the body and asks for no reach",
             rig.View == PlayerCameraView.FirstPerson && !asked && !rig.ShowsBody && Near(rig.EyeX, 3) && Near(rig.EyeY, 3.63) &&
             Near(rig.EyeZ, 4) && Near(rig.ForwardX, 0) && Near(rig.ForwardZ, 1));
+        check("The first person view has no subject to focus on", !rig.FocusesSubject(false));
+        check("A fixed target is always a subject", rig.FocusesSubject(true));
 
         rig.View = rules.Cycle(0);
         Solve(Free);
