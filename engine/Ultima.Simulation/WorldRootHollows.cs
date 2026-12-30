@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
 /// <summary>
@@ -14,6 +16,15 @@ internal sealed class WorldRootHollows
 
     /// <summary>Share of the root's depth that the centre of the clod hangs below the foot of the plant.</summary>
     internal const double ClodDrop = .45;
+
+    /// <summary>Half the thickness in metres of the bare soil, a thin patch over the ground.</summary>
+    internal const float HalfThickness = .006f;
+
+    /// <summary>How rough the soil is, from 0 (mirror) to 1.</summary>
+    internal const float Roughness = .96f;
+
+    /// <summary>The dark brown of freshly turned soil, the same on the clod and on the patch.</summary>
+    internal static Vector3 Colour { get; } = new(.133f, .060f, .025f);
 
     private const double DayMs = 86400000;
     private readonly Dictionary<string, WorldRootHollow> _all = new(StringComparer.Ordinal);
