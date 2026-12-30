@@ -23,5 +23,9 @@ internal static class WorldCastTaskChecks
             (working with { State = "failed" }).Caption != working.Caption && (working with { Title = "" }).Caption != working.Caption);
         check("the desk line shows the title, the age or both", WorldCastTask.Line("Budget", -1) == "Budget" &&
             WorldCastTask.Line("", 12) == "12 min" && WorldCastTask.Line("Budget", 120) == "Budget - 2 h" && WorldCastTask.Line("", -1) == "");
+        string[] states = ["working", "waiting", "queued", "failed", "paused", "idle"];
+        check("each state of a task has a colour of its own", states.Select(WorldCastTask.Tone).Distinct().Count() == states.Length);
+        check("a character who is away looks paused", WorldCastTask.Tone("away") == WorldCastTask.Tone("paused"));
+        check("an unknown state looks idle", WorldCastTask.Tone("dancing") == WorldCastTask.Tone("idle"));
     }
 }

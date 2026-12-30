@@ -77,6 +77,7 @@ one room.
   `WorldChunkQueue` [decides which ground chunk comes next](activities/202612300413-chunk-queue.md).
   `WorldWaters` [holds the map's painted water](activities/202612300427-water-surfaces.md): height, current and what floats.
   `WorldWater.Drift` [moves the ripples with the current](activities/202612300736-water-drift.md).
+  `WorldCastTask.Tone` [picks the colour of a character's state](activities/202612300738-cast-tone.md).
   `WorldCoverRing` [decides which tiles of grass surround the player](activities/202612300433-cover-rings.md).
   `WorldCoverRing.LawnFirst` [says which layer of grass builds first](activities/202612300734-cover-turns.md) in a frame.
   `WorldRootHollows` [keeps the bare soil uprooted plants leave](activities/202612300443-root-hollows.md).

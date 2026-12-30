@@ -22,6 +22,13 @@ internal readonly record struct WorldCastTask(string State, string Title, DateTi
             : new(state, "", null);
     }
 
+    /// <summary>The colour (0xRRGGBB) that marks a state in every view; a state without its own colour looks idle.</summary>
+    internal static uint Tone(string state) => state switch
+    {
+        "working" => 0x3fb37f, "waiting" => 0xe0a73a, "queued" => 0x6f9fd8, "failed" => 0xe0605a,
+        "paused" or "away" => 0x6b7580, _ => 0x9aa5b1,
+    };
+
     /// <summary>The line over the desk: the title, the age of the task (WorldCastAge.Shown), or both.</summary>
     internal static string Line(string title, int age)
     {

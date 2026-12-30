@@ -86,12 +86,6 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    private static uint CastTone(string state) => state switch
-    {
-        "working" => 0x3fb37f, "waiting" => 0xe0a73a, "queued" => 0x6f9fd8, "failed" => 0xe0605a,
-        "paused" or "away" => 0x6b7580, _ => 0x9aa5b1,
-    };
-
     private static Node? CastPortrait(string? data) => WorldCastPortrait.Read(data) is { } jpeg
         ? LabelPlane(new Image { Name = "cast-portrait", MimeType = "image/jpeg", Data = jpeg }, .22f, .22f) : null;
 
