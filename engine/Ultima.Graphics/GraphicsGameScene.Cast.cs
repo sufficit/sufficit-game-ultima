@@ -35,9 +35,12 @@ internal sealed partial class GraphicsGameScene
             RemoveRemote(key);
         }
 
-        var host = layout.Reception is null ? -1 : roster.FindIndex(entry => Text(entry, "station") == "reception");
-        var lounge = 0;
-        var allAssigned = true;
+        var places = CastPlaces(layout);
+        var entries = roster.Select(entry => new WorldCastEntry(Text(entry, "station"), Text(entry, "state"),
+            CastIndex(entry, "spot"), CastIndex(entry, "desk"))).ToArray();
+        var host = places.Host(entries);
+        var seats = places.Homes(entries, host);
+        var allAssigned = entries.All(entry => entry.Spot >= 0);
         var serials = new int[roster.Count];
         var homes = new double[roster.Count * 3];
         for (var i = 0; i < roster.Count; i++)
@@ -49,19 +52,16 @@ internal sealed partial class GraphicsGameScene
             var (serial, node) = _remotes[key];
             serials[i] = serial;
             if (!_castMembers.TryGetValue(serial, out var member)) _castMembers.Add(serial, member = new CastMember());
-            var spot = CastIndex(entry, "spot");
-            allAssigned &= spot >= 0;
-            var seat = CastHome(layout, entry, i, host, spot, ref lounge);
+            var seat = seats[i];
             member.Seat = seat.Slide == 0 ? null : seat;
-            // Whoever receives, visits or meets is with someone; the state shows in the body only in its own place.
-            var alone = i != host && Text(entry, "station") is not ("reception" or "visitor" or "meeting");
-            member.NextStance = GraphicsCastStance.For(alone ? Text(entry, "state") : null);
+            member.NextStance = GraphicsCastStance.For(WorldCastPlaces.Alone(entries[i], i, host) ? entries[i].State : null);
             if (member.NextStance.FacesOut && seat.Slide == 0) seat = seat with { Yaw = seat.Yaw + Math.PI };
             (member.StanceX, member.StanceZ, member.StanceYaw) = (seat.X, seat.Z, seat.Yaw);
             (homes[i * 3], homes[i * 3 + 1], homes[i * 3 + 2]) = (seat.X, seat.Z, seat.Yaw);
             member.Style = GraphicsCastStyle.Read(entry, RemoteName(key));
             UpdateCastLabel(node, member, name, entry);
-            member.Desk = CastDesk(layout, entry, i, host, member.Task) is { } desk
+            // Without a task, or for a visitor with no desk, the line follows the body instead.
+            member.Desk = member.Task.Length > 0 && places.Desk(entries[i], i, host) is { } desk
                 ? ToGraphics(desk.X, GroundHeight(desk.X, desk.Z) + StandGap, desk.Z) : null;
         }
 
@@ -86,31 +86,12 @@ internal sealed partial class GraphicsGameScene
         _world.Cast.Plan(serials, pairs.ToArray(), host);
     }
 
-    private static SceneSeat CastHome(SceneCastSettings layout, JsonElement entry, int index, int host, int spot, ref int lounge)
-    {
-        var station = Text(entry, "station");
-        var state = Text(entry, "state");
-        if (index == host && layout.Reception is { } reception) return reception with { Slide = 0 };
-        if (spot >= 0 && station == "visitor" && layout.Reception is { } counter)
-            return new(counter.X + (spot % 3 - 1) * .8, counter.Z + 1.65 + spot / 3 * .8, Math.PI);
-        if (spot >= 0 && station == "meeting" && spot / 2 < layout.Meetings?.Length)
-        {
-            var meeting = layout.Meetings[spot / 2];
-            return (spot % 2 == 0 ? meeting.A : meeting.B) with { Slide = 0 };
-        }
-        if (spot >= 0 && station == "lounge" && spot < layout.Lounge?.Length) return layout.Lounge[spot];
-        if (spot < 0 && state is "idle" or "paused" && lounge < layout.Lounge?.Length) return layout.Lounge[lounge++];
-        var desk = CastIndex(entry, "desk");
-        if (desk < 0) desk = index;
-        if (desk < layout.Seats.Length)
-        {
-            var seat = layout.Seats[desk];
-            return state == "working" ? seat : seat with { Slide = 0 };
-        }
-        var last = layout.Seats[^1];
-        var offset = (desk - layout.Seats.Length + 1) * .9;
-        return new(last.X + Math.Cos(last.Yaw) * offset, last.Z - Math.Sin(last.Yaw) * offset, last.Yaw);
-    }
+    private static WorldCastPlaces CastPlaces(SceneCastSettings layout) => new(
+        Array.ConvertAll(layout.Seats, CastSeat),
+        (layout.Meetings ?? []).SelectMany(place => new[] { CastSeat(place.A), CastSeat(place.B) }).ToArray(),
+        Array.ConvertAll(layout.Lounge ?? [], CastSeat), layout.Reception is { } reception ? CastSeat(reception) : null);
+
+    private static WorldCastSeat CastSeat(SceneSeat seat) => new(seat.X, seat.Z, seat.Yaw, seat.Slide);
 
     private static int CastIndex(JsonElement entry, string key) =>
         entry.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number &&
@@ -191,8 +172,7 @@ internal sealed partial class GraphicsGameScene
     private void PoseCast(int serial, GraphicsCharacterRig rig, double x, double z, double yaw, double delta)
     {
         if (!_castMembers.TryGetValue(serial, out var member)) return;
-        var seat = member.Seat;
-        var slide = seat is not null && double.Hypot(x - seat.X, z - seat.Z) < .12 && Math.Cos(yaw - seat.Yaw) > .98
+        var slide = member.Seat is { } seat && double.Hypot(x - seat.X, z - seat.Z) < .12 && Math.Cos(yaw - seat.Yaw) > .98
             ? seat.Slide : 0;
         var drop = slide == 0 ? 0 : slide < 0 ? .12f : .23f;
         if (drop != 0 || member.Drop != 0) rig.SeatCast(slide, drop);

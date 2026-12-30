@@ -1,24 +1,12 @@
 using System.Numerics;
-using System.Text.Json;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
-using Ultima.Environments;
 
 namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
     private const float CastTaskGap = .19f;
-
-    // The desk a task belongs to. Without a task, or for a visitor with no desk, the line follows the body instead.
-    private static SceneSeat? CastDesk(SceneCastSettings layout, JsonElement entry, int index, int host, string task)
-    {
-        if (task.Length == 0) return null;
-        if (index == host) return layout.Reception;
-        var desk = CastIndex(entry, "desk");
-        if (desk < 0 && Text(entry, "station") is null) desk = index;
-        return desk >= 0 && desk < layout.Seats.Length ? layout.Seats[desk] : null;
-    }
 
     private void DrawCastTask(CastMember member)
     {

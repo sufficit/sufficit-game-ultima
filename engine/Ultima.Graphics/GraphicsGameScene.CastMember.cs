@@ -1,7 +1,6 @@
 using System.Numerics;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
-using Ultima.Environments;
 
 namespace Ultima.Terrain.Graphics;
 
@@ -15,7 +14,7 @@ internal sealed partial class GraphicsGameScene
         internal int Age = -1;
         internal Vector3? Desk;
         internal Node? Line;
-        internal SceneSeat? Seat;
+        internal WorldCastSeat? Seat;
         internal bool Portrait, Sheltered;
         internal float Drop;
         internal GraphicsCastStance Stance = GraphicsCastStance.For(null), NextStance = GraphicsCastStance.For(null);
