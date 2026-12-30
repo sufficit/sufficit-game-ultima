@@ -133,6 +133,7 @@ one room.
   `WorldColour` [packs body colours and reads written ones](activities/202612301023-colour-reading.md).
   `PlayerCameraRig` [gives the solved view as an orbit](activities/202612301025-camera-orbit.md).
   `WorldDepositShape` [says how the water and deposits of a dig look](activities/202612301029-deposit-shape.md).
+  `CameraShake` [gives the shake in world axes](activities/202612301038-shake-shift.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)

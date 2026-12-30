@@ -64,6 +64,15 @@ internal static class WorldDragFeelChecks
             right != 0 && up != 0 && Math.Abs(right - shake.Right * .1) < 1e-12 && Math.Abs(up - shake.Up * .07) < 1e-12);
         check("A very near or very far camera keeps the shake in bounds",
             shake.Offset(.1) == shake.Offset(1) && shake.Offset(90) == shake.Offset(12));
+        var across = true;
+        for (var alpha = -3d; alpha <= 3; alpha += .5)
+        {
+            var (x, y, z) = shake.Shift(alpha, 5);
+            across &= Math.Abs(x * Math.Cos(alpha) + z * Math.Sin(alpha)) < 1e-12 && y == up
+                && Math.Abs(z * Math.Cos(alpha) - x * Math.Sin(alpha) - right) < 1e-12;
+        }
+        check("The shake moves the view across its line of sight, never along it", across);
+        check("A view at rest has no shift", new CameraShake().Shift(1, 5) is (0, 0, 0));
     }
 
     // A load pushed east by a player who stands one metre west of it.
