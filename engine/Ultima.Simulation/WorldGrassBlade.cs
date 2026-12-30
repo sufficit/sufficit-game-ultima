@@ -35,4 +35,10 @@ internal static class WorldGrassBlade
         var height = Math.Clamp(rise * 10, 0, 1);
         return height * height;
     }
+
+    /// <summary>Metres the tip of a blade leans for each metre per second of wind.</summary>
+    internal const float TipBend = .0072f;
+
+    /// <summary>How far the wind moves the tip of a blade, in metres: along the ground only, never up or down.</summary>
+    internal static Vector3 Lean(Vector3 wind) => new Vector3(wind.X, 0, wind.Z) * TipBend;
 }
