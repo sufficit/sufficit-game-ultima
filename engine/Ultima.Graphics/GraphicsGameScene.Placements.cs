@@ -52,15 +52,10 @@ internal sealed partial class GraphicsGameScene
     private async Task DrawPlacementsAsync(string json)
     {
         var revision = ++_placementRevision;
-        var wanted = new List<(string Uid, string Asset, JsonElement Placement)>();
-        using (var document = JsonDocument.Parse(json))
-            foreach (var p in document.RootElement.EnumerateArray())
-                if (Text(p, "uid") is { } uid && Text(p, "asset") is { } asset)
-                    wanted.Add((uid, asset, p.Clone()));
+        var wanted = WorldPlacementRequest.Read(json, _sim.X, _sim.Z);
         // The first map fills an empty garden object by object, nearest to the player first, so what is around the player
         // blocks as soon as its own model arrives. Later maps replace the drawn set at once, without a gap.
         var filling = _placements.Count == 0;
-        wanted = [.. wanted.OrderBy(item => PlayerDistance(item.Placement))];
         foreach (var (_, asset, _) in wanted)
             if (asset != "prop.lantern") _ = AssetAsync(asset);
         var loaded = new List<(string Uid, Node Node, ObstacleShape? Shape)>();
@@ -135,12 +130,6 @@ internal sealed partial class GraphicsGameScene
         node.Visible = _garden.Placed.All[uid].Shown = !_garden.Scatters.Collected.Contains("placed:" + uid);
         GroundPlacement(uid, node);
         _garden.Touch();
-    }
-
-    private double PlayerDistance(JsonElement placement)
-    {
-        var distance = double.Hypot(Number(placement, "x") - _sim.X, Number(placement, "z") - _sim.Z);
-        return double.IsNaN(distance) ? double.MaxValue : distance;
     }
 
     // The engine and Babylon.js are left-handed and Babylon.js turns glTF content half a turn when it converts it; in

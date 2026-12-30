@@ -17,6 +17,7 @@ internal static class WorldCarryChecks
         WorldScattersChecks.Run(check);
         WorldPlacedObjectsChecks.Run(check);
         WorldPlacementPoseChecks.Run(check);
+        WorldPlacementRequestChecks.Run(check);
         WorldCarveRoofsChecks.Run(check);
         WorldGardenObjectsChecks.Run(check);
         WorldLanternShapeChecks.Run(check);
