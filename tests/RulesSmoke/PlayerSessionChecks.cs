@@ -78,6 +78,7 @@ internal static class PlayerSessionChecks
         CheckSteps(check, ground);
         CheckGrip(check, ground);
         CheckPutDown(check, ground);
+        PlayerGrabChecks.Run(check, ground);
         CheckSetup(check, ground);
         check("A floor without tunnels is the surface height", ground.FloorHeight(3, 4, 0, .5) == ground.Surface.Height(3, 4));
     }

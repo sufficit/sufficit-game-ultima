@@ -9,19 +9,16 @@ internal sealed partial class GraphicsGameScene
     // Pushing and pulling an object too heavy to lift, the port of game-carry.js moveDrag: the engine
     // decides grip, speed, slope and impact (WorldDrag) and keeps the object's state (PlayerDrag); the scene shows it.
 
-    private bool BeginDrag(WorldCarryItem<GraphicsScatterSet> item, Vector3 point, bool picked)
+    // The engine gripped the object (PlayerSession.Grab): the scene keeps what it needs to show it.
+    private void HoldDrag(WorldCarryItem<GraphicsScatterSet> item, Vector3 point, bool picked)
     {
-        var (place, rotation) = (item.Set.Current.Translation(item.Index), item.Set.Current.Rotation(item.Index));
-        var yaw = -2 * Math.Atan2(rotation.Y, rotation.W);
-        if (!_playerSession.BeginDrag(item.Mass, place.X, -place.Z, yaw, _sim.X, _sim.Z, _sim.Yaw, point.X, -point.Z)) return false;
         _held = new(item)
         {
             // The engine's array is shared; this drag blends its own copy.
-            Drag = new(yaw, item.HalfX, item.HalfZ, item.Height, item.Bottom, [.. WorldDragSession.Pose]),
+            Drag = new(item.Yaw, item.HalfX, item.HalfZ, item.Height, item.Bottom, [.. WorldDragSession.Pose]),
             Contact = picked ? point : null
         };
         _garden.Touch();
-        return true;
     }
 
     // The solids around the held object, which the engine checks before moving it; nothing to check at rest.

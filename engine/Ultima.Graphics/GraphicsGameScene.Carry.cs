@@ -61,31 +61,26 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         var (item, point) = choice;
-        var loose = item.Set.IsMoved(item.Index);
-        var kind = loose ? 1 : item.Kind;
-        var effort = _playerSession.BeginLift(item.Kind, loose, item.Mass, item.Reach, item.HalfX, item.HalfZ, item.Height);
+        var kind = item.Set.IsMoved(item.Index) ? 1 : item.Kind;
         var label = WorldResourceLabels.Label(item.Set.Asset);
         var weight = item.Mass.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',') + " kg";
-        if (effort < 0)
+        switch (_playerSession.Grab(item, point, _sim.X, _sim.Z, _sim.Yaw))
         {
-            if (kind == 1 && item.Set.Shape is not null)
-            {
-                if (!WorldDrag.CanReachContact(_sim.X - point.X, _sim.Z + point.Z))
-                {
-                    Notice("Aproxime-se do ponto de apoio para mover o objeto.");
-                    return;
-                }
-                if (BeginDrag(item, point, pointer is not null))
-                {
-                    Notice($"{label} · ≈ {weight}. Avance para empurrar, recue para puxar ou ande de lado para mudar o apoio. Aperte o mesmo botão para soltar.");
-                    return;
-                }
-            }
-            Notice($"{label} pesa cerca de {weight} e está pesado demais para levantar.");
-            return;
+            case PlayerGrab.Lifted:
+                _held = new(item);
+                Notice($"{(kind == 2 ? "Arrancando" : "Pegando")} {label} · ≈ {weight} · esforço {Math.Round(_playerSession.Carry.Effort * 100)}%");
+                break;
+            case PlayerGrab.Dragged:
+                HoldDrag(item, point, pointer is not null);
+                Notice($"{label} · ≈ {weight}. Avance para empurrar, recue para puxar ou ande de lado para mudar o apoio. Aperte o mesmo botão para soltar.");
+                break;
+            case PlayerGrab.OutOfReach:
+                Notice("Aproxime-se do ponto de apoio para mover o objeto.");
+                break;
+            default:
+                Notice($"{label} pesa cerca de {weight} e está pesado demais para levantar.");
+                break;
         }
-        _held = new(item);
-        Notice($"{(kind == 2 ? "Arrancando" : "Pegando")} {label} · ≈ {weight} · esforço {Math.Round(effort * 100)}%");
     }
 
     // After the gait and the posture of this frame: the arms reach for the object. The palms are last frame's.
