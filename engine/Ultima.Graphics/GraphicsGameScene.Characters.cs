@@ -68,7 +68,7 @@ internal sealed partial class GraphicsGameScene
         Scene.Add(new Node("npc-marker")
         {
             Mesh = MeshBuilder.ToMesh("npc-marker", GraphicsShapes.Torus(1.5f, .08f, 32, ring)),
-            Translation = ToGraphics(GuideX, GroundHeight(GuideX, GuideZ) + .06, GuideZ),
+            Translation = ToGraphics(GuideX, WorldGuide.RingHeight(_world.Ground), GuideZ),
         });
         PlaceCharacters();
     }

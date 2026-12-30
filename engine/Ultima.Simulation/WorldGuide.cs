@@ -10,6 +10,9 @@ internal sealed class WorldGuide
 
     internal static double Height(WorldGround ground) => ground.Surface.Height(X, Z) + PlayerSimulation.StandGap;
 
+    /// <summary>How high the ring that marks the guide's place lies: just above the ground, so the two do not overlap.</summary>
+    internal static double RingHeight(WorldGround ground) => ground.Surface.Height(X, Z) + .06;
+
     /// <summary>
     /// One frame: the guide breathes in place and turns to the player while listening. The array belongs to the
     /// session and is written again by its next call.

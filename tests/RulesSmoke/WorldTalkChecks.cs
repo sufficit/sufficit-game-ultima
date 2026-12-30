@@ -27,6 +27,8 @@ internal static class WorldTalkChecks
         var ground = new WorldGround(authored: true);
         var session = new PlayerSession();
         var guide = new WorldGuide();
+        check("The guide's ring lies just above the ground at its place",
+            Math.Abs(WorldGuide.RingHeight(ground) - ground.Surface.Height(cast.GuideX, cast.GuideZ) - .06) < 1e-9);
         void Frame(bool listening) =>
             guide.Advance(session, ground, listening, cast.GuideX + 2, cast.GuideZ, 0, 0, 0, 0, .05, 3);
         Frame(false);
