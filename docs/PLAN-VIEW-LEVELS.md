@@ -93,6 +93,7 @@ one room.
   `WorldLabelPlate` [paints the labels above bodies and marks](activities/202612300827-label-plate.md).
   `WorldCoilyGuides` and `WorldCoilyScalp` [shape coily hair](activities/202612300830-coily-curls.md).
   `WorldHairSway` [leans, sags and flutters hair](activities/202612300832-hair-sway.md).
+  `WorldEyewearShape` [shapes the glasses](activities/202612300835-eyewear-shape.md).
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
   `WorldShrubTouch.Branch` [says how far each branch gives way](activities/202612300746-shrub-bend.md).
   `WorldStepDust` [moves, grows and fades the dust of steps](activities/202612300510-step-dust.md).
