@@ -67,8 +67,7 @@ internal sealed partial class GraphicsGameScene
                     Matrix4x4.CreateWorld(a + Vector3.UnitY * 1.1f, -direction, up);
             }
             if (caption is null) continue;
-            caption.Visible = MathF.Min(Vector3.DistanceSquared(player, a with { Y = 0 }),
-                Vector3.DistanceSquared(player, b with { Y = 0 })) < 9;
+            caption.Visible = WorldCastExchange.Readable(player.X, player.Z, a.X, a.Z, b.X, b.Z);
             if (!caption.Visible) continue;
             var center = (a + b) * .5f + Vector3.UnitY * 2.25f;
             caption.Translation = center;

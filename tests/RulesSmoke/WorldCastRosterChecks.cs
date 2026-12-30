@@ -24,6 +24,11 @@ internal static class WorldCastRosterChecks
             ana == new WorldCastEntry("visitor", "idle", 2, -1) && rui == new WorldCastEntry(null, null, -1, 1));
         check("only conversations between two different characters of the scene are kept",
             roster.Exchanges.SequenceEqual([new WorldCastExchange(0, 1, "Budget"), new WorldCastExchange(1, 0, "")]));
+        check("the title of a conversation shows near either character", WorldCastExchange.Readable(2, 0, 0, 0, 20, 0) &&
+            WorldCastExchange.Readable(18, 0, 0, 0, 20, 0));
+        check("the title of a conversation hides far from both characters, even halfway", !WorldCastExchange.Readable(10, 0, 0, 0, 20, 0));
+        check("the title of a conversation hides at exactly the reading distance",
+            !WorldCastExchange.Readable(0, WorldCastExchange.ReadingDistance, 0, 0, 20, 0));
         check("characters that talk walk to each other", roster.Pairs().SequenceEqual([0, 1, 1, 0]));
 
         using var assigned = JsonDocument.Parse("""
