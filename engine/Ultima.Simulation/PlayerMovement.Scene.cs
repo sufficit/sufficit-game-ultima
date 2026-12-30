@@ -2,7 +2,7 @@ namespace Ultima.Terrain;
 
 internal sealed partial class PlayerMovement
 {
-    private double _minX = -400, _maxX = 400, _minZ = -400, _maxZ = 400;
+    private double _minX = -WorldBounds.Half, _maxX = WorldBounds.Half, _minZ = -WorldBounds.Half, _maxZ = WorldBounds.Half;
     private Box[] _solidBoxes = [];
 
     internal void SetSceneBounds(ReadOnlySpan<double> bounds)

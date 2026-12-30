@@ -6,7 +6,6 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private const double WorldHalf = 400;
     private readonly Dictionary<(int X, int Z), Node?> _grass = [];
     private readonly Material _grassMaterial = new()
     {
@@ -105,7 +104,7 @@ internal sealed partial class GraphicsGameScene
             else if (lawn && node is not null) node.Visible = ring.Within(key, _sim.X, _sim.Z);
         }
         if (next is not { } tile) return false;
-        var samples = _world.Ground.Palette.BuildGrassTile(tile.X, tile.Z, divisions, WorldHalf, ring.Size);
+        var samples = _world.Ground.Palette.BuildGrassTile(tile.X, tile.Z, divisions, WorldBounds.Half, ring.Size);
         var name = $"{(lawn ? "lawn" : "grass")}-tile:{tile.X}:{tile.Z}";
         if (samples.Length == 0) tiles[tile] = null;
         else tiles[tile] = Scene.Add(lawn

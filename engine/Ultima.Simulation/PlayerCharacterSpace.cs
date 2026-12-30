@@ -17,7 +17,6 @@ internal sealed partial class PlayerCharacterSpace
         return dx * dx + dz * dz <= ContactRange * ContactRange;
     }
     internal const float TorsoDepth = 0.17f;
-    private const double WorldHalf = 400;
     private const float Skin = 0.002f;
     private static readonly PlayerCharacterBox[] Fallback =
         [new(new(0, 0.9f, 0), new(0.23f, 0, 0), new(0, 0.79f, 0), new(0, 0, TorsoDepth))];
@@ -167,7 +166,7 @@ internal sealed partial class PlayerCharacterSpace
             var (sin, cos) = Math.SinCos(Math.Tau * direction / 16);
             var px = x + ring * step * cos;
             var pz = z + ring * step * sin;
-            if (Math.Abs(px) > WorldHalf || Math.Abs(pz) > WorldHalf) continue;
+            if (!WorldBounds.Contains(px, pz)) continue;
             if (!FindContact(id, new((float)px, (float)y, (float)pz), Vector3.Zero, out _, out _))
                 return (px, pz);
         }

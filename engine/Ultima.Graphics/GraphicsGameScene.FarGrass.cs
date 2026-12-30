@@ -29,7 +29,7 @@ internal sealed partial class GraphicsGameScene
             else if (node is not null) node.Visible = ring.ShowsFar(key, _sim.X, _sim.Z, near, range);
         }
         if (next is not { } tile) return;
-        var samples = _world.Ground.Palette.BuildGrassTile(tile.X, tile.Z, (int)quality[3], WorldHalf, ring.Size);
+        var samples = _world.Ground.Palette.BuildGrassTile(tile.X, tile.Z, (int)quality[3], WorldBounds.Half, ring.Size);
         if (samples.Length == 0)
         {
             _farGrass[tile] = null;
