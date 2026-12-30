@@ -36,6 +36,7 @@ internal static class WorldCarryChecks
         WorldCrowdBodyChecks.Run(check);
         WorldStepClockChecks.Run(check);
         WorldBoundsChecks.Run(check);
+        WorldGrassBladeChecks.Run(check);
         PlayerBodyStepChecks.Run(check);
         PlayerFreezeChecks.Run(check);
         WorldBuildCommandChecks.Run(check);

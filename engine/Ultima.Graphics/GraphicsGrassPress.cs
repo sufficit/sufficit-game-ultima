@@ -5,7 +5,6 @@ namespace Ultima.Terrain.Graphics;
 /// <summary>Hands the engine's steps on the grass (WorldGrassPress) to the renderer as ground presses.</summary>
 internal sealed class GraphicsGrassPress(List<GroundPress> presses)
 {
-    internal const float Response = .88f;
     private readonly WorldGrassPress _grass = new(GroundPress.Max);
 
     internal void Advance(double elapsed, double wetness) => _grass.Advance(elapsed, wetness);
