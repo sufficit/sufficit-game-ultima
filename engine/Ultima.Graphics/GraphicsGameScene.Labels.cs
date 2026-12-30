@@ -7,8 +7,7 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // Name labels above remote players: a small plate with the name in the scene's own pixel font, turned to the
-    // camera every frame, at the height the Babylon.js game puts them.
-    private const double LabelHeight = 1.925;
+    // camera every frame, at the height the engine gives (WorldLabelHeight).
     private const int LabelScale = 4, LabelPadding = 3, LabelLimit = 24;
     private readonly Dictionary<Node, Node> _labels = [];
 
@@ -40,7 +39,7 @@ internal sealed partial class GraphicsGameScene
         var eye = _renderer.Camera.Position;
         foreach (var (body, label) in _labels)
         {
-            var position = body.Translation + new Vector3(0, (float)LabelHeight - CastLabelDrop(body), 0);
+            var position = body.Translation + new Vector3(0, WorldLabelHeight.Name(CastLabelDrop(body)), 0);
             label.Translation = position;
             label.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(eye.X - position.X, eye.Z - position.Z));
         }
