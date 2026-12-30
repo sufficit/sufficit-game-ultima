@@ -40,7 +40,7 @@ internal sealed partial class GraphicsGameScene
     /// </summary>
     internal Task SetPlacementsAsync(string json)
     {
-        RememberPlacements(json);
+        _placementList.Read(json);
         return DrawPlacementsAsync(json);
     }
 

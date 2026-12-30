@@ -19,7 +19,7 @@ internal sealed partial class GraphicsGameScene
             foreach (var key in _tinted.Keys.Where(key => meshes.Contains(key.Mesh)).ToArray()) _tinted.Remove(key);
         }
         // A map may have arrived before the workshop catalog.
-        if (_placementList.Values.Any(p => (string?)p["asset"] == id)) await DrawPlacementsAsync();
+        if (_placementList.Count(id) > 0) await DrawPlacementsAsync();
         return true;
     }
 
@@ -31,7 +31,7 @@ internal sealed partial class GraphicsGameScene
         var ids = _library.LoadedIds.ToArray();
         var loaded = ids.Select(id => Quote(_library.IsRegistered(id) ? id + " (runtime)" : id));
         var instances = ids.Where(id => id != "flora.lawn-strip")
-            .Select(id => $"{Quote(id)}:{_placementList.Values.Count(p => (string?)p["asset"] == id)}");
+            .Select(id => $"{Quote(id)}:{_placementList.Count(id)}");
         return $"{{\"loaded\":[{string.Join(',', loaded)}],\"errors\":[],\"queued\":{_library.Pending}," +
             $"\"loaders\":\"done\",\"instances\":{{{string.Join(',', instances)}}}}}";
     }

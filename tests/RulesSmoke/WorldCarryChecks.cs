@@ -27,6 +27,7 @@ internal static class WorldCarryChecks
         WorldGeneratedScatterChecks.Run(check);
         WorldWorkshopScatterChecks.Run(check);
         WorldPlacementLoadingChecks.Run(check);
+        WorldPlacementListChecks.Run(check);
         WorldGardenSolidsChecks.Run(check);
         WorldCarryChoiceChecks.Run(check);
         double[] face = [0, 0, 0, 1, 0, 0, 0, 1, 0];
