@@ -32,34 +32,17 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         _playerSession.SolveCamera(_sim, _camera, _cameraReach ??= CameraReach);
-        camera.Far = 400;
         if (_player is not null) _player.Visible = _camera.ShowsBody;
         var shake = ShakeCamera(camera, delta);
-        var target = ToGraphics(_camera.TargetX, _camera.TargetY, _camera.TargetZ) + shake;
-        if (_camera.View == PlayerCameraView.Rear)
-        {
-            camera.Near = .06f;
-            camera.Target = target;
-            // Babylon.js orbits with alpha in its left-handed frame; mirroring Z negates it.
-            camera.Alpha = (float)-_camera.Alpha;
-            camera.Beta = (float)_camera.Beta;
-            camera.Radius = (float)_camera.Distance;
-            return;
-        }
-        camera.Near = .04f;
-        camera.MinRadius = .01f;
-        Look(camera, ToGraphics(_camera.EyeX, _camera.EyeY, _camera.EyeZ) + shake, target);
-    }
-
-    // Points the orbit camera from an eye to a target (renderer coordinates): alpha π/2 is +Z, beta is from +Y.
-    private static void Look(Sufficit.Graphics.WebGpu.OrbitCamera camera, System.Numerics.Vector3 eye, System.Numerics.Vector3 target)
-    {
-        var offset = eye - target;
-        var radius = Math.Max(offset.Length(), .01f);
-        camera.Target = target;
-        camera.Radius = radius;
-        camera.Beta = MathF.Acos(Math.Clamp(offset.Y / radius, -1, 1));
-        camera.Alpha = MathF.Atan2(offset.Z, offset.X);
+        var (alpha, beta, radius) = _camera.Orbit();
+        camera.Far = (float)PlayerCameraRig.FarPlane;
+        camera.Near = (float)_camera.NearPlane;
+        if (_camera.View != PlayerCameraView.Rear) camera.MinRadius = (float)PlayerCameraRig.MinimumOrbit;
+        camera.Target = ToGraphics(_camera.TargetX, _camera.TargetY, _camera.TargetZ) + shake;
+        // The engine orbits with alpha in its left-handed frame; mirroring Z negates it.
+        camera.Alpha = (float)-alpha;
+        camera.Beta = (float)beta;
+        camera.Radius = (float)radius;
     }
 
     /// <summary>The camera view: 0 orbit, 1 first person, 2 close, for the measurement probe.</summary>

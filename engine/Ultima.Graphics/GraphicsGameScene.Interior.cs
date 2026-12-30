@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Numerics;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;

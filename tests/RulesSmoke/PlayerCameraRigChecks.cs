@@ -51,6 +51,21 @@ internal static class PlayerCameraRigChecks
             rig.View == PlayerCameraView.Close && open > 1.5 && rig.ShowsBody && rig.ForwardZ > 0);
         Solve((_, _, _, _, _, _, _) => .3);
         check("A close camera pushed into the body hides it", Near(EyeDistance(rig), .3) && !rig.ShowsBody);
+        check("The orbit of a close view leads from the target back to the eye", OrbitReachesEye(rig) && Near(rig.NearPlane, .04));
+
+        rig.Reset();
+        Solve((_, _, _, _, _, _, _) => 2);
+        var orbit = rig.Orbit();
+        check("The orbit view keeps its own angles at the shortened distance",
+            Near(orbit.Alpha, rig.Alpha) && Near(orbit.Beta, rig.Beta) && Near(orbit.Radius, 2) && Near(rig.NearPlane, .06));
+    }
+
+    private static bool OrbitReachesEye(PlayerCameraRig rig)
+    {
+        var (alpha, beta, radius) = rig.Orbit();
+        return Near(rig.TargetX + radius * Math.Sin(beta) * Math.Cos(alpha), rig.EyeX) &&
+            Near(rig.TargetY + radius * Math.Cos(beta), rig.EyeY) &&
+            Near(rig.TargetZ + radius * Math.Sin(beta) * Math.Sin(alpha), rig.EyeZ);
     }
 
     private static double Free(double x, double y, double z, double offsetX, double offsetY, double offsetZ, double length) => length;

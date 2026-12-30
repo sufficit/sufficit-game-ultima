@@ -131,6 +131,7 @@ one room.
   `WorldDustSettings` [reads the player's dust settings](activities/202612301012-dust-settings.md).
   `WorldMapTile` [says which map cells leave a mark and how it looks](activities/202612301021-map-tile-look.md).
   `WorldColour` [packs body colours and reads written ones](activities/202612301023-colour-reading.md).
+  `PlayerCameraRig` [gives the solved view as an orbit](activities/202612301025-camera-orbit.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)
