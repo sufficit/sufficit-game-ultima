@@ -26,13 +26,13 @@ internal sealed class GraphicsPlayerScarf
             MetallicFactor = 0, RoughnessFactor = WorldPlayerGarments.ScarfRoughness,
         };
         // Positions are in the avatar file's space (metres, face toward +Z), as the Babylon.js game sets them.
-        var collar = MeshBuilder.ToMesh("outfit-scarf-collar", GraphicsShapes.Torus(.15f, .062f, 20, material));
-        Adopt(chest, visual, new Node("outfit-scarf-collar") { Mesh = collar }, Matrix4x4.CreateScale(1, .72f, 1.12f) * Matrix4x4.CreateTranslation(0, 1.418f, .012f));
-        var anchor = Adopt(chest, visual, new Node("outfit-scarf-anchor"), Matrix4x4.CreateTranslation(-.03f, 1.40f, -.088f));
+        var collar = MeshBuilder.ToMesh("outfit-scarf-collar", GraphicsShapes.Torus(WorldScarfShape.Ring, WorldScarfShape.Thickness, 20, material));
+        Adopt(chest, visual, new Node("outfit-scarf-collar") { Mesh = collar },
+            Matrix4x4.CreateScale(WorldScarfShape.Flattening) * Matrix4x4.CreateTranslation(WorldScarfShape.Collar));
+        var anchor = Adopt(chest, visual, new Node("outfit-scarf-anchor"), Matrix4x4.CreateTranslation(WorldScarfShape.Anchor));
         var hinge = actor.AddChild(new Node("outfit-scarf-hinge"));
-        // A short folded end, thick enough to read as cloth from the side rather than as a strap.
-        var tail = MeshBuilder.ToMesh("outfit-scarf-tail", MeshBuilder.Box(new Vector3(.07f, .20f, .022f), material));
-        hinge.AddChild(new Node("outfit-scarf-tail") { Mesh = tail, Translation = new(0, -.10f, 0) });
+        var tail = MeshBuilder.ToMesh("outfit-scarf-tail", MeshBuilder.Box(WorldScarfShape.End, material));
+        hinge.AddChild(new Node("outfit-scarf-tail") { Mesh = tail, Translation = WorldScarfShape.EndCentre });
         return new(actor, visual, anchor, hinge);
     }
 

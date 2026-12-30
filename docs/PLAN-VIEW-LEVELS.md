@@ -162,6 +162,7 @@ one room.
   `WorldLightScale` [says how strong the outdoor light is](activities/202612301235-light-scale.md).
   `WorldGrassBlade` also [says how far the wind leans a blade](activities/202612301237-grass-lean.md).
   `WorldCastFrame` [holds the measurements of a character](activities/202612301239-cast-frame.md).
+  `WorldScarfShape` [holds the measurements of the scarf](activities/202612301241-scarf-shape.md).
   `WorldCastStance` [says how a character stands for each state](activities/202612301230-cast-stance.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
