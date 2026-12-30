@@ -49,6 +49,7 @@ one room.
   It also [lists the solids around a carried object](activities/202612300103-garden-solids.md).
   `WorldCarryChoice` [chooses the object to lift](activities/202612300106-carry-choice.md) and `WorldCarryItem` measures it.
   `PlayerSession.Grab` [decides whether it is lifted, dragged or left](activities/202612300121-player-grab.md).
+  `WorldCarryOrigin` [returns an interrupted object to its place](activities/202612300127-carry-origin.md).
   `WorldSceneryModel` [loads and plants the standard scenery](activities/202612292357-scenery-loading.md).
   `WorldGeneratedScatter` [plants the generated pines and boulders](activities/202612300014-generated-scatter.md).
   `WorldPlacementPose` [reads where each placed object stands](activities/202612300024-placement-pose.md).

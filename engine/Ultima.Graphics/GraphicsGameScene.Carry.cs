@@ -104,12 +104,10 @@ internal sealed partial class GraphicsGameScene
 
     private void TakeCopy(Held held)
     {
-        var (set, index) = (held.Item.Set, held.Item.Index);
-        (held.From, held.FromRotation) = (set.Current.Translation(index), set.Current.Rotation(index));
-        held.WasMoved = set.IsMoved(index);
-        held.Uprooted = held.Item.Root is not null && !held.WasMoved;
-        held.Carry.Take(held.From.X, held.From.Y, -held.From.Z, -2 * Math.Atan2(held.FromRotation.Y, held.FromRotation.W));
-        if (held.Uprooted) Uproot(held.Item, held.From);
+        var origin = held.Origin = WorldCarryOrigin.Of(held.Item);
+        var from = origin.Translation;
+        held.Carry.Take(from.X, from.Y, -from.Z, held.Item.Yaw);
+        if (origin.Uprooted) Uproot(held.Item, from);
         _garden.Touch();
     }
 
@@ -178,10 +176,10 @@ internal sealed partial class GraphicsGameScene
             ReleaseDrag();
             return;
         }
-        if (held.Attached)
+        if (held.Origin is { } origin)
         {
-            if (held.Uprooted) Replant(held.Item.Id);
-            held.Item.Set.Place(held.Item.Index, held.From, held.FromRotation, held.WasMoved);
+            if (origin.Uprooted) Replant(held.Item.Id);
+            origin.Return(held.Item);
             FollowRootBall(held.Item);
         }
         EndCarry();
