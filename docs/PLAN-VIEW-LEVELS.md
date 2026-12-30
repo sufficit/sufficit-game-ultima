@@ -149,7 +149,8 @@ one room.
   `WorldSkyDisc` [says how the sun and the moon look](activities/202612301155-sky-discs.md).
   `WorldMapJob` [says how a running job's mark looks](activities/202612301157-map-job-look.md).
   `WorldFlowerLook` [says how a fallen flower looks](activities/202612301200-flower-look.md).
-  `WorldSplashLook` [says how a rain splash looks](activities/202612301201-splash-look.md).
+  `WorldSplashLook` [says how a rain splash looks](activities/202612301201-splash-look.md)
+  and [which leaves it breaks on](activities/202612301253-splash-leaves.md).
   `WorldTunnelGuide` and `WorldDustPuff` [say how the tunnel line and the step dust look](activities/202612301203-guide-look.md).
   `WorldGuide` and `WorldLantern` [say how the guide's ring and the stone lantern's light look](activities/202612301205-guide-ring-look.md).
   `WorldCastExchange` also [says how that line and title look](activities/202612301207-exchange-look.md).

@@ -39,7 +39,7 @@ internal sealed class GraphicsRainSplashes
     {
         var probe = new Mesh();
         foreach (var primitive in prototype.Primitives)
-            if (primitive.Material?.Name is "foliage" or "Leaves" or "bilberry_lod1")
+            if (WorldSplashLook.Breaks(primitive.Material?.Name))
                 probe.Primitives.Add(new MeshPrimitive
                 {
                     Positions = primitive.Positions, Indices = primitive.Indices, Material = new Material { DoubleSided = true },
