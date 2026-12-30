@@ -1,0 +1,37 @@
+namespace Ultima.Terrain;
+
+/// <summary>What the player wears: the garment variant, its hood or scarf, and the complexion nearest the body's tone.</summary>
+internal static class WorldPlayerGarments
+{
+    internal const string Shirt = "shirt", Hoodie = "hoodie", LongSleeve = "long-sleeve";
+
+    /// <summary>Mean colours (sRGB) of the light, medium and dark complexions.</summary>
+    internal static readonly int[] Complexions = [0xd99d81, 0xc3937c, 0x60402e];
+
+    /// <summary>The variant a JSON string asks for; anything unknown is the shirt.</summary>
+    internal static string Variant(string json) => json.Trim().Trim('"') switch
+    {
+        Hoodie => Hoodie,
+        LongSleeve => LongSleeve,
+        _ => Shirt,
+    };
+
+    internal static bool HasHood(string variant) => variant == Hoodie;
+
+    /// <summary>Whether the outfit's scarf is worn: the hoodie replaces it.</summary>
+    internal static bool HasScarf(string variant, int[] outfit) => outfit[3] != 0 && !HasHood(variant);
+
+    /// <summary>The index of the complexion nearest a skin colour, with channels from 0 to 1.</summary>
+    internal static int Complexion(double red, double green, double blue)
+    {
+        var (nearest, least) = (0, double.PositiveInfinity);
+        for (var i = 0; i < Complexions.Length; i++)
+        {
+            var tone = Complexions[i];
+            var (r, g, b) = (((tone >> 16) & 255) / 255.0 - red, ((tone >> 8) & 255) / 255.0 - green, (tone & 255) / 255.0 - blue);
+            var distance = r * r + g * g + b * b;
+            if (distance < least) (nearest, least) = (i, distance);
+        }
+        return nearest;
+    }
+}

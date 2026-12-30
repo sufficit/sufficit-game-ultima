@@ -89,6 +89,7 @@ one room.
   `WorldCastRoster` [reads who is in a scene and who talks to whom](activities/202612300612-cast-roster.md).
   `WorldBuildTool` [reads the page's request for a tool](activities/202612300711-build-request.md).
   `WorldCastPortrait` [accepts the portrait of a character](activities/202612300707-cast-portrait.md).
+  `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md).
   `WorldChunkPainter` [paints a ground chunk over several frames](activities/202612300622-chunk-painter.md).
   `WorldRainSplashes` [chooses where raindrops break on plants](activities/202612300635-rain-splashes.md).
   `WorldLantern` [decides when a lantern shines and how strongly](activities/202612300637-lantern-lights.md).
