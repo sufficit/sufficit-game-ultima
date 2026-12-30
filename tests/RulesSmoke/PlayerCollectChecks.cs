@@ -24,6 +24,10 @@ internal static class PlayerCollectChecks
 
         check("The mark is slightly larger than its object and lies just above the ground",
             PlayerSession.MarkScale is > 1 and < 1.1 && PlayerSession.MarkLift is > 0 and < .1);
+        check("the mark of what can be collected is golden and lets the object show",
+            WorldCollectMark.Glow is { X: .95f, Y: .75f, Z: .20f } && WorldCollectMark.Opacity == .45f);
+        check("the ring on collectable ground is thin and round",
+            WorldCollectMark.RingThickness == .06f && WorldCollectMark.RingSides == 32);
 
         check("A point too far is refused and starts nothing",
             session.Collect(body, ground, "dig", 9, middle, 4, false, false, false) == (false, WorldInteraction.TooFar) && !session.Action.Active);

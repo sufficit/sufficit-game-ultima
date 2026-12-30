@@ -11,8 +11,8 @@ internal sealed partial class GraphicsGameScene
     // reachable ground gets a ring; out of reach, collected or outside collect mode nothing is marked.
     private readonly Material _glow = new()
     {
-        Name = "collect-glow", BaseColorFactor = new(.95f, .75f, .20f, .45f), EmissiveFactor = new(.95f, .75f, .20f), MetallicFactor = 0,
-        RoughnessFactor = 1, AlphaMode = AlphaMode.Blend, DoubleSided = true,
+        Name = "collect-glow", BaseColorFactor = new(WorldCollectMark.Glow, WorldCollectMark.Opacity), EmissiveFactor = WorldCollectMark.Glow,
+        MetallicFactor = 0, RoughnessFactor = 1, AlphaMode = AlphaMode.Blend, DoubleSided = true,
     };
     private readonly Dictionary<Mesh, Mesh> _glowing = [];
     private Node? _previewObject, _previewRing;
@@ -57,7 +57,8 @@ internal sealed partial class GraphicsGameScene
         {
             _previewRing = Scene.Add(new Node("collect-ring-1")
             {
-                Mesh = MeshBuilder.ToMesh("collect-ring", GraphicsShapes.Torus(2 * (float)WorldCollected.SoilRadius, .06f, 32, _glow)),
+                Mesh = MeshBuilder.ToMesh("collect-ring", GraphicsShapes.Torus(2 * (float)WorldCollected.SoilRadius,
+                    WorldCollectMark.RingThickness, WorldCollectMark.RingSides, _glow)),
                 Translation = hit.Point + new Vector3(0, (float)PlayerSession.MarkLift, 0),
             });
         }

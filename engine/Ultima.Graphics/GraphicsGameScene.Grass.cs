@@ -9,8 +9,8 @@ internal sealed partial class GraphicsGameScene
     private readonly Dictionary<(int X, int Z), Node?> _grass = [];
     private readonly Material _grassMaterial = new()
     {
-        Name = "garden-grass", BaseColorFactor = new(.86f, .93f, .82f, 1), EmissiveFactor = new(.06f, .10f, .03f),
-        MetallicFactor = 0, RoughnessFactor = .85f, DoubleSided = true,
+        Name = "garden-grass", BaseColorFactor = new(WorldGrassBlade.Tint, 1), EmissiveFactor = WorldGrassBlade.Glow,
+        MetallicFactor = 0, RoughnessFactor = WorldGrassBlade.NearRoughness, DoubleSided = true,
         PressResponse = WorldGrassBlade.PressResponse, GroundCoverDepth = .5f,
     };
     private double[]? _grassQuality;

@@ -9,8 +9,8 @@ internal sealed partial class GraphicsGameScene
     private readonly Dictionary<(int X, int Z), Node?> _farGrass = [];
     private readonly Material _farGrassMaterial = new()
     {
-        Name = "garden-grass-distant", BaseColorFactor = new(.86f, .93f, .82f, 1), EmissiveFactor = new(.06f, .10f, .03f),
-        MetallicFactor = 0, RoughnessFactor = 1, DoubleSided = true,
+        Name = "garden-grass-distant", BaseColorFactor = new(WorldGrassBlade.Tint, 1), EmissiveFactor = WorldGrassBlade.Glow,
+        MetallicFactor = 0, RoughnessFactor = WorldGrassBlade.FarRoughness, DoubleSided = true,
     };
 
     /// <summary>Far grass tiles that hold blades, for the measurement probe.</summary>
