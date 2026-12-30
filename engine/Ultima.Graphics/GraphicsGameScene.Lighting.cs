@@ -12,16 +12,10 @@ internal sealed partial class GraphicsGameScene
     /// <summary>World instant the sky and sun follow, in Unix milliseconds.</summary>
     internal double WorldEpochMs { get; set; } = Noon;
 
-    // The lighting frame is calibrated for Babylon.js, whose intensities are unitless. These scales map it onto the
-    // PBR renderer, fitted with the light-parity scenario: the grass left of the path measures 0.267 at a summer noon
-    // and 0.095 at night here against 0.263 and 0.095 in Babylon.js. With an environment map the renderer takes its
-    // ambient light from it, so the hemisphere scale has no visible effect.
-    // ?light=sun,hemisphere,environment,gamma overrides them while calibrating; the gamma exponent stayed at 1 because
-    // the same linear scales fit day and night.
-    internal double SunScale { get; set; } = 1.65;
-    internal double HemisphereScale { get; set; } = .55;
-    internal double EnvironmentScale { get; set; } = .25;
-    internal double LightGamma { get; set; } = 1;
+    /// <summary>
+    /// How the engine's light maps onto the renderer; ?light=sun,hemisphere,environment,gamma overrides it while calibrating.
+    /// </summary>
+    internal WorldLightScale LightScale { get; set; } = WorldLightScale.Fitted;
 
     private bool _projectedShadows = true;
     private int _ambientPercent = 100, _occlusionPercent;
@@ -42,9 +36,9 @@ internal sealed partial class GraphicsGameScene
         lighting.SunDirection = -ToGraphics(_light[sky], _light[sky + 1], _light[sky + 2]);
         lighting.SunColor = new((float)_light[WorldLighting.SunDiffuse], (float)_light[WorldLighting.SunDiffuse + 1],
             (float)_light[WorldLighting.SunDiffuse + 2]);
-        lighting.SunIntensity = (float)(Math.Pow(_light[WorldLighting.SunIntensity], LightGamma) * SunScale);
-        lighting.HemisphereIntensity = (float)(Math.Pow(_light[WorldLighting.Hemisphere], LightGamma) * HemisphereScale * _ambientPercent / 100);
-        lighting.EnvironmentIntensity = (float)(Math.Pow(_light[WorldLighting.Environment], LightGamma) * EnvironmentScale * _ambientPercent / 100);
+        lighting.SunIntensity = LightScale.SunOf(_light);
+        lighting.HemisphereIntensity = LightScale.HemisphereOf(_light, _ambientPercent);
+        lighting.EnvironmentIntensity = LightScale.EnvironmentOf(_light, _ambientPercent);
         lighting.SkyColor = WorldSky.SkyTint;
         lighting.GroundColor = WorldSky.GroundTint;
         lighting.Shadows = _projectedShadows && _light[WorldLighting.Shadows] > 0;
