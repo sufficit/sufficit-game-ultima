@@ -18,15 +18,15 @@ internal sealed partial class GraphicsCastStrands
     private readonly Vector4 _color;
     private readonly float _roughness;
     private readonly Node[] _joints = new Node[FlutterJoint + Phases];
-    private readonly (Vector3 Origin, Vector3 U, Vector3 V, Vector3 Normal, double Limit)[] _scalp;
+    private readonly WorldHairRoots _roots;
     private readonly WorldCastStyle _style;
     private readonly uint _seed;
     private readonly WorldHairSway _sway = new();
 
     private GraphicsCastStrands(WorldCastStyle style, uint seed, Vector3 color, Matrix4x4 bindToHead,
-        (Vector3, Vector3, Vector3, Vector3, double)[] scalp)
+        WorldHairRoots roots)
     {
-        (_style, _seed, _scalp) = (style, seed, scalp);
+        (_style, _seed, _roots) = (style, seed, roots);
         _color = new Vector4(color, 1);
         _roughness = .52f - .30f * style.HairOil + .30f * style.HairDryness;
         _material = new Material { Name = "cast-shaft", MetallicFactor = 0, DoubleSided = true };
@@ -59,11 +59,11 @@ internal sealed partial class GraphicsCastStrands
     internal static GraphicsCastStrands? Create(MeshPrimitive scalp, WorldCastStyle style, string id,
         Vector3 color, Matrix4x4 bindToHead)
     {
-        var faces = Scalp(scalp, style.HairPattern == "coily");
-        if (faces.Length == 0) return null;
+        if (WorldHairRoots.Find(scalp.Positions, scalp.GetTriangleIndices(), style.HairPattern == "coily") is not { } roots)
+            return null;
         var seed = 2166136261u;
         foreach (var character in id.EnumerateRunes()) seed = unchecked((seed ^ (uint)character.Value) * 16777619u);
-        return new GraphicsCastStrands(style, seed, color, bindToHead, faces);
+        return new GraphicsCastStrands(style, seed, color, bindToHead, roots);
     }
 
     // Process one batch per frame so moving next to the avatar does not build the whole groom in one tick.
@@ -90,66 +90,6 @@ internal sealed partial class GraphicsCastStrands
         _material.RoughnessFactor = Math.Clamp(_roughness - .23f * shown, .12f, .96f);
     }
 
-    private static (Vector3, Vector3, Vector3, Vector3, double)[] Scalp(MeshPrimitive skin, bool coily)
-    {
-        var indices = skin.GetTriangleIndices();
-        var positions = skin.Positions;
-        var faces = new List<(Vector3, Vector3, Vector3, Vector3, double)>();
-        double total = 0;
-        for (var i = 0; i + 2 < indices.Length; i += 3)
-        {
-            var a = positions[indices[i]];
-            var b = positions[indices[i + 1]];
-            var c = positions[indices[i + 2]];
-            if (!InScalp(a) || !InScalp(b) || !InScalp(c)) continue;
-            var center = (a + b + c) / 3;
-            var (angle, latitude) = Coordinates(center);
-            var density = coily ? WorldCoilyScalp.Density(WorldCoilyScalp.Setback(angle, latitude))
-                : latitude <= Hairline(angle) - .035f ? 1 : 0;
-            if (density == 0) continue;
-            var u = b - a;
-            var v = c - a;
-            var cross = Vector3.Cross(u, v);
-            var area = cross.Length() * .5f;
-            if (area < 1e-9f) continue;
-            var normal = cross / (2 * area);
-            if (Vector3.Dot(normal, center - ScalpCenter) < 0) normal = -normal;
-            total += area * density;
-            faces.Add((a, u, v, normal, total));
-        }
-        return faces.ToArray();
-
-        static bool InScalp(Vector3 p) => p.Y >= 1.53f && Math.Abs(p.X) <= .074f;
-    }
-
-    private (Vector3 Root, Vector3 Normal) Follicle(int strand)
-    {
-        var rank = strand + .5;
-        var area = Fraction(rank * .61803398875) * _scalp[^1].Limit;
-        var low = 0;
-        var high = _scalp.Length - 1;
-        while (low < high)
-        {
-            var mid = (low + high) / 2;
-            if (area < _scalp[mid].Limit) high = mid;
-            else low = mid + 1;
-        }
-        var (origin, u, v, normal, _) = _scalp[low];
-        var radial = MathF.Sqrt((float)Fraction(rank * .569840291));
-        var along = (float)Fraction(rank * .414213562);
-        return (origin + u * (radial * (1 - along)) + v * (radial * along), normal);
-    }
-
-    private static readonly Vector3 ScalpCenter = new(0, 1.598f, .052f);
-
-    private static (float Angle, float Latitude) Coordinates(Vector3 point)
-    {
-        var u = point.X / .081f;
-        var v = (point.Z - ScalpCenter.Z) / .103f;
-        return (MathF.Atan2(u, v), MathF.Atan2(MathF.Sqrt(u * u + v * v), (point.Y - ScalpCenter.Y) / .093f));
-    }
-
-    private static float Hairline(float angle) => 1.89f - .85f * Cube(Math.Max(0, MathF.Cos(angle)));
     private static float Cube(float t) => t * t * t;
     private static float Fourth(float t) => t * t * t * t;
     private static double Fraction(double value) => value - Math.Floor(value);

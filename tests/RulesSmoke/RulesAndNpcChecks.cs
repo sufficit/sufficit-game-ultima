@@ -25,6 +25,7 @@ internal static class RulesAndNpcChecks
         WorldCoilyCurlsChecks.Run(Check);
         WorldHairSwayChecks.Run(Check);
         WorldEyewearShapeChecks.Run(Check);
+        WorldHairRootsChecks.Run(Check);
         GraphicsGrassPressChecks.Run(Check);
         GraphicsShrubContactChecks.Run(Check);
         WorldLanternChecks.Run(Check);
