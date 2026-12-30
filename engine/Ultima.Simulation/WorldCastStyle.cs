@@ -1,23 +1,23 @@
 using System.Text.Json;
 
-namespace Ultima.Terrain.Graphics;
+namespace Ultima.Terrain;
 
 /// <summary>Complexion, facial shape and accessories from an office cast profile.</summary>
-internal readonly record struct GraphicsCastStyle(int? Complexion, float Jaw, float Nose, float Lips,
-    string? Haircut, int? HairColor, bool Glasses, GraphicsCastFiber Fiber, float NoseWidth, float Eyes, float Brows, float Lashes)
+internal readonly record struct WorldCastStyle(int? Complexion, float Jaw, float Nose, float Lips,
+    string? Haircut, int? HairColor, bool Glasses, WorldCastFiber Fiber, float NoseWidth, float Eyes, float Brows, float Lashes)
 {
     internal string? HairPattern => Fiber.Pattern;
     internal float HairOil => Fiber.Oil;
     internal float HairDryness => Fiber.Dryness;
 
     /// <summary>Reads a roster entry. Controls it omits get a small variation that stays the same for the actor's name.</summary>
-    internal static GraphicsCastStyle Read(JsonElement member, string actor)
+    internal static WorldCastStyle Read(JsonElement member, string actor)
     {
         var known = member.TryGetProperty("profile", out var profile) && profile.ValueKind == JsonValueKind.Object;
         JsonElement features = default;
         if (known) profile.TryGetProperty("features", out features);
         var feminine = known && Text(profile, "faceStyle") == "feminine";
-        var face = new GraphicsCastStyle
+        var face = new WorldCastStyle
         {
             Jaw = Amount(features, "jawWidth") ?? (feminine ? -.6f : 0),
             NoseWidth = Amount(features, "noseWidth") ?? (feminine ? -.3f : 0),
@@ -29,7 +29,7 @@ internal readonly record struct GraphicsCastStyle(int? Complexion, float Jaw, fl
         return face with
         {
             Complexion = Color(profile, "skin"), Haircut = haircut is "short" or "bob" ? haircut : null,
-            HairColor = Color(profile, "hairColor"), Glasses = Text(profile, "eyewear") == "glasses", Fiber = GraphicsCastFiber.Read(profile),
+            HairColor = Color(profile, "hairColor"), Glasses = Text(profile, "eyewear") == "glasses", Fiber = WorldCastFiber.Read(profile),
         };
 
         float Trait(string control, float lift) => Amount(features, control) ?? Math.Clamp(Variation(actor, control) + (feminine ? lift : 0), -1, 1);

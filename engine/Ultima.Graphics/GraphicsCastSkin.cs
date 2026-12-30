@@ -22,8 +22,8 @@ internal sealed partial class GraphicsCastSkin
     internal Node Visual => _visual;
     internal bool Glasses => _glasses?.Visible == true;
     internal string? Haircut => _style?.Haircut;
-    internal GraphicsCastStyle? Appearance => _style;
-    private GraphicsCastStyle? _style;
+    internal WorldCastStyle? Appearance => _style;
+    private WorldCastStyle? _style;
 
     private GraphicsCastSkin(Node actor, Node visual, (Node Target, Node Driver, Matrix4x4 Basis)[] bindings, int[] colors,
         Node head, Matrix4x4 bindToHead, string identity)
@@ -84,7 +84,7 @@ internal sealed partial class GraphicsCastSkin
     }
 
     // pose, when given, turns each retargeted joint's actor-space rotation (the player's authored poses).
-    internal void Update(GraphicsCastStyle style, double slide, float drop, float sway = 0, Func<string, Quaternion, Quaternion>? pose = null)
+    internal void Update(WorldCastStyle style, double slide, float drop, float sway = 0, Func<string, Quaternion, Quaternion>? pose = null)
     {
         if (_style != style)
         {

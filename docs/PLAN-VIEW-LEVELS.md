@@ -110,6 +110,7 @@ one room.
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)
   and [how the scarf's loose end hangs](activities/202612300815-scarf-end.md).
   `PlayerRemoteRow` [names what each remote avatar's frame carries](activities/202612300819-remote-rows.md).
+  `WorldCastStyle` [reads the look of each scene character](activities/202612300821-cast-style.md).
   `WorldChunkPainter` [paints a ground chunk over several frames](activities/202612300622-chunk-painter.md).
   `WorldRainSplashes` [chooses where raindrops break on plants](activities/202612300635-rain-splashes.md).
   `WorldLantern` [decides when a lantern shines and how strongly](activities/202612300637-lantern-lights.md).

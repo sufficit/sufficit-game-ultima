@@ -40,7 +40,7 @@ internal sealed partial class GraphicsCastSkin
             (1 - Smooth(1.555f, 1.61f, p.Y)) * Smooth(.04f, .072f, MathF.Abs(p.X)));
     }
 
-    private static Vector3 ShapeHair(Vector3 point, GraphicsCastStyle style)
+    private static Vector3 ShapeHair(Vector3 point, WorldCastStyle style)
     {
         var (x, y, z) = (point.X, point.Y, point.Z);
         var crown = Smooth(1.60f, 1.70f, y);
@@ -70,7 +70,7 @@ internal sealed partial class GraphicsCastSkin
                       + across * (tip * amplitude * wave);
     }
 
-    private static Vector4[] HairColors(MeshPrimitive source, GraphicsCastStyle style)
+    private static Vector4[] HairColors(MeshPrimitive source, WorldCastStyle style)
     {
         var colors = new Vector4[source.VertexCount];
         for (var i = 0; i < colors.Length; i++)

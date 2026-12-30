@@ -19,11 +19,11 @@ internal sealed partial class GraphicsCastStrands
     private readonly float _roughness;
     private readonly Node[] _joints = new Node[FlutterJoint + Phases];
     private readonly (Vector3 Origin, Vector3 U, Vector3 V, Vector3 Normal, double Limit)[] _scalp;
-    private readonly GraphicsCastStyle _style;
+    private readonly WorldCastStyle _style;
     private readonly uint _seed;
     private Vector3 _lean;
 
-    private GraphicsCastStrands(GraphicsCastStyle style, uint seed, Vector3 color, Matrix4x4 bindToHead,
+    private GraphicsCastStrands(WorldCastStyle style, uint seed, Vector3 color, Matrix4x4 bindToHead,
         (Vector3, Vector3, Vector3, Vector3, double)[] scalp)
     {
         (_style, _seed, _scalp) = (style, seed, scalp);
@@ -56,7 +56,7 @@ internal sealed partial class GraphicsCastStrands
     internal int Built { get; private set; }
     internal float Motion { get; private set; }
 
-    internal static GraphicsCastStrands? Create(MeshPrimitive scalp, GraphicsCastStyle style, string id,
+    internal static GraphicsCastStrands? Create(MeshPrimitive scalp, WorldCastStyle style, string id,
         Vector3 color, Matrix4x4 bindToHead)
     {
         var faces = Scalp(scalp, style.HairPattern == "coily");

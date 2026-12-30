@@ -48,6 +48,7 @@ internal static class SceneCastChecks
             cast.Count == 2 && cast.Destination(11) is null && cast.Destination(12) == (1, 1, 0) && cast.Destination(14) == (2, 1, 0));
         WorldCastPlacesChecks.Run(check);
         WorldCastRosterChecks.Run(check);
+        WorldCastStyleChecks.Run(check);
         WorldCastTaskChecks.Run(check);
         WorldCastPortraitChecks.Run(check);
         WorldCastLabelChecks.Run(check);

@@ -17,7 +17,7 @@ internal sealed partial class GraphicsGameScene
         internal readonly WorldCastPose Pose = new();
         internal bool Portrait, Sheltered;
         internal GraphicsCastSkin? Skin;
-        internal GraphicsCastStyle Style;
+        internal WorldCastStyle Style;
         internal bool SkinAttempted;
     }
 }

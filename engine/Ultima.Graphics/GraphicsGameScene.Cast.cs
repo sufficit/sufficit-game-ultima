@@ -40,7 +40,7 @@ internal sealed partial class GraphicsGameScene
             if (!_castMembers.TryGetValue(serial, out var member)) _castMembers.Add(serial, member = new CastMember());
             var seat = member.Pose.Settle(seats[i], WorldCastPlaces.Alone(entries[i], i, host) ? entries[i].State : null);
             (homes[i * 3], homes[i * 3 + 1], homes[i * 3 + 2]) = (seat.X, seat.Z, seat.Yaw);
-            member.Style = GraphicsCastStyle.Read(entry, RemoteName(key));
+            member.Style = WorldCastStyle.Read(entry, RemoteName(key));
             UpdateCastLabel(node, member, name, entry);
             // Without a task, or for a visitor with no desk, the line follows the body instead.
             member.Desk = member.Task.Length > 0 && places.Desk(entries[i], i, host) is { } desk

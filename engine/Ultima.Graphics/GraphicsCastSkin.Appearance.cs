@@ -38,7 +38,7 @@ internal sealed partial class GraphicsCastSkin
         }
     }
 
-    private Mesh StyleMesh(Mesh original, GraphicsCastStyle style)
+    private Mesh StyleMesh(Mesh original, WorldCastStyle style)
     {
         var mesh = new Mesh { Name = original.Name };
         foreach (var source in original.Primitives)
@@ -103,7 +103,7 @@ internal sealed partial class GraphicsCastSkin
     }
 
     // The eyes, brows and lashes are separate meshes: they move whole, and the lashes grow away from the lid.
-    private static Converter<Vector3, Vector3>? Accent(string? material, GraphicsCastStyle style) => material switch
+    private static Converter<Vector3, Vector3>? Accent(string? material, WorldCastStyle style) => material switch
     {
         "avatar-eyes" when style.Eyes != 0 => point => point with { Z = point.Z + .0018f * style.Eyes },
         "avatar-brows" when style.Brows != 0 => point => point with { Y = point.Y + .003f * style.Brows },
@@ -112,7 +112,7 @@ internal sealed partial class GraphicsCastSkin
     };
 
     // Soft masks in the asset's bind space (metres, face toward +Z), leaving the neck and surrounding face fixed.
-    private static Vector3 Shape(Vector3 point, GraphicsCastStyle style)
+    private static Vector3 Shape(Vector3 point, WorldCastStyle style)
     {
         if (point.Z < .024f || point.Y < 1.45f || point.Y > 1.58f) return point;
         var jaw = Falloff((point.Y - 1.493f) / .04f) * Math.Clamp((point.Z - .024f) / .070f, 0, 1);

@@ -5,7 +5,7 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsCastStrands
 {
-    private MeshPrimitive Ribbons(int first, int count, GraphicsCastStyle style, uint seed)
+    private MeshPrimitive Ribbons(int first, int count, WorldCastStyle style, uint seed)
     {
         var (steps, reach, amplitude, turns, lift, cluster) = style.HairPattern switch
         {

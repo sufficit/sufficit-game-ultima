@@ -1,11 +1,11 @@
 using System.Text.Json;
 
-namespace Ultima.Terrain.Graphics;
+namespace Ultima.Terrain;
 
 /// <summary>The dominant shaft diameter in micrometres and the profile's strand shape and finish.</summary>
-internal readonly record struct GraphicsCastFiber(float Diameter, string? Pattern, float Oil, float Dryness)
+internal readonly record struct WorldCastFiber(float Diameter, string? Pattern, float Oil, float Dryness)
 {
-    internal static GraphicsCastFiber Read(JsonElement profile)
+    internal static WorldCastFiber Read(JsonElement profile)
     {
         var pattern = profile.TryGetProperty("hairPattern", out var shape) && shape.ValueKind == JsonValueKind.String
             ? shape.GetString() : null;
