@@ -29,5 +29,8 @@ internal static class WorldRootHollowsChecks
 
         check("The clod hangs below the plant's foot by part of the root's depth", Near(WorldRootHollows.ClodHeight(-.5, .2), -.59));
         check("The top of the clod still covers the plant's foot", WorldRootHollows.ClodHeight(0, .2) + .2 > 0);
+        check("Turned soil is dark brown and dull",
+            WorldRootHollows.Colour is { X: .133f, Y: .060f, Z: .025f } && WorldRootHollows.Roughness == .96f);
+        check("The bare soil is a thin patch", WorldRootHollows.HalfThickness == .006f);
     }
 }

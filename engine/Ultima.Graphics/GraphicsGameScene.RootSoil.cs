@@ -11,7 +11,8 @@ internal sealed partial class GraphicsGameScene
     // keeps and closes over weeks of world time (WorldRootHollows).
     private static readonly Material RootSoil = new()
     {
-        Name = "garden-root-soil", BaseColorFactor = new(.133f, .060f, .025f, 1), MetallicFactor = 0, RoughnessFactor = .96f,
+        Name = "garden-root-soil", BaseColorFactor = new(WorldRootHollows.Colour, 1), MetallicFactor = 0,
+        RoughnessFactor = WorldRootHollows.Roughness,
     };
 
     private readonly WorldRootHollows _rootHollows = new();
@@ -44,7 +45,7 @@ internal sealed partial class GraphicsGameScene
     {
         var bare = (float)WorldRootHollows.Bare(hollow, WorldNowMs);
         node.Visible = bare > 0;
-        if (bare > 0) node.Scale = new(bare, .006f, bare);
+        if (bare > 0) node.Scale = new(bare, WorldRootHollows.HalfThickness, bare);
     }
 
     private void Replant(string id)
