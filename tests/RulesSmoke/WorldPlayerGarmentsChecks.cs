@@ -1,3 +1,4 @@
+using System.Numerics;
 using Ultima.Terrain;
 
 // What the player wears is decided with no scene, page or graphics card.
@@ -16,6 +17,10 @@ internal static class WorldPlayerGarmentsChecks
             Math.Abs(WorldPlayerGarments.ScarfLength(2.1, 2, .98) - .5) < 1e-9 &&
             WorldPlayerGarments.ScarfLength(1.9, 2, .98) == .05 &&
             WorldPlayerGarments.ScarfPitch(-.15) == .06 && WorldPlayerGarments.ScarfPitch(.4) == .4);
+        check("The scarf is a lighter, rough cloth in the colour of the shirt",
+            Vector3.Distance(WorldPlayerGarments.ScarfColour(0), new(.22f)) < 1e-6f &&
+            Vector3.Distance(WorldPlayerGarments.ScarfColour(0xFF0000), new(1, .22f, .22f)) < 1e-6f &&
+            WorldPlayerGarments.ScarfRoughness == .85f);
         check("The hoodie replaces the scarf of an outfit",
             WorldPlayerGarments.HasScarf("shirt", [0, 0, 0, 1]) && !WorldPlayerGarments.HasScarf("hoodie", [0, 0, 0, 1]) && !WorldPlayerGarments.HasScarf("shirt", [0, 0, 0, 0]));
         var own = true;

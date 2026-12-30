@@ -18,8 +18,8 @@ internal sealed partial class GraphicsGameScene
     private readonly Dictionary<Node, GraphicsCharacterRig> _rigs = [];
     private readonly Material _faceInk = new()
     {
-        Name = "character-face-ink", BaseColorFactor = new(.10f, .045f, .028f, 1), EmissiveFactor = new(.035f, .014f, .009f),
-        MetallicFactor = 0, RoughnessFactor = .9f,
+        Name = "character-face-ink", BaseColorFactor = new(WorldFaceShape.Ink, 1), EmissiveFactor = WorldFaceShape.InkGlow,
+        MetallicFactor = 0, RoughnessFactor = WorldFaceShape.InkRoughness,
     };
     private Node? _guardian, _wanderer;
     // The player's resolved body and anatomy joints (ConfigurePlayer), for the player's rig.

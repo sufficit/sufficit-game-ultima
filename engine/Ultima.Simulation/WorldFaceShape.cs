@@ -3,10 +3,19 @@ using System.Numerics;
 namespace Ultima.Terrain;
 
 /// <summary>
-/// Moves the points of a face to match an actor's style, in the avatar file's bind space (metres, face toward +Z).
+/// Moves the points of a face to match an actor's style, in the avatar file's bind space (metres, face toward +Z),
+/// and says how the features drawn on a simple face look.
 /// </summary>
 internal static class WorldFaceShape
 {
+    /// <summary>How rough the ink of a drawn face is, from 0 (mirror) to 1.</summary>
+    internal const float InkRoughness = .9f;
+
+    /// <summary>The colour of the ink, and the little it gives off so the face still reads in the dark.</summary>
+    internal static Vector3 Ink { get; } = new(.10f, .045f, .028f);
+
+    internal static Vector3 InkGlow { get; } = new(.035f, .014f, .009f);
+
     /// <summary>Shapes the skin with soft masks that leave the neck and the surrounding face fixed.</summary>
     internal static Vector3 Move(Vector3 point, WorldCastStyle style)
     {

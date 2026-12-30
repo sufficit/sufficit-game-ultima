@@ -29,6 +29,9 @@ internal static class WorldFaceShapeChecks
         check("Other materials and an unset style move nothing",
             WorldFaceShape.Accent("avatar-skin", accents) is null && WorldFaceShape.Accent(null, accents) is null &&
             WorldFaceShape.Accent("avatar-eyes", plain) is null);
+        check("The ink of a drawn face is dark brown, rough and gives off a little light",
+            WorldFaceShape.Ink == new Vector3(.10f, .045f, .028f) && WorldFaceShape.InkGlow == new Vector3(.035f, .014f, .009f) &&
+            WorldFaceShape.InkRoughness == .9f);
 
         bool Fixed(Vector3 point) => WorldFaceShape.Move(point, full) == point;
     }
