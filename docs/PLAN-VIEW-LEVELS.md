@@ -95,6 +95,7 @@ one room.
   `WorldHairSway` [leans, sags and flutters hair](activities/202612300832-hair-sway.md).
   `WorldEyewearShape` [shapes the glasses](activities/202612300835-eyewear-shape.md).
   `WorldHairRoots` [finds where each hair leaves the scalp](activities/202612300838-hair-roots.md).
+  `WorldHairShape` [gives the authored locks their haircut](activities/202612300841-hair-shape.md).
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
   `WorldShrubTouch.Branch` [says how far each branch gives way](activities/202612300746-shrub-bend.md).
   `WorldStepDust` [moves, grows and fades the dust of steps](activities/202612300510-step-dust.md).
