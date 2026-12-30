@@ -37,15 +37,7 @@ internal sealed partial class GraphicsGameScene
     {
         _world.Ground.SyncPaints(_garden.Scatters.Collected);
         _raster = null;
-        foreach (var key in _chunks.Keys.ToArray())
-        {
-            for (var i = 0; i + 3 < brushes.Length; i += 4)
-            {
-                if (!WorldEditJournal.TouchesChunk(key.X, key.Z, brushes[i], brushes[i + 1], brushes[i + 2])) continue;
-                (gradual ? _repaintChunks : _staleChunks).Add(key);
-                break;
-            }
-        }
+        _chunkQueue.Mark(_chunks, brushes, gradual);
         InvalidateGrass(brushes);
         SyncWater();
     }

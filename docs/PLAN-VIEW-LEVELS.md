@@ -71,6 +71,7 @@ one room.
   `WorldRelocation` [reads the copies players moved](activities/202612300348-relocation-records.md) from the map.
   `WorldMapTile` and `WorldMapJob` [read the map's finished cells and running jobs](activities/202612300358-map-marks.md).
   `WorldRoomSolids` [holds what stops the player and the camera](activities/202612300405-room-solids.md) in a room.
+  `WorldChunkQueue` [decides which ground chunk comes next](activities/202612300413-chunk-queue.md).
 
 ## Steps
 
