@@ -16,4 +16,7 @@ internal static class WorldSplashLook
 
     /// <summary>The colour and opacity of the lines, which no light changes.</summary>
     internal static Vector4 Colour { get; } = new(.68f, .86f, 1, .68f);
+
+    /// <summary>Whether drops break on the part of a plant made of this material: only its leaves, never bark or flowers.</summary>
+    internal static bool Breaks(string? material) => material is "foliage" or "Leaves" or "bilberry_lod1";
 }
