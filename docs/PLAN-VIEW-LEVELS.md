@@ -89,6 +89,7 @@ one room.
   `WorldRootHollows` [keeps the bare soil uprooted plants leave](activities/202612300443-root-hollows.md).
   `WorldRootHollows.ClodHeight` [hangs the clod under an uprooted plant](activities/202612300743-root-clod.md).
   `WorldFootprints` [keeps the boot prints and fades them](activities/202612300450-footprints.md).
+  `WorldFootprintPose` [lays each print on the ground](activities/202612300907-footprint-pose.md).
   `WorldGrassPress` [bends the grass under a shoe and lets it rise](activities/202612300825-grass-press.md).
   `WorldLabelPlate` [paints the labels above bodies and marks](activities/202612300827-label-plate.md).
   `WorldCoilyGuides` and `WorldCoilyScalp` [shape coily hair](activities/202612300830-coily-curls.md).

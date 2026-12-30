@@ -10,7 +10,7 @@ internal static class GraphicsFootprintChecks
         var half = new Vector3(.08f, .05f, .15f);
         // Heading east in the engine: yaw 90 degrees, mirrored for the renderer.
         var east = Matrix4x4.CreateRotationY((float)(-Math.PI / 2)) * Matrix4x4.CreateTranslation(2, .05f, -3);
-        var sole = GraphicsFootprints.Sole(east, half);
+        var sole = WorldFootprintPose.Sole(east, half);
         check("A flat shoe touches the ground under its centre and keeps the engine's heading",
             Near(sole[0], 2) && Near(sole[1], 0) && Near(sole[2], 3) && Near(sole[3], 1) && Near(sole[4], 0));
 

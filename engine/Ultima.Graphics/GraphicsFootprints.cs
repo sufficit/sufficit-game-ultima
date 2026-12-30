@@ -6,7 +6,7 @@ namespace Ultima.Terrain.Graphics;
 
 /// <summary>
 /// Boot prints on exposed dirt: a fixed pool of small translucent quads. The engine decides where a shoe prints
-/// (WorldFootsteps), which quad the print takes and how fast it fades (WorldFootprints).
+/// (WorldFootsteps), which quad the print takes and how fast it fades (WorldFootprints), and how it lies on the ground (WorldFootprintPose).
 /// Editing a material or a mesh makes the renderer rebuild its part table and redraw every shadow map, so a print fades
 /// by showing another node with a fixed, fainter material: after construction only transforms and visibility change.
 /// </summary>
@@ -27,34 +27,11 @@ internal sealed class GraphicsFootprints
 
     internal int Visible => _prints.Visible;
 
-    /// <summary>Lowest point (engine coordinates) and heading of a shoe ellipsoid with these half sizes: [x, y, z, east, north].</summary>
-    internal static double[] Sole(Matrix4x4 world, Vector3 half)
-    {
-        var x = new Vector3(world.M11, world.M12, world.M13) * half.X;
-        var y = new Vector3(world.M21, world.M22, world.M23) * half.Y;
-        var z = new Vector3(world.M31, world.M32, world.M33) * half.Z;
-        var down = MathF.Max(1e-6f, MathF.Sqrt(x.Y * x.Y + y.Y * y.Y + z.Y * z.Y));
-        var point = world.Translation - (x * x.Y + y * y.Y + z * z.Y) / down;
-        double heading = Math.Max(1e-6, double.Hypot(z.X, z.Z));
-        // The shoe points to the engine's +Z, which is -Z here.
-        return [point.X, point.Y, -point.Z, -z.X / heading, z.Z / heading];
-    }
-
     /// <summary>Places one print from the engine's answer: opacity, then four corners as x, y, z.</summary>
     internal void Stamp(ReadOnlySpan<double> print)
     {
         var slot = _prints.Stamp(print[0]);
-        var corners = new Vector3[4];
-        for (var i = 0; i < 4; i++) corners[i] = new((float)print[1 + i * 3], (float)print[2 + i * 3], -(float)print[3 + i * 3]);
-        var forward = (corners[0] + corners[1] - corners[2] - corners[3]) / 2;
-        var right = (corners[1] + corners[2] - corners[0] - corners[3]) / 2;
-        var ahead = Vector3.Normalize(forward);
-        var across = Vector3.Normalize(right - ahead * Vector3.Dot(right, ahead));
-        var up = Vector3.Cross(across, ahead);
-        var translation = (corners[0] + corners[1] + corners[2] + corners[3]) / 4;
-        var rotation = Quaternion.CreateFromRotationMatrix(new Matrix4x4(
-            across.X, across.Y, across.Z, 0, up.X, up.Y, up.Z, 0, -ahead.X, -ahead.Y, -ahead.Z, 0, 0, 0, 0, 1));
-        var scale = new Vector3(right.Length(), 1, forward.Length());
+        var (translation, rotation, scale) = WorldFootprintPose.Place(print);
         for (var level = 0; level < Levels; level++)
         {
             var node = _nodes[slot * Levels + level];
