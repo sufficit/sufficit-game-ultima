@@ -156,6 +156,7 @@ one room.
   `TerrainGroundSplat` also [says how the ground looks](activities/202612301217-ground-look.md).
   `WorldLanternLook` [says how garden lanterns look](activities/202612301220-lantern-look.md).
   `WorldFaceShape` and `WorldPlayerGarments` also [say how drawn faces and the scarf look](activities/202612301222-face-scarf-look.md).
+  `WorldEyewearShape` and `WorldCrowdBody` also [say how glasses and crowd walkers look](activities/202612301224-eyewear-look.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)

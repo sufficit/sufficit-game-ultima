@@ -23,6 +23,9 @@ internal static class WorldEyewearShapeChecks
         check("the temples reach back to the ears", frame.Points.Min(p => p.Z) is > .011f and < .015f);
         check("the frame is as wide on both sides",
             Near(frame.Points.Max(p => p.X), -frame.Points.Min(p => p.X)));
+        check("the frame is dark acetate and the lenses are clear, smooth glass",
+            WorldEyewearShape.FrameColour == new Vector3(.067f, .054f, .048f) && WorldEyewearShape.FrameRoughness == .26f &&
+            WorldEyewearShape.LensColour == new Vector4(.7f, .86f, .94f, .16f) && WorldEyewearShape.LensRoughness == .09f);
     }
 
     private static bool Whole((Vector3[] Points, uint[] Triangles) shape) =>

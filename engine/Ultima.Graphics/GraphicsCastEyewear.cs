@@ -12,10 +12,10 @@ internal static class GraphicsCastEyewear
 
     private static Mesh Build()
     {
-        var frame = new Material { Name = "cast-acetate", BaseColorFactor = new(.067f, .054f, .048f, 1),
-            RoughnessFactor = .26f, MetallicFactor = 0 };
-        var glass = new Material { Name = "cast-lens", BaseColorFactor = new(.7f, .86f, .94f, .16f),
-            RoughnessFactor = .09f, MetallicFactor = 0, AlphaMode = AlphaMode.Blend, DoubleSided = true };
+        var frame = new Material { Name = "cast-acetate", BaseColorFactor = new(WorldEyewearShape.FrameColour, 1),
+            RoughnessFactor = WorldEyewearShape.FrameRoughness, MetallicFactor = 0 };
+        var glass = new Material { Name = "cast-lens", BaseColorFactor = WorldEyewearShape.LensColour,
+            RoughnessFactor = WorldEyewearShape.LensRoughness, MetallicFactor = 0, AlphaMode = AlphaMode.Blend, DoubleSided = true };
         var mesh = new Mesh { Name = "cast-eyewear" };
         mesh.Primitives.Add(Primitive(WorldEyewearShape.Lens(-1), glass));
         mesh.Primitives.Add(Primitive(WorldEyewearShape.Lens(1), glass));

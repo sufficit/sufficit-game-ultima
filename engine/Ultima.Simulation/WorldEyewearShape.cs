@@ -2,12 +2,21 @@ using System.Numerics;
 
 namespace Ultima.Terrain;
 
-/// <summary>The shape of a character's glasses in bind-pose metres, with +Z toward the face front.</summary>
+/// <summary>The shape of a character's glasses in bind-pose metres, with +Z toward the face front, and how they look.</summary>
 public static class WorldEyewearShape
 {
     private const float EyeY = 1.574f;
     private const float LensX = .035f;
     private const int TubeSides = 8;
+
+    /// <summary>How rough the frame and the lenses are, from 0 (mirror) to 1.</summary>
+    public const float FrameRoughness = .26f, LensRoughness = .09f;
+
+    /// <summary>The linear colour of the dark acetate frame.</summary>
+    public static Vector3 FrameColour { get; } = new(.067f, .054f, .048f);
+
+    /// <summary>The linear colour of the clear lenses, with their opacity last.</summary>
+    public static Vector4 LensColour { get; } = new(.7f, .86f, .94f, .16f);
 
     /// <summary>Both rims, both temples and the bridge, as one set of triangles.</summary>
     public static (Vector3[] Points, uint[] Triangles) Frame()
