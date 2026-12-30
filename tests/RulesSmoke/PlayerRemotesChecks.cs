@@ -38,6 +38,17 @@ internal static class PlayerRemotesChecks
         check("A pose without a position, or of someone who is not here, moves nobody",
             frame.Length == PlayerRemoteAvatars.Stride && Math.Abs(frame[1] - 20) < 1e-6 && Math.Abs(frame[3] - 20) < 1e-6);
 
+        double[] two = [.. new double[PlayerRemoteAvatars.Stride], .. Enumerable.Range(1, PlayerRemoteAvatars.Stride).Select(value => (double)value)];
+        PlayerRemoteRow resting = new(two, 0), posed = new(two, 1);
+        // The second row's flags hold 6: near the player, without a new pose.
+        var waiting = posed.PoseReady;
+        two[PlayerRemoteAvatars.Stride + 5] = PlayerRemoteAvatars.PoseReady | PlayerRemoteAvatars.NearPlayer;
+        check("Each avatar of a frame is read by name from its own row",
+            PlayerRemoteRow.Count(two) == 2 && PlayerRemoteRow.Count([]) == 0 && resting.Serial == 0 && !resting.PoseReady &&
+            !waiting && posed.PoseReady && posed.Serial == 1 && posed.X == 2 && posed.Z == 4 && posed.Yaw == 5 &&
+            posed.TorsoX == 7 && posed.TorsoZ == 8 && posed.HeadX == 9 && posed.Blink == 10 && posed.LeftArm == 11 && posed.RightArm == 12 &&
+            posed.Legs.SequenceEqual([13d, 14, 15, 16, 17, 18]));
+
         session.ResetRemotes();
         check("A new scene starts without the other players, and they can join again",
             session.RemoteAvatars.Tick(1 / 60d, 0, 0).Length == 0 && session.JoinRemote("b", null, ground) is { Serial: 0 });

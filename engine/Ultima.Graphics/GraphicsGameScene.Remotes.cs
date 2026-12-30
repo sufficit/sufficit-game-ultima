@@ -9,7 +9,6 @@ internal sealed partial class GraphicsGameScene
 {
     // Other players from the live session. The engine (PlayerSession) lists them and eases each avatar toward its last pose;
     // the wanderer model is the body, a stand-in body until it arrives (GraphicsGameScene.Characters).
-    private const int RemoteStride = 18;
     private readonly Dictionary<string, (int Serial, Node Node)> _remotes = new(StringComparer.Ordinal);
     private readonly Dictionary<int, Node> _remoteNodes = [];
 
@@ -57,17 +56,17 @@ internal sealed partial class GraphicsGameScene
     {
         if (_remotes.Count == 0) return;
         var frame = _world.Cast.Advance(_playerSession.RemoteAvatars!, delta).Tick(delta, _sim.X, _sim.Z);
-        for (var i = 0; i + 4 < frame.Length; i += RemoteStride)
+        for (var i = 0; i < PlayerRemoteRow.Count(frame); i++)
         {
-            if (!_remoteNodes.TryGetValue((int)frame[i], out var node)) continue;
-            double x = frame[i + 1], z = frame[i + 3], yaw = frame[i + 4];
+            var row = new PlayerRemoteRow(frame, i);
+            if (!_remoteNodes.TryGetValue(row.Serial, out var node)) continue;
+            double x = row.X, z = row.Z, yaw = row.Yaw;
             node.Translation = ToGraphics(x, GroundHeight(x, z) + StandGap, z);
             node.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-yaw);
-            // Flag 1 (PlayerRemoteAvatars): the pose values of this avatar are ready.
-            if (((int)frame[i + 5] & 1) == 0 || !_rigs.TryGetValue(node, out var rig)) continue;
-            rig.Legs(frame.AsSpan(i + 12, 6));
-            rig.Upper(frame[i + 6], 0, frame[i + 7], frame[i + 8], 0, frame[i + 9], 1, 1, 0, frame[i + 10], frame[i + 11]);
-            PoseCast((int)frame[i], rig, x, z, yaw, delta);
+            if (!row.PoseReady || !_rigs.TryGetValue(node, out var rig)) continue;
+            rig.Legs(row.Legs);
+            rig.Upper(row.TorsoX, 0, row.TorsoZ, row.HeadX, 0, row.Blink, 1, 1, 0, row.LeftArm, row.RightArm);
+            PoseCast(row.Serial, rig, x, z, yaw, delta);
         }
     }
 
