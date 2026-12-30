@@ -9,7 +9,7 @@ internal sealed partial class GraphicsGameScene
     // Pushing and pulling an object too heavy to lift, the port of game-carry.js moveDrag: the engine
     // decides grip, speed, slope and impact (WorldDrag) and keeps the object's state (PlayerDrag); the scene shows it.
 
-    private bool BeginDrag(CarryItem item, Vector3 point, bool picked)
+    private bool BeginDrag(WorldCarryItem<GraphicsScatterSet> item, Vector3 point, bool picked)
     {
         var (place, rotation) = (item.Set.Current.Translation(item.Index), item.Set.Current.Rotation(item.Index));
         var yaw = -2 * Math.Atan2(rotation.Y, rotation.W);

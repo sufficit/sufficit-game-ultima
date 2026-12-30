@@ -1,0 +1,38 @@
+using System.Numerics;
+using Ultima.Terrain;
+
+// Which scattered copy a player lifts, and the measures it is lifted with.
+internal static class WorldCarryChoiceChecks
+{
+    internal static void Run(Action<string, bool> check)
+    {
+        var shape = WorldCarryShape.Measure([[new(-.2f, 0, -.1f), new(.2f, 1, .1f)], [new(.3f, .3f, .4f)]])!;
+        check("A model is measured over all its parts, with its reach at hand height",
+            shape.Min == new Vector3(-.2f, 0, -.1f) && shape.Max == new Vector3(.3f, 1, .4f) && Math.Abs(shape.Reach - .5) < 1e-6);
+        check("A model without points has no measures", WorldCarryShape.Measure([]) is null);
+
+        var cube = new WorldCarryShape(new(-.1f, -.1f, -.1f), new(.1f, .1f, .1f), .1);
+        WorldScatterSet Logs(string id, params Vector3[] places) => new(id, "prop.log", places, [], []);
+        var big = new WorldScatterSet("catalog:big:", "prop.log", [Vector3.Zero], [], [new(2, 3, 4)]);
+        var item = WorldCarryItem<WorldScatterSet>.Of(big, 0, cube);
+        check("A copy's measures follow its own scale", Math.Abs(item.HalfX - .2) < 1e-6 && Math.Abs(item.HalfZ - .4) < 1e-6 &&
+            Math.Abs(item.Height - .6) < 1e-6 && Math.Abs(item.Bottom + .3) < 1e-6 && Math.Abs(item.Reach - .4) < 1e-6 &&
+            item.Root is null && item.Mass > 0 && item.Id == "catalog:big:0");
+        var fern = new WorldScatterSet("catalog:fern:", "flora.fern", [Vector3.Zero], [], []);
+        check("A plant is lifted with its clod of earth", WorldCarryItem<WorldScatterSet>.Of(fern, 0, cube).Root is not null);
+
+        // The player stands at the origin looking along +Z, which the renderer mirrors.
+        var logs = Logs("catalog:log:", new(0, .3f, -1.1f), new(0, .3f, -.7f), new(0, .3f, .7f));
+        (WorldCarryItem<WorldScatterSet> Item, Vector3 Point)? Pick(WorldScatterSet set, (WorldScatterSet, int, Vector3)? pointer = null,
+            Func<WorldCarryItem<WorldScatterSet>, Vector3, bool>? clear = null) =>
+            WorldCarryChoice.Select([set], _ => cube, 0, 0, 0, 0, pointer, clear ?? ((_, _) => true));
+        var near = Pick(logs);
+        check("The nearest copy in front is chosen, at its closest side", near is { } n && n.Item.Index == 1 && Math.Abs(n.Point.Z + .6) < 1e-5);
+        check("A blocked copy gives way to the next one", Pick(logs, clear: (one, _) => one.Index != 1)?.Item.Index == 0);
+        check("Nothing is chosen when every way is blocked", Pick(logs, clear: (_, _) => false) is null);
+        check("The pointer chooses its copy, even behind the player", Pick(logs, (logs, 2, new(0, .3f, .6f)))?.Item.Index == 2);
+        check("A copy without a shape is not chosen",
+            WorldCarryChoice.Select([logs], _ => null, 0, 0, 0, 0, null, (_, _) => true) is null);
+        check("Workshop copies are not lifted", Pick(Logs("workshop:log:", new Vector3(0, .3f, -.7f))) is null);
+    }
+}

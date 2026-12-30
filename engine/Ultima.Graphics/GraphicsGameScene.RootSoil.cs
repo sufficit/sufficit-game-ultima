@@ -25,7 +25,7 @@ internal sealed partial class GraphicsGameScene
     private Node Clod(string name) =>
         Scene.Add(new Node(name) { Mesh = _clod ??= MeshBuilder.ToMesh("garden-root-soil", MeshBuilder.Sphere(1, 14, 8, RootSoil)) });
 
-    private void Uproot(CarryItem item, Vector3 place)
+    private void Uproot(WorldCarryItem<GraphicsScatterSet> item, Vector3 place)
     {
         if (item.Root is not { } root) return;
         Bare(item.Id, Math.Round(place.X, 3), Math.Round(place.Y + item.Bottom + .012, 3), Math.Round(-place.Z, 3), root.Radius * 1.25, WorldNowMs);
@@ -78,7 +78,7 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    private void FollowRootBall(CarryItem item)
+    private void FollowRootBall(WorldCarryItem<GraphicsScatterSet> item)
     {
         if (item.Root is not { } root || !item.Set.IsMoved(item.Index)) return;
         if (!_rootBalls.TryGetValue(item.Id, out var ball))

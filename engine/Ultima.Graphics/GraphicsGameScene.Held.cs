@@ -5,9 +5,9 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // The object in the player's hands: the engine's state of it and what the scene needs to show or return it.
-    private sealed class Held(CarryItem item)
+    private sealed class Held(WorldCarryItem<GraphicsScatterSet> item)
     {
-        internal CarryItem Item { get; } = item;
+        internal WorldCarryItem<GraphicsScatterSet> Item { get; } = item;
         internal PlayerCarry Carry { get; } = new(item.HalfX, item.HalfZ, item.Height, item.Bottom);
         internal bool Attached => Drag is not null || Carry.Attached;
         internal bool Uprooted { get; set; }

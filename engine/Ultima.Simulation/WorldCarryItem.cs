@@ -1,0 +1,26 @@
+using System.Numerics;
+
+namespace Ultima.Terrain;
+
+/// <summary>One scattered copy a player can lift, with its measures.</summary>
+internal sealed record WorldCarryItem<TSet>(TSet Set, int Index, int Kind, double HalfX, double HalfZ, double Height, double Bottom,
+    double Reach, (double Radius, double Depth)? Root, double Mass) where TSet : WorldScatterSet
+{
+    internal string Id => Set.ResourceId(Index);
+
+    /// <summary>Measures a copy from its model's shape and its own scale.</summary>
+    internal static WorldCarryItem<TSet> Of(TSet set, int index, WorldCarryShape shape)
+    {
+        var scale = Vector3.Abs(set.Scale(index));
+        var size = (shape.Max - shape.Min) * scale;
+        double halfX = size.X / 2, halfZ = size.Z / 2;
+        var kind = WorldAssetPhysics.Kind(set.Asset);
+        // A rooted plant comes out with its clod of earth.
+        (double, double)? root = kind == 2 ? WorldAssetPhysics.RootBall(halfX, halfZ, size.Y) : null;
+        var mass = WorldAssetPhysics.Mass(set.Asset, size.X, size.Y, size.Z) +
+            (root is null ? 0 : WorldAssetPhysics.RootBallMass(halfX, halfZ, size.Y));
+        var reach = shape.Reach * Math.Max(scale.X, scale.Z);
+        return new(set, index, kind, halfX, halfZ, size.Y, shape.Min.Y * set.Scale(index).Y,
+            reach > 0 ? reach : double.PositiveInfinity, root, mass);
+    }
+}

@@ -33,7 +33,7 @@ internal sealed partial class GraphicsGameScene
         }
         if (_held is not null) return;
         var target = PickGarden(ray);
-        if (target is { } hit && hit.Instance >= 0 && ScatterOf(hit.Node) is { } set && Carriable(set)) ToggleCarry(hit);
+        if (target is { } hit && hit.Instance >= 0 && ScatterOf(hit.Node) is { } set && WorldCarryChoice.Carriable(set)) ToggleCarry(hit);
     }
 
     private void ToggleCarry(RayHit? pointer)
@@ -164,7 +164,7 @@ internal sealed partial class GraphicsGameScene
         Notice("Objeto colocado no chão.");
     }
 
-    private void ShareRelocation(CarryItem item, double x, double y, double z, double yaw)
+    private void ShareRelocation(WorldCarryItem<GraphicsScatterSet> item, double x, double y, double z, double yaw)
     {
         static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
         var hollow = _hollows.TryGetValue(item.Id, out var bare)
