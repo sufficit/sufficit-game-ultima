@@ -14,7 +14,7 @@ internal sealed partial class GraphicsGameScene
     // TerrainScatter with the same seed, so both renderers place every copy alike.
     private readonly Dictionary<string, double[]> _firstScatter = new(StringComparer.Ordinal);
 
-    // The garden guide stands at the default environment's position; only tree and workshop scatters read it.
+    // The garden guide stands at the default environment's position.
     private static double GuideX => WorldCast.Current.GuideX;
     private static double GuideZ => WorldCast.Current.GuideZ;
 
@@ -45,13 +45,8 @@ internal sealed partial class GraphicsGameScene
         Scene.Add(node);
     }
 
-    // Runs one scatter with the engine's plan (WorldScatterCopies.Plant) and returns its instances.
+    // Hands copies the engine planted to the garden and returns their instances.
     // idPrefix plus a copy's index is its resource id for collecting.
-    private NodeInstances Scatter(string kind, string seedId, double[] settings, string key, string idPrefix, string asset,
-        ObstacleShape? shape = null, double radius = 0, ObstacleShape? cameraShape = null, double foot = 0) =>
-        Scatter(WorldScatterCopies.Plant(kind, seedId, settings, _world.Ground.Surface, GuideX, GuideZ), key, idPrefix, asset,
-            shape, radius, cameraShape, foot);
-
     private NodeInstances Scatter(WorldScatterCopies copies, string key, string idPrefix, string asset,
         ObstacleShape? shape, double radius, ObstacleShape? cameraShape = null, double foot = 0)
     {

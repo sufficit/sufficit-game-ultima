@@ -39,17 +39,12 @@ internal sealed partial class GraphicsGameScene
     private bool ScatterWorkshopAsset(JsonElement args)
     {
         if (args.GetArrayLength() < 1 || args[0].GetString() is not { } id ||
-            !_library.IsRegistered(id) || _library.Scattered(id, id) is not var (mesh, shape, foot)) return false;
-        var options = args.GetArrayLength() > 1 ? args[1] : default;
-        double Option(string name) => options.ValueKind == JsonValueKind.Object ? Number(options, name) : double.NaN;
+            WorldWorkshopScatter.Plant(_library, id, args.GetArrayLength() > 1 ? args[1] : default, _world.Ground.Surface)
+                is not { } model) return false;
         Scene.Add(new Node("scatter-" + id)
         {
-            Mesh = mesh,
-            Instances = Scatter("workshop", id, [Option("count"), Option("minScale"), Option("maxScale"),
-                double.NaN, double.NaN, Option("sink"), double.NaN], id, $"catalog:glb-{id}:", id,
-                shape,
-                // A negative sink raises the copies on purpose: those keep their height.
-                foot: Option("sink") < 0 ? 0 : foot),
+            Mesh = model.Mesh,
+            Instances = Scatter(model.Copies, id, model.IdPrefix, id, model.Shape, 0, foot: model.Foot),
         });
         return true;
     }

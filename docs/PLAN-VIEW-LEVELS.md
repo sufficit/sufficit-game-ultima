@@ -50,7 +50,8 @@ one room.
   `WorldGeneratedScatter` [plants the generated pines and boulders](activities/202612300014-generated-scatter.md).
   `WorldPlacementPose` [reads where each placed object stands](activities/202612300024-placement-pose.md).
   `WorldPlacementRequest` [reads and orders the map's objects](activities/202612300034-placement-order.md).
-  `WorldPlacementTurn` [decides how one map replaces another](activities/202612300040-placement-swap.md). The 3D
+  `WorldPlacementTurn` [decides how one map replaces another](activities/202612300040-placement-swap.md).
+  `WorldWorkshopScatter` [plants the models received in the game](activities/202612300050-workshop-scatter.md). The 3D
   scene still decides when to build workshop and placed models, so part of the collision still starts there.
 
 ## Steps
