@@ -96,13 +96,10 @@ internal sealed partial class GraphicsGameScene
     private void ResetInteriorPose(SceneSettings interior)
     {
         var walk = interior.Walk;
-        _sim.Place(walk?.X ?? 0, walk?.Z ?? 0, walk?.Yaw ?? 0);
-        ResetPlayerJump();
-        (_camera.Alpha, _camera.Beta, _camera.Radius) = (walk is null ? interior.Camera.Alpha : -Math.PI / 2 - _sim.Yaw,
+        _playerSession.PlaceBody(_sim, walk?.X ?? 0, walk?.Z ?? 0, walk?.Yaw ?? 0);
+        (_camera.Alpha, _camera.Beta, _camera.Radius) = (walk is null ? interior.Camera.Alpha : PlayerCameraRig.Behind(_sim.Yaw),
             interior.Camera.Beta, interior.Camera.Radius);
         _camera.View = PlayerCameraView.Rear;
-        _playerSession.Movement.Stop();
-        _playerSession.Camera.Reset(_sim.Yaw);
     }
 
     private void SelectInteriorStation(string station)

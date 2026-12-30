@@ -96,6 +96,7 @@ one room.
   `WorldCarryNotices` [writes what the player reads about a carried object](activities/202612300641-carry-notices.md).
   `WorldCollectTarget` [writes what the page is told about a collection](activities/202612300646-collect-target.md).
   `WorldCollected` [applies what the world already gave](activities/202612300717-collected-resources.md).
+  `PlayerSession.ReadSpawn` and `PlaceBody` [put the player back at a place](activities/202612300720-player-spawn.md).
   `WorldHudSample` [writes the compass, radar and weather sample](activities/202612300644-hud-sample.md) of the HUD.
 
 ## Steps

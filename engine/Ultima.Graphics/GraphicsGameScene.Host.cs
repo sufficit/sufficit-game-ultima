@@ -62,16 +62,10 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Places the player at a saved pose; JSON {x, z, ry}.</summary>
     internal void Spawn(string json)
     {
-        using var document = JsonDocument.Parse(json);
-        double x = Number(document.RootElement, "x"), z = Number(document.RootElement, "z"), yaw = Number(document.RootElement, "ry");
-        if (!double.IsFinite(x + z + yaw) || _interior is { Walk: null } ||
-            _interior is not null && !_playerSession.Movement.CanOccupyScenePosition(x, z, _world.Ground.Surface.Height(x, z))) return;
+        if (_interior is { Walk: null } || _playerSession.ReadSpawn(json, _world.Ground, room: _interior is not null) is not { } spawn) return;
         InterruptCarry();
-        _sim.Place(x, z, yaw);
-        ResetPlayerJump();
-        _playerSession.Movement.Stop();
-        _playerSession.Camera.Reset(yaw);
-        if (_interior is not null) _camera.Alpha = -Math.PI / 2 - yaw;
+        _playerSession.PlaceBody(_sim, spawn.X, spawn.Z, spawn.Yaw);
+        if (_interior is not null) _camera.Alpha = PlayerCameraRig.Behind(spawn.Yaw);
         PlacePlayer();
     }
 
@@ -85,10 +79,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         InterruptCarry();
-        _sim.Place(0, 0, 0);
-        ResetPlayerJump();
-        _playerSession.Movement.Stop();
-        _playerSession.Camera.Reset(0);
+        _playerSession.PlaceBody(_sim, 0, 0, 0);
         _camera.Reset();
         PlacePlayer();
     }

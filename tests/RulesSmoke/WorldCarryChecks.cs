@@ -22,6 +22,7 @@ internal static class WorldCarryChecks
         WorldCarryNoticesChecks.Run(check);
         WorldCollectTargetChecks.Run(check);
         WorldCollectedChecks.Run(check);
+        PlayerSpawnChecks.Run(check);
         WorldMapMarksChecks.Run(check);
         WorldMarkListChecks.Run(check);
         WorldArmRestChecks.Run(check);

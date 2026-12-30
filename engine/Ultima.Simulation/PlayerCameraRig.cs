@@ -39,6 +39,9 @@ internal sealed class PlayerCameraRig
 
     private double _offsetX, _offsetY, _offsetZ, _followFloor, _pitch, _closeHeight;
 
+    /// <summary>The orbit angle that puts the camera behind a player facing this way.</summary>
+    internal static double Behind(double yaw) => DefaultAlpha - yaw;
+
     /// <summary>Back to the default orbit.</summary>
     internal void Reset() => (Alpha, Beta, Radius, View) = (DefaultAlpha, DefaultBeta, DefaultRadius, PlayerCameraView.Rear);
 
