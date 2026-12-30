@@ -11,31 +11,29 @@ namespace Ultima.Terrain.Graphics;
 internal sealed class GraphicsShrubContact
 {
     internal const int Capacity = 6;
-    private const int Side = 5, Root = Side * Side, JointCount = Root + 1;
 
     private readonly GraphicsScatterSet _set;
     private readonly WorldShrubTouch _touch;
     private readonly Node _node;
     private readonly NodeInstances _copies = new(Capacity);
-    private readonly InstancePoses _poses = new(Capacity, JointCount);
+    private readonly InstancePoses _poses = new(Capacity, WorldShrubGrid.Count);
     // The copy each bent double stands for on screen, or -1.
     private readonly int[] _drawn = new int[Capacity];
-    private readonly Vector3 _min, _cell;
+    private readonly WorldShrubGrid _grid;
 
     internal GraphicsShrubContact(Scene scene, Mesh prototype, GraphicsScatterSet set)
     {
         _set = set;
         Array.Fill(_drawn, -1);
         var bounds = prototype.Bounds;
-        _min = bounds.Min;
+        _grid = new(bounds.Min, bounds.Max);
         _touch = new(set, (bounds.Max - bounds.Min) / 2, Capacity);
-        _cell = Vector3.Max((bounds.Max - bounds.Min) / (Side - 1), new(1e-4f));
         var mesh = new Mesh { Name = prototype.Name + "-bent" };
         foreach (var primitive in prototype.Primitives) mesh.Primitives.Add(Bind(primitive));
         // Room for the largest displacement, so a bent copy is never culled while it shows.
         _poses.Bounds = new(bounds.Min - new Vector3(.3f), bounds.Max + new Vector3(.3f));
         var skin = new Skin();
-        for (var i = 0; i < JointCount; i++) skin.Joints.Add(new Node());
+        for (var i = 0; i < WorldShrubGrid.Count; i++) skin.Joints.Add(new Node());
         for (var i = 0; i < Capacity; i++) _copies.SetVisible(i, false);
         _copies.Poses = _poses;
         _node = scene.Add(new Node(mesh.Name) { Mesh = mesh, Skin = skin, Instances = _copies, Visible = false });
@@ -89,9 +87,11 @@ internal sealed class GraphicsShrubContact
             _copies.Set(slot, source.Translation(index), source.Rotation(index), source.Scale(index));
         var press = _touch.Press(slot);
         var palette = _poses.Palette(slot);
-        for (var row = 0; row < Side; row++)
-        for (var column = 0; column < Side; column++)
-            palette[row * Side + column] = Displace(_min.X + column * _cell.X, _min.Z + row * _cell.Z, press);
+        for (var point = 0; point < WorldShrubGrid.Root; point++)
+        {
+            var (x, z) = _grid.At(point);
+            palette[point] = Displace(x, z, press);
+        }
     }
 
     private static Matrix4x4 Displace(float anchorX, float anchorZ, (float X, float Z, float Pressure, float Phase) press)
@@ -102,8 +102,7 @@ internal sealed class GraphicsShrubContact
         return matrix;
     }
 
-    // Every vertex follows the three grid joints around its stem attachment, so a leaf moves whole; what the stem's
-    // height does not flex stays with the root joint.
+    // Every vertex follows the grid from its stem attachment (WorldShrubGrid.Follow), so a leaf moves whole.
     private MeshPrimitive Bind(MeshPrimitive source)
     {
         var positions = source.Positions;
@@ -117,16 +116,9 @@ internal sealed class GraphicsShrubContact
         var weights = new Vector4[positions.Length];
         for (var i = 0; i < positions.Length; i++)
         {
-            var u = Math.Clamp((anchors[i * 3] - _min.X) / _cell.X, 0, Side - 1);
-            var v = Math.Clamp((anchors[i * 3 + 2] - _min.Z) / _cell.Z, 0, Side - 1);
-            int column = Math.Min((int)u, Side - 2), row = Math.Min((int)v, Side - 2);
-            (u, v) = (u - column, v - row);
-            var corner = row * Side + column;
-            var flex = WorldShrubTouch.Smooth(.025f, .30f, anchors[i * 3 + 1]);
-            // The cell's two triangles share the diagonal, so neighbouring stems stay joined.
-            var lower = u >= v;
-            joints[i] = new((ushort)corner, (ushort)(lower ? corner + 1 : corner + Side), (ushort)(corner + Side + 1), Root);
-            weights[i] = new Vector4(1 - MathF.Max(u, v), MathF.Abs(u - v), MathF.Min(u, v), 0) * flex + new Vector4(0, 0, 0, 1 - flex);
+            var (a, b, c, shares) = _grid.Follow(new(anchors[i * 3], anchors[i * 3 + 1], anchors[i * 3 + 2]));
+            joints[i] = new((ushort)a, (ushort)b, (ushort)c, WorldShrubGrid.Root);
+            weights[i] = shares;
         }
         var bound = new MeshPrimitive
         {
