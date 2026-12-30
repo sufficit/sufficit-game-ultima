@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
 /// <summary>What the player wears: the garment variant, its hood or scarf, and the complexion nearest the body's tone.</summary>
@@ -20,6 +22,12 @@ internal static class WorldPlayerGarments
 
     /// <summary>Whether the outfit's scarf is worn: the hoodie replaces it.</summary>
     internal static bool HasScarf(string variant, int[] outfit) => outfit[3] != 0 && !HasHood(variant);
+
+    /// <summary>How rough the scarf's cloth is, from 0 (mirror) to 1.</summary>
+    internal const float ScarfRoughness = .85f;
+
+    /// <summary>The linear colour of the scarf: the packed shirt colour, lightened to stand apart from it.</summary>
+    internal static Vector3 ScarfColour(int shirt) => Vector3.Lerp(WorldColour.Linear(shirt), Vector3.One, .22f);
 
     /// <summary>
     /// The scale of the scarf's loose end, .20 m long: it shortens when the chest is close to the floor, as when lying

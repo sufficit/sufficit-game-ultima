@@ -20,8 +20,11 @@ internal sealed class GraphicsPlayerScarf
     internal static GraphicsPlayerScarf? Wear(Node actor, Node visual, int shirt)
     {
         if (visual.Find("spine_03") is not { } chest) return null;
-        var colour = Vector3.Lerp(WorldColour.Linear(shirt), Vector3.One, .22f);
-        var material = new Material { Name = "outfit-scarf-color", BaseColorFactor = new(colour, 1), MetallicFactor = 0, RoughnessFactor = .85f };
+        var material = new Material
+        {
+            Name = "outfit-scarf-color", BaseColorFactor = new(WorldPlayerGarments.ScarfColour(shirt), 1),
+            MetallicFactor = 0, RoughnessFactor = WorldPlayerGarments.ScarfRoughness,
+        };
         // Positions are in the avatar file's space (metres, face toward +Z), as the Babylon.js game sets them.
         var collar = MeshBuilder.ToMesh("outfit-scarf-collar", GraphicsShapes.Torus(.15f, .062f, 20, material));
         Adopt(chest, visual, new Node("outfit-scarf-collar") { Mesh = collar }, Matrix4x4.CreateScale(1, .72f, 1.12f) * Matrix4x4.CreateTranslation(0, 1.418f, .012f));
