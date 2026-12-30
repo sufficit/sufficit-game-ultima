@@ -41,7 +41,7 @@ internal sealed partial class GraphicsCharacterRig
     }
 
     // Adds a stance to the idle pose Upper has just written, so breathing goes on. It must not allocate.
-    internal void StandCast(in GraphicsCastStance stance, double weight)
+    internal void StandCast(in WorldCastStance stance, double weight)
     {
         _upper.Rotation = Euler(_pitches[0] + stance.Torso * weight, _torsoY, _torsoZ);
         _head.Rotation = Euler(_headX + stance.Head * weight, 0, _headZ);
