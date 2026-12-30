@@ -7,22 +7,21 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private static readonly string[] CrowdModels = ["character.villager", "character.wanderer"];
-    private readonly ModelDescriptor?[] _crowdBodies = new ModelDescriptor?[CrowdModels.Length];
+    private readonly ModelDescriptor?[] _crowdBodies = new ModelDescriptor?[WorldCrowdStand.Models.Length];
     private GraphicsCrowd[] _crowds = [];
     private int _crowdCount;
 
     // The load test of ?crowd=: up to 300 walkers standing in a grid, as in the Babylon.js game.
     private void SetCrowd(string count)
     {
-        if (_interior is not null || _crowds.Length > 0 || !int.TryParse(count, NumberStyles.None, CultureInfo.InvariantCulture, out var wanted)) return;
-        _crowdCount = Math.Clamp(wanted, 0, 300);
+        if (_interior is not null || _crowds.Length > 0 || WorldCrowdStand.Count(count) is not { } wanted) return;
+        _crowdCount = wanted;
         BuildCrowd();
     }
 
     private void AddCrowdBody(ModelDescriptor descriptor)
     {
-        var kind = Array.IndexOf(CrowdModels, descriptor.Id);
+        var kind = Array.IndexOf(WorldCrowdStand.Models, descriptor.Id);
         if (kind < 0 || descriptor.CrowdWalk is not { Version: 1 }) return;
         _crowdBodies[kind] = descriptor;
         BuildCrowd();
@@ -35,13 +34,15 @@ internal sealed partial class GraphicsGameScene
         var places = new TerrainCrowd(_world.Ground.Surface, _crowdCount, new double[kinds]).Positions;
         var crowds = new GraphicsCrowd[kinds];
         for (var kind = 0; kind < kinds; kind++)
-            crowds[kind] = new GraphicsCrowd(_crowdBodies[kind]!, (_crowdCount + kinds - 1 - kind) / kinds);
+            crowds[kind] = new GraphicsCrowd(_crowdBodies[kind]!, WorldCrowdStand.Share(_crowdCount, kind));
         for (var i = 0; i < _crowdCount; i++)
         {
-            var crowd = crowds[i % kinds].Crowd;
-            crowd.Place(i / kinds, ToGraphics(places[i * 3], places[i * 3 + 1], places[i * 3 + 2]),
-                Quaternion.CreateFromAxisAngle(Vector3.UnitY, -i * 2.39996f));
-            crowd.Play(i / kinds, 0, i * .618034f % 1);
+            var stand = WorldCrowdStand.At(i);
+            var crowd = crowds[stand.Kind].Crowd;
+            // Mirroring Z for the renderer reverses the turn.
+            crowd.Place(stand.Slot, ToGraphics(places[i * 3], places[i * 3 + 1], places[i * 3 + 2]),
+                Quaternion.CreateFromAxisAngle(Vector3.UnitY, -stand.Turn));
+            crowd.Play(stand.Slot, 0, stand.Phase);
         }
         foreach (var crowd in crowds) Scene.Add(crowd.Crowd.Root);
         _crowds = crowds;
