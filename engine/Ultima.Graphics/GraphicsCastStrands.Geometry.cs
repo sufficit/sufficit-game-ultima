@@ -38,7 +38,7 @@ internal sealed partial class GraphicsCastStrands
             var front = Math.Max(0, MathF.Cos(angle));
             var variation = (float)Fraction((i + .5) * .754877666);
             var lengthRank = (float)Fraction((i + .5) * .732050808);
-            var setback = coily ? GraphicsCastCoilyScalp.Setback(angle, elevation) : Hairline(angle) - elevation;
+            var setback = coily ? WorldCoilyScalp.Setback(angle, elevation) : Hairline(angle) - elevation;
             var fringe = Math.Clamp(1 - setback / .30f, 0, 1);
             var grouping = coily ? Random(seed ^ unchecked((uint)(i + 1) * 0x27d4eb2du)) : 0;
             var newGrowth = lengthRank < .08f;
@@ -66,7 +66,7 @@ internal sealed partial class GraphicsCastStrands
             points[0] = root - rootNormal * .0007f;
             points[1] = root + rootNormal * .00125f;
             if (coily)
-                GraphicsCastCoilyGuides.Shape(points, stations, root, rootNormal, angle, elevation, variation,
+                WorldCoilyGuides.Shape(points, stations, root, rootNormal, angle, elevation, variation,
                     grouping, lengthScale, setback,
                     style.HairOil, style.HairDryness, bob, newGrowth);
             else

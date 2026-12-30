@@ -1,9 +1,9 @@
 using System.Numerics;
 
-namespace Ultima.Terrain.Graphics;
+namespace Ultima.Terrain;
 
 /// <summary>Coily groom control curves on the Innerscene scalp, with +Z toward the face.</summary>
-internal static class GraphicsCastCoilyGuides
+internal static class WorldCoilyGuides
 {
     private readonly record struct Guide(float Azimuth, float Latitude, float Reach, float Sweep, float Coil, float Phase);
 
@@ -64,7 +64,7 @@ internal static class GraphicsCastCoilyGuides
         var stray = grouping > .93f - .07f * dryness;
         var smallCoil = grouping < .24f;
         var lift = stray ? .91f + .29f * variation : smallCoil ? .78f : .94f;
-        var border = GraphicsCastCoilyScalp.Density(setback * .72f);
+        var border = WorldCoilyScalp.Density(setback * .72f);
         var frontEdge = Math.Clamp((front - .34f) / .52f, 0, 1);
         var taper = float.Lerp(.32f + .25f * frontEdge, 1, border);
         reach *= elongation * lift * taper * (regrowth ? lengthScale : .77f + .25f * lengthScale);

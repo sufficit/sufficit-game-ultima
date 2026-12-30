@@ -1,7 +1,7 @@
-namespace Ultima.Terrain.Graphics;
+namespace Ultima.Terrain;
 
 /// <summary>Painted coily growth boundary in bind-scalp azimuth and latitude, in radians.</summary>
-internal static class GraphicsCastCoilyScalp
+internal static class WorldCoilyScalp
 {
     // A turn goes from the nape through the left temple, forehead and right temple back to the nape.
     // Adjacent samples near the forehead set the corners and the height of short curls independently.
