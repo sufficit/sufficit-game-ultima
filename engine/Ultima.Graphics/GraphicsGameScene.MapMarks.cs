@@ -1,6 +1,4 @@
-using System.Globalization;
 using System.Numerics;
-using System.Text.Json;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 using Sufficit.Graphics.Geometry;
@@ -22,37 +20,30 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Map cells and running jobs drawn, for the measurement probe.</summary>
     internal (int Tiles, int Jobs) MapMarkCount => (_mapTiles.Count, _mapJobs.Count);
 
-    // {"cx,cz": {type}}: the whole list each time; cells that left it lose their disc.
+    // The whole list each time; cells that left it lose their disc.
     private void SetMapTiles(string json)
     {
-        using var document = JsonDocument.Parse(json);
         var remaining = new HashSet<(long, long)>(_mapTiles.Keys);
-        if (document.RootElement.ValueKind == JsonValueKind.Object)
+        foreach (var (cx, cz, type) in WorldMapTile.ReadAll(json))
         {
-            foreach (var tile in document.RootElement.EnumerateObject())
+            if (MapTileColor(type) is not { } color) continue;
+            var key = (cx, cz);
+            remaining.Remove(key);
+            if (_mapTiles.TryGetValue(key, out var current))
             {
-                var cell = tile.Name.Split(',');
-                if (cell.Length != 2 || !long.TryParse(cell[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var cx) ||
-                    !long.TryParse(cell[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var cz)) continue;
-                if (MapText(tile.Value, "type") is not { } type || MapTileColor(type) is not { } color) continue;
-                var key = (cx, cz);
-                remaining.Remove(key);
-                if (_mapTiles.TryGetValue(key, out var current))
-                {
-                    if (current.Type == type) continue;
-                    Scene.Nodes.Remove(current.Node);
-                }
-                if (!_mapTileMaterials.TryGetValue(type, out var material))
-                {
-                    material = _mapTileMaterials[type] = new Material
-                    {
-                        Name = "map-" + type, BaseColorFactor = color, MetallicFactor = 0, RoughnessFactor = 1,
-                        AlphaMode = color.W < 1 ? AlphaMode.Blend : AlphaMode.Opaque,
-                    };
-                }
-                var disc = GraphicsShapes.SmoothCylinder(MapTileThickness, MapTileRadius, MapTileRadius, 24, material);
-                _mapTiles[key] = (type, Scene.Add(new Node("map-tile") { Mesh = MeshBuilder.ToMesh("map-tile", disc), Translation = MapPoint(cx, cz, MapTileLift) }));
+                if (current.Type == type) continue;
+                Scene.Nodes.Remove(current.Node);
             }
+            if (!_mapTileMaterials.TryGetValue(type, out var material))
+            {
+                material = _mapTileMaterials[type] = new Material
+                {
+                    Name = "map-" + type, BaseColorFactor = color, MetallicFactor = 0, RoughnessFactor = 1,
+                    AlphaMode = color.W < 1 ? AlphaMode.Blend : AlphaMode.Opaque,
+                };
+            }
+            var disc = GraphicsShapes.SmoothCylinder(MapTileThickness, MapTileRadius, MapTileRadius, 24, material);
+            _mapTiles[key] = (type, Scene.Add(new Node("map-tile") { Mesh = MeshBuilder.ToMesh("map-tile", disc), Translation = MapPoint(cx, cz, MapTileLift) }));
         }
         foreach (var key in remaining)
         {
@@ -61,41 +52,31 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    // [{id, cx, cz, ownerName, progress}]: the whole list each time; a label is redrawn only when its text changes.
+    // The whole list each time; a label is redrawn only when its text changes.
     private void SetMapJobs(string json)
     {
-        using var document = JsonDocument.Parse(json);
         var remaining = new HashSet<string>(_mapJobs.Keys, StringComparer.Ordinal);
-        if (document.RootElement.ValueKind == JsonValueKind.Array)
+        foreach (var (id, cx, cz, owner, percent) in WorldMapJob.ReadAll(json))
         {
-            foreach (var item in document.RootElement.EnumerateArray())
+            var text = FormattableString.Invariant($"{GraphicsLabelFont.Plain(owner, MapOwnerLimit).Trim()} - {percent}%");
+            remaining.Remove(id);
+            if (_mapJobs.TryGetValue(id, out var job))
             {
-                if (item.ValueKind != JsonValueKind.Object) continue;
-                double x = Number(item, "cx"), z = Number(item, "cz"), progress = Number(item, "progress");
-                if (MapText(item, "id") is not { Length: > 0 } id || !double.IsFinite(x + z)) continue;
-                var owner = GraphicsLabelFont.Plain(MapText(item, "ownerName") ?? "?", MapOwnerLimit).Trim();
-                var percent = Math.Round(Math.Clamp(double.IsFinite(progress) ? progress : 0, 0, 1) * 100);
-                var text = FormattableString.Invariant($"{owner} - {percent}%");
-                long cx = (long)x, cz = (long)z;
-                remaining.Remove(id);
-                if (_mapJobs.TryGetValue(id, out var job))
+                if (job.Text == text && job.X == cx && job.Z == cz) continue;
+                if (job.Text != text)
                 {
-                    if (job.Text == text && job.X == cx && job.Z == cz) continue;
-                    if (job.Text != text)
-                    {
-                        Scene.Nodes.Remove(job.Label);
-                        job = job with { Label = Scene.Add(Label(text, tall: MapJobLabelTall, stateTone: 0xFFD27D)), Text = text };
-                    }
-                    _mapJobs[id] = job = job with { X = cx, Z = cz };
+                    Scene.Nodes.Remove(job.Label);
+                    job = job with { Label = Scene.Add(Label(text, tall: MapJobLabelTall, stateTone: 0xFFD27D)), Text = text };
                 }
-                else
-                {
-                    _mapJobGlow ??= new Material { Name = "map-job", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(.95f, .62f, .12f), MetallicFactor = 0, RoughnessFactor = 1 };
-                    var ring = Scene.Add(new Node("map-job") { Mesh = MeshBuilder.ToMesh("map-job", GraphicsShapes.Torus(3.2f, .2f, 24, _mapJobGlow)) });
-                    _mapJobs[id] = job = new(cx, cz, ring, Scene.Add(Label(text, tall: MapJobLabelTall, stateTone: 0xFFD27D)), text);
-                }
-                PlaceMapJob(job);
+                _mapJobs[id] = job = job with { X = cx, Z = cz };
             }
+            else
+            {
+                _mapJobGlow ??= new Material { Name = "map-job", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(.95f, .62f, .12f), MetallicFactor = 0, RoughnessFactor = 1 };
+                var ring = Scene.Add(new Node("map-job") { Mesh = MeshBuilder.ToMesh("map-job", GraphicsShapes.Torus(3.2f, .2f, 24, _mapJobGlow)) });
+                _mapJobs[id] = job = new(cx, cz, ring, Scene.Add(Label(text, tall: MapJobLabelTall, stateTone: 0xFFD27D)), text);
+            }
+            PlaceMapJob(job);
         }
         foreach (var id in remaining)
         {
@@ -144,7 +125,4 @@ internal sealed partial class GraphicsGameScene
         "rock" => new(.45f, .45f, .48f, 1),
         _ => null,
     };
-
-    private static string? MapText(JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }
