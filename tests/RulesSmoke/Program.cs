@@ -310,8 +310,7 @@ foreach (var turn in new[] { Math.PI, -Math.PI })
 Check("inversão em ambos os sentidos alterna apoio com base compacta",
     turnKeepsSupport && maxPivotWidth < .28);
 
-PlayerSupportChecks.Run(Check);
-NoticeStackChecks.Run(Check);
+PlayerSupportChecks.Run(Check); NoticeStackChecks.Run(Check);
 PlayerBalanceChecks.Run(Check);
 HumanoidBodyChecks.Run(Check);
 SceneCollisionChecks.Run(Check); PlayerMovementChecks.Run(Check); PlayerSimulationChecks.Run(Check); PlayerDragChecks.Run(Check); PlayerCameraRigChecks.Run(Check); PlayerJumpChecks.Run(Check); PlayerPoseChecks.Run(Check); PlayerActionPoseChecks.Run(Check); PlayerInputMappingChecks.Run(Check); PlayerJumpBufferChecks.Run(Check); PlayerLedgeJumpChecks.Run(Check); EngineFrameBudgetChecks.Run(Check); WorldTileWindowChecks.Run(Check); WorldFramePaceChecks.Run(Check); WorldFramePartsChecks.Run(Check); TerrainHeightsChecks.Run(Check); PlayerStepBudgetChecks.Run(Check); CharacterRigBudgetChecks.Run(Check); CastStanceChecks.Run(Check); CharacterSkinBudgetChecks.Run(Check); WorldDragSessionChecks.Run(Check); WorldDragSwingChecks.Run(Check); WorldDragFeelChecks.Run(Check); PlayerLegRotationChecks.Run(Check); PlayerRestFitChecks.Run(Check); PlayerStepSurfaceChecks.Run(Check); PlayerGetUpChecks.Run(Check); PlayerSwingEaseChecks.Run(Check);
