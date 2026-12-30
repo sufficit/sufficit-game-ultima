@@ -12,8 +12,10 @@ internal sealed partial class GraphicsGameScene
     private const float MapTileRadius = 1.9f, MapTileThickness = .01f, MapJobLabelTall = .4f;
     private const double MapTileLift = .05, MapJobLift = .3, MapJobLabelLift = 1.5;
     private const int MapOwnerLimit = 16;
-    private readonly Dictionary<(long X, long Z), (string Type, Node Node)> _mapTiles = [];
+    private readonly Dictionary<(long X, long Z), Node> _mapTiles = [];
     private readonly Dictionary<string, GraphicsMapJob> _mapJobs = new(StringComparer.Ordinal);
+    private readonly WorldMarkList<(long X, long Z), WorldMapTile> _mapTileList = new(tile => (tile.X, tile.Z));
+    private readonly WorldMarkList<string, WorldMapJob> _mapJobList = new(job => job.Id);
     private readonly Dictionary<string, Material> _mapTileMaterials = new(StringComparer.Ordinal);
     private Material? _mapJobGlow;
 
@@ -23,17 +25,12 @@ internal sealed partial class GraphicsGameScene
     // The whole list each time; cells that left it lose their disc.
     private void SetMapTiles(string json)
     {
-        var remaining = new HashSet<(long, long)>(_mapTiles.Keys);
-        foreach (var (cx, cz, type) in WorldMapTile.ReadAll(json))
+        var (changed, gone) = _mapTileList.Update(WorldMapTile.ReadAll(json).Where(tile => MapTileColor(tile.Type) is not null));
+        foreach (var (cx, cz, type) in changed)
         {
             if (MapTileColor(type) is not { } color) continue;
             var key = (cx, cz);
-            remaining.Remove(key);
-            if (_mapTiles.TryGetValue(key, out var current))
-            {
-                if (current.Type == type) continue;
-                Scene.Nodes.Remove(current.Node);
-            }
+            if (_mapTiles.TryGetValue(key, out var current)) Scene.Nodes.Remove(current);
             if (!_mapTileMaterials.TryGetValue(type, out var material))
             {
                 material = _mapTileMaterials[type] = new Material
@@ -43,11 +40,11 @@ internal sealed partial class GraphicsGameScene
                 };
             }
             var disc = GraphicsShapes.SmoothCylinder(MapTileThickness, MapTileRadius, MapTileRadius, 24, material);
-            _mapTiles[key] = (type, Scene.Add(new Node("map-tile") { Mesh = MeshBuilder.ToMesh("map-tile", disc), Translation = MapPoint(cx, cz, MapTileLift) }));
+            _mapTiles[key] = Scene.Add(new Node("map-tile") { Mesh = MeshBuilder.ToMesh("map-tile", disc), Translation = MapPoint(cx, cz, MapTileLift) });
         }
-        foreach (var key in remaining)
+        foreach (var key in gone)
         {
-            Scene.Nodes.Remove(_mapTiles[key].Node);
+            Scene.Nodes.Remove(_mapTiles[key]);
             _mapTiles.Remove(key);
         }
     }
@@ -55,14 +52,12 @@ internal sealed partial class GraphicsGameScene
     // The whole list each time; a label is redrawn only when its text changes.
     private void SetMapJobs(string json)
     {
-        var remaining = new HashSet<string>(_mapJobs.Keys, StringComparer.Ordinal);
-        foreach (var (id, cx, cz, owner, percent) in WorldMapJob.ReadAll(json))
+        var (changed, gone) = _mapJobList.Update(WorldMapJob.ReadAll(json));
+        foreach (var (id, cx, cz, owner, percent) in changed)
         {
-            var text = FormattableString.Invariant($"{GraphicsLabelFont.Plain(owner, MapOwnerLimit).Trim()} - {percent}%");
-            remaining.Remove(id);
+            var text = WorldMapJob.Line(GraphicsLabelFont.Plain(owner, MapOwnerLimit).Trim(), percent);
             if (_mapJobs.TryGetValue(id, out var job))
             {
-                if (job.Text == text && job.X == cx && job.Z == cz) continue;
                 if (job.Text != text)
                 {
                     Scene.Nodes.Remove(job.Label);
@@ -78,7 +73,7 @@ internal sealed partial class GraphicsGameScene
             }
             PlaceMapJob(job);
         }
-        foreach (var id in remaining)
+        foreach (var id in gone)
         {
             Scene.Nodes.Remove(_mapJobs[id].Ring);
             Scene.Nodes.Remove(_mapJobs[id].Label);
@@ -89,7 +84,7 @@ internal sealed partial class GraphicsGameScene
     // After the ground changed: every mark goes back to its height above it.
     private void SettleMapMarks()
     {
-        foreach (var (key, tile) in _mapTiles) tile.Node.Translation = MapPoint(key.X, key.Z, MapTileLift);
+        foreach (var (key, tile) in _mapTiles) tile.Translation = MapPoint(key.X, key.Z, MapTileLift);
         foreach (var job in _mapJobs.Values) PlaceMapJob(job);
     }
 

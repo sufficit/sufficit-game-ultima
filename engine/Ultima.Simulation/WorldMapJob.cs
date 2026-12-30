@@ -22,6 +22,9 @@ internal sealed record WorldMapJob(string Id, long X, long Z, string Owner, int 
         return jobs;
     }
 
+    /// <summary>The line over the job: its owner, as the view can write it, and its progress.</summary>
+    internal static string Line(string owner, int percent) => FormattableString.Invariant($"{owner} - {percent}%");
+
     private static string? Text(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
