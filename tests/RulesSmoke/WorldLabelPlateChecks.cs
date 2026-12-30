@@ -17,6 +17,12 @@ internal static class WorldLabelPlateChecks
         check("a letter the font lacks shows as a question mark",
             WorldLabelPlate.Paint("\u20AC").Pixels.AsSpan().SequenceEqual(WorldLabelPlate.Paint("?").Pixels));
         check("a label drops accents and stops at its limit", WorldLabelFont.Plain("Jos\u00E9 Maria", 6) == "Jose M");
+        var long80 = new string('a', 80);
+        check("names, tasks and signs each stop at their own length",
+            WorldLabelText.Name(long80).Length == 24 && WorldLabelText.Task(long80).Length == 32 && WorldLabelText.Sign(long80).Length == 64);
+        check("a player without a name gets no label", WorldLabelText.Name(null) == "" && WorldLabelText.Name("  ") == "");
+        check("names and tasks lose outer spaces, a sign keeps them",
+            WorldLabelText.Name(" Ana ") == "Ana" && WorldLabelText.Task(" Ana ") == "Ana" && WorldLabelText.Sign(" Ana ") == " Ana ");
     }
 
     private static (byte, byte, byte, byte) At(WorldLabelPlate plate, int x, int y)

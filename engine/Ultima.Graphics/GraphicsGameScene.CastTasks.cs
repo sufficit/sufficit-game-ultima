@@ -9,7 +9,7 @@ internal sealed partial class GraphicsGameScene
     private void DrawCastTask(CastMember member)
     {
         RemoveCastTask(member);
-        var text = WorldCastTask.Line(WorldLabelFont.Plain(member.Task, 32).Trim(), member.Age);
+        var text = WorldCastTask.Line(WorldLabelText.Task(member.Task), member.Age);
         member.Line = Scene.Add(Label(text.PadRight(1), tall: .16f, stateTone: WorldCastTask.Tone(member.State)));
     }
 

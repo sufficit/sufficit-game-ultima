@@ -66,7 +66,7 @@ internal sealed partial class GraphicsGameScene
             });
         foreach (var sign in interior.Signs ?? [])
         {
-            var label = Label(WorldLabelFont.Plain(sign.Text, 64), (float)sign.Width, (float)sign.Height);
+            var label = Label(WorldLabelText.Sign(sign.Text), (float)sign.Width, (float)sign.Height);
             label.Translation = ToGraphics(sign.X, sign.Y - sign.Height / 2, sign.Z);
             Scene.Add(label);
         }
