@@ -21,7 +21,7 @@ internal sealed partial class GraphicsCastStrands
     private readonly (Vector3 Origin, Vector3 U, Vector3 V, Vector3 Normal, double Limit)[] _scalp;
     private readonly WorldCastStyle _style;
     private readonly uint _seed;
-    private Vector3 _lean;
+    private readonly WorldHairSway _sway = new();
 
     private GraphicsCastStrands(WorldCastStyle style, uint seed, Vector3 color, Matrix4x4 bindToHead,
         (Vector3, Vector3, Vector3, Vector3, double)[] scalp)
@@ -77,20 +77,13 @@ internal sealed partial class GraphicsCastStrands
     internal void Animate(double time, double delta, Vector3 worldWind, float wet)
     {
         if (!Matrix4x4.Invert(Node.WorldMatrix, out var toBind)) return;
-        var wind = Vector3.Clamp(Vector3.TransformNormal(worldWind, toBind), new(-1), new(1));
-        _lean = Vector3.Lerp(_lean, wind, (float)(1 - Math.Exp(-delta * (8 - wet * 3))));
-        var gust = Math.Min(1, new Vector2(_lean.X, _lean.Z).Length());
-        var bend = .027f * (1 - .5f * wet);
-        _joints[1].Translation = 4.05f * new Vector3(_lean.X * bend, -.013f * wet, _lean.Z * bend);
-        _joints[2].Translation = new(-.018f * wet, 0, 0);
+        _sway.Advance(time, delta, Vector3.TransformNormal(worldWind, toBind), wet);
+        _joints[1].Translation = 4.05f * _sway.Bend;
+        _joints[2].Translation = new(-_sway.Clump, 0, 0);
         _joints[3].Translation = -_joints[2].Translation;
         for (var phase = 0; phase < Phases; phase++)
-        {
-            var flutter = MathF.Sin((float)(time * 6.5 % Math.Tau) + MathF.Tau * phase / Phases) *
-                (.0011f + .004f * gust) * (1 - .78f * wet);
-            _joints[FlutterJoint + phase].Translation = 3 * flutter * new Vector3(1, 0, .34f);
-        }
-        Motion = _joints[1].Translation.Length() / 4.05f;
+            _joints[FlutterJoint + phase].Translation = 3 * _sway.Flutter(phase, Phases);
+        Motion = _sway.Bend.Length();
         var shown = GraphicsCastSkin.MaterialWetness(wet);
         var brightness = 1 - .22f * shown;
         _material.BaseColorFactor = _color * new Vector4(brightness, brightness, brightness, 1);
