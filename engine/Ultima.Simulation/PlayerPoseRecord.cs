@@ -3,14 +3,12 @@ namespace Ultima.Terrain;
 // Rules for the pose the browser keeps between visits: world bounds, room inset, rounding and write throttle.
 internal static class PlayerPoseRecord
 {
-    internal const double WorldLimit = 400;
     internal const double RoomInset = .25;
     internal const double WriteIntervalMs = 1000;
 
     // A stored pose stays within the world and carries at most one full turn of yaw.
     internal static bool Valid(double x, double z, double yaw) =>
-        double.IsFinite(x) && Math.Abs(x) <= WorldLimit &&
-        double.IsFinite(z) && Math.Abs(z) <= WorldLimit &&
+        WorldBounds.Contains(x, z) &&
         double.IsFinite(yaw) && Math.Abs(yaw) <= 2 * Math.PI;
 
     // A saved pose is restored when valid and, in a room (walk bounds not NaN), strictly inside the inset walls.

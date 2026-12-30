@@ -137,6 +137,7 @@ one room.
   `WorldFramePace` [limits the step of a frame](activities/202612301043-frame-step.md).
   `WorldCrowdBody` [says what a crowd walker shows and which limb carries it](activities/202612301053-crowd-body.md).
   `WorldStepClock` [says how often the shoes are looked at](activities/202612301100-step-clock.md).
+  `WorldBounds` [holds the edge of the world](activities/202612301109-world-bounds.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)
