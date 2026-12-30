@@ -36,7 +36,7 @@ internal sealed class GraphicsStepDust
         for (var level = 0; level < Levels; level++) _materials[level].BaseColorFactor = Shade(level);
     }
 
-    private Vector4 Shade(int level) => new(.68f, .565f, .42f, _puffs.Opacity(level));
+    private Vector4 Shade(int level) => new(WorldDustPuff.Colour, _puffs.Opacity(level));
 
     internal int Visible => _puffs.Visible;
 

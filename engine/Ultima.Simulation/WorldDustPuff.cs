@@ -8,6 +8,9 @@ internal static class WorldDustPuff
     /// <summary>The picture's width and height in pixels.</summary>
     internal const int Side = 32;
 
+    /// <summary>The dry dirt's colour, which tints the white picture.</summary>
+    internal static Vector3 Colour { get; } = new(.68f, .565f, .42f);
+
     /// <summary>Paints three soft overlapping discs: white RGBA pixels, row by row, with the shape in the alpha.</summary>
     internal static byte[] Paint()
     {
