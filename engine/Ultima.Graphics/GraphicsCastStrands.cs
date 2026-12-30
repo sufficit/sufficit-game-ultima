@@ -84,10 +84,9 @@ internal sealed class GraphicsCastStrands
         for (var phase = 0; phase < Phases; phase++)
             _joints[FlutterJoint + phase].Translation = 3 * _sway.Flutter(phase, Phases);
         Motion = _sway.Bend.Length();
-        var shown = GraphicsCastSkin.MaterialWetness(wet);
-        var brightness = 1 - .22f * shown;
-        _material.BaseColorFactor = _color * new Vector4(brightness, brightness, brightness, 1);
-        _material.RoughnessFactor = Math.Clamp(_roughness - .23f * shown, .12f, .96f);
+        var shown = WorldHairWetness.Shown(wet);
+        _material.BaseColorFactor = WorldHairWetness.Colour(_color, shown);
+        _material.RoughnessFactor = WorldHairWetness.Roughness(_roughness, shown);
     }
 
     private MeshPrimitive Ribbons(int first, int count)
