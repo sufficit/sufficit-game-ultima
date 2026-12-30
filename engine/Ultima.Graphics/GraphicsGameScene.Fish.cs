@@ -5,10 +5,7 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Placed koi swim in slow circles around the point where they were placed. The movement is only visual: every
-    // player sees their own phase, and the server keeps the placement's position.
-    private const string FishAsset = "fauna.koi";
-    private const double FishCircle = .75, FishSpeed = .35;
+    // Placed koi: the engine tells where each one swims (WorldKoiSwim) and the scene moves its node.
     private readonly Dictionary<Node, Vector3> _fishHomes = [];
 
     private void SwimFish()
@@ -16,16 +13,13 @@ internal sealed partial class GraphicsGameScene
         var swimming = 0;
         foreach (var (uid, node) in _placements)
         {
-            if (_garden.Placed.Asset(uid) != FishAsset) continue;
+            if (_garden.Placed.Asset(uid) != WorldKoiSwim.Asset) continue;
             swimming++;
             if (!_fishHomes.TryGetValue(node, out var home)) _fishHomes[node] = home = node.Translation;
-            // Each home gives its own phase and pace, so a shoal does not move as one.
-            var pace = 1 + .3 * Math.Sin(home.X * 5 + home.Z * 3);
-            var angle = _now / 1000 * FishSpeed / FishCircle * pace + home.X * 2 + home.Z;
-            var (sin, cos) = Math.SinCos(angle);
-            node.Translation = home + new Vector3((float)(cos * FishCircle), (float)(Math.Sin(angle * 1.7) * .04), (float)(sin * FishCircle));
-            // The drawn model faces local -X (see Place), turned here along the circle, with a slight wag.
-            node.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)(Math.Atan2(cos, sin) + .12 * Math.Sin(_now / 180 + home.X)));
+            var swim = WorldKoiSwim.At(home.X, -home.Z, _now);
+            node.Translation = home + ToGraphics(swim.X, swim.Y, swim.Z);
+            // Mirroring Z for the renderer reverses the turn.
+            node.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-swim.Turn);
         }
         if (_fishHomes.Count == swimming) return;
         var drawn = _placements.Values.ToHashSet();
