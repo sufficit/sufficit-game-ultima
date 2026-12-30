@@ -49,6 +49,7 @@ internal static class SceneCastChecks
         WorldCastPlacesChecks.Run(check);
         WorldCastRosterChecks.Run(check);
         WorldCastTaskChecks.Run(check);
+        WorldCastPortraitChecks.Run(check);
         WorldCastPoseChecks.Run(check);
     }
 }

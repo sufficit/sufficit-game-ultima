@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
@@ -96,33 +95,8 @@ internal sealed partial class GraphicsGameScene
         "paused" or "away" => 0x6b7580, _ => 0x9aa5b1,
     };
 
-    private static Node? CastPortrait(string? data)
-    {
-        const string prefix = "data:image/jpeg;base64,";
-        if (data is null || !data.StartsWith(prefix, StringComparison.Ordinal)) return null;
-        var bytes = new byte[(data.Length - prefix.Length) / 4 * 3];
-        if (!Convert.TryFromBase64Chars(data.AsSpan(prefix.Length), bytes, out var length)) return null;
-        var image = bytes.AsSpan(0, length);
-        if (image.Length < 12 || image[0] != 0xff || image[1] != 0xd8 || image[^2] != 0xff || image[^1] != 0xd9) return null;
-        // Limit decoded dimensions as well as the data URL. Read the size from a JPEG frame header.
-        for (var offset = 2; offset + 9 <= image.Length && image[offset] == 0xff;)
-        {
-            var marker = image[offset + 1];
-            if (marker == 0xff) { offset++; continue; }
-            if (marker == 0xda) break;
-            var segment = BinaryPrimitives.ReadUInt16BigEndian(image[(offset + 2)..]);
-            if (segment < 2 || offset + 2 + segment > image.Length) break;
-            if (marker is 0xc0 or 0xc1 or 0xc2 && segment >= 8)
-            {
-                var height = BinaryPrimitives.ReadUInt16BigEndian(image[(offset + 5)..]);
-                var width = BinaryPrimitives.ReadUInt16BigEndian(image[(offset + 7)..]);
-                if (width is 0 or > 512 || height is 0 or > 512) return null;
-                return LabelPlane(new Image { Name = "cast-portrait", MimeType = "image/jpeg", Data = image.ToArray() }, .22f, .22f);
-            }
-            offset += 2 + segment;
-        }
-        return null;
-    }
+    private static Node? CastPortrait(string? data) => WorldCastPortrait.Read(data) is { } jpeg
+        ? LabelPlane(new Image { Name = "cast-portrait", MimeType = "image/jpeg", Data = jpeg }, .22f, .22f) : null;
 
     private void PoseCast(int serial, GraphicsCharacterRig rig, double x, double z, double yaw, double delta)
     {
