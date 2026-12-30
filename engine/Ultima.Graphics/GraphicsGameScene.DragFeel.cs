@@ -7,8 +7,6 @@ internal sealed partial class GraphicsGameScene
     // Effects of the pushed load: dust at its trailing edge, a burst and a camera shake when it hits something.
     // The engine decides when (WorldDragFeel), which dust rises (WorldDragDust) and how the view
     // shakes (CameraShake); nothing here moves a body.
-    // Share of the camera distance the view moves at full trauma: about 16 pixels on a 700 pixel high scene.
-    private const double ShakeReach = .02;
     private readonly WorldDragFeel _dragFeel = new();
     private readonly CameraShake _shake = new();
     private readonly WorldDragDust _dragDust = new();
@@ -37,8 +35,8 @@ internal sealed partial class GraphicsGameScene
         if (!Has(GraphicsFeatures.ImpactEffects)) _shake.Rest();
         _shake.Advance(delta);
         if (_shake.Trauma <= 0) return Vector3.Zero;
-        var reach = ShakeReach * Math.Clamp(_camera.Distance, 1, 12);
+        var offset = _shake.Offset(_camera.Distance);
         var right = new Vector3(MathF.Sin(camera.Alpha), 0, -MathF.Cos(camera.Alpha));
-        return right * (float)(_shake.Right * reach) + Vector3.UnitY * (float)(_shake.Up * reach * .7);
+        return right * (float)offset.Right + Vector3.UnitY * (float)offset.Up;
     }
 }

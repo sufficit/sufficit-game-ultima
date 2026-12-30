@@ -37,6 +37,7 @@ internal static class WorldDragFeelChecks
         check("Dust rises from the edge the load leaves behind", behind);
 
         Follows(check);
+        ShakesTheView(check);
 
         var shake = new CameraShake();
         shake.Add(.7);
@@ -50,6 +51,19 @@ internal static class WorldDragFeelChecks
         }
         check($"The camera shake is bounded and ends at rest ({frames} frames)",
             most is > .3 and <= 1 && frames < 45 && shake.Right == 0 && shake.Up == 0);
+    }
+
+    private static void ShakesTheView(Action<string, bool> check)
+    {
+        var shake = new CameraShake();
+        check("A view at rest does not move", shake.Offset(5) == default);
+        shake.Add(1);
+        shake.Advance(Frame);
+        var (right, up) = shake.Offset(5);
+        check("The shake moves the view by a share of the camera distance",
+            right != 0 && up != 0 && Math.Abs(right - shake.Right * .1) < 1e-12 && Math.Abs(up - shake.Up * .07) < 1e-12);
+        check("A very near or very far camera keeps the shake in bounds",
+            shake.Offset(.1) == shake.Offset(1) && shake.Offset(90) == shake.Offset(12));
     }
 
     // A load pushed east by a player who stands one metre west of it.

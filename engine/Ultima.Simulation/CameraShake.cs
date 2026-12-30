@@ -7,6 +7,8 @@ namespace Ultima.Terrain;
 internal sealed class CameraShake
 {
     private const double Decay = 1.6;
+    // Share of the camera distance the view moves at full trauma: about 16 pixels on a 700 pixel high scene.
+    private const double Reach = .02;
     private double _clock;
 
     internal double Trauma { get; private set; }
@@ -25,6 +27,16 @@ internal sealed class CameraShake
         var shake = Trauma * Trauma;
         // Sines at unrelated rates: smooth, never a random buzz.
         (Right, Up) = (shake * Math.Sin(_clock * 1.7), shake * Math.Sin(_clock * 2.3));
+    }
+
+    /// <summary>
+    /// Metres the view moves along its right and up, for a camera this far from its target; the vertical part is gentler.
+    /// </summary>
+    internal (double Right, double Up) Offset(double distance)
+    {
+        if (Trauma <= 0) return default;
+        var reach = Reach * Math.Clamp(distance, 1, 12);
+        return (Right * reach, Up * reach * .7);
     }
 
     internal void Rest() => Trauma = Right = Up = 0;

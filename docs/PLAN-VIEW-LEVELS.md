@@ -93,6 +93,7 @@ one room.
   `WorldCompanion` [walks the companion and makes it listen](activities/202612300543-companion-walk.md).
   `WorldTalk` and `WorldGuide` [choose the conversation partner and turn the guide](activities/202612300550-talk-partner.md).
   `WorldDragFeel.Follow` [decides when a pushed load shakes the view or raises dust](activities/202612300606-drag-effects.md).
+  `CameraShake.Offset` [says how far a hit moves the view](activities/202612300748-shake-reach.md).
   `WorldCastRoster` [reads who is in a scene and who talks to whom](activities/202612300612-cast-roster.md).
   `WorldBuildTool` [reads the page's request for a tool](activities/202612300711-build-request.md).
   `WorldCastPortrait` [accepts the portrait of a character](activities/202612300707-cast-portrait.md).
