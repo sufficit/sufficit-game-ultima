@@ -100,6 +100,7 @@ one room.
   `WorldFaceShape` [gives each face its features](activities/202612300857-face-shape.md).
   `WorldColour` [converts the colours and gives hair its pigment](activities/202612300859-linear-colour.md).
   `WorldHairWetness` [soaks and dries the hair](activities/202612300902-hair-wetness.md).
+  `WorldIris` [colours the iris](activities/202612300904-iris-tint.md).
   `PlayerFingerCurl` [bends the fingers toward the palm](activities/202612300855-finger-curl.md).
   `WorldSkyPaint` and `WorldMoonPhase` [paint the sky and the phase of the moon](activities/202612300847-sky-paint.md).
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
