@@ -33,12 +33,12 @@ internal sealed partial class GraphicsCastStrands
         var written = 0;
         for (var i = first; i < first + count; i++)
         {
-            var (root, rootNormal) = Follicle(i);
-            var (angle, elevation) = Coordinates(root);
+            var (root, rootNormal) = _roots.At(i);
+            var (angle, elevation) = WorldHairRoots.Coordinates(root);
             var front = Math.Max(0, MathF.Cos(angle));
             var variation = (float)Fraction((i + .5) * .754877666);
             var lengthRank = (float)Fraction((i + .5) * .732050808);
-            var setback = coily ? WorldCoilyScalp.Setback(angle, elevation) : Hairline(angle) - elevation;
+            var setback = coily ? WorldCoilyScalp.Setback(angle, elevation) : WorldHairRoots.Hairline(angle) - elevation;
             var fringe = Math.Clamp(1 - setback / .30f, 0, 1);
             var grouping = coily ? Random(seed ^ unchecked((uint)(i + 1) * 0x27d4eb2du)) : 0;
             var newGrowth = lengthRank < .08f;
@@ -99,7 +99,7 @@ internal sealed partial class GraphicsCastStrands
                 var t = stations[step];
                 var point = points[step];
                 var tangent = Vector3.Normalize(points[Math.Min(steps, step + 1)] - points[Math.Max(0, step - 1)]);
-                var direction = point - ScalpCenter;
+                var direction = point - WorldHairRoots.Center;
                 direction.Y *= .75f;
                 var side = Vector3.Cross(tangent, Vector3.Normalize(direction));
                 if (side.LengthSquared() < 1e-10f) side = Vector3.Cross(tangent, Math.Abs(tangent.X) < .9f ? Vector3.UnitX : Vector3.UnitZ);
@@ -145,10 +145,10 @@ internal sealed partial class GraphicsCastStrands
     {
         var (side, forward) = MathF.SinCos(angle);
         var front = Math.Max(0, forward);
-        var edge = Hairline(angle);
+        var edge = WorldHairRoots.Hairline(angle);
         var (r, y) = MathF.SinCos(Math.Min(spread, edge));
         var hang = Math.Max(0, spread - edge);
-        return ScalpCenter + new Vector3(side * r * (.081f + layer),
+        return WorldHairRoots.Center + new Vector3(side * r * (.081f + layer),
             y * (.093f + layer) - hang * (bob ? .021f + .094f * (1 - Cube(front)) : .021f),
             forward * r * (.096f + layer + .027f * front));
     }
