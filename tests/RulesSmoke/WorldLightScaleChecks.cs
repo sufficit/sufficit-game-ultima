@@ -13,6 +13,8 @@ internal static class WorldLightScaleChecks
         check("The ambient setting scales the light around the garden",
             Near(fitted.HemisphereOf(light, 50), .1375f) && Near(fitted.EnvironmentOf(light, 50), .1f) &&
             fitted.HemisphereOf(light, 0) == 0 && fitted.EnvironmentOf(light, 0) == 0);
+        check("The bloom setting scales the standard glow",
+            Near(WorldLightScale.BloomOf(100), .05f) && Near(WorldLightScale.BloomOf(200), .1f) && WorldLightScale.BloomOf(0) == 0);
         var curved = new WorldLightScale(1, 1, 1, 2);
         check("A calibration can bend the light with an exponent",
             Near(curved.SunOf(light), 4) && Near(curved.HemisphereOf(light, 100), .25f) && Near(curved.EnvironmentOf(light, 100), .64f));
