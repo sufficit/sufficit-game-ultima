@@ -1,4 +1,5 @@
 using System.Numerics;
+using Ultima.Terrain;
 using Ultima.Terrain.Graphics;
 
 internal static class GraphicsMoonChecks
@@ -8,12 +9,12 @@ internal static class GraphicsMoonChecks
         Vector3[] suns = [Vector3.UnitY, -Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ,
             Vector3.Normalize(new(.3f, -.9f, .2f)), Vector3.Normalize(new(-.6f, .1f, .7f)), Vector3.Normalize(new(.001f, -1, 0))];
         check("The moon turns its lit pole to the sun", suns.All(sun =>
-            Vector3.Distance(Vector3.Transform(Vector3.UnitY, GraphicsMoon.Facing(sun)), sun) < .003f));
+            Vector3.Distance(Vector3.Transform(Vector3.UnitY, WorldMoonPhase.Facing(sun)), sun) < .003f));
 
-        var pixels = GraphicsMoon.Pixels();
+        var pixels = WorldMoonPhase.Pixels();
         check("The moon is bright at the lit pole and dark on the far half", pixels[0] > 250
-            && Enumerable.Range(GraphicsMoon.Shades / 2, GraphicsMoon.Shades / 2).All(i => pixels[i * 4] < 45)
-            && Enumerable.Range(1, GraphicsMoon.Shades - 1).All(i => pixels[i * 4] <= pixels[(i - 1) * 4]));
+            && Enumerable.Range(WorldMoonPhase.Shades / 2, WorldMoonPhase.Shades / 2).All(i => pixels[i * 4] < 45)
+            && Enumerable.Range(1, WorldMoonPhase.Shades - 1).All(i => pixels[i * 4] <= pixels[(i - 1) * 4]));
 
         // The lit pole must be V 0 of the mesh, or the phase would show inverted.
         var primitive = GraphicsMoon.Create("moon", .96f, Vector3.One, 3).Mesh!.Primitives[0];
@@ -23,7 +24,7 @@ internal static class GraphicsMoonChecks
         // Lit share of the disc seen from the ground: new moon by the sun, half at a right angle, full opposite it.
         static double Seen(Vector3 moon, Vector3 sun)
         {
-            var back = Quaternion.Inverse(GraphicsMoon.Facing(sun));
+            var back = Quaternion.Inverse(WorldMoonPhase.Facing(sun));
             var side = Vector3.Normalize(Vector3.Cross(moon, Math.Abs(moon.Y) < .9f ? Vector3.UnitY : Vector3.UnitX));
             var up = Vector3.Cross(side, moon);
             int lit = 0, all = 0;
