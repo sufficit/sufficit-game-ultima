@@ -17,22 +17,18 @@ internal sealed class GraphicsPlayerPalms
     /// <summary>Call after the body took its pose. The goals are in renderer space.</summary>
     internal void Rest(PlayerSession player, GraphicsCharacterRig rig, GraphicsPlayerArmBones? bones, Vector3 left, Vector3 right, double yaw)
     {
-        var (sin, cos) = Math.SinCos(yaw);
         ReadArms(rig, bones);
         for (var side = 0; side < 2; side++)
         {
             Write(_arms, side * 15 + 9, side == 0 ? left : right);
-            // Elbows point down and outwards.
-            var sign = side == 0 ? -1 : 1;
-            (_arms[side * 15 + 12], _arms[side * 15 + 13], _arms[side * 15 + 14]) = (sign * cos, -.2, -sign * sin);
+            (_arms[side * 15 + 12], _arms[side * 15 + 13], _arms[side * 15 + 14]) = WorldPalmContact.ElbowPole(side, yaw);
         }
         var spine = bones?.Spine ?? rig.UpperBody;
         var pivot = spine.WorldMatrix.Translation;
         var bend = WorldPalmContact.Brace(_arms, Mirror(pivot), (float)yaw);
         if (bend > 0)
         {
-            var (lean, rise) = Math.SinCos(bend);
-            Aim(spine, pivot + Vector3.UnitY, pivot + Mirror(new((float)(sin * lean), (float)rise, (float)(cos * lean))));
+            Aim(spine, pivot + Vector3.UnitY, pivot + Mirror(WorldPalmContact.LeanAxis(bend, yaw)));
             ReadArms(rig, bones);
         }
         var solved = player.SolvePalms(_arms);

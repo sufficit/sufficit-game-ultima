@@ -90,5 +90,21 @@ internal static class WorldPalmContact
         return angle;
     }
 
+    /// <summary>Where an elbow points while the palms rest on a load: down and outwards. Side 0 is the left arm.</summary>
+    internal static (double X, double Y, double Z) ElbowPole(int side, double yaw)
+    {
+        var (sin, cos) = Math.SinCos(yaw);
+        var sign = side == 0 ? -1 : 1;
+        return (sign * cos, -.2, -sign * sin);
+    }
+
+    /// <summary>The direction an upright back takes after leaning forward by the bend of <see cref="Brace"/>.</summary>
+    internal static Vector3 LeanAxis(float bend, double yaw)
+    {
+        var (sin, cos) = Math.SinCos(yaw);
+        var (lean, rise) = Math.SinCos(bend);
+        return new((float)(sin * lean), (float)rise, (float)(cos * lean));
+    }
+
     internal static double ErrorCm(double x, double y, double z) => 100 * double.Hypot(double.Hypot(x, z), y);
 }
