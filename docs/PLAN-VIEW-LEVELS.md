@@ -65,6 +65,7 @@ one room.
   `WorldPlacementList` [keeps the list and tells when to place it again](activities/202612300226-placement-list.md).
   `WorldWorkshopScatter` also [reads the request to scatter](activities/202612300233-workshop-request.md) a received model.
   `PlayerActionRun` [plays the action of digging or gathering](activities/202612300245-player-action-run.md).
+  `PlayerSession.BodyStep` [gathers what the body follows in a frame](activities/202612300916-body-step.md).
   `PlayerSession.Collect` [decides what a collection click does](activities/202612300255-player-collect.md).
   `WorldCastPlaces` [chooses where each character of a scene stands](activities/202612300304-cast-places.md).
   `PlayerSession.JoinRemote` [lists the other players](activities/202612300326-remote-players.md) and tells where they wait.

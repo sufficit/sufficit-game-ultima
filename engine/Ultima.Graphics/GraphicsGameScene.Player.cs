@@ -58,14 +58,8 @@ internal sealed partial class GraphicsGameScene
         var solids = SolidsAroundDrag();
         // With a rigged body, the engine's character frame gives the gait, the arm swing and the feet height.
         var rig = _player is not null ? _rigs.GetValueOrDefault(_player) : null;
-        PlayerBodyStep? step = null;
-        if (rig is not null)
-        {
-            var (partnerX, partnerZ) = _talk.Place(_companion);
-            var action = _playerSession.Action;
-            step = new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, PlayerName.Length,
-                partnerX, partnerZ, action.X, action.Z, action.Elapsed, action.Clip?.Duration ?? 0, action.Clip?.Bend ?? 0, action.Clip?.Reach ?? 0);
-        }
+        PlayerBodyStep? step = rig is null ? null
+            : _playerSession.BodyStep(rig.Phase, rig.Weight, rig.Clock, rig.Speech, PlayerName.Length, _talk, _companion);
         _frameDelta = delta;
         var frame = _playerSession.AdvanceFrame(_world.Ground, _sim, _held?.Drag, step, forwardX, forwardZ, delta, tunnels, solids,
             _dragResolved ??= ShowResolvedDrag);
