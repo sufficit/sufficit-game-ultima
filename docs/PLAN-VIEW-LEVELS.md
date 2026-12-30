@@ -142,6 +142,7 @@ one room.
   `WorldJointTurn` [turns a leg or arm joint to its goal](activities/202612301126-joint-turn.md).
   `WorldCameraReach` [says how far the camera may sit](activities/202612301132-camera-reach.md).
   `WorldRoomFinish` [says how a room's surfaces look](activities/202612301141-room-finish.md).
+  `WorldWaterLook` [says how painted water looks](activities/202612301145-water-look.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)

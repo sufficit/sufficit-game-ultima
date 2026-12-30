@@ -57,10 +57,11 @@ internal sealed partial class GraphicsGameScene
             Name = "water-ripples",
             Image = Image.FromPixels(WaterTextureSize, WaterTextureSize, TerrainSceneryTextures.Water(WaterTextureSize), name: "water-ripples"),
         };
+        var look = WorldWaterLook.Painted;
         var material = new Material
         {
-            Name = "water", BaseColorFactor = new(.10f, .34f, .55f, .74f), EmissiveFactor = new(.02f, .05f, .08f), MetallicFactor = 0,
-            RoughnessFactor = .12f, AlphaMode = AlphaMode.Blend,
+            Name = "water", BaseColorFactor = new(look.Colour, look.Opacity), EmissiveFactor = look.Glow, MetallicFactor = 0,
+            RoughnessFactor = look.Roughness, AlphaMode = AlphaMode.Blend,
             NormalTexture = new TextureReference { Texture = _ripples, Transform = new TextureTransform(Vector2.Zero, 0, new Vector2(repeat, repeat)) },
         };
         var positions = new Vector3[WaterSides + 1];
