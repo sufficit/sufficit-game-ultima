@@ -11,8 +11,7 @@ internal sealed partial class GraphicsGameScene
     {
         var records = _world.Ground.Palette.ExcavationFeatures(cx, cz, heights);
         if (records.Length == 0) return;
-        Vector4[] colors = [new(.11f,.32f,.33f,.65f), new(.45f,.41f,.34f,1), new(.40f,.22f,.13f,1), new(.52f,.31f,.18f,1)];
-        for (var kind = 0; kind < colors.Length; kind++)
+        for (var kind = 0; kind < WorldDepositShape.Kinds; kind++)
         {
             List<Vector3> positions = [], normals = [];
             List<uint> indices = [];
@@ -21,7 +20,7 @@ internal sealed partial class GraphicsGameScene
                 if (records[i] != kind) continue;
                 var center = ToGraphics(records[i+1], records[i+2], records[i+3]);
                 var radius = (float)records[i+4];
-                if (kind == 0)
+                if (kind == WorldDepositShape.Water)
                 {
                     var right = Vector3.UnitX * (radius / 2);
                     var back = Vector3.UnitZ * ((float)records[i+5] / 2);
@@ -31,11 +30,9 @@ internal sealed partial class GraphicsGameScene
                 }
                 else
                 {
-                    var angle = center.X - center.Z;
-                    var side = new Vector3(MathF.Cos(angle), 0, MathF.Sin(angle)) * radius * 1.3f;
-                    var front = new Vector3(-side.Z, 0, side.X) * .72f;
-                    var top = center + Vector3.UnitY * radius * .74f;
-                    var bottom = center - Vector3.UnitY * radius * .6f;
+                    var (side, front, rise, sink) = WorldDepositShape.Lump(center.X - center.Z, radius);
+                    var top = center + Vector3.UnitY * rise;
+                    var bottom = center - Vector3.UnitY * sink;
                     Face(side, front);
                     Face(front, -side);
                     Face(-side, -front);
@@ -51,9 +48,9 @@ internal sealed partial class GraphicsGameScene
             mesh.Primitives.Add(new MeshPrimitive
             {
                 Positions = positions.ToArray(), Normals = normals.ToArray(), Indices = indices.ToArray(),
-                Material = new Material { Name = $"excavation-{kind}", BaseColorFactor = colors[kind],
-                    RoughnessFactor = kind == 0 ? .16f : .83f, MetallicFactor = 0,
-                    AlphaMode = kind == 0 ? AlphaMode.Blend : AlphaMode.Opaque }
+                Material = new Material { Name = $"excavation-{kind}", BaseColorFactor = WorldDepositShape.Color(kind),
+                    RoughnessFactor = WorldDepositShape.Roughness(kind), MetallicFactor = 0,
+                    AlphaMode = kind == WorldDepositShape.Water ? AlphaMode.Blend : AlphaMode.Opaque }
             });
             void Triangle(Vector3 a, Vector3 b, Vector3 c)
             {
