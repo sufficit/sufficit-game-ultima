@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
 /// <summary>
@@ -7,6 +9,15 @@ namespace Ultima.Terrain;
 internal static class WorldTunnelGuide
 {
     internal const double Lift = .2, Post = .35, Shortest = .001;
+
+    /// <summary>How thick the line is, from its middle, and how many flat sides it has.</summary>
+    internal const float Radius = .03f;
+
+    /// <inheritdoc cref="Radius"/>
+    internal const int Sides = 6;
+
+    /// <summary>The amber the line shines with, whatever the light around it.</summary>
+    internal static Vector3 Glow { get; } = new(1, .8f, .33f);
 
     /// <summary>A place in the world, with Y up.</summary>
     internal readonly record struct Point(double X, double Y, double Z);

@@ -17,5 +17,7 @@ internal static class WorldTunnelGuideChecks
         check("The tunnel guide has no gap", line.Count == 2 && line[0].To == line[1].From);
         var repeated = WorldTunnelGuide.Segments([At(0, 0, 0), At(0, 0, 0), At(2, 0, 0)]);
         check("A repeated tunnel point adds no piece", repeated.Count == 1 && Near(repeated[0].To, At(2, .2, 0)));
+        check("The tunnel guide is a thin six-sided line", WorldTunnelGuide.Radius == .03f && WorldTunnelGuide.Sides == 6);
+        check("The tunnel guide shines amber", WorldTunnelGuide.Glow is { X: 1, Y: .8f, Z: .33f });
     }
 }
