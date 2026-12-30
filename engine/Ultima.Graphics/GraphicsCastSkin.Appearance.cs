@@ -74,7 +74,7 @@ internal sealed partial class GraphicsCastSkin
             var primitive = new MeshPrimitive
             {
                 Topology = source.Topology, Positions = shape ? Array.ConvertAll(source.Positions, point => Shape(point, style))
-                    : styledHair ? Array.ConvertAll(source.Positions, point => ShapeHair(point, style))
+                    : styledHair ? Array.ConvertAll(source.Positions, point => WorldHairShape.Move(point, style))
                     : accent is not null ? Array.ConvertAll(source.Positions, accent) : source.Positions,
                 Normals = source.Normals, Tangents = source.Tangents, Colors = styledHair && (style.HairOil != 0 || style.HairDryness != 0) ? HairColors(source, style) : source.Colors, Joints = source.Joints,
                 Weights = source.Weights, Indices = source.Indices, Material = material,
@@ -121,12 +121,6 @@ internal sealed partial class GraphicsCastSkin
         var nostrils = point.Z > .12f ? Falloff(point.X / .019f, (point.Y - 1.541f) / .015f) : 0;
         return point + new Vector3(point.X * (.18f * style.Jaw * jaw + .22f * style.NoseWidth * nostrils), (point.Y - 1.508f) * .18f * style.Lips * lips,
             .006f * style.Nose * nose + .004f * style.Lips * lips);
-    }
-
-    private static float Smooth(float start, float end, float value)
-    {
-        var t = Math.Clamp((value - start) / (end - start), 0, 1);
-        return t * t * (3 - 2 * t);
     }
 
     private static float Falloff(float x, float y = 0)
