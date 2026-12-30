@@ -82,7 +82,7 @@ internal sealed partial class GraphicsGameScene
             case "lightingStatus":
                 // The engine's lighting frame as the Babylon.js game applies it: sun and sky intensity, the sun's
                 // direction, the moon's visibility and the fog density per metre.
-                return $"{{\"direct\":{N(_light[WorldLighting.SunIntensity])},\"ambient\":{N(_light[WorldLighting.Hemisphere])},\"directionY\":{N(-_light[WorldLighting.Sky + 1])},\"moon\":{N(_light[WorldLighting.Moon])},\"fog\":{N(_light[WorldLighting.Fog] / FogSpan)}}}";
+                return $"{{\"direct\":{N(_light[WorldLighting.SunIntensity])},\"ambient\":{N(_light[WorldLighting.Hemisphere])},\"directionY\":{N(-_light[WorldLighting.Sky + 1])},\"moon\":{N(_light[WorldLighting.Moon])},\"fog\":{N(WorldWeatherAir.FogDensity(_light[WorldLighting.Fog]))}}}";
             case "weatherStatus":
                 // drops is 1 while the renderer draws rain: it has no particle count to report.
                 return $"{{\"mode\":\"{_weatherMode}\",\"rain\":{N(_interior?.Cast is null ? _light[WorldLighting.Rain] : _castRain)},\"drops\":{(Scene.Weather.Rain > 0 ? 1 : 0)},\"materials\":0,\"vegetation\":0}}";
