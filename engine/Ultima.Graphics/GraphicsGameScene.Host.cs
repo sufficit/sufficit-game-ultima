@@ -33,15 +33,7 @@ internal sealed partial class GraphicsGameScene
     /// Freezes the player's movement while a conversation or a window is open; JSON [frozen, speaker], where the
     /// speaker (WorldCast.CompanionSpeaker, otherwise the guide) names the dialogue partner the characters turn to.
     /// </summary>
-    internal void SetFrozen(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        var values = document.RootElement;
-        _sim.Frozen = values.ValueKind == JsonValueKind.Array && values.GetArrayLength() > 0 && values[0].ValueKind == JsonValueKind.True;
-        _talk.Open(_sim.Frozen, _sim.Frozen && values.GetArrayLength() > 1 && values[1].ValueKind == JsonValueKind.String ? values[1].GetString() : null);
-        _playerSession.Movement.Stop();
-        if (_sim.Frozen) _playerSession.ClearInput(true);
-    }
+    internal void SetFrozen(string json) => _playerSession.Freeze(_sim, _talk, json);
 
     /// <summary>A spoken line animates its speaker's mouth; JSON [speaker, text length], WorldCast.PlayerSpeaker being the player.</summary>
     internal void Speak(string json)
