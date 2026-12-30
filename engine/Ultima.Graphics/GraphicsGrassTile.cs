@@ -78,8 +78,7 @@ internal static class GraphicsGrassTile
             colors[i] = new(floats[c], floats[c + 1], floats[c + 2], floats[c + 3]);
             var rise = floats[p + 1] - floats[vertices * 10 + p + 1];
             if (heights is not null) heights[i] = new(rise, 0);
-            var height = Math.Clamp(rise * 10, 0, 1);
-            var weight = height * height;
+            var weight = WorldGrassBlade.Sway(rise);
             joints[i] = new JointIndices(0, 1, 0, 0);
             weights[i] = new(1 - weight, weight, 0, 0);
             if (uvs is not null)
