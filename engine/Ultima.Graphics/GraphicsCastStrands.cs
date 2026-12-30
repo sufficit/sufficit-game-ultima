@@ -111,7 +111,7 @@ internal sealed partial class GraphicsCastStrands
             if (!InScalp(a) || !InScalp(b) || !InScalp(c)) continue;
             var center = (a + b + c) / 3;
             var (angle, latitude) = Coordinates(center);
-            var density = coily ? GraphicsCastCoilyScalp.Density(GraphicsCastCoilyScalp.Setback(angle, latitude))
+            var density = coily ? WorldCoilyScalp.Density(WorldCoilyScalp.Setback(angle, latitude))
                 : latitude <= Hairline(angle) - .035f ? 1 : 0;
             if (density == 0) continue;
             var u = b - a;
