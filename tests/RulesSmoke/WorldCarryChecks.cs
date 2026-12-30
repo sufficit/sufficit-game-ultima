@@ -24,6 +24,7 @@ internal static class WorldCarryChecks
         WorldChunkQueueChecks.Run(check);
         WorldWatersChecks.Run(check);
         WorldCoverRingChecks.Run(check);
+        WorldRootHollowsChecks.Run(check);
         WorldPlacementTurnChecks.Run(check);
         WorldPlacementStandChecks.Run(check);
         WorldCarveRoofsChecks.Run(check);

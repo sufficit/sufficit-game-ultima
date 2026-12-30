@@ -7,15 +7,15 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // The earth of an uprooted plant: the clod that travels with it and the bare soil it left, which the grass takes
-    // back over weeks of world time (WorldAssetPhysics.BarePatchRadius).
-    private const double DayMs = 86400000;
+    // Draws the earth of an uprooted plant: the clod that travels with it and the bare soil it left, which the engine
+    // keeps and closes over weeks of world time (WorldRootHollows).
     private static readonly Material RootSoil = new()
     {
         Name = "garden-root-soil", BaseColorFactor = new(.133f, .060f, .025f, 1), MetallicFactor = 0, RoughnessFactor = .96f,
     };
 
-    private readonly Dictionary<string, Hollow> _hollows = new(StringComparer.Ordinal);
+    private readonly WorldRootHollows _rootHollows = new();
+    private readonly Dictionary<string, Node> _hollowNodes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Node> _rootBalls = new(StringComparer.Ordinal);
     private Mesh? _clod;
 
@@ -27,42 +27,37 @@ internal sealed partial class GraphicsGameScene
     private void Uproot(WorldCarryItem<GraphicsScatterSet> item, Vector3 place)
     {
         if (item.Root is not { } root) return;
-        Bare(item.Id, Math.Round(place.X, 3), Math.Round(place.Y + item.Bottom + .012, 3), Math.Round(-place.Z, 3), root.Radius * 1.25, WorldNowMs);
+        _rootHollows.Uproot(item.Id, place.X, place.Y, -place.Z, item.Bottom, root.Radius, WorldNowMs);
+        DrawHollow(item.Id);
     }
 
-    private void Bare(string id, double x, double y, double z, double radius, double sinceMs)
+    private void DrawHollow(string id)
     {
-        if (_hollows.Remove(id, out var old)) Scene.Nodes.Remove(old.Node);
-        var node = Clod("garden-root-hollow");
-        node.Translation = ToGraphics(x, y, z);
-        _hollows[id] = new(x, y, z, radius, sinceMs, node);
-        Regrow(_hollows[id]);
+        if (_hollowNodes.Remove(id, out var old)) Scene.Nodes.Remove(old);
+        var hollow = _rootHollows.All[id];
+        var node = _hollowNodes[id] = Clod("garden-root-hollow");
+        node.Translation = ToGraphics(hollow.X, hollow.Y, hollow.Z);
+        Regrow(node, hollow);
     }
 
-    private void Regrow(Hollow hollow)
+    private void Regrow(Node node, WorldRootHollow hollow)
     {
-        var bare = (float)WorldAssetPhysics.BarePatchRadius(hollow.Radius, (WorldNowMs - hollow.SinceMs) / DayMs);
-        hollow.Node.Visible = bare > 0;
-        if (bare > 0) hollow.Node.Scale = new(bare, .006f, bare);
-    }
-
-    // The bare soil a shared record keeps, unless it is already drawn.
-    private void ShowHollow(WorldRelocation record)
-    {
-        if (record.Hollow is not { } hollow || _hollows.TryGetValue(record.Id, out var known) && known.SinceMs == hollow.SinceMs) return;
-        Bare(record.Id, hollow.X, hollow.Y, hollow.Z, hollow.Radius, hollow.SinceMs);
+        var bare = (float)WorldRootHollows.Bare(hollow, WorldNowMs);
+        node.Visible = bare > 0;
+        if (bare > 0) node.Scale = new(bare, .006f, bare);
     }
 
     private void Replant(string id)
     {
-        if (_hollows.Remove(id, out var hollow)) Scene.Nodes.Remove(hollow.Node);
+        _rootHollows.Replant(id);
+        if (_hollowNodes.Remove(id, out var hollow)) Scene.Nodes.Remove(hollow);
         if (_rootBalls.Remove(id, out var ball)) Scene.Nodes.Remove(ball);
     }
 
     // Moved plants show their clod as soon as their model is here; runs when the drawn set changes.
     private void SyncRootSoil()
     {
-        foreach (var hollow in _hollows.Values) Regrow(hollow);
+        foreach (var (id, node) in _hollowNodes) Regrow(node, _rootHollows.All[id]);
         foreach (var id in _garden.Scatters.Relocations.Keys)
         {
             foreach (var set in _garden.Scatters.All)

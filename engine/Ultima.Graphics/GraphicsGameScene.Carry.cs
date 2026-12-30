@@ -153,7 +153,7 @@ internal sealed partial class GraphicsGameScene
     private void ShareRelocation(WorldCarryItem<GraphicsScatterSet> item, double x, double y, double z, double yaw)
     {
         static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-        var hollow = _hollows.TryGetValue(item.Id, out var bare)
+        var hollow = _rootHollows.All.TryGetValue(item.Id, out var bare)
             ? $",\"hollow\":{{\"x\":{N(bare.X)},\"y\":{N(bare.Y)},\"z\":{N(bare.Z)},\"r\":{N(bare.Radius)}}}" : "";
         var (id, asset) = (JavaScriptEncoder.Default.Encode(item.Id), JavaScriptEncoder.Default.Encode(item.Set.Asset));
         _events.Enqueue($"{{\"worldOp\":{{\"action\":\"relocate\",\"id\":\"{id}\",\"asset\":\"{asset}\"," +

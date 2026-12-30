@@ -74,6 +74,7 @@ one room.
   `WorldChunkQueue` [decides which ground chunk comes next](activities/202612300413-chunk-queue.md).
   `WorldWaters` [holds the map's painted water](activities/202612300427-water-surfaces.md): height, current and what floats.
   `WorldCoverRing` [decides which tiles of grass surround the player](activities/202612300433-cover-rings.md).
+  `WorldRootHollows` [keeps the bare soil uprooted plants leave](activities/202612300443-root-hollows.md).
 
 ## Steps
 

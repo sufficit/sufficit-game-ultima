@@ -22,7 +22,7 @@ internal sealed partial class GraphicsGameScene
 
     private void RelocateCopy(WorldRelocation record)
     {
-        ShowHollow(record);
+        if (_rootHollows.Record(record)) DrawHollow(record.Id);
         _garden.Scatters.Record(record, _held?.Item.Id);
     }
 }
