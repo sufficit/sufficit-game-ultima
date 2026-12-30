@@ -101,6 +101,7 @@ one room.
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
   `WorldShrubTouch.Branch` [says how far each branch gives way](activities/202612300746-shrub-bend.md).
   `WorldStepDust` [moves, grows and fades the dust of steps](activities/202612300510-step-dust.md).
+  `WorldDustPuff` [paints a puff and turns it to the camera](activities/202612300851-dust-puff.md).
   `WorldDragDust` [chooses the dust a pushed load raises](activities/202612300520-drag-dust.md).
   `WorldFallingFlowers` [sheds, drifts and rests the flowers of the ipe trees](activities/202612300524-falling-flowers.md).
   `WorldTunnelGuide` [chooses the line that shows the tunnel points](activities/202612300534-tunnel-guide.md).
