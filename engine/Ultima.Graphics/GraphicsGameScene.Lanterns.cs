@@ -63,7 +63,7 @@ internal sealed partial class GraphicsGameScene
             Translation = new(0, glassCenter, 0),
             Light = new Light { Name = "garden-light", Kind = LightKind.Point, Color = color, Intensity = 0, Range = (float)WorldLampReceivers.Range },
         });
-        _lanterns.Add(new Lantern(settings.ToArray(), Number(p, "x"), Number(p, "z"), lit, unlit, light));
+        _lanterns.Add(new Lantern(new WorldLantern(settings, Number(p, "x"), Number(p, "z")), lit, unlit, light));
         return node;
     }
 
@@ -74,20 +74,20 @@ internal sealed partial class GraphicsGameScene
         return new Node(name) { Mesh = mesh, Translation = new(0, height, 0) };
     }
 
-    // Each frame: a lantern shines when enabled, with output and, with a sensor, an avatar within its activation distance.
+    // Each frame: shows the light the engine decides for each lantern (WorldLantern).
     private void UpdateLanterns()
     {
         if (_lanterns.Count == 0) return;
         var avatars = AvatarPositions();
         var daylight = _light[WorldLighting.Daylight];
+        var allowed = Has(GraphicsFeatures.Lanterns);
         foreach (var lantern in _lanterns)
         {
-            var s = lantern.Settings;
-            var active = Has(GraphicsFeatures.Lanterns) && WorldLanterns.Active(s[5], s[3], s[2], s[4], lantern.X, lantern.Z, avatars);
-            var scale = (float)WorldLanterns.Scale(LampScale, LampScale * LampDayRatio, daylight, s[0] + .17);
-            lantern.Lit.Visible = active;
-            lantern.Unlit.Visible = !active;
-            lantern.Light.Light!.Intensity = active ? (float)WorldLanterns.Intensity(s[3], s[2]) * scale : 0;
+            var state = lantern.State;
+            state.Advance(allowed, LampScale, LampDayRatio, daylight, avatars);
+            lantern.Lit.Visible = state.Shines;
+            lantern.Unlit.Visible = !state.Shines;
+            lantern.Light.Light!.Intensity = state.Candela;
         }
     }
 }

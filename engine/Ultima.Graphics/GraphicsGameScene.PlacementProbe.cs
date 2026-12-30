@@ -42,7 +42,7 @@ internal sealed partial class GraphicsGameScene
         {
             if (lantern.Light.Parent != node) continue;
             var source = lantern.Light.Light!;
-            var scale = WorldLanterns.Scale(LampScale, LampScale * LampDayRatio, _light[WorldLighting.Daylight], lantern.Settings[0] + .17);
+            var scale = lantern.State.Scale(LampScale, LampDayRatio, _light[WorldLighting.Daylight]);
             light = $"{{\"height\":{N(lantern.Light.WorldMatrix.Translation.Y - node.WorldMatrix.Translation.Y)}," +
                 $"\"output\":{N(source.Intensity / scale)},\"color\":{V(source.Color.X, source.Color.Y, source.Color.Z)}}}";
         }
