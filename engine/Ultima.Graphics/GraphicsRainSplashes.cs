@@ -7,7 +7,8 @@ namespace Ultima.Terrain.Graphics;
 
 /// <summary>
 /// Draws the drops breaking on plants while it rains, as createSplashes of game-canopy.js: a fixed pool of small V-shaped
-/// lines. WorldRainSplashes decides them; playing moves nodes and never edits a mesh or a material.
+/// lines. WorldRainSplashes decides them and WorldSplashLook how they look;
+/// playing moves nodes and never edits a mesh or a material.
 /// </summary>
 internal sealed class GraphicsRainSplashes
 {
@@ -19,13 +20,12 @@ internal sealed class GraphicsRainSplashes
         var mesh = new Mesh { Name = "rain-splash" };
         mesh.Primitives.Add(new MeshPrimitive
         {
-            // The renderer's Z is the engine's mirrored.
-            Positions = [Vector3.Zero, new(1, .8f, -.45f), Vector3.Zero, new(-1, .8f, -.45f)],
+            Positions = [Vector3.Zero, WorldSplashLook.Right, Vector3.Zero, WorldSplashLook.Left],
             Topology = PrimitiveTopology.Lines,
             Material = new Material
             {
                 Name = mesh.Name, Unlit = true, DoubleSided = true,
-                AlphaMode = AlphaMode.Blend, BaseColorFactor = new(.68f, .86f, 1, .68f),
+                AlphaMode = AlphaMode.Blend, BaseColorFactor = WorldSplashLook.Colour,
             },
         });
         for (var i = 0; i < _nodes.Length; i++) _nodes[i] = scene.Add(new Node($"rain-splash-{i}") { Mesh = mesh, Visible = false });
