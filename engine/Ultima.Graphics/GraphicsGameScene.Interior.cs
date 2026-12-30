@@ -11,6 +11,7 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     private WorldRoomSolids _interiorSolids = new();
+    private WorldRoomShelter _interiorShelter = new();
     private readonly List<(string Station, Material Material, Vector4 Color)> _stationMaterials = [];
     private string _interiorStation = "";
 
@@ -22,6 +23,9 @@ internal sealed partial class GraphicsGameScene
         foreach (var box in interior.Colliders ?? [])
             solids.AddInvisible(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth);
         _interiorSolids = solids;
+        var shelter = new WorldRoomShelter();
+        foreach (var box in interior.Boxes) shelter.Add(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth);
+        _interiorShelter = shelter;
         var walk = interior.Walk;
         double[] bounds = walk is null ? [] : [walk.MinX, walk.MaxX, walk.MinZ, walk.MaxZ];
         _playerSession.ConfigureAuthoredScene(_world.Cast, bounds, solids.Bounds, interior.Camera.Radius, solids.Visible);

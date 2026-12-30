@@ -137,8 +137,7 @@ internal sealed partial class GraphicsGameScene
         PoseCastSkin(member, rig, pose.Slide, pose.Drop);
         if (member.Skin is { } skin)
         {
-            member.Sheltered = _interior?.Boxes.Any(box => box.Y - box.Height / 2 > rig.Root.Translation.Y + 1.78 &&
-                box.Width > 1 && box.Depth > 1 && Math.Abs(box.X - x) < box.Width / 2 && Math.Abs(box.Z - z) < box.Depth / 2) == true;
+            member.Sheltered = _interiorShelter.Covers(x, rig.Root.Translation.Y, z);
             skin.UpdateHairWeather(member.Sheltered ? 0 : _castRain, delta);
         }
     }
