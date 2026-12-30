@@ -5,7 +5,6 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private const int LawnTile = 4;
     private readonly Dictionary<(int X, int Z), Node?> _lawn = [];
     private TerrainLawnTemplate? _lawnSource;
     private Material? _lawnMaterial;

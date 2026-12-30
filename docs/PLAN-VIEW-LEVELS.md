@@ -73,6 +73,7 @@ one room.
   `WorldRoomSolids` [holds what stops the player and the camera](activities/202612300405-room-solids.md) in a room.
   `WorldChunkQueue` [decides which ground chunk comes next](activities/202612300413-chunk-queue.md).
   `WorldWaters` [holds the map's painted water](activities/202612300427-water-surfaces.md): height, current and what floats.
+  `WorldCoverRing` [decides which tiles of grass surround the player](activities/202612300433-cover-rings.md).
 
 ## Steps
 
