@@ -33,7 +33,7 @@ internal sealed partial class GraphicsGameScene
             for (var side = 0; side < 2; side++)
             {
                 if (rig.Shoe(side) is not { } shoe) continue;
-                var sole = GraphicsFootprints.Sole(shoe.WorldMatrix, rig.ShoeHalf);
+                var sole = WorldFootprintPose.Sole(shoe.WorldMatrix, rig.ShoeHalf);
                 _grassPress.Touch(sole, GrassGround(sole[0], sole[2]));
                 var print = _world.TouchTrack(rig.Serial * 2 + side, sole[0], sole[1], sole[2], sole[3], sole[4],
                     Scene.Weather.Wetness, rain, seconds, _light[WorldLighting.Wind]);
