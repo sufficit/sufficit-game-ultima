@@ -12,5 +12,8 @@ internal static class WorldGrassBladeChecks
         check("Grass is tinted green and glows a little in the shade",
             WorldGrassBlade.Tint is { X: .86f, Y: .93f, Z: .82f } && WorldGrassBlade.Glow is { X: .06f, Y: .10f, Z: .03f });
         check("Far grass shines less than near grass", WorldGrassBlade.NearRoughness == .85f && WorldGrassBlade.FarRoughness == 1);
+        check("The planted lawn has its own green and glows a little in the shade",
+            WorldGrassBlade.LawnTint is { X: .82f, Y: .92f, Z: .72f } && WorldGrassBlade.LawnGlow is { X: .05f, Y: .08f, Z: .025f });
+        check("The planted lawn is a little smoother than wild grass", WorldGrassBlade.LawnRoughness == .82f);
     }
 }
