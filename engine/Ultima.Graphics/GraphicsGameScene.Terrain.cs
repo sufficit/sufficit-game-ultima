@@ -109,7 +109,7 @@ internal sealed partial class GraphicsGameScene
         var tiles = _groundTiles;
         var planes = painted?.Planes ?? _world.Ground.Palette.Rasterize(cx, cz, WorldChunkPainter.Samples,
             WorldChunkPainter.Gutter, tiles is not null);
-        var material = new Material { Name = $"ground-{cx}-{cz}", MetallicFactor = 0, RoughnessFactor = GroundRoughness };
+        var material = new Material { Name = $"ground-{cx}-{cz}", MetallicFactor = 0, RoughnessFactor = TerrainGroundSplat.Roughness };
         // The layers share the sampler of layer 0, which must repeat; the gutter keeps the palette's own edges apart.
         var palette = ChunkTexture($"palette-{cx}-{cz}", planes.AsSpan(0, size * size * 4),
             tiles is null ? TextureWrap.ClampToEdge : TextureWrap.Repeat);
@@ -127,29 +127,26 @@ internal sealed partial class GraphicsGameScene
         {
             Splat = ChunkTexture($"splat-{cx}-{cz}", blend?.Data ?? TerrainGroundSplat.Weights(planes, size, lawn, grain), TextureWrap.ClampToEdge),
         };
-        layers.Layers.Add(new TerrainLayer { Name = "palette", BaseColor = palette, Roughness = GroundRoughness });
+        layers.Layers.Add(new TerrainLayer { Name = "palette", BaseColor = palette, Roughness = TerrainGroundSplat.Roughness });
         if (grain)
         {
             var stones = TileLayer(_groundGrain!, cx, cz, TerrainGroundSplat.GrainMetres);
             stones.Detail = true;
             stones.BaseColor!.TexCoord = 1; // Shifted with height by ChunkMesh.
-            stones.Color = new(3.13f); // 1.68, the grain tile's divisor, in linear light.
+            stones.Color = new(TerrainGroundSplat.GrainStrength);
             layers.Layers.Add(stones);
         }
         else layers.Layers.Add(TileLayer(tiles[0], cx, cz, TerrainGroundSplat.TileMetres));
         layers.Layers.Add(TileLayer(tiles[1], cx, cz, TerrainGroundSplat.StonyMetres));
         if (lawn)
         {
-            // The Babylon.js tint (.95, 1.12, .94), there applied to sRGB values, in linear light.
             var surface = TileLayer(tiles[2], cx, cz, TerrainGroundSplat.LawnMetres);
-            surface.Color = new(.893f, 1.283f, .873f);
+            surface.Color = TerrainGroundSplat.LawnTint;
             layers.Layers.Add(surface);
         }
         material.Terrain = layers;
         return material;
     }
-
-    private const float GroundRoughness = .92f;
 
     private static TextureReference ChunkTexture(string name, ReadOnlySpan<byte> pixels, TextureWrap wrap)
     {
@@ -177,7 +174,7 @@ internal sealed partial class GraphicsGameScene
             Transform = new TextureTransform(new Vector2((float)TerrainGroundSplat.Phase(cx, metres),
                 (float)TerrainGroundSplat.Phase(cz, metres)), 0, Vector2.One),
         },
-        Roughness = GroundRoughness,
+        Roughness = TerrainGroundSplat.Roughness,
         Scale = new Vector2((float)(TerrainSurface.Chunk / metres)),
     };
 

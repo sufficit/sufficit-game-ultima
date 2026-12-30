@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
 // Weights of the ground layers of a chunk, which the GPU blends per pixel: the chunk's palette colour (red), the grass
@@ -18,6 +20,18 @@ internal static class TerrainGroundSplat
 
     /// <summary>Metres one repeat of the stone grain on dug ground covers, as in the Babylon.js game.</summary>
     internal const double GrainMetres = .65;
+
+    /// <summary>How rough the ground is, from 0 (mirror) to 1.</summary>
+    internal const float Roughness = .92f;
+
+    /// <summary>What multiplies the stone grain back: 1.68, the divisor of <see cref="GrainTile"/>, in linear light.</summary>
+    internal const float GrainStrength = 3.13f;
+
+    /// <summary>
+    /// The tint over the lawn surface: that of the Babylon.js game (.95, 1.12, .94), there applied to sRGB values, in
+    /// linear light.
+    /// </summary>
+    internal static Vector3 LawnTint { get; } = new(.893f, 1.283f, .873f);
 
     /// <summary>
     /// How far the stone grain moves across a chunk (in chunk widths) at a height, as in the Babylon.js game, so a cut
