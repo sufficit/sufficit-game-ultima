@@ -47,15 +47,10 @@ internal sealed partial class GraphicsGameScene
         var pole = (float)settings[0];
         var rgb = (int)settings[1];
         var color = new Vector3(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
-        var transform = WorldPlacementTransform.Resolve(Number(p, "scale"), Number(p, "rot"), Parameter("scaleX"), Parameter("scaleY"),
-            Parameter("scaleZ"), double.NaN, double.NaN, Parameter("rotationY"), double.NaN);
-        double x = Number(p, "x"), z = Number(p, "z"), y = Number(p, "y");
-        var ground = double.IsFinite(y) && y != 0 ? y : GroundHeight(x, z);
+        var pose = WorldPlacementPose.Read(p, double.NaN, GroundHeight);
         var node = new Node("place-" + Text(p, "uid"))
         {
-            Translation = ToGraphics(x, ground - .02, z),
-            Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-transform[3]),
-            Scale = new((float)transform[0], (float)transform[1], (float)transform[2]),
+            Translation = pose.Translation, Rotation = pose.Rotation, Scale = pose.Scale,
         };
         node.AddChild(Part("lantern-base", GraphicsShapes.Cylinder(WorldLanternShape.BaseHeight, WorldLanternShape.BaseRadius,
             WorldLanternShape.BaseRadius, WorldLanternShape.Sides, _lanternMetal), WorldLanternShape.BaseCenter));
@@ -77,7 +72,7 @@ internal sealed partial class GraphicsGameScene
             Translation = new(0, glassCenter, 0),
             Light = new Light { Name = "garden-light", Kind = LightKind.Point, Color = color, Intensity = 0, Range = (float)WorldLampReceivers.Range },
         });
-        _lanterns.Add(new Lantern(settings.ToArray(), x, z, lit, unlit, light));
+        _lanterns.Add(new Lantern(settings.ToArray(), Number(p, "x"), Number(p, "z"), lit, unlit, light));
         return (node, WorldLanternShape.Create(pole));
     }
 

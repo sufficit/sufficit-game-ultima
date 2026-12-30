@@ -147,22 +147,13 @@ internal sealed partial class GraphicsGameScene
     // this mirrored scene that leaves a half turn under the placement's own yaw (see the plan, checkpoint 4).
     private Node Place(Scene source, double size, JsonElement p)
     {
-        var parameters = p.TryGetProperty("parameters", out var values) ? values : default;
-        double Parameter(string name) =>
-            parameters.ValueKind == JsonValueKind.Object && parameters.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number
-                ? v.GetDouble() : double.NaN;
         // The prototype is normalized as in the Babylon.js game (WorldAssetCanon): largest side = canonical size, base centred.
         var bounds = source.ComputeBounds();
         var canon = WorldAssetCanon.Normalize(size, bounds.Min.X, bounds.Min.Y, bounds.Min.Z, bounds.Max.X, bounds.Max.Y, bounds.Max.Z);
-        var transform = WorldPlacementTransform.Resolve(Number(p, "scale"), Number(p, "rot"), Parameter("scaleX"), Parameter("scaleY"),
-            Parameter("scaleZ"), Parameter("heightM"), Parameter("tintRgb"), Parameter("rotationY"), (bounds.Max.Y - bounds.Min.Y) * canon[0]);
-        double x = Number(p, "x"), z = Number(p, "z"), y = Number(p, "y");
-        var ground = double.IsFinite(y) && y != 0 ? y : GroundHeight(x, z);
+        var pose = WorldPlacementPose.Read(p, (bounds.Max.Y - bounds.Min.Y) * canon[0], GroundHeight);
         var node = new Node("place-" + Text(p, "uid"))
         {
-            Translation = ToGraphics(x, ground - .02, z),
-            Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-transform[3]),
-            Scale = new((float)transform[0], (float)transform[1], (float)transform[2]),
+            Translation = pose.Translation, Rotation = pose.Rotation, Scale = pose.Scale,
         };
         var turned = node.AddChild(new Node("handedness") { Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI) });
         var normalized = turned.AddChild(new Node("canon")
@@ -170,7 +161,7 @@ internal sealed partial class GraphicsGameScene
             Translation = new((float)canon[1], (float)canon[2], (float)canon[3]),
             Scale = new Vector3((float)canon[0]),
         });
-        foreach (var root in source.Nodes) normalized.AddChild(Clone(root, (int)transform[4]));
+        foreach (var root in source.Nodes) normalized.AddChild(Clone(root, pose.Tint));
         return node;
     }
 
