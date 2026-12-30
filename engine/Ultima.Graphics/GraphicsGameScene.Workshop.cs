@@ -38,13 +38,11 @@ internal sealed partial class GraphicsGameScene
 
     private bool ScatterWorkshopAsset(JsonElement args)
     {
-        if (args.GetArrayLength() < 1 || args[0].GetString() is not { } id ||
-            WorldWorkshopScatter.Plant(_library, id, args.GetArrayLength() > 1 ? args[1] : default, _world.Ground.Surface)
-                is not { } model) return false;
-        Scene.Add(new Node("scatter-" + id)
+        if (WorldWorkshopScatter.Plant(_library, args, _world.Ground.Surface) is not { } model) return false;
+        Scene.Add(new Node("scatter-" + model.Id)
         {
             Mesh = model.Mesh,
-            Instances = Scatter(model.Copies, id, model.IdPrefix, id, model.Shape, 0, foot: model.Foot),
+            Instances = Scatter(model.Copies, model.Id, model.IdPrefix, model.Id, model.Shape, 0, foot: model.Foot),
         });
         return true;
     }

@@ -12,6 +12,15 @@ internal sealed record WorldWorkshopScatter(string Id, Mesh Mesh, WorldScatterCo
     internal string IdPrefix => $"catalog:glb-{Id}:";
 
     /// <summary>
+    /// Plants the model a request names: a JSON array with its id and, optionally, the options below. Null when the
+    /// request has no id or the game did not receive the model.
+    /// </summary>
+    internal static WorldWorkshopScatter? Plant(WorldModelLibrary library, JsonElement request, TerrainSurface surface) =>
+        request.GetArrayLength() > 0 && request[0].GetString() is { } id
+            ? Plant(library, id, request.GetArrayLength() > 1 ? request[1] : default, surface)
+            : null;
+
+    /// <summary>
     /// Plants a registered model; null for any other. <paramref name="options"/> may give count, minScale, maxScale and
     /// sink; what it leaves out takes the game's limits for workshop items.
     /// </summary>

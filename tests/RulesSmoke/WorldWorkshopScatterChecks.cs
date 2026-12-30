@@ -33,6 +33,20 @@ internal static class WorldWorkshopScatterChecks
             WorldWorkshopScatter.Plant(library, id, raised.RootElement, surface) is { Foot: 0 } high &&
             Same(high.Copies, Expected(5, double.NaN, double.NaN, -2)));
 
+        check("A request without a model, or for one the game did not receive, scatters nothing",
+            Ask("[]") is null && Ask("[null]") is null && Ask("""["workshop.other"]""") is null);
+        check("A request that only names the model takes the game's limits",
+            Ask("""["workshop.tree"]""") is { Id: id } named && Same(named.Copies, Expected(double.NaN, double.NaN, double.NaN, double.NaN)));
+        check("A request passes its options on",
+            Ask("""["workshop.tree",{"count":5,"minScale":0.5,"maxScale":0.75,"sink":0.1}]""") is { } optioned &&
+            Same(optioned.Copies, Expected(5, .5, .75, .1)));
+
+        WorldWorkshopScatter? Ask(string request)
+        {
+            using var json = JsonDocument.Parse(request);
+            return WorldWorkshopScatter.Plant(library, json.RootElement, surface);
+        }
+
         WorldScatterCopies Expected(double count, double minScale, double maxScale, double sink) =>
             WorldScatterCopies.Plant("workshop", id, [count, minScale, maxScale, double.NaN, double.NaN, sink, double.NaN],
                 surface, WorldCast.Current.GuideX, WorldCast.Current.GuideZ);

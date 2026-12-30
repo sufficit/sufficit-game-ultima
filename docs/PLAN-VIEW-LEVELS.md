@@ -60,8 +60,8 @@ one room.
   `WorldGardenObjects.Place` [stands each one, solid from then on](activities/202612300151-placement-stand.md).
   `WorldWorkshopScatter` [plants the models received in the game](activities/202612300050-workshop-scatter.md).
   `WorldPlacementLoading` [loads the map's models and places them](activities/202612300208-placement-loading.md).
-  `WorldPlacementList` [keeps the list and tells when to place it again](activities/202612300226-placement-list.md). The
-  3D scene still decides when to scatter workshop models.
+  `WorldPlacementList` [keeps the list and tells when to place it again](activities/202612300226-placement-list.md).
+  `WorldWorkshopScatter` also [reads the request to scatter](activities/202612300233-workshop-request.md) a received model.
 
 ## Steps
 
