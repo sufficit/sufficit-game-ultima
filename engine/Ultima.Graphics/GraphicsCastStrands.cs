@@ -8,7 +8,7 @@ namespace Ultima.Terrain.Graphics;
 
 /// <summary>Rooted hair ribbons in the Innerscene bind space, with +Z toward the face and distances in metres.</summary>
 [SupportedOSPlatform("browser")]
-internal sealed partial class GraphicsCastStrands
+internal sealed class GraphicsCastStrands
 {
     internal const int Count = 100_000;
     private const int BatchSize = 10_000;
@@ -70,7 +70,7 @@ internal sealed partial class GraphicsCastStrands
     internal void Grow()
     {
         if (Built == Count) return;
-        Node.Mesh!.Primitives.Add(Ribbons(Built, BatchSize, _style, _seed));
+        Node.Mesh!.Primitives.Add(Ribbons(Built, BatchSize));
         Built += BatchSize;
     }
 
@@ -90,23 +90,18 @@ internal sealed partial class GraphicsCastStrands
         _material.RoughnessFactor = Math.Clamp(_roughness - .23f * shown, .12f, .96f);
     }
 
-    private static float Cube(float t) => t * t * t;
-    private static float Fourth(float t) => t * t * t * t;
-    private static double Fraction(double value) => value - Math.Floor(value);
-
-    private static float Random(uint key)
+    private MeshPrimitive Ribbons(int first, int count)
     {
-        key = unchecked((key ^ (key >> 16)) * 0x7feb352du);
-        key = unchecked((key ^ (key >> 15)) * 0x846ca68bu);
-        return (float)((key ^ (key >> 16)) / 4294967296d);
-    }
-
-    private static float Diameter(uint seed, int strand, float typical, float fringe)
-    {
-        var key = seed ^ unchecked((uint)(strand + 1) * 0x9e3779b1u);
-        var sample = Random(key) + Random(key ^ 0x85ebca6bu) - 1;
-        var center = typical * (1 - .06f * fringe);
-        var spread = Math.Min(.26f * typical, sample < 0 ? center - 25 : 125 - center);
-        return (center + sample * spread) * 1e-6f;
+        var hair = WorldHairRibbons.Build(_roots, _style, _seed, first, count, Phases);
+        var joints = new JointIndices[hair.Positions.Length];
+        var vertices = joints.Length / count;
+        for (var strand = 0; strand < count; strand++)
+        {
+            var (left, phase) = hair.Strands[strand];
+            Array.Fill(joints, new JointIndices(0, 1, left ? (ushort)3 : (ushort)2, (ushort)(FlutterJoint + phase)),
+                strand * vertices, vertices);
+        }
+        return new MeshPrimitive { Positions = hair.Positions, Normals = hair.Normals, Tangents = hair.Tangents,
+            Colors = hair.Colors, Indices = hair.Indices, Joints = joints, Weights = hair.Weights, Material = _material };
     }
 }

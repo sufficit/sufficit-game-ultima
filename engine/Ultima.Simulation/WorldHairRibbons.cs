@@ -1,11 +1,12 @@
 using System.Numerics;
-using Sufficit.Graphics;
 
-namespace Ultima.Terrain.Graphics;
+namespace Ultima.Terrain;
 
-internal sealed partial class GraphicsCastStrands
+/// <summary>Turns hair roots into thin ribbons in bind-pose metres, with +Z toward the face.</summary>
+internal static class WorldHairRibbons
 {
-    private MeshPrimitive Ribbons(int first, int count, WorldCastStyle style, uint seed)
+    /// <summary>Builds the strands from <paramref name="first"/> on; the same strand is the same in any batch.</summary>
+    internal static WorldHairRibbonMesh Build(WorldHairRoots roots, WorldCastStyle style, uint seed, int first, int count, int phases)
     {
         var (steps, reach, amplitude, turns, lift, cluster) = style.HairPattern switch
         {
@@ -25,7 +26,7 @@ internal sealed partial class GraphicsCastStrands
         var normals = new Vector3[positions.Length];
         var tangents = coily ? new Vector4[positions.Length] : null;
         var colors = new Vector4[positions.Length];
-        var joints = new JointIndices[positions.Length];
+        var strands = new (bool Left, int Phase)[count];
         var weights = new Vector4[positions.Length];
         var indices = new uint[count * (steps * 6 - 3)];
         Span<Vector3> points = stackalloc Vector3[steps + 1];
@@ -33,7 +34,7 @@ internal sealed partial class GraphicsCastStrands
         var written = 0;
         for (var i = first; i < first + count; i++)
         {
-            var (root, rootNormal) = _roots.At(i);
+            var (root, rootNormal) = roots.At(i);
             var (angle, elevation) = WorldHairRoots.Coordinates(root);
             var front = Math.Max(0, MathF.Cos(angle));
             var variation = (float)Fraction((i + .5) * .754877666);
@@ -92,8 +93,7 @@ internal sealed partial class GraphicsCastStrands
 
             var flexibility = Math.Clamp(arclength / .12f * MathF.Pow(.000075f / diameter, 1.3f), .08f, 1.35f);
             var flow = MathF.Sin(angle);
-            var flutter = (ushort)(FlutterJoint + ((int)MathF.Round(variation * Phases) % Phases));
-            var palette = new JointIndices(0, 1, flow >= 0 ? (ushort)2 : (ushort)3, flutter);
+            strands[i - first] = (flow < 0, (int)MathF.Round(variation * phases) % phases);
             for (var step = 0; step <= steps; step++)
             {
                 var t = stations[step];
@@ -127,7 +127,6 @@ internal sealed partial class GraphicsCastStrands
                     normals[at] = normal;
                     if (tangents is not null) tangents[at] = new Vector4(tangent, 1);
                     colors[at] = new Vector4(shade, shade, shade, 1);
-                    joints[at] = palette;
                     weights[at] = new Vector4(1 - w.X - w.Y - w.Z, w.X, w.Y, w.Z);
                 }
                 if (tip) continue;
@@ -137,8 +136,7 @@ internal sealed partial class GraphicsCastStrands
                 indices[written++] = a + 1; indices[written++] = a + 2; indices[written++] = a + 3;
             }
         }
-        return new MeshPrimitive { Positions = positions, Normals = normals, Tangents = tangents, Colors = colors,
-            Indices = indices, Joints = joints, Weights = weights, Material = _material };
+        return new(positions, normals, tangents, colors, weights, indices, strands);
     }
 
     private static Vector3 Guide(float angle, float spread, float layer, bool bob)
@@ -151,5 +149,25 @@ internal sealed partial class GraphicsCastStrands
         return WorldHairRoots.Center + new Vector3(side * r * (.081f + layer),
             y * (.093f + layer) - hang * (bob ? .021f + .094f * (1 - Cube(front)) : .021f),
             forward * r * (.096f + layer + .027f * front));
+    }
+
+    private static float Cube(float t) => t * t * t;
+    private static float Fourth(float t) => t * t * t * t;
+    private static double Fraction(double value) => value - Math.Floor(value);
+
+    private static float Random(uint key)
+    {
+        key = unchecked((key ^ (key >> 16)) * 0x7feb352du);
+        key = unchecked((key ^ (key >> 15)) * 0x846ca68bu);
+        return (float)((key ^ (key >> 16)) / 4294967296d);
+    }
+
+    private static float Diameter(uint seed, int strand, float typical, float fringe)
+    {
+        var key = seed ^ unchecked((uint)(strand + 1) * 0x9e3779b1u);
+        var sample = Random(key) + Random(key ^ 0x85ebca6bu) - 1;
+        var center = typical * (1 - .06f * fringe);
+        var spread = Math.Min(.26f * typical, sample < 0 ? center - 25 : 125 - center);
+        return (center + sample * spread) * 1e-6f;
     }
 }
