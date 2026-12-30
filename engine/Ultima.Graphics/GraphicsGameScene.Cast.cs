@@ -68,19 +68,16 @@ internal sealed partial class GraphicsGameScene
     {
         var task = WorldCastTask.Read(entry);
         member.Since = task.Since;
-        var caption = task.Caption;
-        var badge = entry.TryGetProperty("profile", out var profile) && profile.ValueKind == JsonValueKind.Object
-            ? Text(profile, "badge") : null;
-        if (badge?.Length > 65_536) badge = null;
-        if (member.Name == name && member.Caption == caption && member.Badge == badge) return;
+        var shown = WorldCastLabel.Read(name, task, entry);
+        if (member.Shown == shown) return;
 
-        (member.Name, member.Caption, member.Badge) = (name, caption, badge);
-        SetLabel(node, name.Length == 0 ? "NPC" : name);
+        member.Shown = shown;
+        SetLabel(node, shown.Title);
         var label = _labels[node];
         // The task is a line of its own, drawn with the next frame: it belongs to the desk, the name to the body.
         (member.Task, member.State) = (task.Title, task.State);
         RemoveCastTask(member);
-        var portrait = CastPortrait(badge);
+        var portrait = CastPortrait(shown.Badge);
         member.Portrait = portrait is not null;
         if (portrait is not null)
         {
@@ -125,7 +122,7 @@ internal sealed partial class GraphicsGameScene
             if (json.Length > 1) json.Append(',');
             var p = node.Translation;
             json.Append(FormattableString.Invariant($"{{\"id\":\"{JsonEncodedText.Encode(key[CastPrefix.Length..])}\",\"x\":{p.X},\"z\":{-p.Z},\"yaw\":{-2 * Math.Atan2(node.Rotation.Y, node.Rotation.W)}"));
-            json.Append(",\"caption\":\"").Append(JsonEncodedText.Encode(member.Caption ?? "")).Append('"')
+            json.Append(",\"caption\":\"").Append(JsonEncodedText.Encode(member.Shown?.Caption ?? "")).Append('"')
                 .Append(",\"age\":\"").Append(WorldCastAge.Text(member.Age)).Append('"')
                 .Append(",\"atDesk\":").Append(member.Desk is not null ? "true" : "false")
                 .Append(",\"rigged\":").Append(_rigs.ContainsKey(node) ? "true" : "false")

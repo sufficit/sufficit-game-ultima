@@ -8,7 +8,7 @@ internal sealed partial class GraphicsGameScene
 {
     private sealed class CastMember
     {
-        internal string? Name, Caption, Badge;
+        internal WorldCastLabel? Shown;
         internal string Task = "", State = "idle";
         internal DateTimeOffset? Since;
         internal int Age = -1;

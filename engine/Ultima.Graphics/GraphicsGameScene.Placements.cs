@@ -115,9 +115,6 @@ internal sealed partial class GraphicsGameScene
     private Task DressModelAsync(string id, Scene source) =>
         id == ShrubAsset ? DressShrubAsync(source) : Task.CompletedTask;
 
-    private static string? Text(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-
     private static double Number(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : double.NaN;
 }
