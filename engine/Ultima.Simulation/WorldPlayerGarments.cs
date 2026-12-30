@@ -21,6 +21,15 @@ internal static class WorldPlayerGarments
     /// <summary>Whether the outfit's scarf is worn: the hoodie replaces it.</summary>
     internal static bool HasScarf(string variant, int[] outfit) => outfit[3] != 0 && !HasHood(variant);
 
+    /// <summary>
+    /// The scale of the scarf's loose end, .20 m long: it shortens when the chest is close to the floor, as when lying
+    /// down. Heights are in metres; full is the scale of the standing body.
+    /// </summary>
+    internal static double ScarfLength(double chest, double support, double full) => Math.Clamp((chest - support) / .20, .05, full);
+
+    /// <summary>The forward pitch of the loose end, in radians: it never swings into the chest.</summary>
+    internal static double ScarfPitch(double angle) => Math.Max(.06, angle);
+
     /// <summary>The index of the complexion nearest a skin colour, with channels from 0 to 1.</summary>
     internal static int Complexion(double red, double green, double blue)
     {

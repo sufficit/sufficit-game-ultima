@@ -38,11 +38,9 @@ internal sealed class GraphicsPlayerScarf
     {
         var point = Relative(_anchor, _actor).Translation;
         _hinge.Translation = point;
-        // The loose end shortens when the chest is close to the floor, as when lying down.
-        var length = (float)Math.Clamp((point.Y + rootY - support) / .20, .05, _visual.Scale.Y);
-        _hinge.Scale = new(length);
+        _hinge.Scale = new((float)WorldPlayerGarments.ScarfLength(point.Y + rootY, support, _visual.Scale.Y));
         // Engine pitch, mirrored on Z for the renderer, so a positive angle swings the end forward.
-        _hinge.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -(float)Math.Max(.06, angle));
+        _hinge.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -(float)WorldPlayerGarments.ScarfPitch(angle));
     }
 
     // Places a node under the chest bone so it sits where the file-space matrix puts it in the bind pose.

@@ -11,6 +11,11 @@ internal static class WorldPlayerGarmentsChecks
             WorldPlayerGarments.Variant("\"cape\"") == "shirt" && WorldPlayerGarments.Variant("") == "shirt" && WorldPlayerGarments.Variant("null") == "shirt");
         check("Only the hoodie has a hood",
             WorldPlayerGarments.HasHood("hoodie") && !WorldPlayerGarments.HasHood("shirt") && !WorldPlayerGarments.HasHood("long-sleeve"));
+        check("The scarf's loose end shortens near the floor and never swings into the chest",
+            WorldPlayerGarments.ScarfLength(3.4, 2, .98) == .98 &&
+            Math.Abs(WorldPlayerGarments.ScarfLength(2.1, 2, .98) - .5) < 1e-9 &&
+            WorldPlayerGarments.ScarfLength(1.9, 2, .98) == .05 &&
+            WorldPlayerGarments.ScarfPitch(-.15) == .06 && WorldPlayerGarments.ScarfPitch(.4) == .4);
         check("The hoodie replaces the scarf of an outfit",
             WorldPlayerGarments.HasScarf("shirt", [0, 0, 0, 1]) && !WorldPlayerGarments.HasScarf("hoodie", [0, 0, 0, 1]) && !WorldPlayerGarments.HasScarf("shirt", [0, 0, 0, 0]));
         var own = true;
