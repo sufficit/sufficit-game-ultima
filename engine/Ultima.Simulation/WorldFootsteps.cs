@@ -11,7 +11,7 @@ internal sealed class WorldFootsteps(Random? random = null)
     internal const double DefaultIntensity = .42, DefaultSpread = .38, DefaultVariation = .65;
     private double _intensity = DefaultIntensity, _spread = DefaultSpread, _variation = DefaultVariation;
 
-    // Settings already clamped by the browser controls (dustSettings).
+    // Settings already clamped by WorldDustSettings or by the browser controls.
     internal void ConfigureDust(double intensity, double spread, double variation) =>
         (_intensity, _spread, _variation) = (intensity, spread, variation);
 

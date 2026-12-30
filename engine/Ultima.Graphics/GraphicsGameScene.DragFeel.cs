@@ -22,7 +22,7 @@ internal sealed partial class GraphicsGameScene
 
     private void RaiseDragDust(PlayerDrag drag, WorldDrag.Point direction, bool burst)
     {
-        if (_dustIntensity <= 0) return;
+        if (_dustSettings.Intensity <= 0) return;
         var ground = _world.Ground;
         _dust!.Kick(_dragDust.Raise(drag, direction, burst, 1 - Math.Max(_light[WorldLighting.Rain], Scene.Weather.Wetness),
             WorldWind.At(drag.X, drag.Z, WorldNowMs / 1000, _light[WorldLighting.Wind]),
