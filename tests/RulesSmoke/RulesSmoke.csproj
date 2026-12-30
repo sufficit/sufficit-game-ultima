@@ -27,7 +27,6 @@
     <Compile Include="../../engine/Ultima.Graphics/GraphicsGrassPress.cs" Link="Graphics/GraphicsGrassPress.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsShrubContact.cs" Link="Graphics/GraphicsShrubContact.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsGrassTile.cs" Link="Graphics/GraphicsGrassTile.cs" />
-    <Compile Include="../../engine/Ultima.Graphics/GraphicsStandIn.cs" Link="Graphics/GraphicsStandIn.cs" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsCharacterRig*.cs" Link="Graphics/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsCast*.cs" Link="Graphics/%(Filename)%(Extension)" />
     <Compile Include="../../engine/Ultima.Graphics/GraphicsPlayer*.cs" Link="Graphics/%(Filename)%(Extension)" />

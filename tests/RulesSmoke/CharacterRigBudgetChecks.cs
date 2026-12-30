@@ -17,7 +17,7 @@ internal static class CharacterRigBudgetChecks
         var world = BrowserExports.World.Ground;
         var packet = player.ConfigureProfile("null", world.Surface);
         player.UseNaturalGait();
-        var descriptor = GraphicsStandIn.Villager(packet.Body).Build(ModelParams.Default);
+        var descriptor = WorldStandIn.Villager(packet.Body).Build(ModelParams.Default);
         var materials = descriptor.Materials.ToDictionary(m => m.Id, GraphicsModelBuilder.Material, StringComparer.Ordinal);
         var model = new GraphicsCharacterModel(descriptor, materials, new Material());
         var rig = new GraphicsCharacterRig("player", model, packet.Body, packet.Anatomy);

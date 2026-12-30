@@ -17,11 +17,11 @@ internal sealed partial class GraphicsGameScene
     private double PlayerRenderedHeight => PlayerHeightOnGround + _sim.JumpHeight;
 
     // A stand-in humanoid stands for the player from the first frame, on the player's own measurements and in the
-    // villager's colours (GraphicsStandIn); the verified villager package gives it a new body when it arrives
+    // villager's colours (WorldStandIn); the verified villager package gives it a new body when it arrives
     // (GraphicsGameScene.Characters).
     private void AddPlayer(Scene scene)
     {
-        var rig = new GraphicsCharacterRig(PlayerName, StandInModel(GraphicsStandIn.Villager(_packet.Body)), _packet.Body, _packet.Anatomy);
+        var rig = new GraphicsCharacterRig(PlayerName, StandInModel(WorldStandIn.Villager(_packet.Body)), _packet.Body, _packet.Anatomy);
         _rigs[rig.Root] = rig;
         _player = scene.Add(rig.Root);
         PlacePlayer();
