@@ -6,6 +6,9 @@ namespace Ultima.Terrain;
 /// <summary>A finished cell of the server's map and what was built on it. It uses no renderer type.</summary>
 internal sealed record WorldMapTile(long X, long Z, string Type)
 {
+    /// <summary>How far above the ground the cell's mark lies, in metres, so that the ground never covers it.</summary>
+    internal const double Lift = .05;
+
     /// <summary>Reads the whole list, {"cx,cz": {type}}, in its order. Cells without a valid place or type are left out.</summary>
     internal static List<WorldMapTile> ReadAll(string json)
     {

@@ -10,8 +10,6 @@ internal sealed partial class GraphicsGameScene
     // The server map's marks, as the Babylon.js game draws them: a coloured disc on each finished cell, and an amber
     // ring with the owner and the progress over each running job. Neither blocks the player nor takes a click.
     private const float MapTileRadius = 1.9f, MapTileThickness = .01f, MapJobLabelTall = .4f;
-    private const double MapTileLift = .05, MapJobLift = .3, MapJobLabelLift = 1.5;
-    private const int MapOwnerLimit = 16;
     private readonly Dictionary<(long X, long Z), Node> _mapTiles = [];
     private readonly Dictionary<string, GraphicsMapJob> _mapJobs = new(StringComparer.Ordinal);
     private readonly WorldMarkList<(long X, long Z), WorldMapTile> _mapTileList = new(tile => (tile.X, tile.Z));
@@ -40,7 +38,7 @@ internal sealed partial class GraphicsGameScene
                 };
             }
             var disc = GraphicsShapes.SmoothCylinder(MapTileThickness, MapTileRadius, MapTileRadius, 24, material);
-            _mapTiles[key] = Scene.Add(new Node("map-tile") { Mesh = MeshBuilder.ToMesh("map-tile", disc), Translation = MapPoint(cx, cz, MapTileLift) });
+            _mapTiles[key] = Scene.Add(new Node("map-tile") { Mesh = MeshBuilder.ToMesh("map-tile", disc), Translation = MapPoint(cx, cz, WorldMapTile.Lift) });
         }
         foreach (var key in gone)
         {
@@ -55,7 +53,7 @@ internal sealed partial class GraphicsGameScene
         var (changed, gone) = _mapJobList.Update(WorldMapJob.ReadAll(json));
         foreach (var (id, cx, cz, owner, percent) in changed)
         {
-            var text = WorldMapJob.Line(GraphicsLabelFont.Plain(owner, MapOwnerLimit).Trim(), percent);
+            var text = WorldMapJob.Line(GraphicsLabelFont.Plain(owner, WorldMapJob.OwnerLimit).Trim(), percent);
             if (_mapJobs.TryGetValue(id, out var job))
             {
                 if (job.Text != text)
@@ -84,7 +82,7 @@ internal sealed partial class GraphicsGameScene
     // After the ground changed: every mark goes back to its height above it.
     private void SettleMapMarks()
     {
-        foreach (var (key, tile) in _mapTiles) tile.Translation = MapPoint(key.X, key.Z, MapTileLift);
+        foreach (var (key, tile) in _mapTiles) tile.Translation = MapPoint(key.X, key.Z, WorldMapTile.Lift);
         foreach (var job in _mapJobs.Values) PlaceMapJob(job);
     }
 
@@ -102,8 +100,8 @@ internal sealed partial class GraphicsGameScene
 
     private void PlaceMapJob(GraphicsMapJob job)
     {
-        job.Ring.Translation = MapPoint(job.X, job.Z, MapJobLift);
-        job.Label.Translation = MapPoint(job.X, job.Z, MapJobLabelLift);
+        job.Ring.Translation = MapPoint(job.X, job.Z, WorldMapJob.RingLift);
+        job.Label.Translation = MapPoint(job.X, job.Z, WorldMapJob.LineLift);
     }
 
     private Vector3 MapPoint(long cx, long cz, double lift)

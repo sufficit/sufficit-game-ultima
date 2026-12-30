@@ -5,6 +5,12 @@ namespace Ultima.Terrain;
 /// <summary>A running job of the server's map: its cell, its owner and how much is done, from 0 to 100. It uses no renderer type.</summary>
 internal sealed record WorldMapJob(string Id, long X, long Z, string Owner, int Percent)
 {
+    /// <summary>How far above the ground the job's ring and its line are, in metres: the line reads clear of the ring.</summary>
+    internal const double RingLift = .3, LineLift = 1.5;
+
+    /// <summary>The most characters of the owner's name that the line shows.</summary>
+    internal const int OwnerLimit = 16;
+
     /// <summary>Reads the whole list, [{id, cx, cz, ownerName, progress}], in its order. Jobs without an id or a cell are left out.</summary>
     internal static List<WorldMapJob> ReadAll(string json)
     {

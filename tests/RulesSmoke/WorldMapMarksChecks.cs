@@ -22,5 +22,7 @@ internal static class WorldMapMarksChecks
         check("Progress stays from 0 to 100, and a job without an owner or progress says so",
             jobs[1].Percent == 100 && jobs[2].Percent == 0 && jobs[3] is { Owner: "?", Percent: 0 });
         check("A job list that is not an array marks nothing", WorldMapJob.ReadAll("{}").Count == 0);
+        double[] lifts = [WorldMapTile.Lift, WorldMapJob.RingLift, WorldMapJob.LineLift];
+        check("A cell's mark lies 5 cm above the ground, a job's ring 30 cm and its line 1.5 m", lifts.SequenceEqual([.05, .3, 1.5]));
     }
 }
