@@ -13,8 +13,6 @@ namespace Ultima.Terrain.Graphics;
 /// </summary>
 internal sealed class GraphicsCrowd
 {
-    internal const float CoarseFrom = 24, DrawDistance = 75;
-
     internal GraphicsCrowd(ModelDescriptor descriptor, int count)
     {
         var walk = descriptor.CrowdWalk is { Version: 1 } clip ? clip
@@ -23,24 +21,15 @@ internal sealed class GraphicsCrowd
         var colors = descriptor.Materials.ToDictionary(m => m.Id, m => new Vector4((float)m.Color[0], (float)m.Color[1], (float)m.Color[2], 1), StringComparer.Ordinal);
         var fine = Merge("crowd-high-" + descriptor.Id, descriptor.Groups, colors, material, false);
         var coarse = Merge("crowd-low-" + descriptor.Id,
-            descriptor.Groups.Where(group => group.Id != "eyes" && !group.Id.StartsWith("hand-", StringComparison.Ordinal)), colors, material, true);
+            descriptor.Groups.Where(group => WorldCrowdBody.ShowsCoarse(group.Id)), colors, material, true);
         var (skin, animation) = Walk(walk);
         Crowd = new SkinnedCrowd(new Node("crowd-template") { Mesh = fine, Skin = skin }, count, [animation], "crowd-" + descriptor.Id);
-        Crowd.AddLevel(coarse, CoarseFrom);
+        Crowd.AddLevel(coarse, WorldCrowdBody.CoarseFrom);
         Crowd.ShadowMesh = coarse;
-        foreach (var level in Crowd.Levels) level.Node.Instances!.DrawDistance = DrawDistance;
+        foreach (var level in Crowd.Levels) level.Node.Instances!.DrawDistance = WorldCrowdBody.DrawDistance;
     }
 
     internal SkinnedCrowd Crowd { get; }
-
-    /// <summary>The joint a vertex follows: trunk, left leg, right leg, left arm or right arm.</summary>
-    internal static ushort Joint(string group, float x) => group switch
-    {
-        "legs" or "shoes" => (ushort)(x < 0 ? 1 : 2),
-        "arm-left" or "hand-left" => 3,
-        "arm-right" or "hand-right" => 4,
-        _ => 0,
-    };
 
     private static Mesh Merge(string name, IEnumerable<PartGroup> groups, Dictionary<string, Vector4> colors, Material material, bool coarse)
     {
@@ -56,7 +45,7 @@ internal sealed class GraphicsCrowd
                 positions.Add(part.Positions[i]);
                 normals.Add(part.Normals![i]);
                 tints.Add(part.Colors is { } own ? own[i] * tint : tint);
-                joints.Add(new JointIndices(Joint(group.Id, part.Positions[i].X), 0, 0, 0));
+                joints.Add(new JointIndices((ushort)WorldCrowdBody.Limb(group.Id, part.Positions[i].X), 0, 0, 0));
             }
             foreach (var index in part.Indices!) indices.Add(start + index);
         }

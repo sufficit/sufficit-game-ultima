@@ -135,6 +135,7 @@ one room.
   `WorldDepositShape` [says how the water and deposits of a dig look](activities/202612301029-deposit-shape.md).
   `CameraShake` [gives the shake in world axes](activities/202612301038-shake-shift.md).
   `WorldFramePace` [limits the step of a frame](activities/202612301043-frame-step.md).
+  `WorldCrowdBody` [says what a crowd walker shows and which limb carries it](activities/202612301053-crowd-body.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)
