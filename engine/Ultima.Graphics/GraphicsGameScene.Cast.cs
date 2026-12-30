@@ -67,12 +67,9 @@ internal sealed partial class GraphicsGameScene
 
     private void UpdateCastLabel(Node node, CastMember member, string name, JsonElement entry)
     {
-        var state = WorldCastRoster.Line(entry, "state", 16);
-        if (state.Length == 0) state = "idle";
-        var task = entry.TryGetProperty("task", out var details) && details.ValueKind == JsonValueKind.Object
-            ? WorldCastRoster.Line(details, "title", 40) : "";
-        member.Since = GraphicsCastAge.Since(details);
-        var caption = state + "|" + task;
+        var task = WorldCastTask.Read(entry);
+        member.Since = task.Since;
+        var caption = task.Caption;
         var badge = entry.TryGetProperty("profile", out var profile) && profile.ValueKind == JsonValueKind.Object
             ? Text(profile, "badge") : null;
         if (badge?.Length > 65_536) badge = null;
@@ -82,7 +79,7 @@ internal sealed partial class GraphicsGameScene
         SetLabel(node, name.Length == 0 ? "NPC" : name);
         var label = _labels[node];
         // The task is a line of its own, drawn with the next frame: it belongs to the desk, the name to the body.
-        (member.Task, member.State) = (task, state);
+        (member.Task, member.State) = (task.Title, task.State);
         RemoveCastTask(member);
         var portrait = CastPortrait(badge);
         member.Portrait = portrait is not null;
@@ -155,7 +152,7 @@ internal sealed partial class GraphicsGameScene
             var p = node.Translation;
             json.Append(FormattableString.Invariant($"{{\"id\":\"{JsonEncodedText.Encode(key[CastPrefix.Length..])}\",\"x\":{p.X},\"z\":{-p.Z},\"yaw\":{-2 * Math.Atan2(node.Rotation.Y, node.Rotation.W)}"));
             json.Append(",\"caption\":\"").Append(JsonEncodedText.Encode(member.Caption ?? "")).Append('"')
-                .Append(",\"age\":\"").Append(GraphicsCastAge.Text(member.Age)).Append('"')
+                .Append(",\"age\":\"").Append(WorldCastAge.Text(member.Age)).Append('"')
                 .Append(",\"atDesk\":").Append(member.Desk is not null ? "true" : "false")
                 .Append(",\"rigged\":").Append(_rigs.ContainsKey(node) ? "true" : "false")
                 .Append(",\"seated\":").Append(member.Pose.Drop > 0 ? "true" : "false")

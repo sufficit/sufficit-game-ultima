@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace Ultima.Terrain.Graphics;
+namespace Ultima.Terrain;
 
 /// <summary>How long a scene character has been on its task, in the largest unit that still tells something.</summary>
-internal static class GraphicsCastAge
+internal static class WorldCastAge
 {
     /// <summary>When the task started, from an ISO 8601 text or Unix milliseconds; null when absent or not a time.</summary>
     internal static DateTimeOffset? Since(JsonElement task)

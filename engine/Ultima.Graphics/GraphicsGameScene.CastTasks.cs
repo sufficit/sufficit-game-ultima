@@ -11,9 +11,7 @@ internal sealed partial class GraphicsGameScene
     private void DrawCastTask(CastMember member)
     {
         RemoveCastTask(member);
-        var age = GraphicsCastAge.Text(member.Age);
-        var text = GraphicsLabelFont.Plain(member.Task, 32).Trim();
-        text = age.Length == 0 ? text : text.Length == 0 ? age : text + " - " + age;
+        var text = WorldCastTask.Line(GraphicsLabelFont.Plain(member.Task, 32).Trim(), member.Age);
         member.Line = Scene.Add(Label(text.PadRight(1), tall: .16f, stateTone: CastTone(member.State)));
     }
 
@@ -32,7 +30,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var (serial, member) in _castMembers)
         {
             if (!_remoteNodes.TryGetValue(serial, out var body)) continue;
-            var age = GraphicsCastAge.Shown(GraphicsCastAge.Minutes(member.Since, now));
+            var age = WorldCastAge.Shown(WorldCastAge.Minutes(member.Since, now));
             if (member.Line is null || age != member.Age)
             {
                 member.Age = age;

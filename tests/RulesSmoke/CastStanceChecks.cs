@@ -60,7 +60,7 @@ internal static class CastStanceChecks
         string Age(string json)
         {
             using var task = JsonDocument.Parse(json);
-            return GraphicsCastAge.Text(GraphicsCastAge.Shown(GraphicsCastAge.Minutes(GraphicsCastAge.Since(task.RootElement), now)));
+            return WorldCastAge.Text(WorldCastAge.Shown(WorldCastAge.Minutes(WorldCastAge.Since(task.RootElement), now)));
         }
 
         check("A task tells how long it has been open", Age("{\"since\":\"2026-12-25T11:48:00Z\"}") == "12 min" &&
