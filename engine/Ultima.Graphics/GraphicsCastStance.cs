@@ -6,7 +6,7 @@ namespace Ultima.Terrain.Graphics;
 /// raises the arm forward, <c>Open</c> moves an arm away from the body and <c>Turn</c> brings a forearm inwards.
 /// </summary>
 internal readonly record struct GraphicsCastStance(string Name, double Torso, double Head,
-    GraphicsCastStance.Arm Left, GraphicsCastStance.Arm Right, bool FacesOut = false)
+    GraphicsCastStance.Arm Left, GraphicsCastStance.Arm Right)
 {
     internal readonly record struct Arm(double Pitch, double Open, double Elbow, double Turn);
 
@@ -22,11 +22,7 @@ internal readonly record struct GraphicsCastStance(string Name, double Torso, do
         "queued" => new("folded-arms", 0, 0, Folded, Folded),
         "paused" => new("hands-on-hips", -.03, 0, OnHip, OnHip),
         "failed" => new("slumped", .24, .42, Limp, Limp),
-        "away" => new("facing-out", 0, 0, default, default, FacesOut: true),
+        "away" => new("facing-out", 0, 0, default, default),
         _ => new("idle", 0, 0, default, default),
     };
-
-    /// <summary>The next weight of the stance, from 0 (idle) to 1, reached in about a third of a second.</summary>
-    internal static double Ease(double weight, bool settled, double delta) =>
-        Math.Clamp(weight + (settled ? 3 : -3) * Math.Max(0, delta), 0, 1);
 }

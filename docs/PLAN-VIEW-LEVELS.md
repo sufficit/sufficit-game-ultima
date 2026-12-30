@@ -66,6 +66,7 @@ one room.
   `PlayerSession.Collect` [decides what a collection click does](activities/202612300255-player-collect.md).
   `WorldCastPlaces` [chooses where each character of a scene stands](activities/202612300304-cast-places.md).
   `PlayerSession.JoinRemote` [lists the other players](activities/202612300326-remote-players.md) and tells where they wait.
+  `WorldCastPose` [decides who sits or shows a state](activities/202612300334-cast-pose.md) in a scene.
 
 ## Steps
 

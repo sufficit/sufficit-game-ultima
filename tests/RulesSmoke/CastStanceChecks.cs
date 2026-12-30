@@ -40,18 +40,17 @@ internal static class CastStanceChecks
         check("A paused character lifts both hands to the hips", Math.Abs(hips.Left.Y - idle.Left.Y) > .05f && Math.Abs(hips.Left.Y - hips.Right.Y) < .001f);
         var slumped = Stand("failed");
         check("A failed character lowers its head", slumped.Head.Y < idle.Head.Y - .02f && slumped.Head.Z < idle.Head.Z - .1f);
-        check("An away character turns its back to the desk", GraphicsCastStance.For("away").FacesOut && !GraphicsCastStance.For("waiting").FacesOut);
         var rested = Stand("queued", 0);
         check("A stance without weight is the idle pose", Vector3.Distance(rested.Left, idle.Left) < .001f && Vector3.Distance(rested.Head, idle.Head) < .001f);
-        check("A stance eases in and out and stays between 0 and 1", GraphicsCastStance.Ease(0, true, .1) is > .2 and < .4 &&
-            GraphicsCastStance.Ease(.9, true, 1) == 1 && GraphicsCastStance.Ease(.1, false, 1) == 0);
+        check("A stance eases in and out and stays between 0 and 1", WorldCastPose.Ease(0, true, .1) is > .2 and < .4 &&
+            WorldCastPose.Ease(.9, true, 1) == 1 && WorldCastPose.Ease(.1, false, 1) == 0);
 
         Ages(check);
 
         var stance = GraphicsCastStance.For("waiting");
         for (var i = 0; i < 240; i++) rig.StandCast(stance, 1);
         var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 600; i++) rig.StandCast(GraphicsCastStance.For("waiting"), GraphicsCastStance.Ease(.5, true, .001));
+        for (var i = 0; i < 600; i++) rig.StandCast(GraphicsCastStance.For("waiting"), WorldCastPose.Ease(.5, true, .001));
         check("Ten seconds of a stance reserve no memory", GC.GetAllocatedBytesForCurrentThread() == before);
     }
 

@@ -52,11 +52,7 @@ internal sealed partial class GraphicsGameScene
             var (serial, node) = _remotes[key];
             serials[i] = serial;
             if (!_castMembers.TryGetValue(serial, out var member)) _castMembers.Add(serial, member = new CastMember());
-            var seat = seats[i];
-            member.Seat = seat.Slide == 0 ? null : seat;
-            member.NextStance = GraphicsCastStance.For(WorldCastPlaces.Alone(entries[i], i, host) ? entries[i].State : null);
-            if (member.NextStance.FacesOut && seat.Slide == 0) seat = seat with { Yaw = seat.Yaw + Math.PI };
-            (member.StanceX, member.StanceZ, member.StanceYaw) = (seat.X, seat.Z, seat.Yaw);
+            var seat = member.Pose.Settle(seats[i], WorldCastPlaces.Alone(entries[i], i, host) ? entries[i].State : null);
             (homes[i * 3], homes[i * 3 + 1], homes[i * 3 + 2]) = (seat.X, seat.Z, seat.Yaw);
             member.Style = GraphicsCastStyle.Read(entry, RemoteName(key));
             UpdateCastLabel(node, member, name, entry);
@@ -172,18 +168,11 @@ internal sealed partial class GraphicsGameScene
     private void PoseCast(int serial, GraphicsCharacterRig rig, double x, double z, double yaw, double delta)
     {
         if (!_castMembers.TryGetValue(serial, out var member)) return;
-        var slide = member.Seat is { } seat && double.Hypot(x - seat.X, z - seat.Z) < .12 && Math.Cos(yaw - seat.Yaw) > .98
-            ? seat.Slide : 0;
-        var drop = slide == 0 ? 0 : slide < 0 ? .12f : .23f;
-        if (drop != 0 || member.Drop != 0) rig.SeatCast(slide, drop);
-        member.Drop = drop;
-        // A new stance starts from the idle pose, after the previous one has eased out.
-        if (member.StanceWeight == 0) member.Stance = member.NextStance;
-        var settled = member.Stance == member.NextStance && double.Hypot(x - member.StanceX, z - member.StanceZ) < .12 && Math.Cos(yaw - member.StanceYaw) > .98;
-        var weight = slide != 0 ? 0 : GraphicsCastStance.Ease(member.StanceWeight, settled, delta);
-        if (slide == 0 && (weight != 0 || member.StanceWeight != 0)) rig.StandCast(member.Stance, weight);
-        member.StanceWeight = weight;
-        PoseCastSkin(member, rig, slide, drop);
+        var pose = member.Pose;
+        var (seat, stance) = pose.Advance(x, z, yaw, delta);
+        if (seat) rig.SeatCast(pose.Slide, pose.Drop);
+        if (stance) rig.StandCast(GraphicsCastStance.For(pose.State), pose.Weight);
+        PoseCastSkin(member, rig, pose.Slide, pose.Drop);
         if (member.Skin is { } skin)
         {
             member.Sheltered = _interior?.Boxes.Any(box => box.Y - box.Height / 2 > rig.Root.Translation.Y + 1.78 &&
@@ -193,7 +182,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     private float CastLabelDrop(Node body) => body.Name is { } name && name.StartsWith("remote-" + CastPrefix, StringComparison.Ordinal) &&
-        _remotes.TryGetValue(name[7..], out var remote) && _castMembers.TryGetValue(remote.Serial, out var member) ? member.Drop : 0;
+        _remotes.TryGetValue(name[7..], out var remote) && _castMembers.TryGetValue(remote.Serial, out var member) ? member.Pose.Drop : 0;
 
     private string CastStatus()
     {
@@ -208,8 +197,8 @@ internal sealed partial class GraphicsGameScene
                 .Append(",\"age\":\"").Append(GraphicsCastAge.Text(member.Age)).Append('"')
                 .Append(",\"atDesk\":").Append(member.Desk is not null ? "true" : "false")
                 .Append(",\"rigged\":").Append(_rigs.ContainsKey(node) ? "true" : "false")
-                .Append(",\"seated\":").Append(member.Drop > 0 ? "true" : "false")
-                .Append(",\"stance\":\"").Append(member.StanceWeight >= 1 ? member.Stance.Name : "").Append('"')
+                .Append(",\"seated\":").Append(member.Pose.Drop > 0 ? "true" : "false")
+                .Append(",\"stance\":\"").Append(member.Pose.Weight >= 1 ? GraphicsCastStance.For(member.Pose.State).Name : "").Append('"')
                 .Append(",\"portrait\":").Append(member.Portrait ? "true" : "false")
                 .Append(",\"skinned\":").Append(member.Skin is not null ? "true" : "false")
                 .Append(",\"glasses\":").Append(member.Skin?.Glasses == true ? "true" : "false")

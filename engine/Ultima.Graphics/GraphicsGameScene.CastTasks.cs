@@ -38,7 +38,7 @@ internal sealed partial class GraphicsGameScene
                 member.Age = age;
                 DrawCastTask(member);
             }
-            var position = (member.Desk ?? body.Translation) + new Vector3(0, (float)LabelHeight - CastTaskGap - member.Drop, 0);
+            var position = (member.Desk ?? body.Translation) + new Vector3(0, (float)LabelHeight - CastTaskGap - member.Pose.Drop, 0);
             member.Line!.Translation = position;
             member.Line.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(eye.X - position.X, eye.Z - position.Z));
         }
