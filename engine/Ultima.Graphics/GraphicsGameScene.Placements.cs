@@ -1,6 +1,5 @@
 using System.Numerics;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Sufficit.Graphics;
 
 namespace Ultima.Terrain.Graphics;
@@ -12,7 +11,6 @@ internal sealed partial class GraphicsGameScene
     private readonly Dictionary<string, Node> _placements = new(StringComparer.Ordinal);
     private readonly WorldModelLibrary _library;
     private HttpClient? _http;
-    private int _placementRevision;
 
     /// <summary>Base address of the site, for the asset catalog and files.</summary>
     internal string? AssetBase
@@ -51,48 +49,46 @@ internal sealed partial class GraphicsGameScene
 
     private async Task DrawPlacementsAsync(string json)
     {
-        var revision = ++_placementRevision;
+        var turn = _garden.Placed.Begin();
         var wanted = WorldPlacementRequest.Read(json, _sim.X, _sim.Z);
-        // The first map fills an empty garden object by object, nearest to the player first, so what is around the player
-        // blocks as soon as its own model arrives. Later maps replace the drawn set at once, without a gap.
-        var filling = _placements.Count == 0;
         foreach (var (_, asset, _) in wanted)
             if (asset != "prop.lantern") _ = AssetAsync(asset);
-        var loaded = new List<(string Uid, Node Node, ObstacleShape? Shape)>();
-        var lanterns = new List<(string Uid, JsonElement Placement)>();
+        var loaded = new List<(WorldPlacementRequest Request, Node Node, ObstacleShape? Shape)>();
+        var lanterns = new List<WorldPlacementRequest>();
         var stoneLanterns = new List<(Node Node, JsonElement Placement)>();
-        foreach (var (uid, asset, placement) in wanted)
+        foreach (var request in wanted)
         {
+            var (_, asset, placement) = request;
             if (asset == "prop.lantern")
             {
-                lanterns.Add((uid, placement));
+                lanterns.Add(request);
                 continue;
             }
             var source = await AssetAsync(asset);
             // A newer map arrived while assets loaded: it replaces this one.
-            if (revision != _placementRevision) return;
+            if (!_garden.Placed.IsCurrent(turn)) return;
             if (source is null) continue;
             var node = Place(source, _library.Size(asset), placement);
             if (asset == StoneLanternAsset) stoneLanterns.Add((node, placement));
-            if (filling) Show(uid, asset, node);
-            else loaded.Add((uid, node, null));
+            if (turn.Filling) Show(request, node);
+            else loaded.Add((request, node, null));
         }
-        if (!filling)
+        if (!turn.Filling)
         {
             foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
             _placements.Clear();
-            _garden.Placed.Clear();
         }
+        _garden.Placed.Finish(turn);
         _lanterns.Clear();
-        foreach (var (uid, placement) in lanterns)
+        foreach (var request in lanterns)
         {
-            var (node, shape) = PlaceLantern(placement);
-            loaded.Add((uid, node, shape));
+            var (node, shape) = PlaceLantern(request.Placement);
+            loaded.Add((request, node, shape));
         }
         foreach (var (node, placement) in stoneLanterns) LightStoneLantern(node, placement);
         _placementAssets.Clear();
         foreach (var (uid, asset, _) in wanted) _placementAssets[uid] = asset;
-        foreach (var (uid, node, shape) in loaded) Hold(uid, _placementAssets[uid], node, shape);
+        foreach (var (request, node, shape) in loaded) Hold(request, node, shape);
         // The ground may have been reshaped while the assets loaded.
         GroundPlacements();
         HideCollectedPlacements();
@@ -101,12 +97,11 @@ internal sealed partial class GraphicsGameScene
     private double PlacementFoot(string asset) => asset == "prop.lantern" ? WorldLanternShape.BaseRadius : _library.Foot(asset);
 
     // Hands a placement to the engine and draws it. Without a shape of its own it has the geometry of its model.
-    private void Hold(string uid, string asset, Node node, ObstacleShape? shape = null)
+    private void Hold(WorldPlacementRequest request, Node node, ObstacleShape? shape = null)
     {
-        var ownHeight = !_placementList.TryGetValue(uid, out var placement) ||
-            placement["y"] is JsonValue value && value.TryGetValue<double>(out var y) && y != 0;
-        _garden.Placed.Set(uid, new(asset, node.Translation, node.Rotation, node.Scale, ownHeight,
-            ownHeight ? 0 : PlacementFoot(asset),
+        var (uid, asset, _) = request;
+        _garden.Placed.Set(uid, new(asset, node.Translation, node.Rotation, node.Scale, request.OwnHeight,
+            request.OwnHeight ? 0 : PlacementFoot(asset),
             () => shape ?? _library.Shape(asset)));
         _placements[uid] = Scene.Add(node);
     }
@@ -123,10 +118,11 @@ internal sealed partial class GraphicsGameScene
         if (placed.Ground(GroundHeight)) node.Translation = placed.Translation;
     }
 
-    private void Show(string uid, string asset, Node node)
+    private void Show(WorldPlacementRequest request, Node node)
     {
-        _placementAssets[uid] = asset;
-        Hold(uid, asset, node);
+        var uid = request.Uid;
+        _placementAssets[uid] = request.Asset;
+        Hold(request, node);
         node.Visible = _garden.Placed.All[uid].Shown = !_garden.Scatters.Collected.Contains("placed:" + uid);
         GroundPlacement(uid, node);
         _garden.Touch();

@@ -8,6 +8,9 @@ namespace Ultima.Terrain;
 /// </summary>
 internal sealed record WorldPlacementRequest(string Uid, string Asset, JsonElement Placement)
 {
+    /// <summary>Whether the object has a height of its own; without one it stands on the ground.</summary>
+    internal bool OwnHeight => Number(Placement, "y") is var y && !double.IsNaN(y) && y != 0;
+
     /// <summary>
     /// Reads the server's JSON array, nearest to the player first, so what is around the player can block as soon as its
     /// own model arrives. Entries without uid or asset are left out; those without a position come last.

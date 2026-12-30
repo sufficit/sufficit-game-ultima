@@ -7,7 +7,19 @@ internal sealed class WorldPlacedObjects
 
     internal IReadOnlyDictionary<string, WorldPlacedObject> All => _objects;
 
-    internal void Clear() => _objects.Clear();
+    private int _revision;
+
+    /// <summary>Starts placing a map; the ones still being placed are no longer current.</summary>
+    internal WorldPlacementTurn Begin() => new(++_revision, _objects.Count == 0);
+
+    /// <summary>Whether no newer map arrived since this one started.</summary>
+    internal bool IsCurrent(WorldPlacementTurn turn) => turn.Revision == _revision;
+
+    /// <summary>The map's models are loaded: a replacement drops the old set, filling keeps what it placed.</summary>
+    internal void Finish(WorldPlacementTurn turn)
+    {
+        if (!turn.Filling) _objects.Clear();
+    }
 
     internal void Set(string uid, WorldPlacedObject placed) => _objects[uid] = placed;
 
