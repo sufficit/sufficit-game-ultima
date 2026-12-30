@@ -44,6 +44,7 @@ internal static class WorldCarryChecks
         WorldSkyDiscChecks.Run(check);
         WorldMapJobLookChecks.Run(check);
         WorldFlowerLookChecks.Run(check);
+        WorldSplashLookChecks.Run(check);
         PlayerBodyStepChecks.Run(check);
         PlayerFreezeChecks.Run(check);
         WorldBuildCommandChecks.Run(check);
