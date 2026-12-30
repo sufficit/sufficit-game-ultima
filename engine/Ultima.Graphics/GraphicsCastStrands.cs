@@ -28,16 +28,14 @@ internal sealed class GraphicsCastStrands
     {
         (_style, _seed, _roots) = (style, seed, roots);
         _color = new Vector4(color, 1);
-        _roughness = .52f - .30f * style.HairOil + .30f * style.HairDryness;
+        var fibre = WorldHairFibre.For(style);
+        _roughness = fibre.Roughness;
         _material = new Material { Name = "cast-shaft", MetallicFactor = 0, DoubleSided = true };
-        if (style.HairPattern == "coily")
+        if (fibre.Coil is { } coil)
         {
-            // Use the actual fibre tangents to shape the lobe and keep dry tips free of sharp pinpoints.
-            _roughness = .62f - .27f * style.HairOil + .25f * style.HairDryness;
-            _material.SpecularFactor = .55f + .30f * style.HairOil;
-            _material.AnisotropyStrength = .71f;
-            // A small coloured transmission term gives backlit coils a rim without lighting the whole surface.
-            _material.DiffuseTransmissionFactor = .09f;
+            _material.SpecularFactor = coil.Specular;
+            _material.AnisotropyStrength = coil.Anisotropy;
+            _material.DiffuseTransmissionFactor = coil.Transmission;
             _material.DiffuseTransmissionColorFactor = color;
         }
         Node = new Node("cast-hair-strands") { LocalMatrix = bindToHead, Mesh = new Mesh(), Skin = new Skin() };
