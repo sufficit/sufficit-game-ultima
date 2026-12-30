@@ -6,6 +6,9 @@ internal static class WorldCrowdBody
     /// <summary>Metres from which a walker is drawn coarse, and beyond which it is not drawn.</summary>
     internal const float CoarseFrom = 24, DrawDistance = 75;
 
+    /// <summary>How rough a walker's surface is, from 0 (mirror) to 1.</summary>
+    internal const float Roughness = .9f;
+
     /// <summary>Whether a part of the body still shows on a coarse walker: eyes and hands are too small.</summary>
     internal static bool ShowsCoarse(string group) =>
         group != "eyes" && !group.StartsWith("hand-", StringComparison.Ordinal);

@@ -17,7 +17,7 @@ internal sealed class GraphicsCrowd
     {
         var walk = descriptor.CrowdWalk is { Version: 1 } clip ? clip
             : throw new ArgumentException("The model has no crowd walk.", nameof(descriptor));
-        var material = new Material { Name = "crowd", MetallicFactor = 0, RoughnessFactor = .9f };
+        var material = new Material { Name = "crowd", MetallicFactor = 0, RoughnessFactor = WorldCrowdBody.Roughness };
         var colors = descriptor.Materials.ToDictionary(m => m.Id, m => new Vector4((float)m.Color[0], (float)m.Color[1], (float)m.Color[2], 1), StringComparer.Ordinal);
         var fine = Merge("crowd-high-" + descriptor.Id, descriptor.Groups, colors, material, false);
         var coarse = Merge("crowd-low-" + descriptor.Id,

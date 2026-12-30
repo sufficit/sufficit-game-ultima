@@ -17,5 +17,6 @@ internal static class WorldCrowdBodyChecks
             !WorldCrowdBody.ShowsCoarse("eyes") && !WorldCrowdBody.ShowsCoarse("hand-left") && !WorldCrowdBody.ShowsCoarse("hand-right") &&
             new[] { "torso", "head", "hair", "legs", "shoes", "arm-left", "arm-right" }.All(WorldCrowdBody.ShowsCoarse));
         check("A crowd walker turns coarse before it disappears", WorldCrowdBody.CoarseFrom < WorldCrowdBody.DrawDistance);
+        check("A crowd walker has a rough surface", WorldCrowdBody.Roughness == .9f);
     }
 }
