@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Numerics;
+using Ultima.Models.Core;
 
 namespace Ultima.Terrain;
 
@@ -7,6 +9,16 @@ public static class WorldColour
 {
     /// <summary>The linear light of a packed 0xRRGGBB colour.</summary>
     public static Vector3 Linear(int rgb) => new(Channel(rgb >> 16), Channel(rgb >> 8), Channel(rgb));
+
+    /// <summary>The packed 0xRRGGBB colour of a body, each channel held between 0 and 1.</summary>
+    public static int Pack(BodyColor color) => (Byte(color.Red) << 16) | (Byte(color.Green) << 8) | Byte(color.Blue);
+
+    /// <summary>The channels, from 0 to 1 and still sRGB, of a colour written as #RRGGBB.</summary>
+    public static Vector3 Read(string hex)
+    {
+        var value = int.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return new Vector3((value >> 16) & 255, (value >> 8) & 255, value & 255) / 255;
+    }
 
     /// <summary>The sRGB value, from 0 to 1, of one linear channel.</summary>
     public static float Encode(float linear) =>
@@ -22,6 +34,8 @@ public static class WorldColour
         var lifted = new Vector3(Encode(pigment.X), Encode(pigment.Y), Encode(pigment.Z));
         return Vector3.Lerp(pigment, lifted, .55f);
     }
+
+    private static int Byte(double channel) => (int)Math.Round(Math.Clamp(channel, 0, 1) * 255);
 
     private static float Channel(int packed)
     {

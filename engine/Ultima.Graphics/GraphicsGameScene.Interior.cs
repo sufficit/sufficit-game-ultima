@@ -34,7 +34,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var group in interior.Boxes.GroupBy(box => (box.Color, box.Material, Station: walk is null ? box.Station : null)))
         {
             var (color, finish, station) = group.Key;
-            var rgb = InteriorColor(color);
+            var rgb = WorldColour.Read(color);
             var material = new Material
             {
                 Name = $"interior:{color}:{finish}",
@@ -105,12 +105,12 @@ internal sealed partial class GraphicsGameScene
         if (_interior?.Stations.Any(candidate => candidate.Id == station) != true) return;
         _interiorStation = station;
         foreach (var (id, material, color) in _stationMaterials)
-            material.BaseColorFactor = id == station ? new Vector4(InteriorColor("#397B78"), color.W) : color;
+            material.BaseColorFactor = id == station ? new Vector4(WorldColour.Read("#397B78"), color.W) : color;
     }
 
     private void ApplyInteriorLighting(SceneLighting lighting, string background)
     {
-        lighting.Background = InteriorColor(background);
+        lighting.Background = WorldColour.Read(background);
         lighting.SunDirection = ToGraphics(.4, -1, -.6);
         lighting.SunColor = new(.8f, .88f, 1);
         lighting.SunIntensity = .27f;
@@ -118,11 +118,5 @@ internal sealed partial class GraphicsGameScene
         lighting.EnvironmentIntensity = 0;
         lighting.Shadows = _projectedShadows;
         lighting.AmbientOcclusion = _occlusionPercent / 100f;
-    }
-
-    private static Vector3 InteriorColor(string hex)
-    {
-        var value = int.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        return new Vector3((value >> 16) & 255, (value >> 8) & 255, value & 255) / 255;
     }
 }
