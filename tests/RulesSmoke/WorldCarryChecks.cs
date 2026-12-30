@@ -69,6 +69,7 @@ internal static class WorldCarryChecks
         WorldCarveRoofsChecks.Run(check);
         WorldGardenObjectsChecks.Run(check);
         WorldLanternShapeChecks.Run(check);
+        WorldLanternLookChecks.Run(check);
         WorldGeneratedModelChecks.Run(check);
         WorldGeneratedScatterChecks.Run(check);
         WorldWorkshopScatterChecks.Run(check);

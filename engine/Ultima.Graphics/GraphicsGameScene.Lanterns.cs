@@ -11,8 +11,16 @@ internal sealed partial class GraphicsGameScene
     // Garden lanterns, built with the Babylon.js game's measurements: base, post, four-sided roof and a glass box that
     // shows lit or unlit, with a point light switched by the engine's rules (WorldLanterns).
     private readonly List<Lantern> _lanterns = [];
-    private readonly Material _lanternMetal = new() { Name = "lantern-metal", BaseColorFactor = new(.16f, .13f, .09f, 1), MetallicFactor = .2f, RoughnessFactor = .7f };
-    private readonly Material _unlitGlass = new() { Name = "lantern-glass-unlit", BaseColorFactor = new(.30f, .27f, .21f, 1), MetallicFactor = 0, RoughnessFactor = .4f };
+    private readonly Material _lanternMetal = new()
+    {
+        Name = "lantern-metal", BaseColorFactor = new(WorldLanternLook.Metal, 1),
+        MetallicFactor = WorldLanternLook.Metallic, RoughnessFactor = WorldLanternLook.MetalRoughness,
+    };
+    private readonly Material _unlitGlass = new()
+    {
+        Name = "lantern-glass-unlit", BaseColorFactor = new(WorldLanternLook.UnlitGlass, 1),
+        MetallicFactor = 0, RoughnessFactor = WorldLanternLook.UnlitRoughness,
+    };
 
     // The garden's lantern lights carry WorldLanterns.SceneCandela per unit of the engine's intensity: 10 puts a
     // 2000 lm lantern (2.7) on a 3 m post at 27 cd. Sufficit.Graphics 1.0.132 falls with the square of the distance
@@ -25,11 +33,8 @@ internal sealed partial class GraphicsGameScene
     // and 2026-12-21). ?lampScale= overrides it.
     internal float LampScale { get; set; } = (float)WorldLanterns.SceneCandela;
 
-    // By day the light is LampScale times this: 3 cd per unit of intensity keeps the 2000 lm lantern's pool (0.11 at
-    // the foot of its post, 0.06 at 2 m) near the ground's share of the low winter sun (0.06) and under the summer
-    // sun's (0.20), so by day the lanterns read as path lights and never outshine the sun. The night keeps the full
-    // figure; the engine's daylight level blends the two. ?lampDayRatio= overrides it.
-    internal float LampDayRatio { get; set; } = .3f;
+    // By day the light is LampScale times this. ?lampDayRatio= overrides it.
+    internal float LampDayRatio { get; set; } = WorldLanternLook.DayRatio;
 
     /// <summary>Lanterns shining, for the measurement probe.</summary>
     internal int LitLanterns => _lanterns.Count(lantern => lantern.Light.Light!.Intensity > 0);
@@ -41,7 +46,7 @@ internal sealed partial class GraphicsGameScene
         WorldLanterns.Settings(p, settings);
         var pole = (float)settings[0];
         var rgb = (int)settings[1];
-        var color = new Vector3(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+        var color = WorldLanternLook.Light(rgb);
         var node = new Node("place");
         node.AddChild(Part("lantern-base", GraphicsShapes.Cylinder(WorldLanternShape.BaseHeight, WorldLanternShape.BaseRadius,
             WorldLanternShape.BaseRadius, WorldLanternShape.Sides, _lanternMetal), WorldLanternShape.BaseCenter));
@@ -51,8 +56,8 @@ internal sealed partial class GraphicsGameScene
             WorldLanternShape.RoofTopRadius, WorldLanternShape.RoofSides, _lanternMetal), WorldLanternShape.RoofCenter(pole)));
         var litGlass = new Material
         {
-            Name = "lantern-glass-" + rgb, BaseColorFactor = new(color, 1), EmissiveFactor = color, EmissiveStrength = 2, MetallicFactor = 0,
-            RoughnessFactor = .3f,
+            Name = "lantern-glass-" + rgb, BaseColorFactor = new(color, 1), EmissiveFactor = color,
+            EmissiveStrength = WorldLanternLook.GlowStrength, MetallicFactor = 0, RoughnessFactor = WorldLanternLook.LitRoughness,
         };
         var glass = new Vector3(WorldLanternShape.GlassWidth, WorldLanternShape.GlassHeight, WorldLanternShape.GlassWidth);
         var glassCenter = WorldLanternShape.GlassCenter(pole);
