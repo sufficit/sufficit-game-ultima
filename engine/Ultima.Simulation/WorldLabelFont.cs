@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Text;
 
-namespace Ultima.Terrain.Graphics;
+namespace Ultima.Terrain;
 
 /// <summary>
 /// A 5 by 7 pixel font for name labels drawn without a browser canvas: letters, digits and a few marks; accents are
 /// dropped and anything else shows as a question mark. Each glyph is 35 bits, row by row from the top, bit 0 leftmost.
 /// </summary>
-internal static class GraphicsLabelFont
+internal static class WorldLabelFont
 {
     internal const int GlyphWidth = 5, GlyphHeight = 7;
     private const string Characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz-_.?'%";

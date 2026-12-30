@@ -33,7 +33,7 @@ internal sealed partial class GraphicsGameScene
         }
         foreach (var (key, title) in active)
         {
-            var text = GraphicsLabelFont.Plain(title, 32).Trim();
+            var text = WorldLabelFont.Plain(title, 32).Trim();
             var (line, caption, previous) = _castLinks.GetValueOrDefault(key);
             line ??= Scene.Add(new Node("cast-exchange") { Mesh = CastLinkMesh, Visible = false });
             if (previous != text)

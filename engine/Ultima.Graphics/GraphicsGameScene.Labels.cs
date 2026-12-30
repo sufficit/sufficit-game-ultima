@@ -6,9 +6,9 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Name labels above remote players: a small plate with the name in the scene's own pixel font, turned to the
+    // Name labels above remote players: a small plate the engine paints (WorldLabelPlate), turned to the
     // camera every frame, at the height the engine gives (WorldLabelHeight).
-    private const int LabelScale = 4, LabelPadding = 3, LabelLimit = 24;
+    private const int LabelLimit = 24;
     private readonly Dictionary<Node, Node> _labels = [];
 
     /// <summary>Name labels drawn, for the measurement probe.</summary>
@@ -17,7 +17,7 @@ internal sealed partial class GraphicsGameScene
     private void SetLabel(Node body, string? name)
     {
         RemoveLabel(body);
-        var text = GraphicsLabelFont.Plain(name ?? "", LabelLimit).Trim();
+        var text = WorldLabelFont.Plain(name ?? "", LabelLimit).Trim();
         if (text.Length > 0) _labels[body] = Scene.Add(Label(text));
     }
 
@@ -47,26 +47,9 @@ internal sealed partial class GraphicsGameScene
 
     private static Node Label(string text, float? worldWidth = null, float tall = .22f, uint? stateTone = null)
     {
-        int cell = GraphicsLabelFont.GlyphWidth + 1;
-        var dotWidth = stateTone is null ? 0 : cell;
-        int width = (text.Length * cell - 1 + LabelPadding * 2 + dotWidth) * LabelScale, height = (GraphicsLabelFont.GlyphHeight + LabelPadding * 2) * LabelScale;
-        var pixels = new byte[width * height * 4];
-        for (var y = 0; y < height; y++)
-        {
-            for (var x = 0; x < width; x++)
-            {
-                int column = x / LabelScale - LabelPadding - dotWidth, row = y / LabelScale - LabelPadding;
-                var ink = column >= 0 && row is >= 0 and < GraphicsLabelFont.GlyphHeight && column % cell < GraphicsLabelFont.GlyphWidth &&
-                    column / cell < text.Length && GraphicsLabelFont.Ink(text[column / cell], column % cell, row);
-                var i = (y * width + x) * 4;
-                // White ink on a dark translucent plate.
-                (pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]) = ink ? ((byte)255, (byte)255, (byte)255, (byte)255) : ((byte)12, (byte)18, (byte)16, (byte)150);
-                if (stateTone is uint rgb && (column + 4) * (column + 4) + (row - 3) * (row - 3) <= 4)
-                    (pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]) = ((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
-            }
-        }
-        var image = Image.FromPixels(width, height, pixels, name: "label-" + text);
-        return LabelPlane(image, worldWidth ?? tall * width / height, tall);
+        var plate = WorldLabelPlate.Paint(text, stateTone);
+        var image = Image.FromPixels(plate.Width, plate.Height, plate.Pixels, name: "label-" + text);
+        return LabelPlane(image, worldWidth ?? tall * plate.Width / plate.Height, tall);
     }
 
     private static Node LabelPlane(Image image, float width, float tall)

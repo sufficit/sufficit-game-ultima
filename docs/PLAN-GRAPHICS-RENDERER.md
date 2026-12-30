@@ -104,7 +104,7 @@ until the maintainer says otherwise:
      positions, so the player collides with both NPCs. `graphics-game` waits
      for three bodies, for the companion to move and for the player's gait
      while walking, in both modes.
-   - Name labels done (`GraphicsGameScene.Labels.cs`, `GraphicsLabelFont`):
+   - Name labels done (`GraphicsGameScene.Labels.cs`, `WorldLabelFont`):
      a plate above each remote player with the name in the scene's own 5 by
      7 pixel font (accents dropped), turned to the camera every frame.
      `graphics-game` waits for the other player's label.

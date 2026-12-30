@@ -53,7 +53,7 @@ internal sealed partial class GraphicsGameScene
         var (changed, gone) = _mapJobList.Update(WorldMapJob.ReadAll(json));
         foreach (var (id, cx, cz, owner, percent) in changed)
         {
-            var text = WorldMapJob.Line(GraphicsLabelFont.Plain(owner, WorldMapJob.OwnerLimit).Trim(), percent);
+            var text = WorldMapJob.Line(WorldLabelFont.Plain(owner, WorldMapJob.OwnerLimit).Trim(), percent);
             if (_mapJobs.TryGetValue(id, out var job))
             {
                 if (job.Text != text)

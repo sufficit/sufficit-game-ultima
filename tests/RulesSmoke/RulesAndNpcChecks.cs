@@ -21,6 +21,7 @@ internal static class RulesAndNpcChecks
         GraphicsSkyDomeChecks.Run(Check);
         GraphicsFoliageWindChecks.Run(Check);
         WorldGrassPressChecks.Run(Check);
+        WorldLabelPlateChecks.Run(Check);
         GraphicsGrassPressChecks.Run(Check);
         GraphicsShrubContactChecks.Run(Check);
         WorldLanternChecks.Run(Check);
