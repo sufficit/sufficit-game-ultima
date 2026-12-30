@@ -97,6 +97,7 @@ one room.
   `WorldHairRoots` [finds where each hair leaves the scalp](activities/202612300838-hair-roots.md).
   `WorldHairShape` [gives the authored locks their haircut](activities/202612300841-hair-shape.md).
   `WorldHairRibbons` [builds the loose strands](activities/202612300844-hair-ribbons.md).
+  `WorldSkyPaint` and `WorldMoonPhase` [paint the sky and the phase of the moon](activities/202612300847-sky-paint.md).
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
   `WorldShrubTouch.Branch` [says how far each branch gives way](activities/202612300746-shrub-bend.md).
   `WorldStepDust` [moves, grows and fades the dust of steps](activities/202612300510-step-dust.md).
