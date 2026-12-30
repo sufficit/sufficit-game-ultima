@@ -27,9 +27,7 @@ internal sealed partial class GraphicsGameScene
     }
     private double _epochAnchor = double.NaN;
 
-    // The character the player talks to while frozen: "npc" (the Guardian), "wanderer" or none.
-    private string? _partner;
-    private double _guardianYaw;
+    private readonly WorldTalk _talk = new();
 
     /// <summary>
     /// Freezes the player's movement while a conversation or a window is open; JSON [frozen, speaker], where the
@@ -40,8 +38,7 @@ internal sealed partial class GraphicsGameScene
         using var document = JsonDocument.Parse(json);
         var values = document.RootElement;
         _sim.Frozen = values.ValueKind == JsonValueKind.Array && values.GetArrayLength() > 0 && values[0].ValueKind == JsonValueKind.True;
-        var speaker = _sim.Frozen && values.GetArrayLength() > 1 && values[1].ValueKind == JsonValueKind.String ? values[1].GetString() : null;
-        _partner = string.IsNullOrEmpty(speaker) ? null : speaker == WorldCast.Current.CompanionSpeaker ? "wanderer" : "npc";
+        _talk.Open(_sim.Frozen, _sim.Frozen && values.GetArrayLength() > 1 && values[1].ValueKind == JsonValueKind.String ? values[1].GetString() : null);
         _playerSession.Movement.Stop();
         if (_sim.Frozen) _playerSession.ClearInput(true);
     }
@@ -52,8 +49,14 @@ internal sealed partial class GraphicsGameScene
         using var document = JsonDocument.Parse(json);
         var values = document.RootElement;
         if (values.ValueKind != JsonValueKind.Array || values.GetArrayLength() < 2) return;
-        var node = values[0].GetString() == WorldCast.Current.PlayerSpeaker ? _player : _partner == "wanderer" ? _wanderer : _partner == "npc" ? _guardian : null;
-        if (node is not null && _rigs.TryGetValue(node, out var rig)) rig.Speech = Math.Clamp(values[1].GetDouble() * .038, .65, 3.2);
+        var node = _talk.Voice(values[0].GetString()) switch
+        {
+            WorldTalk.Player => _player,
+            WorldTalk.Companion => _wanderer,
+            WorldTalk.Guide => _guardian,
+            _ => null,
+        };
+        if (node is not null && _rigs.TryGetValue(node, out var rig)) rig.Speech = WorldTalk.Seconds(values[1].GetDouble());
     }
 
     /// <summary>Places the player at a saved pose; JSON {x, z, ry}.</summary>
@@ -97,14 +100,6 @@ internal sealed partial class GraphicsGameScene
         (WorldEpochMs, _epochAnchor) = (epoch, _now);
         _lighting.ResetSky();
     }
-
-    // Where the player's dialogue partner stands, NaN without one.
-    private (double X, double Z) PartnerPosition() => _partner switch
-    {
-        "npc" => (GuideX, GuideZ),
-        "wanderer" => (_companion.X, _companion.Z),
-        _ => (double.NaN, double.NaN),
-    };
 
     /// <summary>[x, y, z, frames per second, near the Guardian (0 or 1), near the companion (0 or 1)] since the last tick.</summary>
     internal double[] Tick()

@@ -61,7 +61,7 @@ internal sealed partial class GraphicsGameScene
         PlayerBodyStep? step = null;
         if (rig is not null)
         {
-            var (partnerX, partnerZ) = PartnerPosition();
+            var (partnerX, partnerZ) = _talk.Place(_companion);
             var action = _playerSession.Action;
             step = new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, PlayerName.Length,
                 partnerX, partnerZ, action.X, action.Z, action.Elapsed, action.Clip?.Duration ?? 0, action.Clip?.Bend ?? 0, action.Clip?.Reach ?? 0);

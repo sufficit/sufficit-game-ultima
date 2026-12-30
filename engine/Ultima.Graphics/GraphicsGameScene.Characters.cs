@@ -25,6 +25,7 @@ internal sealed partial class GraphicsGameScene
     // The player's resolved body and anatomy joints (ConfigurePlayer), for the player's rig.
     private PlayerBodyFrame _packet;
     private readonly WorldCompanion _companion = new();
+    private readonly WorldGuide _guide = new();
 
     /// <summary>Characters drawn with a body from a model descriptor, for the measurement probe.</summary>
     internal int CharacterCount => _rigs.Count;
@@ -123,23 +124,20 @@ internal sealed partial class GraphicsGameScene
         if (_guardian is not null || _wanderer is not null) PlaceCharacters();
     }
 
-    // The Guardian breathes and blinks in place.
+    // The Guardian breathes in place and turns to the player who talks to her (WorldGuide); the scene poses her body.
     private void AnimateGuardian(double delta)
     {
         if (_guardian is null || delta <= 0 || !_rigs.TryGetValue(_guardian, out var rig)) return;
-        var y = GroundHeight(GuideX, GuideZ) + StandGap;
-        var listening = _partner == "npc";
-        _guardianYaw = PlayerFacing.Yaw(_guardianYaw, GuideX, GuideZ, listening, listening ? _sim.X : double.NaN,
-            listening ? _sim.Z : double.NaN, double.NaN, double.NaN, 0, delta);
-        _guardian.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_guardianYaw);
-        rig.Pose(_playerSession.AnimateCharacter(_world.Ground, GuideX, y, GuideZ, _guardianYaw, rig.Phase, rig.Weight, rig.Clock, rig.Speech, 0, 0, 0, delta,
-            GuideName.Length, listening, false, 0, 0, false, false, false), false);
+        var frame = _guide.Advance(_playerSession, _world.Ground, _talk.Partner == WorldTalk.Guide, _sim.X, _sim.Z,
+            rig.Phase, rig.Weight, rig.Clock, rig.Speech, delta, GuideName.Length);
+        _guardian.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_guide.Yaw);
+        rig.Pose(frame, false);
     }
 
     // Tells the engine where the three characters stand, so the player collides with the Guardian and the companion.
     private void PlaceCharacters()
     {
-        var guardianY = GroundHeight(GuideX, GuideZ) + StandGap;
+        var guardianY = WorldGuide.Height(_world.Ground);
         _companion.Stand(_world.Ground);
         if (_guardian is not null) _guardian.Translation = ToGraphics(GuideX, guardianY, GuideZ);
         PlaceWanderer();
@@ -160,7 +158,7 @@ internal sealed partial class GraphicsGameScene
     private void MoveWanderer(double delta)
     {
         if (_wanderer is null || delta <= 0 || !_rigs.TryGetValue(_wanderer, out var rig)) return;
-        var frame = _companion.Advance(_playerSession, _world.Ground, _partner == "wanderer", _sim.X, _sim.Z,
+        var frame = _companion.Advance(_playerSession, _world.Ground, _talk.Partner == WorldTalk.Companion, _sim.X, _sim.Z,
             rig.Phase, rig.Weight, rig.Clock, rig.Speech, delta, WandererName.Length);
         _companion.Rest(rig.Pose(frame, false), _world.Ground);
         PlaceWanderer();

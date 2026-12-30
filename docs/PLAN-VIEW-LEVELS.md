@@ -82,6 +82,7 @@ one room.
   `WorldFallingFlowers` [sheds, drifts and rests the flowers of the ipe trees](activities/202612300524-falling-flowers.md).
   `WorldTunnelGuide` [chooses the line that shows the tunnel points](activities/202612300534-tunnel-guide.md).
   `WorldCompanion` [walks the companion and makes it listen](activities/202612300543-companion-walk.md).
+  `WorldTalk` and `WorldGuide` [choose the conversation partner and turn the guide](activities/202612300550-talk-partner.md).
 
 ## Steps
 
