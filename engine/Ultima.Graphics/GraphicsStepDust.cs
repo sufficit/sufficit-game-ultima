@@ -12,7 +12,7 @@ namespace Ultima.Terrain.Graphics;
 /// </summary>
 internal sealed class GraphicsStepDust
 {
-    internal const int Capacity = 36, Levels = 5;
+    internal const int Capacity = WorldDustPuff.Capacity, Levels = WorldDustPuff.Levels;
     private readonly Node[] _nodes = new Node[Capacity * Levels];
     private readonly int[] _shown = new int[Capacity];
     private readonly Material[] _materials = new Material[Levels];

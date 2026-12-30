@@ -7,6 +7,7 @@ internal static class WorldDustPuffChecks
     internal static void Run(Action<string, bool> check)
     {
         check("A dust puff has the colour of dry dirt", WorldDustPuff.Colour is { X: .68f, Y: .565f, Z: .42f });
+        check("The air holds 36 dust puffs, each fading in 5 steps", WorldDustPuff.Capacity == 36 && WorldDustPuff.Levels == 5);
         var pixels = WorldDustPuff.Paint();
         int Alpha(int x, int y) => pixels[(y * WorldDustPuff.Side + x) * 4 + 3];
         check("A dust puff is a white picture", pixels.Length == 32 * 32 * 4 &&

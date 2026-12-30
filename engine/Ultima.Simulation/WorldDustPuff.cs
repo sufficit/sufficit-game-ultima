@@ -5,6 +5,9 @@ namespace Ultima.Terrain;
 /// <summary>What one puff of dust looks like and how it turns to the camera. WorldStepDust moves the puffs.</summary>
 internal static class WorldDustPuff
 {
+    /// <summary>Most puffs in the air at once, and the steps of opacity each fades through.</summary>
+    internal const int Capacity = 36, Levels = 5;
+
     /// <summary>The picture's width and height in pixels.</summary>
     internal const int Side = 32;
 
