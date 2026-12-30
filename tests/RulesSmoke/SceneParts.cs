@@ -2,8 +2,8 @@ using System.Numerics;
 using Sufficit.Graphics;
 
 /// <summary>
-/// What makes the renderer rebuild its part table when it changes: the nodes, their meshes, copies and material values.
-/// An effect that plays every frame must leave all of it as it was built.
+/// The nodes, their meshes, copies, materials and base colours. An effect that plays every frame must leave all of it as
+/// it was built. Colour is stricter than the renderer, which rebuilds for it only with alpha cut-outs or transmission.
 /// </summary>
 internal static class SceneParts
 {
