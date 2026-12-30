@@ -32,6 +32,20 @@ internal sealed partial class PlayerRemoteAvatars(TerrainSurface surface, double
         characters?.Remove(id);
     }
 
+    /// <summary>How many avatars are here.</summary>
+    internal int Count => _avatars.Count;
+
+    /// <summary>Writes where each avatar stands, as (x, z) pairs in the order of the frame.</summary>
+    internal void CopyPositions(Span<double> pairs)
+    {
+        var i = 0;
+        foreach (var actor in _avatars.Values)
+        {
+            pairs[i++] = actor.X;
+            pairs[i++] = actor.Z;
+        }
+    }
+
     internal void CorrectPosition(int id, double x, double z)
     {
         if (_avatars.TryGetValue(id, out var actor)) (actor.X, actor.Z) = (x, z);

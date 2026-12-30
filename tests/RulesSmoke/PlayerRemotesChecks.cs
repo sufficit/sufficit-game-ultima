@@ -49,7 +49,13 @@ internal static class PlayerRemotesChecks
             posed.TorsoX == 7 && posed.TorsoZ == 8 && posed.HeadX == 9 && posed.Blink == 10 && posed.LeftArm == 11 && posed.RightArm == 12 &&
             posed.Legs.SequenceEqual([13d, 14, 15, 16, 17, 18]));
 
+        var places = session.AvatarPositions(3, -4);
+        check("The places of everyone start with this player and follow with the others",
+            places.Length == 4 && places[0] == 3 && places[1] == -4 &&
+            Math.Abs(places[2] - 20) < 1e-6 && Math.Abs(places[3] - 20) < 1e-6);
+
         session.ResetRemotes();
+        check("Alone, only this player's place is listed", session.AvatarPositions(1, 2).SequenceEqual([1d, 2]));
         check("A new scene starts without the other players, and they can join again",
             session.RemoteAvatars.Tick(1 / 60d, 0, 0).Length == 0 && session.JoinRemote("b", null, ground) is { Serial: 0 });
     }

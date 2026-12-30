@@ -78,7 +78,7 @@ internal sealed partial class GraphicsGameScene
     private void UpdateLanterns()
     {
         if (_lanterns.Count == 0) return;
-        var avatars = AvatarPositions();
+        var avatars = _playerSession.AvatarPositions(_sim.X, _sim.Z);
         var daylight = _light[WorldLighting.Daylight];
         var allowed = Has(GraphicsFeatures.Lanterns);
         foreach (var lantern in _lanterns)
