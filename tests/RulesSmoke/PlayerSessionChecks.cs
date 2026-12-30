@@ -80,6 +80,7 @@ internal static class PlayerSessionChecks
         CheckPutDown(check, ground);
         PlayerGrabChecks.Run(check, ground);
         WorldCarryOriginChecks.Run(check);
+        WorldCarrySettleChecks.Run(check);
         CheckSetup(check, ground);
         check("A floor without tunnels is the surface height", ground.FloorHeight(3, 4, 0, .5) == ground.Surface.Height(3, 4));
     }

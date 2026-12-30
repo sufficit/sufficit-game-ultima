@@ -37,6 +37,28 @@ internal sealed class WorldScatters<TSet> where TSet : WorldScatterSet
             if (set.Relocate(id, translation, rotation)) break;
     }
 
+    /// <summary>Leaves a carried copy at an engine place and turn, and records it as the copy's latest place.</summary>
+    internal void PutDown(WorldCarryItem<TSet> item, double x, double y, double z, double yaw)
+        => Relocations[item.Id] = item.Stand(x, y, z, yaw);
+
+    /// <summary>
+    /// Lets a dragged copy rest where it is. Returns whether the drag moved it, so the other players must know; if not,
+    /// the copy takes the place another player may have given it meanwhile.
+    /// </summary>
+    internal bool Release(WorldCarryItem<TSet> item, PlayerDrag drag)
+    {
+        if (drag.Moved)
+        {
+            var spot = item.Set.Translation(item.Index);
+            drag.Follow(spot.X, spot.Y, -spot.Z);
+            drag.Settle();
+            PutDown(item, drag.X, drag.Y, drag.Z, drag.Yaw);
+            return true;
+        }
+        if (Relocations.TryGetValue(item.Id, out var shared)) item.Set.Place(item.Index, shared.Translation, shared.Rotation, true);
+        return false;
+    }
+
     /// <summary>Applies the reshaped ground, the excavations and the collected ids to every copy.</summary>
     internal void Refresh(Func<double, double, double> height, WorldEditJournal edits)
     {

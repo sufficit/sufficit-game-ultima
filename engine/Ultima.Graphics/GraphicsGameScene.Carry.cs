@@ -132,11 +132,9 @@ internal sealed partial class GraphicsGameScene
         }
         var (item, carry) = (held.Item, held.Carry);
         carry.Hold(GraphicsPlayerPalms.Mirror(PalmOf(rig, 0)), GraphicsPlayerPalms.Mirror(PalmOf(rig, 1)), _sim.Yaw);
-        item.Set.Place(item.Index, ToGraphics(carry.X, carry.Y, carry.Z), Turned(carry.Yaw), true);
+        item.Stand(carry.X, carry.Y, carry.Z, carry.Yaw);
         FollowRootBall(item);
     }
-
-    private static Quaternion Turned(double yaw) => Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-yaw);
 
     private void DropCarry()
     {
@@ -147,9 +145,7 @@ internal sealed partial class GraphicsGameScene
             Notice("Não há espaço para colocar o objeto aqui.");
             return;
         }
-        var place = (Translation: ToGraphics(carry.X, carry.Y, carry.Z), Rotation: Turned(carry.Yaw));
-        _garden.Scatters.Relocations[item.Id] = place;
-        item.Set.Place(item.Index, place.Translation, place.Rotation, true);
+        _garden.Scatters.PutDown(item, carry.X, carry.Y, carry.Z, carry.Yaw);
         FollowRootBall(item);
         EndCarry();
         CutScenery();

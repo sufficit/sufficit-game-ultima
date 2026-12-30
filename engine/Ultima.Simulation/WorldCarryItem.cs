@@ -11,6 +11,15 @@ internal sealed record WorldCarryItem<TSet>(TSet Set, int Index, int Kind, doubl
     /// <summary>How far the copy is turned now, in engine axes.</summary>
     internal double Yaw => -2 * Math.Atan2(Set.Rotation(Index).Y, Set.Rotation(Index).W);
 
+    /// <summary>Stands the copy at an engine place and turn, as moved by a player, and returns its pose in renderer axes.</summary>
+    internal (Vector3 Translation, Quaternion Rotation) Stand(double x, double y, double z, double yaw)
+    {
+        var place = (Translation: new Vector3((float)x, (float)y, (float)-z),
+            Rotation: Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-yaw));
+        Set.Place(Index, place.Translation, place.Rotation, true);
+        return place;
+    }
+
     /// <summary>Measures a copy from its model's shape and its own scale.</summary>
     internal static WorldCarryItem<TSet> Of(TSet set, int index, WorldCarryShape shape)
     {

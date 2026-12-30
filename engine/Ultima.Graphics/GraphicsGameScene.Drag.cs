@@ -42,7 +42,7 @@ internal sealed partial class GraphicsGameScene
         }
         if (drag.Slid) SlidePalms(held, drag.Palms);
         if (!drag.Pulled) return;
-        item.Set.Place(item.Index, ToGraphics(drag.X, drag.Y, drag.Z), Turned(drag.Yaw), true);
+        item.Stand(drag.X, drag.Y, drag.Z, drag.Yaw);
         FollowRootBall(item);
     }
 
@@ -59,18 +59,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (_held is not { Drag: { } drag } held) return;
         var item = held.Item;
-        if (drag.Moved)
-        {
-            var spot = item.Set.Current.Translation(item.Index);
-            drag.Follow(spot.X, spot.Y, -spot.Z);
-            drag.Settle();
-            var place = (Translation: ToGraphics(drag.X, drag.Y, drag.Z), Rotation: Turned(drag.Yaw));
-            _garden.Scatters.Relocations[item.Id] = place;
-            item.Set.Place(item.Index, place.Translation, place.Rotation, true);
-            ShareRelocation(item, drag.X, drag.Y, drag.Z, drag.Yaw);
-        }
-        // Another player may have moved it while it was held here without moving.
-        else if (_garden.Scatters.Relocations.TryGetValue(item.Id, out var shared)) item.Set.Place(item.Index, shared.Translation, shared.Rotation, true);
+        if (_garden.Scatters.Release(item, drag)) ShareRelocation(item, drag.X, drag.Y, drag.Z, drag.Yaw);
         FollowRootBall(item);
         EndCarry();
         CutScenery();
