@@ -62,8 +62,9 @@ internal sealed partial class GraphicsGameScene
         if (rig is not null)
         {
             var (partnerX, partnerZ) = PartnerPosition();
+            var action = _playerSession.Action;
             step = new(rig.Phase, rig.Weight, rig.Clock, rig.Speech, PlayerName.Length,
-                partnerX, partnerZ, _actionX, _actionZ, _actionElapsed, _action?.Duration ?? 0, _action?.Bend ?? 0, _action?.Reach ?? 0);
+                partnerX, partnerZ, action.X, action.Z, action.Elapsed, action.Clip?.Duration ?? 0, action.Clip?.Bend ?? 0, action.Clip?.Reach ?? 0);
         }
         _frameDelta = delta;
         var frame = _playerSession.AdvanceFrame(_world.Ground, _sim, _held?.Drag, step, forwardX, forwardZ, delta, tunnels, solids,

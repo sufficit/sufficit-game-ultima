@@ -31,6 +31,7 @@ internal sealed partial class PlayerSession(Random? random = null)
     internal PlayerCameraObstacles CameraObstacles { get; } = new();
     internal WorldCarry Carry { get; } = new();
     internal WorldDragSession Drag { get; } = new();
+    internal PlayerActionRun Action { get; } = new();
 
     internal double AnkleOffset => Body.AnkleHeight + HumanoidBody.SoleClearance;
 

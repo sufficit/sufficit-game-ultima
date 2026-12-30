@@ -62,6 +62,7 @@ one room.
   `WorldPlacementLoading` [loads the map's models and places them](activities/202612300208-placement-loading.md).
   `WorldPlacementList` [keeps the list and tells when to place it again](activities/202612300226-placement-list.md).
   `WorldWorkshopScatter` also [reads the request to scatter](activities/202612300233-workshop-request.md) a received model.
+  `PlayerActionRun` [plays the action of digging or gathering](activities/202612300245-player-action-run.md).
 
 ## Steps
 

@@ -11,8 +11,6 @@ internal sealed partial class GraphicsGameScene
     // body bends and reaches through the character frame, and the clip's markers go to the page, which collects on
     // the hit. Events wait in a queue the host drains (GraphicsEvents). Scattered objects and placements are gathered the same way.
     private readonly Queue<string> _events = new();
-    private ActionClip? _action;
-    private double _actionElapsed, _actionX = double.NaN, _actionZ = double.NaN;
     private string _actionTarget = "null";
     private const double SoilRadius = 1;
     private double _armMin = double.PositiveInfinity;
@@ -45,7 +43,7 @@ internal sealed partial class GraphicsGameScene
         static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
         var item = JavaScriptEncoder.Default.Encode(_world.Ground.Palette.MaterialLabel(x, y, z));
         _actionTarget = $"{{\"resource\":{{\"item\":\"{item}\",\"kind\":\"soil\",\"x\":{N(x)},\"z\":{N(z)}}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
-        (_action, _actionElapsed, _actionX, _actionZ) = (clip, 0, x, z);
+        _playerSession.Action.Begin(clip, x, z);
     }
 
     // A click in collect mode on a scattered object: refuses with the engine's reason or gathers it.
@@ -65,7 +63,7 @@ internal sealed partial class GraphicsGameScene
         var item = JavaScriptEncoder.Default.Encode(WorldResourceLabels.Label(asset));
         var brush = water is null ? "" : $",\"brush\":{{\"x\":{N(water.X)},\"z\":{N(water.Z)},\"r\":{N(water.R)}}}";
         _actionTarget = $"{{\"resource\":{{\"id\":\"{JavaScriptEncoder.Default.Encode(id)}\",\"item\":\"{item}\",\"kind\":\"object\"{brush}}},\"point\":{{\"x\":{N(x)},\"z\":{N(z)}}}}}";
-        (_action, _actionElapsed, _actionX, _actionZ) = (clip, 0, x, z);
+        _playerSession.Action.Begin(clip, x, z);
     }
 
     /// <summary>
@@ -101,22 +99,14 @@ internal sealed partial class GraphicsGameScene
     private ActionClip? BeginAction(string name) =>
         _playerSession.BeginAction(name, null, _playerSkin is not null);
 
-    // After the player's character frame: sends the markers the action crossed and ends it when the clip is over.
+    // After the player's character frame: sends the markers the action crossed.
     private void AdvanceAction(double[] frame)
     {
         _armMin = Math.Min(_armMin, frame[11]);
-        if (_action is not { } clip) return;
-        double previous = frame[15], progress = frame[16];
-        _actionElapsed = frame[14];
-        if (clip.Markers.Length > 0 && progress > previous)
+        foreach (var mark in _playerSession.Action.Advance(frame[14], frame[15], frame[16]))
         {
-            foreach (var index in AnimationTimeline.Crossed(previous, progress, false, Array.ConvertAll(clip.Markers, marker => marker.Time)))
-            {
-                var mark = clip.Markers[index];
-                _events.Enqueue($"{{\"marker\":{{\"name\":\"{JavaScriptEncoder.Default.Encode(mark.Name)}\",\"payload\":\"{JavaScriptEncoder.Default.Encode(mark.Payload)}\",\"target\":{_actionTarget}}}}}");
-                MarkerCount++;
-            }
+            _events.Enqueue($"{{\"marker\":{{\"name\":\"{JavaScriptEncoder.Default.Encode(mark.Name)}\",\"payload\":\"{JavaScriptEncoder.Default.Encode(mark.Payload)}\",\"target\":{_actionTarget}}}}}");
+            MarkerCount++;
         }
-        if (progress >= 1) (_action, _actionX, _actionZ) = (null, double.NaN, double.NaN);
     }
 }

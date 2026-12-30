@@ -12,6 +12,7 @@ internal sealed partial class PlayerSession
         var body = Humanoid.ResolveBody(JsonSerializer.Deserialize(profile, PlayerBodyJson.Default.HumanoidProfile));
         Configure(body, surface);
         EndCarry();
+        Action.End();
         ResetPosture();
         Camera.SetDefaultRadius(PlayerCamera.DefaultRadius);
         CameraObstacles.Set([], 0);
