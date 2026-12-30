@@ -1,0 +1,86 @@
+@using Sufficit.Blazor.UI.Components
+@using Sufficit.Blazor.UI.Services
+@using Ultima.Rules
+@implements IDisposable
+@inject ISUISnackbar Snackbar
+
+@* The messages of the SUI snackbar service, drawn by the game: a repeated message is counted, not stacked. *@
+<div class="sui-snackbar-host ultima-notices" aria-live="polite">
+    @foreach (var notice in _stack.Items)
+    {
+        var id = notice.Id;
+        <div @key="id" class="ultima-notice">
+            @if (notice.Count > 1)
+            {
+                <span class="ultima-notice__count" aria-label="@($"Repetida {notice.Count} vezes")">@(notice.Count)×</span>
+            }
+            <div class="sui-snackbar ultima-notice__body ultima-notice__body--@notice.Severity" role="status"
+                 @onmouseenter="() => Hold(id, true)" @onmouseleave="() => Hold(id, false)"
+                 @onfocusin="() => Hold(id, true)" @onfocusout="() => Hold(id, false)">
+                <span class="sui-snackbar__message">@notice.Message</span>
+                <button type="button" class="sui-snackbar__close" aria-label="Fechar" @onclick="() => Dismiss(id)">
+                    <SUIIcon Name="x" Size="16" />
+                </button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly NoticeStack _stack = new();
+    private CancellationTokenSource? _wait;
+    private bool _disposed;
+
+    protected override void OnInitialized() => Snackbar.OnEnqueue += Enqueue;
+
+    private void Enqueue(SUISnackbarEntry entry) => _ = InvokeAsync(() =>
+    {
+        if (_disposed) return;
+        _stack.Add(entry.Message, entry.Severity, entry.ExpiresAt, DateTime.UtcNow);
+        _ = ExpireNextAsync();
+        StateHasChanged();
+    });
+
+    private void Hold(Guid id, bool held)
+    {
+        _stack.Hold(id, held, DateTime.UtcNow);
+        _ = ExpireNextAsync();
+    }
+
+    private void Dismiss(Guid id)
+    {
+        _stack.Dismiss(id);
+        _ = ExpireNextAsync();
+    }
+
+    // One wait for the whole stack; every change replaces it.
+    private async Task ExpireNextAsync()
+    {
+        _wait?.Cancel();
+        _wait?.Dispose();
+        _wait = null;
+        if (_disposed) return;
+        var wait = _wait = new CancellationTokenSource();
+        var token = wait.Token;
+        try
+        {
+            while (_stack.NextExpiry is { } next)
+            {
+                var left = next - DateTime.UtcNow;
+                if (left > TimeSpan.Zero) await Task.Delay(left + TimeSpan.FromMilliseconds(1), token);
+                _stack.Expire(DateTime.UtcNow);
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Snackbar.OnEnqueue -= Enqueue;
+        _wait?.Cancel();
+        _wait?.Dispose();
+        _wait = null;
+    }
+}

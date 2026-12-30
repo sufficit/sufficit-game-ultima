@@ -1,0 +1,23 @@
+/* Every message over the game is see-through and unblurred: the game matters more than the message. */
+.ultima-toast { --ultima-glass: color-mix(in srgb, var(--sui-surface, #111a14) 45%, transparent); }
+.ultima-toast,
+.ultima-toast .ultima-card--glass { -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+
+.ultima-notice { display: flex; align-items: center; gap: .5rem; }
+.ultima-notice .ultima-notice__body,
+.ultima-notice__count {
+    background: color-mix(in srgb, var(--sui-surface, #111a14) 45%, transparent);
+    color: var(--sui-text-primary, #e9f1e7);
+    text-shadow: 0 1px 2px #000, 0 0 4px #000;
+    box-shadow: none;
+}
+.ultima-notice .ultima-notice__body { --_tone: var(--sui-color-info, #8fc7e8); flex: 1 1 auto; min-width: 0; border-left: 3px solid var(--_tone); }
+.ultima-notice .ultima-notice__body--success { --_tone: var(--sui-color-success, #9fe0b5); }
+.ultima-notice .ultima-notice__body--warning { --_tone: var(--sui-color-warning, #ffd97a); }
+.ultima-notice .ultima-notice__body--danger { --_tone: var(--sui-color-error, #ff9fb2); }
+
+/* How many times the message was repeated, beside it on the same line. */
+.ultima-notice__count {
+    flex: 0 0 auto; min-width: 2.4rem; padding: .3rem .5rem; text-align: center;
+    border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
