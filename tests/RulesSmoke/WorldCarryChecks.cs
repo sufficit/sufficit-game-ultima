@@ -38,6 +38,7 @@ internal static class WorldCarryChecks
         WorldBoundsChecks.Run(check);
         WorldGrassBladeChecks.Run(check);
         WorldJointTurnChecks.Run(check);
+        WorldCameraReachChecks.Run(check);
         PlayerBodyStepChecks.Run(check);
         PlayerFreezeChecks.Run(check);
         WorldBuildCommandChecks.Run(check);

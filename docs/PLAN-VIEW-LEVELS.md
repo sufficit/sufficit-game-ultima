@@ -140,6 +140,7 @@ one room.
   `WorldBounds` [holds the edge of the world](activities/202612301109-world-bounds.md).
   `WorldGrassBlade` [says how a blade gives way to wind and shoes](activities/202612301117-grass-blade.md).
   `WorldJointTurn` [turns a leg or arm joint to its goal](activities/202612301126-joint-turn.md).
+  `WorldCameraReach` [says how far the camera may sit](activities/202612301132-camera-reach.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)
