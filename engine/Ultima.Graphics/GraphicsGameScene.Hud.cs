@@ -46,7 +46,7 @@ internal sealed partial class GraphicsGameScene
             if (double.Hypot(x - _sim.X, z - _sim.Z) <= WorldHud.MarkerRange) Marker(x, z, 1);
         }
         if (_guardian is not null) Marker(GuideX, GuideZ, 0);
-        if (_wanderer is not null) Marker(_wandererX, _wandererZ, 0);
+        if (_wanderer is not null) Marker(_companion.X, _companion.Z, 0);
         json.Append("],\"radar\":");
         if (room is not null ||
             !WorldHud.RadarRefresh(_sim.X, _sim.Z, _radarX, _radarZ, _now, _nextRadar, out var centreX, out var centreZ)) json.Append("null");

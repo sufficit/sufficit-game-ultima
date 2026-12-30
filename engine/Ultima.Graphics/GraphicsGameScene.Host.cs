@@ -102,7 +102,7 @@ internal sealed partial class GraphicsGameScene
     private (double X, double Z) PartnerPosition() => _partner switch
     {
         "npc" => (GuideX, GuideZ),
-        "wanderer" => (_wandererX, _wandererZ),
+        "wanderer" => (_companion.X, _companion.Z),
         _ => (double.NaN, double.NaN),
     };
 
@@ -117,7 +117,7 @@ internal sealed partial class GraphicsGameScene
         [
             _sim.X, PlayerRenderedHeight, _sim.Z, fps,
             _guardian is not null && WorldInteraction.Near(_sim.X, _sim.Z, GuideX, GuideZ) ? 1 : 0,
-            _wanderer is not null && WorldInteraction.Near(_sim.X, _sim.Z, _wandererX, _wandererZ) ? 1 : 0,
+            _wanderer is not null && WorldInteraction.Near(_sim.X, _sim.Z, _companion.X, _companion.Z) ? 1 : 0,
         ];
     }
 }

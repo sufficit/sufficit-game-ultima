@@ -11,8 +11,6 @@ internal sealed partial class GraphicsGameScene
     // Character bodies from the C# model descriptors, on the joints of GraphicsCharacterRig and posed by the engine's
     // character frames. The player takes the villager, remote players and the wandering companion the wanderer, and
     // the Guardian stands at the guide point with her marker ring.
-    private static double WandererHomeX => WorldCast.Current.CompanionHomeX;
-    private static double WandererHomeZ => WorldCast.Current.CompanionHomeZ;
     // Body names: the engine varies each character's blink by the length of its name (PlayerPose.Animate), so the
     // lengths passed to it come from these constants instead of the renderer's nullable Node.Name.
     private const string PlayerName = "player", GuideName = "npc", WandererName = "wanderer";
@@ -26,8 +24,7 @@ internal sealed partial class GraphicsGameScene
     private Node? _guardian, _wanderer;
     // The player's resolved body and anatomy joints (ConfigurePlayer), for the player's rig.
     private PlayerBodyFrame _packet;
-    private double _wandererX = WandererHomeX, _wandererZ = WandererHomeZ + PlayerCompanionMotion.PatrolRadius, _wandererYaw = Math.PI / 2, _wandererHeading;
-    private double _wandererY = double.NaN;
+    private readonly WorldCompanion _companion = new();
 
     /// <summary>Characters drawn with a body from a model descriptor, for the measurement probe.</summary>
     internal int CharacterCount => _rigs.Count;
@@ -36,7 +33,7 @@ internal sealed partial class GraphicsGameScene
     internal double PlayerGait => _player is not null && _rigs.TryGetValue(_player, out var rig) ? rig.Weight : 0;
 
     /// <summary>The wandering companion's position (x, z) in engine coordinates, for the measurement probe.</summary>
-    internal (double X, double Z) WandererPosition => (_wandererX, _wandererZ);
+    internal (double X, double Z) WandererPosition => (_companion.X, _companion.Z);
 
     private void AddCharacter(ModelDescriptor descriptor, Dictionary<string, Material> materials)
     {
@@ -143,41 +140,29 @@ internal sealed partial class GraphicsGameScene
     private void PlaceCharacters()
     {
         var guardianY = GroundHeight(GuideX, GuideZ) + StandGap;
-        var wandererY = _wandererY = GroundHeight(_wandererX, _wandererZ) + StandGap;
+        _companion.Stand(_world.Ground);
         if (_guardian is not null) _guardian.Translation = ToGraphics(GuideX, guardianY, GuideZ);
-        PlaceWanderer(wandererY);
-        _playerSession.SetCharacterPositions(_sim.X, GroundHeight(_sim.X, _sim.Z) + StandGap, _sim.Z, GuideX, guardianY, GuideZ, _wandererX, wandererY, _wandererZ);
+        PlaceWanderer();
+        _playerSession.SetCharacterPositions(_sim.X, GroundHeight(_sim.X, _sim.Z) + StandGap, _sim.Z, GuideX, guardianY, GuideZ, _companion.X, _companion.Y, _companion.Z);
         // A character the situation does not have must not block the player.
         if (!WorldMechanics.Current.Guide) _playerSession.Characters.Remove(PlayerCharacterSpace.Guide);
         if (!WorldMechanics.Current.Companion) _playerSession.Characters.Remove(PlayerCharacterSpace.Companion);
     }
 
-    private void PlaceWanderer(double y)
+    private void PlaceWanderer()
     {
         if (_wanderer is null) return;
-        _wanderer.Translation = ToGraphics(_wandererX, y, _wandererZ);
-        _wanderer.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_wandererYaw);
+        _wanderer.Translation = ToGraphics(_companion.X, _companion.Y, _companion.Z);
+        _wanderer.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-_companion.Yaw);
     }
 
-    // The companion patrols around its home with the engine's rules (PlayerCompanionMotion), colliding as in the game.
+    // The companion patrols around its home or listens to the player (WorldCompanion); the scene poses its body.
     private void MoveWanderer(double delta)
     {
         if (_wanderer is null || delta <= 0 || !_rigs.TryGetValue(_wanderer, out var rig)) return;
-        if (_partner == "wanderer")
-        {
-            // Talking to the player, the companion stops its patrol and turns to listen.
-            _wandererYaw = PlayerFacing.Yaw(_wandererYaw, _wandererX, _wandererZ, true, _sim.X, _sim.Z, double.NaN, double.NaN, 0, delta);
-            var feet = rig.Pose(_playerSession.AnimateCharacter(_world.Ground, _wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
-                rig.Speech, 0, 0, 0, delta, WandererName.Length, true, false, 0, 0, true, false, false), false);
-            if (double.IsFinite(feet)) _wandererY = feet;
-            PlaceWanderer(_wandererY);
-            return;
-        }
-        var frame = _playerSession.AnimateCompanion(_world.Ground, _wandererX, _wandererY, _wandererZ, _wandererYaw, rig.Phase, rig.Weight, rig.Clock,
-            rig.Speech, delta, WandererName.Length, WandererHomeX, WandererHomeZ, _wandererHeading);
-        (_wandererX, _wandererZ, _wandererYaw, _wandererHeading) = (frame[24], frame[25], frame[26], frame[27]);
-        var solved = rig.Pose(frame, false);
-        _wandererY = double.IsFinite(solved) ? solved : GroundHeight(_wandererX, _wandererZ) + StandGap;
-        PlaceWanderer(_wandererY);
+        var frame = _companion.Advance(_playerSession, _world.Ground, _partner == "wanderer", _sim.X, _sim.Z,
+            rig.Phase, rig.Weight, rig.Clock, rig.Speech, delta, WandererName.Length);
+        _companion.Rest(rig.Pose(frame, false), _world.Ground);
+        PlaceWanderer();
     }
 }
