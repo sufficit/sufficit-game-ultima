@@ -10,6 +10,10 @@ internal sealed class PlayerCameraRig
     // Behind the player, slightly above, 7.5 m away.
     internal const double DefaultAlpha = -Math.PI / 2, DefaultBeta = 1.12, DefaultRadius = 7.5;
     internal const double BodyHeight = 1.75, MaxZoom = 40;
+
+    /// <summary>The farthest distance drawn outdoors, and the shortest orbit a view may be asked for, in metres.</summary>
+    internal const double FarPlane = 400, MinimumOrbit = .01;
+
     private const double RoomMinimumZoom = 3.8, RoomZoomFactor = 1.5;
 
     internal double Alpha = DefaultAlpha, Beta = DefaultBeta, Radius = DefaultRadius;
@@ -52,6 +56,21 @@ internal sealed class PlayerCameraRig
     /// focusing on it would blur the whole view. A room without walking always has a fixed subject.
     /// </summary>
     internal bool FocusesSubject(bool fixedTarget) => fixedTarget || View != PlayerCameraView.FirstPerson;
+
+    /// <summary>The nearest distance drawn, in metres: shorter when the eye is at or close to the body.</summary>
+    internal double NearPlane => View == PlayerCameraView.Rear ? .06 : .04;
+
+    /// <summary>
+    /// The solved view as an orbit around the target: angle around Y from +X towards +Z, angle from +Y, and distance.
+    /// The close views are solved as an eye and a target, so theirs is measured from those two points.
+    /// </summary>
+    internal (double Alpha, double Beta, double Radius) Orbit()
+    {
+        if (View == PlayerCameraView.Rear) return (Alpha, Beta, Distance);
+        var (x, y, z) = (EyeX - TargetX, EyeY - TargetY, EyeZ - TargetZ);
+        var radius = Math.Max(Math.Sqrt(x * x + y * y + z * z), MinimumOrbit);
+        return (Math.Atan2(z, x), Math.Acos(Math.Clamp(y / radius, -1, 1)), radius);
+    }
 
     /// <summary>Back to the default orbit.</summary>
     internal void Reset() => (Alpha, Beta, Radius, View) = (DefaultAlpha, DefaultBeta, DefaultRadius, PlayerCameraView.Rear);
