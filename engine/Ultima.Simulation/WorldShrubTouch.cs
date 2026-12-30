@@ -14,6 +14,10 @@ internal sealed class WorldShrubTouch(WorldScatterSet set, Vector3 half, int cap
 {
     /// <summary>An upright shrub is looked at within this distance of a body, on each axis.</summary>
     internal const double Reach = 3;
+
+    /// <summary>Share of its own colour a shrub keeps in the shade.</summary>
+    internal const float ShadeFill = .14f;
+
     private readonly WorldShrubContact _contact = new();
     private readonly int[] _copies = [.. Enumerable.Repeat(-1, capacity)];
     private readonly (float X, float Z, float Pressure, float Phase)[] _presses = new (float, float, float, float)[capacity];

@@ -24,8 +24,8 @@ internal sealed partial class GraphicsGameScene
         _lawnSource = GraphicsGrassTile.PrepareLawn(primitive, primitive.TexCoords[0]);
         _lawnMaterial = new Material
         {
-            Name = "garden-lawn", BaseColorTexture = atlas, BaseColorFactor = new(.82f, .92f, .72f, 1),
-            EmissiveFactor = new(.05f, .08f, .025f), MetallicFactor = 0, RoughnessFactor = .82f,
+            Name = "garden-lawn", BaseColorTexture = atlas, BaseColorFactor = new(WorldGrassBlade.LawnTint, 1),
+            EmissiveFactor = WorldGrassBlade.LawnGlow, MetallicFactor = 0, RoughnessFactor = WorldGrassBlade.LawnRoughness,
             DoubleSided = true, AlphaMode = AlphaMode.Mask, AlphaCutoff = primitive.Material.AlphaCutoff,
             PressResponse = WorldGrassBlade.PressResponse, GroundCoverDepth = .12f,
         };

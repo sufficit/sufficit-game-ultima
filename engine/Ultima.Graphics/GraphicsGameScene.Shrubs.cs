@@ -15,9 +15,6 @@ internal sealed partial class GraphicsGameScene
     private Node? _shrubNode;
     private readonly List<double> _shrubActors = [];
 
-    // Share of its own colour a shrub keeps in the shade, as the PBR shrub of game-canopy.js.
-    private const float ShrubFill = .14f;
-
     // Without the veined atlas the shrub keeps the texture of its model.
     private async Task DressShrubAsync(Scene source)
     {
@@ -36,7 +33,7 @@ internal sealed partial class GraphicsGameScene
                 };
             // The fill follows the atlas, so leaves and stems keep their separate colours.
             material.EmissiveTexture = atlas;
-            material.EmissiveFactor = new(ShrubFill);
+            material.EmissiveFactor = new(WorldShrubTouch.ShadeFill);
         }
     }
 

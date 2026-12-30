@@ -36,5 +36,6 @@ internal static class WorldShrubTouchChecks
         check("A pressed branch moves away from the body and lowers", x > 0 && Math.Abs(z) < 1e-6f && height is > 0 and < 1);
         check("A branch out of reach stays as it is", WorldShrubTouch.Branch(.6f, 0, (0, 0, 1, 0)) == (0, 0, 1));
         check("A shrub without pressure keeps its shape", WorldShrubTouch.Branch(.3f, 0, (0, 0, 0, 0)) == (0, 0, 1));
+        check("A shrub keeps part of its colour in the shade", WorldShrubTouch.ShadeFill == .14f);
     }
 }
