@@ -70,6 +70,31 @@ internal sealed class WorldShrubTouch(WorldScatterSet set, Vector3 half, int cap
     /// <summary>Stands every shrub up at once.</summary>
     internal void Clear() => Array.Fill(_copies, -1);
 
+    /// <summary>
+    /// How far a branch at a shrub-local point moves aside on the ground, and the share of its height it keeps. The vertex
+    /// weights of a view carry the flex by height.
+    /// </summary>
+    internal static (float X, float Z, float Height) Branch(
+        float anchorX, float anchorZ, (float X, float Z, float Pressure, float Phase) press)
+    {
+        var away = new Vector2(anchorX - press.X, anchorZ - press.Z);
+        var distance = away.Length();
+        var touch = press.Pressure * (1 - Smooth(.12f, .57f, distance));
+        if (touch <= 0) return (0, 0, 1);
+        var angle = MathF.Atan2(anchorZ, anchorX + .0001f);
+        var crush = Smooth(.10f, .76f, MathF.Sin(angle * 5 + press.Phase));
+        var direction = away + (1 - Smooth(0, .12f, distance)) * .08f * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+        var spread = direction / MathF.Max(direction.Length(), .06f) * touch * (.20f + .065f * crush);
+        return (spread.X, spread.Y, 1 - touch * (.045f + .20f * crush));
+    }
+
+    /// <summary>Eases from 0 to 1 as <paramref name="value"/> goes from one bound to the other.</summary>
+    internal static float Smooth(float from, float to, float value)
+    {
+        var t = Math.Clamp((value - from) / (to - from), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
     private static bool IsNear(ReadOnlySpan<double> actors, Vector3 place)
     {
         for (var a = 0; a + 2 < actors.Length; a += 3)

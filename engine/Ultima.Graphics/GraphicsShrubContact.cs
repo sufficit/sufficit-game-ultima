@@ -87,33 +87,19 @@ internal sealed class GraphicsShrubContact
         if (_copies.Translation(slot) != source.Translation(index) || _copies.Rotation(slot) != source.Rotation(index) ||
             _copies.Scale(slot) != source.Scale(index))
             _copies.Set(slot, source.Translation(index), source.Rotation(index), source.Scale(index));
-        var (x, z, pressure, phase) = _touch.Press(slot);
+        var press = _touch.Press(slot);
         var palette = _poses.Palette(slot);
         for (var row = 0; row < Side; row++)
         for (var column = 0; column < Side; column++)
-            palette[row * Side + column] = Displace(_min.X + column * _cell.X, _min.Z + row * _cell.Z, x, z, pressure, phase);
+            palette[row * Side + column] = Displace(_min.X + column * _cell.X, _min.Z + row * _cell.Z, press);
     }
 
-    // The branch displacement of game-shrub-contact.js at one point; the vertex weights carry the flex by height.
-    private static Matrix4x4 Displace(float anchorX, float anchorZ, float x, float z, float pressure, float phase)
+    private static Matrix4x4 Displace(float anchorX, float anchorZ, (float X, float Z, float Pressure, float Phase) press)
     {
-        var away = new Vector2(anchorX - x, anchorZ - z);
-        var distance = away.Length();
-        var touch = pressure * (1 - Smooth(.12f, .57f, distance));
-        if (touch <= 0) return Matrix4x4.Identity;
-        var angle = MathF.Atan2(anchorZ, anchorX + .0001f);
-        var crush = Smooth(.10f, .76f, MathF.Sin(angle * 5 + phase));
-        var direction = away + (1 - Smooth(0, .12f, distance)) * .08f * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
-        var spread = direction / MathF.Max(direction.Length(), .06f) * touch * (.20f + .065f * crush);
-        var matrix = Matrix4x4.CreateScale(1, 1 - touch * (.045f + .20f * crush), 1);
-        matrix.Translation = new(spread.X, 0, spread.Y);
+        var (x, z, height) = WorldShrubTouch.Branch(anchorX, anchorZ, press);
+        var matrix = Matrix4x4.CreateScale(1, height, 1);
+        matrix.Translation = new(x, 0, z);
         return matrix;
-    }
-
-    private static float Smooth(float from, float to, float value)
-    {
-        var t = Math.Clamp((value - from) / (to - from), 0, 1);
-        return t * t * (3 - 2 * t);
     }
 
     // Every vertex follows the three grid joints around its stem attachment, so a leaf moves whole; what the stem's
@@ -136,7 +122,7 @@ internal sealed class GraphicsShrubContact
             int column = Math.Min((int)u, Side - 2), row = Math.Min((int)v, Side - 2);
             (u, v) = (u - column, v - row);
             var corner = row * Side + column;
-            var flex = Smooth(.025f, .30f, anchors[i * 3 + 1]);
+            var flex = WorldShrubTouch.Smooth(.025f, .30f, anchors[i * 3 + 1]);
             // The cell's two triangles share the diagonal, so neighbouring stems stay joined.
             var lower = u >= v;
             joints[i] = new((ushort)corner, (ushort)(lower ? corner + 1 : corner + Side), (ushort)(corner + Side + 1), Root);

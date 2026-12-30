@@ -31,5 +31,10 @@ internal static class WorldShrubTouchChecks
         set.Refresh((x, _, _, _) => x > 10);
         touch.Advance(.05, far, _ => false);
         check("A collected shrub leaves its place", touch.Bent == 0);
+
+        var (x, z, height) = WorldShrubTouch.Branch(.3f, 0, (0, 0, 1, 0));
+        check("A pressed branch moves away from the body and lowers", x > 0 && Math.Abs(z) < 1e-6f && height is > 0 and < 1);
+        check("A branch out of reach stays as it is", WorldShrubTouch.Branch(.6f, 0, (0, 0, 1, 0)) == (0, 0, 1));
+        check("A shrub without pressure keeps its shape", WorldShrubTouch.Branch(.3f, 0, (0, 0, 0, 0)) == (0, 0, 1));
     }
 }

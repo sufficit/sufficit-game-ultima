@@ -85,6 +85,7 @@ one room.
   `WorldRootHollows.ClodHeight` [hangs the clod under an uprooted plant](activities/202612300743-root-clod.md).
   `WorldFootprints` [keeps the boot prints and fades them](activities/202612300450-footprints.md).
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
+  `WorldShrubTouch.Branch` [says how far each branch gives way](activities/202612300746-shrub-bend.md).
   `WorldStepDust` [moves, grows and fades the dust of steps](activities/202612300510-step-dust.md).
   `WorldDragDust` [chooses the dust a pushed load raises](activities/202612300520-drag-dust.md).
   `WorldFallingFlowers` [sheds, drifts and rests the flowers of the ipe trees](activities/202612300524-falling-flowers.md).
