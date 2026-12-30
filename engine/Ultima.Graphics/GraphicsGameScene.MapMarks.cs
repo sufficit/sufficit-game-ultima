@@ -94,7 +94,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var job in _mapJobs.Values)
         {
             var position = job.Label.Translation;
-            job.Label.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(eye.X - position.X, eye.Z - position.Z));
+            job.Label.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, WorldLabelTurn.Yaw(eye.X, eye.Z, position.X, position.Z));
         }
     }
 

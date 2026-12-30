@@ -36,7 +36,7 @@ internal sealed partial class GraphicsGameScene
             }
             var position = (member.Desk ?? body.Translation) + new Vector3(0, WorldLabelHeight.Task(member.Pose.Drop), 0);
             member.Line!.Translation = position;
-            member.Line.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(eye.X - position.X, eye.Z - position.Z));
+            member.Line.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, WorldLabelTurn.Yaw(eye.X, eye.Z, position.X, position.Z));
         }
     }
 }

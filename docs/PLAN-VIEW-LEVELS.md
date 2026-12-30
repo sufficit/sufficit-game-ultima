@@ -125,6 +125,7 @@ one room.
   `WorldCastPortrait` [accepts the portrait of a character](activities/202612300707-cast-portrait.md).
   `WorldCastLabel` [chooses what the label of a character shows](activities/202612300729-cast-label.md).
   `WorldLabelHeight` [says how high names and tasks stand](activities/202612300754-label-height.md).
+  `WorldLabelTurn` [turns every label to the camera](activities/202612300948-label-turn.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)

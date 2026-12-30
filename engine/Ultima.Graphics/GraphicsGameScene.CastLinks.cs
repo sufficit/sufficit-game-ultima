@@ -71,7 +71,7 @@ internal sealed partial class GraphicsGameScene
             if (!caption.Visible) continue;
             var center = (a + b) * .5f + Vector3.UnitY * WorldCastExchange.TitleHeight;
             caption.Translation = center;
-            caption.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(eye.X - center.X, eye.Z - center.Z));
+            caption.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, WorldLabelTurn.Yaw(eye.X, eye.Z, center.X, center.Z));
         }
     }
 }
