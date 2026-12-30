@@ -26,6 +26,9 @@ internal static class WorldCastRosterChecks
             roster.Exchanges.SequenceEqual([new WorldCastExchange(0, 1, "Budget"), new WorldCastExchange(1, 0, "")]));
         check("the title of a conversation shows near either character", WorldCastExchange.Readable(2, 0, 0, 0, 20, 0) &&
             WorldCastExchange.Readable(18, 0, 0, 0, 20, 0));
+        check("the line of a conversation runs 1.1 m above the feet and its title stands at 2.25 m, over the names",
+            WorldCastExchange.LineHeight == 1.1f && WorldCastExchange.TitleHeight == 2.25f &&
+            WorldCastExchange.TitleHeight > WorldLabelHeight.Name(0));
         check("the title of a conversation hides far from both characters, even halfway", !WorldCastExchange.Readable(10, 0, 0, 0, 20, 0));
         check("the title of a conversation hides at exactly the reading distance",
             !WorldCastExchange.Readable(0, WorldCastExchange.ReadingDistance, 0, 0, 20, 0));

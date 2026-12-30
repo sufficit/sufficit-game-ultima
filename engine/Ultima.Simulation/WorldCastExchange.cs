@@ -6,6 +6,12 @@ internal readonly record struct WorldCastExchange(int From, int To, string Title
     /// <summary>How close to one of the two the player reads the title, in metres on the ground.</summary>
     internal const double ReadingDistance = 3;
 
+    /// <summary>How high above the feet the line between the two runs, in metres.</summary>
+    internal const float LineHeight = 1.1f;
+
+    /// <summary>How high above the middle of the two the title stands, in metres.</summary>
+    internal const float TitleHeight = 2.25f;
+
     /// <summary>Whether a player at (x, z) is near enough to either character to read the title.</summary>
     internal static bool Readable(double x, double z, double fromX, double fromZ, double toX, double toZ) =>
         Math.Min(Square(x - fromX) + Square(z - fromZ), Square(x - toX) + Square(z - toZ)) < ReadingDistance * ReadingDistance;

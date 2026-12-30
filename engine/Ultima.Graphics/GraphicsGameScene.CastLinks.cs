@@ -64,12 +64,12 @@ internal sealed partial class GraphicsGameScene
                 var direction = offset / length;
                 var up = MathF.Abs(direction.Y) > .99f ? Vector3.UnitX : Vector3.UnitY;
                 line.LocalMatrix = Matrix4x4.CreateScale(1, 1, length) *
-                    Matrix4x4.CreateWorld(a + Vector3.UnitY * 1.1f, -direction, up);
+                    Matrix4x4.CreateWorld(a + Vector3.UnitY * WorldCastExchange.LineHeight, -direction, up);
             }
             if (caption is null) continue;
             caption.Visible = WorldCastExchange.Readable(player.X, player.Z, a.X, a.Z, b.X, b.Z);
             if (!caption.Visible) continue;
-            var center = (a + b) * .5f + Vector3.UnitY * 2.25f;
+            var center = (a + b) * .5f + Vector3.UnitY * WorldCastExchange.TitleHeight;
             caption.Translation = center;
             caption.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(eye.X - center.X, eye.Z - center.Z));
         }
