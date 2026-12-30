@@ -44,6 +44,7 @@ internal static class WorldCarryChecks
         WorldFootprintsChecks.Run(check);
         WorldShrubTouchChecks.Run(check);
         WorldStepDustChecks.Run(check);
+        WorldDustPuffChecks.Run(check);
         WorldDragDustChecks.Run(check);
         WorldPlacementTurnChecks.Run(check);
         WorldPlacementStandChecks.Run(check);

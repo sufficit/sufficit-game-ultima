@@ -6,13 +6,13 @@ namespace Ultima.Terrain.Graphics;
 
 /// <summary>
 /// Draws the dust kicked up by shoes on dry dirt: a fixed pool of soft quads that face the camera. The engine decides
-/// where dust rises (WorldFootsteps) and how it moves and fades (WorldStepDust). As with the boot prints, a puff fades
-/// by showing another node with a fixed, fainter material, so playing never edits a mesh or a material.
+/// where dust rises (WorldFootsteps), how it moves and fades (WorldStepDust) and what a puff looks like (WorldDustPuff).
+/// As with the boot prints, a puff fades by showing another node with a fixed, fainter material, so playing never edits
+/// a mesh or a material.
 /// </summary>
 internal sealed class GraphicsStepDust
 {
     internal const int Capacity = 36, Levels = 5;
-    private const int TextureSize = 32;
     private readonly Node[] _nodes = new Node[Capacity * Levels];
     private readonly int[] _shown = new int[Capacity];
     private readonly Material[] _materials = new Material[Levels];
@@ -47,7 +47,7 @@ internal sealed class GraphicsStepDust
     internal void Advance(double delta, float alpha, float beta)
     {
         _puffs.Advance(delta);
-        var facing = Facing(alpha, beta);
+        var facing = WorldDustPuff.Facing(alpha, beta);
         for (var i = 0; i < Capacity; i++)
         {
             var level = _puffs.Level(i);
@@ -76,22 +76,12 @@ internal sealed class GraphicsStepDust
         _shown[slot] = level;
     }
 
-    // The quad's +Z looks at the camera. The right axis comes from alpha alone, so looking straight down stays defined.
-    private static Quaternion Facing(float alpha, float beta)
-    {
-        var back = new Vector3(MathF.Sin(beta) * MathF.Cos(alpha), MathF.Cos(beta), MathF.Sin(beta) * MathF.Sin(alpha));
-        var right = new Vector3(MathF.Sin(alpha), 0, -MathF.Cos(alpha));
-        var up = Vector3.Cross(back, right);
-        return Quaternion.CreateFromRotationMatrix(new Matrix4x4(
-            right.X, right.Y, right.Z, 0, up.X, up.Y, up.Z, 0, back.X, back.Y, back.Z, 0, 0, 0, 0, 1));
-    }
-
     private void Build(Scene scene)
     {
         var texture = new Texture
         {
             Name = "step-dust",
-            Image = Image.FromPixels(TextureSize, TextureSize, Puff(), name: "step-dust"),
+            Image = Image.FromPixels(WorldDustPuff.Side, WorldDustPuff.Side, WorldDustPuff.Paint(), name: "step-dust"),
             Sampler = new Sampler { WrapS = TextureWrap.ClampToEdge, WrapT = TextureWrap.ClampToEdge },
         };
         for (var level = 0; level < Levels; level++)
@@ -107,26 +97,6 @@ internal sealed class GraphicsStepDust
             for (var i = 0; i < Capacity; i++)
                 _nodes[i * Levels + level] = scene.Add(new Node($"step-dust-{i}-{level}") { Mesh = mesh, Visible = false });
         }
-    }
-
-    // Three soft overlapping discs, as the Babylon.js sprite painted them.
-    private static byte[] Puff()
-    {
-        var pixels = new byte[TextureSize * TextureSize * 4];
-        for (var y = 0; y < TextureSize; y++)
-            for (var x = 0; x < TextureSize; x++)
-            {
-                var clear = 1f;
-                foreach (var (cx, cy, radius) in (ReadOnlySpan<(float, float, float)>)[(15, 16, 14), (11, 12, 9), (21, 18, 9)])
-                {
-                    var t = MathF.Min(1, Vector2.Distance(new(x + .5f, y + .5f), new(cx, cy)) / radius);
-                    clear *= 1 - (t < .55f ? float.Lerp(.5f, .18f, t / .55f) : float.Lerp(.18f, 0, (t - .55f) / .45f));
-                }
-                var at = (y * TextureSize + x) * 4;
-                pixels[at] = pixels[at + 1] = pixels[at + 2] = 255;
-                pixels[at + 3] = (byte)MathF.Round((1 - clear) * 255);
-            }
-        return pixels;
     }
 
     // Lit from above like the ground, whatever way the quad turns.
