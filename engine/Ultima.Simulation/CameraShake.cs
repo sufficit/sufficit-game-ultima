@@ -39,5 +39,14 @@ internal sealed class CameraShake
         return (Right * reach, Up * reach * .7);
     }
 
+    /// <summary>
+    /// The same offset in world axes, for a view orbiting at this angle around Y (from +X towards +Z).
+    /// </summary>
+    internal (double X, double Y, double Z) Shift(double alpha, double distance)
+    {
+        var (right, up) = Offset(distance);
+        return (-Math.Sin(alpha) * right, up, Math.Cos(alpha) * right);
+    }
+
     internal void Rest() => Trauma = Right = Up = 0;
 }

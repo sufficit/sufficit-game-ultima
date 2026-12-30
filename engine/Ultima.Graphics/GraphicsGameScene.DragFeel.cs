@@ -35,8 +35,8 @@ internal sealed partial class GraphicsGameScene
         if (!Has(GraphicsFeatures.ImpactEffects)) _shake.Rest();
         _shake.Advance(delta);
         if (_shake.Trauma <= 0) return Vector3.Zero;
-        var offset = _shake.Offset(_camera.Distance);
-        var right = new Vector3(MathF.Sin(camera.Alpha), 0, -MathF.Cos(camera.Alpha));
-        return right * (float)offset.Right + Vector3.UnitY * (float)offset.Up;
+        // The renderer still holds the last frame's angle, negated by the mirrored Z.
+        var (x, y, z) = _shake.Shift(-camera.Alpha, _camera.Distance);
+        return ToGraphics(x, y, z);
     }
 }
