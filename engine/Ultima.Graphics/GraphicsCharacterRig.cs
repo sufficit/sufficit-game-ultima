@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.Versioning;
 using Sufficit.Graphics;
-using M = Ultima.Terrain.Graphics.GraphicsCharacterModel;
+using F = Ultima.Terrain.WorldCastFrame;
 
 namespace Ultima.Terrain.Graphics;
 
@@ -24,9 +24,9 @@ internal sealed partial class GraphicsCharacterRig
         Root = new Node(name);
         _pivots[Root] = Vector3.Zero;
         _limbs = !model.Robed;
-        var head = (float)(model.Robed ? 1.7 * .075 : M.Height * .07);
-        var headBase = (float)(model.Robed ? 1.7 * .82 : M.Height - 2 * head);
-        _upper = Joint("upper-body", Root, 0, model.Robed ? 1.7 * .52 : M.HipHeight);
+        var head = F.Head(model.Robed);
+        var headBase = F.HeadBase(model.Robed);
+        _upper = Joint("upper-body", Root, 0, F.Waist(model.Robed));
         _head = Joint("head-pivot", _upper, 0, headBase);
         _eyes = Joint("eye-pivot", _head, 0, headBase + 1.1 * head);
         if (model.Robed)
@@ -39,18 +39,18 @@ internal sealed partial class GraphicsCharacterRig
             _brows[i] = Hang(_head, "brow", model.Brow, new(side * head * .36f, head * 1.34f, head * .9f));
             if (!_limbs) continue;
             var suffix = i == 0 ? "left" : "right";
-            _shoulders[i] = Joint("shoulder-" + suffix, _upper, side * M.ArmOffset, M.Height * M.ShoulderRatio);
-            _elbows[i] = Joint("elbow-" + suffix, _shoulders[i], side * M.ArmOffset, M.Height * (M.ShoulderRatio - .17));
-            var wrist = Joint("wrist-" + suffix, _elbows[i], side * M.ArmOffset, M.Height * (M.ShoulderRatio - .35));
+            _shoulders[i] = Joint("shoulder-" + suffix, _upper, side * F.ArmOffset, F.ShoulderHeight);
+            _elbows[i] = Joint("elbow-" + suffix, _shoulders[i], side * F.ArmOffset, F.ElbowHeight);
+            var wrist = Joint("wrist-" + suffix, _elbows[i], side * F.ArmOffset, F.WristHeight);
             Hang(_shoulders[i], "upper-arm", model.UpperArmMesh, Vector3.Zero);
             Hang(_elbows[i], "forearm", model.ForearmMesh, Vector3.Zero);
             if (model.Groups.TryGetValue("hand-" + suffix, out var hand)) Hang(wrist, "hand", hand, -_pivots[wrist]);
-            _hips[i] = Joint("hip-" + suffix, Root, side * M.LegSpacing, M.HipHeight);
-            _knees[i] = Joint("knee-" + suffix, _hips[i], side * M.LegSpacing, M.HipHeight - M.LegSegment);
-            _ankles[i] = Joint("ankle-" + suffix, _knees[i], side * M.LegSpacing, M.HipHeight - 2 * M.LegSegment);
+            _hips[i] = Joint("hip-" + suffix, Root, side * F.LegSpacing, F.HipHeight);
+            _knees[i] = Joint("knee-" + suffix, _hips[i], side * F.LegSpacing, F.HipHeight - F.LegSegment);
+            _ankles[i] = Joint("ankle-" + suffix, _knees[i], side * F.LegSpacing, F.HipHeight - 2 * F.LegSegment);
             Hang(_hips[i], "thigh", model.Leg, Vector3.Zero);
             Hang(_knees[i], "shin", model.Leg, Vector3.Zero);
-            _shoes[i] = Hang(_ankles[i], "shoe", model.Shoe, new(0, 0, (float)M.ShoeOffset));
+            _shoes[i] = Hang(_ankles[i], "shoe", model.Shoe, new(0, 0, (float)F.ShoeOffset));
         }
         _mouth = Hang(_head, "mouth", model.Mouth, new(0, head * .68f, head * .96f));
         HangGroups(model);

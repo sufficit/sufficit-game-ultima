@@ -3,21 +3,17 @@ using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 using Sufficit.Graphics.Geometry;
 using Ultima.Models.Core;
+using F = Ultima.Terrain.WorldCastFrame;
 
 namespace Ultima.Terrain.Graphics;
 
 /// <summary>
 /// The meshes one character model shares among its bodies: a mesh per descriptor group and, for humanoids, the
-/// articulated limbs the rig draws instead of the static leg and arm groups, with the measurements of the Babylon.js
-/// rig for a body without an anatomy packet.
+/// articulated limbs the rig draws instead of the static leg and arm groups, with the measurements the engine
+/// gives a body without an anatomy packet (WorldCastFrame).
 /// </summary>
 internal sealed class GraphicsCharacterModel
 {
-    internal const double Height = 1.75, ShoulderRatio = .80518, HipHeight = Height * .44, LegRadius = Height * .039;
-    internal const double AnkleHeight = LegRadius * 1.25 * .55, LegSegment = (HipHeight - AnkleHeight + .004) / 2;
-    internal const double LegSpacing = Height * .052, ShoeOffset = .9 * LegRadius, ArmOffset = Height * .10067;
-    internal const double UpperArm = Height * .17, Forearm = Height * .18, ArmRadius = Height * .026;
-
     internal GraphicsCharacterModel(ModelDescriptor descriptor, Dictionary<string, Material> materials, Material ink)
     {
         Robed = descriptor.Groups.Any(group => group.Id == "robe");
@@ -32,10 +28,10 @@ internal sealed class GraphicsCharacterModel
         if (Robed) return;
         var pants = Materials.GetValueOrDefault("legs");
         var shirt = Materials.GetValueOrDefault("arm-left");
-        Leg = Limb("leg", LegSegment, LegSegment + .085, LegRadius, pants);
-        UpperArmMesh = Limb("upper-arm", UpperArm, UpperArm + ArmRadius, ArmRadius, shirt);
-        ForearmMesh = Limb("forearm", Forearm, Forearm + ArmRadius, ArmRadius, shirt);
-        Shoe = ShoeMesh(LegRadius, Materials.GetValueOrDefault("shoes"));
+        Leg = Limb("leg", F.LegSegment, F.LegSegment + .085, F.LegRadius, pants);
+        UpperArmMesh = Limb("upper-arm", F.UpperArm, F.UpperArm + F.ArmRadius, F.ArmRadius, shirt);
+        ForearmMesh = Limb("forearm", F.Forearm, F.Forearm + F.ArmRadius, F.ArmRadius, shirt);
+        Shoe = ShoeMesh(F.LegRadius, Materials.GetValueOrDefault("shoes"));
     }
 
     /// <summary>Whether the body is a robe without articulated legs and arms: a model with a "robe" group.</summary>
