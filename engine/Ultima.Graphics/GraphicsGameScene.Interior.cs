@@ -34,15 +34,16 @@ internal sealed partial class GraphicsGameScene
         {
             var (color, finish, station) = group.Key;
             var rgb = WorldColour.Read(color);
+            var look = WorldRoomFinish.Of(finish);
             var material = new Material
             {
                 Name = $"interior:{color}:{finish}",
-                BaseColorFactor = new Vector4(rgb, finish == "glass" ? .25f : 1),
+                BaseColorFactor = new Vector4(rgb, look.Opacity),
                 MetallicFactor = 0,
-                RoughnessFactor = finish == "glass" ? .12f : .76f,
-                AlphaMode = finish == "glass" ? AlphaMode.Blend : AlphaMode.Opaque,
-                DoubleSided = finish == "glass",
-                EmissiveFactor = rgb * (finish == "light" ? .8f : finish == "screen" ? .45f : 0)
+                RoughnessFactor = look.Roughness,
+                AlphaMode = look.SeeThrough ? AlphaMode.Blend : AlphaMode.Opaque,
+                DoubleSided = look.SeeThrough,
+                EmissiveFactor = rgb * look.Glow
             };
             if (finish is not null && textures.TryGetValue(finish, out var texture)) material.BaseColorTexture = texture;
             if (station is not null) _stationMaterials.Add((station, material, material.BaseColorFactor));
@@ -79,7 +80,7 @@ internal sealed partial class GraphicsGameScene
         _http ??= new HttpClient { BaseAddress = new Uri(AssetBase) };
         foreach (var finish in interior.Boxes.Select(box => box.Material).OfType<string>().Distinct())
         {
-            if (finish is not ("wood" or "carpet" or "stone")) continue;
+            if (!WorldRoomFinish.Of(finish).Pictured) continue;
             try
             {
                 var bytes = await _http.GetByteArrayAsync($"materials/interiors/{finish}.webp");
