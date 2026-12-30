@@ -80,6 +80,7 @@ internal static class PlayerSessionChecks
         CheckPutDown(check, ground);
         PlayerGrabChecks.Run(check, ground);
         PlayerCarryActionChecks.Run(check, ground);
+        PlayerCarryReadyChecks.Run(check, ground);
         PlayerActionRunChecks.Run(check, ground);
         PlayerCollectChecks.Run(check, ground);
         PlayerRemotesChecks.Run(check, ground);

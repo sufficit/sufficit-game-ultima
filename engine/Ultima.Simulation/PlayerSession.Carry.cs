@@ -6,6 +6,13 @@ internal sealed partial class PlayerSession
     internal bool CanHandleCarry => !Posture.Airborne &&
         Posture.Target is PlayerPosture.Kind.Standing or PlayerPosture.Kind.Crouching;
 
+    /// <summary>
+    /// Whether the carry button does anything: the situation lets objects be carried, the player is free, no action is
+    /// playing and no build tool is selected.
+    /// </summary>
+    internal bool CarryReady(PlayerSimulation body, string? mode) =>
+        !body.Frozen && WorldMechanics.Current.Carry && !Action.Active && mode == "off";
+
     /// <summary>What the carry button does now. A dragged object can be let go in any posture.</summary>
     internal PlayerCarryAction CarryAction => Drag.Active ? PlayerCarryAction.Release
         : !CanHandleCarry ? PlayerCarryAction.NoFooting
