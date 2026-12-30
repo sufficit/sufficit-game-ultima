@@ -24,9 +24,10 @@ internal static class GraphicsSkyDomeChecks
         var dome = GraphicsSkyDome.Create("sky");
         var primitive = dome.Mesh!.Primitives[0];
         check("The sky's texture starts at the zenith", primitive.Positions.Zip(primitive.TexCoords[0]).All(p =>
-            Math.Abs(p.First.Y / GraphicsSkyDome.Radius - MathF.Cos(MathF.PI * p.Second.Y)) < .001f));
+            Math.Abs(p.First.Y / WorldSkyPaint.Radius - MathF.Cos(MathF.PI * p.Second.Y)) < .001f));
         check("The sky casts no shadow and takes no light", dome.ShadowMesh is { Primitives.Count: 0 }
             && primitive.Material is { Unlit: true, DoubleSided: true, Porosity: 0 });
+        check("The painted sky stays 150 m from the eye", WorldSkyPaint.Radius == 150);
         check("The sky darkens with its level", WorldSkyPaint.Tint(1).X == 1
             && WorldSkyPaint.Tint(.12).X is > .005f and < .02f && WorldSkyPaint.Tint(.12).W == 1);
     }

@@ -107,6 +107,7 @@ one room.
   `WorldIris` [colours the iris](activities/202612300904-iris-tint.md).
   `PlayerFingerCurl` [bends the fingers toward the palm](activities/202612300855-finger-curl.md).
   `WorldSkyPaint` and `WorldMoonPhase` [paint the sky and the phase of the moon](activities/202612300847-sky-paint.md).
+  `WorldSkyPaint` also [says how far the painted sky stays](activities/202612301301-sky-radius.md).
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
   `WorldShrubTouch.Branch` [says how far each branch gives way](activities/202612300746-shrub-bend.md).
   It also [says how many shrubs bend at once and the room they need](activities/202612301259-shrub-room.md).

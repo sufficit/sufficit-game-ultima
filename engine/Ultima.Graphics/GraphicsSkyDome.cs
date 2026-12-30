@@ -11,9 +11,6 @@ namespace Ultima.Terrain.Graphics;
 /// </summary>
 internal static class GraphicsSkyDome
 {
-    // The distance the renderer marches its fog to for the bare background, and past the last loaded ground.
-    internal const float Radius = 150;
-
     internal static Node Create(string name)
     {
         var texture = new Texture
@@ -29,7 +26,7 @@ internal static class GraphicsSkyDome
         };
         return new Node(name)
         {
-            Mesh = MeshBuilder.ToMesh(name, MeshBuilder.Sphere(Radius, 24, 16, material)),
+            Mesh = MeshBuilder.ToMesh(name, MeshBuilder.Sphere(WorldSkyPaint.Radius, 24, 16, material)),
             // An empty shadow mesh casts nothing: the dome would shade the whole garden.
             ShadowMesh = new Mesh { Name = name + ":shadow" }, Visible = false,
         };
