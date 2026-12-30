@@ -83,12 +83,12 @@ internal sealed partial class GraphicsGameScene
     // The body a remote player shows: the wanderer model once it arrived, a stand-in in the wanderer's colours until then.
     private Node RemoteBody(string id) => _bodies.TryGetValue(WorldCast.Current.CompanionModel, out var model)
         ? Body(RemoteName(id), model)
-        : Body(RemoteName(id), StandInModel(GraphicsStandIn.Wanderer(Humanoid.ResolveBody(null))));
+        : Body(RemoteName(id), StandInModel(WorldStandIn.Wanderer(Humanoid.ResolveBody(null))));
 
     private static string RemoteName(string id) => "remote-" + id;
 
-    // The model of a stand-in body (GraphicsStandIn), with the materials and face marks the rig reads.
-    private GraphicsCharacterModel StandInModel(GraphicsStandIn standIn)
+    // The model of a stand-in body (WorldStandIn), with the materials and face marks the rig reads.
+    private GraphicsCharacterModel StandInModel(WorldStandIn standIn)
     {
         var descriptor = standIn.Build(ModelParams.Default);
         var materials = descriptor.Materials.ToDictionary(m => m.Id, GraphicsModelBuilder.Material, StringComparer.Ordinal);
@@ -118,7 +118,7 @@ internal sealed partial class GraphicsGameScene
         if (_player is not null)
         {
             // The villager when its package is already here, otherwise the stand-in rebuilt for the new body.
-            var model = _bodies.TryGetValue(WorldCast.Current.PlayerModel, out var villager) ? villager : StandInModel(GraphicsStandIn.Villager(_packet.Body));
+            var model = _bodies.TryGetValue(WorldCast.Current.PlayerModel, out var villager) ? villager : StandInModel(WorldStandIn.Villager(_packet.Body));
             _player = Rebody(_player, PlayerName, model, new GraphicsCharacterRig(PlayerName, model, _packet.Body, _packet.Anatomy));
         }
         if (_guardian is not null || _wanderer is not null) PlaceCharacters();

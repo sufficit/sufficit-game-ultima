@@ -14,7 +14,7 @@ internal static class CastStanceChecks
     {
         BrowserExports.Reset(true);
         var packet = BrowserExports.Player.ConfigureProfile("null", BrowserExports.World.Ground.Surface);
-        var descriptor = GraphicsStandIn.Villager(packet.Body).Build(ModelParams.Default);
+        var descriptor = WorldStandIn.Villager(packet.Body).Build(ModelParams.Default);
         var materials = descriptor.Materials.ToDictionary(m => m.Id, GraphicsModelBuilder.Material, StringComparer.Ordinal);
         var rig = new GraphicsCharacterRig("cast", new GraphicsCharacterModel(descriptor, materials, new Material()));
 

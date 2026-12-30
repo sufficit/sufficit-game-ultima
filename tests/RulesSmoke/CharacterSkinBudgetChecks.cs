@@ -19,7 +19,7 @@ internal static class CharacterSkinBudgetChecks
         var player = BrowserExports.Player;
         var world = BrowserExports.World.Ground;
         var packet = player.ConfigureProfile("null", world.Surface);
-        var descriptor = GraphicsStandIn.Villager(packet.Body).Build(ModelParams.Default);
+        var descriptor = WorldStandIn.Villager(packet.Body).Build(ModelParams.Default);
         var materials = descriptor.Materials.ToDictionary(m => m.Id, GraphicsModelBuilder.Material, StringComparer.Ordinal);
         var rig = new GraphicsCharacterRig("player", new GraphicsCharacterModel(descriptor, materials, new Material()), packet.Body, packet.Anatomy);
         var root = RepositoryFileSize.Git(AppContext.BaseDirectory, "rev-parse", "--show-toplevel").TrimEnd('\r', '\n');

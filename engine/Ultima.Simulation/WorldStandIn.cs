@@ -1,26 +1,26 @@
 using Ultima.Models.Core;
 
-namespace Ultima.Terrain.Graphics;
+namespace Ultima.Terrain;
 
 /// <summary>
-/// The body the Sufficit.Graphics scene draws before the verified model packages arrive: the player from the first
+/// The body a view draws before the verified model packages arrive: the player from the first
 /// frame, and a remote player who joins before the wanderer package is in. It is a humanoid of the villager's build
 /// (Ultima.Models.Characters, loaded at runtime) on the player's own body measurements, with six-segment spheres
 /// and no shoulder caps, so it is lighter than the villager and gives the character rig the same groups, materials
 /// and landmarks. The verified package replaces it when it arrives (GraphicsGameScene.Characters).
 /// </summary>
-internal sealed class GraphicsStandIn(HumanoidBody body, double[] shirt, double[] pants, double[] skin, double[] hair) : ModelBase
+internal sealed class WorldStandIn(HumanoidBody body, double[] shirt, double[] pants, double[] skin, double[] hair) : ModelBase
 {
     public override string Id => "stand-in.character";
     public override string Name => "Stand-in character";
     public override string Category => "character";
 
     /// <summary>The player's stand-in, in the villager's shirt and trousers.</summary>
-    internal static GraphicsStandIn Villager(HumanoidBody body) =>
+    internal static WorldStandIn Villager(HumanoidBody body) =>
         new(body, [.20, .50, .92], [.20, .22, .28], body.Skin.ToArray(), body.Hair.ToArray());
 
     /// <summary>A remote player's stand-in, in the wanderer's shirt and trousers.</summary>
-    internal static GraphicsStandIn Wanderer(HumanoidBody body) =>
+    internal static WorldStandIn Wanderer(HumanoidBody body) =>
         new(body, [.66, .30, .82], [.24, .18, .30], body.Skin.ToArray(), body.Hair.ToArray());
 
     protected override void Compose(ModelBuilder b)
