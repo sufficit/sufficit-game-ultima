@@ -5,12 +5,6 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Babylon.js fogs with exp(-(d·ρ)²) and this renderer with exp(-σ·d); σ = ρ gives the same visibility at the
-    // distance where both leave 37% (140 m in clear weather) and a little more haze closer.
-    private const double FogSpan = 64;
-
-    // The engine's wind level is unitless (0.06 clear, 0.24 in heavy rain); this maps it to metres per second.
-    private const double WindSpeed = 25;
     private string _weatherMode = "clear";
     private float _castRain;
 
@@ -19,7 +13,7 @@ internal sealed partial class GraphicsGameScene
     {
         var profile = WorldWeather.Find(id.Trim().Trim('"'));
         _weatherMode = profile.Id;
-        _castRain = (float)Math.Clamp(profile.Rain, 0, 1);
+        _castRain = WorldWeatherAir.Rain(profile.Rain);
         _lighting.SetWeather(profile, immediate: true);
         _lighting.ResetSky();
     }
@@ -28,11 +22,11 @@ internal sealed partial class GraphicsGameScene
     private void ApplyWeather(double delta)
     {
         var weather = Scene.Weather;
-        weather.Rain = (float)Math.Clamp(_light[WorldLighting.Rain], 0, 1);
-        weather.FogDensity = Has(GraphicsFeatures.Fog) ? (float)(_light[WorldLighting.Fog] / FogSpan) : 0;
+        weather.Rain = WorldWeatherAir.Rain(_light[WorldLighting.Rain]);
+        weather.FogDensity = Has(GraphicsFeatures.Fog) ? (float)WorldWeatherAir.FogDensity(_light[WorldLighting.Fog]) : 0;
         weather.FogColor = new((float)_light[WorldLighting.FogColor], (float)_light[WorldLighting.FogColor + 1], (float)_light[WorldLighting.FogColor + 2]);
         weather.FogHeightFalloff = 1000;
-        weather.Wind.Speed = Has(GraphicsFeatures.Wind) ? (float)(_light[WorldLighting.Wind] * WindSpeed) : 0;
+        weather.Wind.Speed = Has(GraphicsFeatures.Wind) ? WorldWeatherAir.WindSpeed(_light[WorldLighting.Wind]) : 0;
         var direction = ToGraphics(_light[WorldLighting.RainDirectionLow], 0, _light[WorldLighting.RainDirectionLow + 2]);
         if (direction.LengthSquared() > 1e-6f) weather.Wind.Direction = Vector3.Normalize(direction);
         weather.Advance(delta);

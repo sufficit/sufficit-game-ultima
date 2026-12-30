@@ -57,6 +57,7 @@ internal static class SceneCastChecks
         WorldCastLabelChecks.Run(check);
         WorldLabelHeightChecks.Run(check);
         WorldLabelTurnChecks.Run(check);
+        WorldWeatherAirChecks.Run(check);
         WorldPlayerGarmentsChecks.Run(check);
         WorldCastPoseChecks.Run(check);
     }
