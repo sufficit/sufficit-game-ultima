@@ -78,7 +78,7 @@ internal sealed partial class GraphicsGameScene
             _rootBalls[item.Id] = ball = Clod("garden-root-ball");
             ball.Scale = new((float)root.Radius, (float)root.Depth, (float)root.Radius);
         }
-        ball.Translation = item.Set.Current.Translation(item.Index) + new Vector3(0, (float)(item.Bottom - root.Depth * .45), 0);
+        ball.Translation = item.Set.Current.Translation(item.Index) + new Vector3(0, (float)WorldRootHollows.ClodHeight(item.Bottom, root.Depth), 0);
         ball.Visible = item.Set.IsShown(item.Index);
     }
 }

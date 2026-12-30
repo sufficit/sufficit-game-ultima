@@ -26,5 +26,8 @@ internal static class WorldRootHollowsChecks
         check("A record of another uprooting replaces the soil", hollows.Record(Moved("a", later)) && hollows.All["a"] == later);
         hollows.Replant("a");
         check("A replanted plant leaves no bare soil", hollows.All.Count == 0);
+
+        check("The clod hangs below the plant's foot by part of the root's depth", Near(WorldRootHollows.ClodHeight(-.5, .2), -.59));
+        check("The top of the clod still covers the plant's foot", WorldRootHollows.ClodHeight(0, .2) + .2 > 0);
     }
 }

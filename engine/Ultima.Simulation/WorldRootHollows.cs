@@ -12,6 +12,9 @@ internal sealed class WorldRootHollows
     /// <summary>Radius of the bare soil for each metre of root radius.</summary>
     internal const double Spread = 1.25;
 
+    /// <summary>Share of the root's depth that the centre of the clod hangs below the foot of the plant.</summary>
+    internal const double ClodDrop = .45;
+
     private const double DayMs = 86400000;
     private readonly Dictionary<string, WorldRootHollow> _all = new(StringComparer.Ordinal);
 
@@ -35,6 +38,12 @@ internal sealed class WorldRootHollows
 
     /// <summary>The plant is back in the ground.</summary>
     internal void Replant(string id) => _all.Remove(id);
+
+    /// <summary>
+    /// Height of the centre of the clod an uprooted plant carries, relative to the plant's place;
+    /// <paramref name="bottom"/> is its foot relative to that place.
+    /// </summary>
+    internal static double ClodHeight(double bottom, double rootDepth) => bottom - rootDepth * ClodDrop;
 
     /// <summary>Radius in metres still bare at a world time, zero once the grass closed it.</summary>
     internal static double Bare(WorldRootHollow hollow, double nowMs) =>
