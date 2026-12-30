@@ -1,12 +1,12 @@
-namespace Ultima.Terrain.Graphics;
+namespace Ultima.Terrain;
 
 /// <summary>
 /// How a scene character stands in its own place, so its state reads from the body and not only from the coloured dot.
 /// Angles are radians added to the idle pose: a positive torso or head pitch leans forward, a negative arm pitch
 /// raises the arm forward, <c>Open</c> moves an arm away from the body and <c>Turn</c> brings a forearm inwards.
 /// </summary>
-internal readonly record struct GraphicsCastStance(string Name, double Torso, double Head,
-    GraphicsCastStance.Arm Left, GraphicsCastStance.Arm Right)
+internal readonly record struct WorldCastStance(string Name, double Torso, double Head,
+    WorldCastStance.Arm Left, WorldCastStance.Arm Right)
 {
     internal readonly record struct Arm(double Pitch, double Open, double Elbow, double Turn);
 
@@ -16,7 +16,7 @@ internal readonly record struct GraphicsCastStance(string Name, double Torso, do
     /// The stance of a state: a raised hand waits for a decision, folded arms wait in a queue, hands on the hips are
     /// paused, a slumped body failed, and whoever is away has its back to the desk. Other states keep the idle pose.
     /// </summary>
-    internal static GraphicsCastStance For(string? state) => state switch
+    internal static WorldCastStance For(string? state) => state switch
     {
         "waiting" => new("raised-hand", 0, -.08, default, new(-2.7, .1, -.35, 0)),
         "queued" => new("folded-arms", 0, 0, Folded, Folded),

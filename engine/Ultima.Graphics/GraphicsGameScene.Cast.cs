@@ -95,7 +95,7 @@ internal sealed partial class GraphicsGameScene
         var pose = member.Pose;
         var (seat, stance) = pose.Advance(x, z, yaw, delta);
         if (seat) rig.SeatCast(pose.Slide, pose.Drop);
-        if (stance) rig.StandCast(GraphicsCastStance.For(pose.State), pose.Weight);
+        if (stance) rig.StandCast(WorldCastStance.For(pose.State), pose.Weight);
         PoseCastSkin(member, rig, pose.Slide, pose.Drop);
         if (member.Skin is { } skin)
         {
@@ -121,7 +121,7 @@ internal sealed partial class GraphicsGameScene
                 .Append(",\"atDesk\":").Append(member.Desk is not null ? "true" : "false")
                 .Append(",\"rigged\":").Append(_rigs.ContainsKey(node) ? "true" : "false")
                 .Append(",\"seated\":").Append(member.Pose.Drop > 0 ? "true" : "false")
-                .Append(",\"stance\":\"").Append(member.Pose.Weight >= 1 ? GraphicsCastStance.For(member.Pose.State).Name : "").Append('"')
+                .Append(",\"stance\":\"").Append(member.Pose.Weight >= 1 ? WorldCastStance.For(member.Pose.State).Name : "").Append('"')
                 .Append(",\"portrait\":").Append(member.Portrait ? "true" : "false")
                 .Append(",\"skinned\":").Append(member.Skin is not null ? "true" : "false")
                 .Append(",\"glasses\":").Append(member.Skin?.Glasses == true ? "true" : "false")

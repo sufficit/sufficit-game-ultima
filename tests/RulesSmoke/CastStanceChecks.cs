@@ -21,7 +21,7 @@ internal static class CastStanceChecks
         (Vector3 Left, Vector3 Right, Vector3 Head) Stand(string state, double weight = 1)
         {
             rig.Upper(0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0);
-            rig.StandCast(GraphicsCastStance.For(state), weight);
+            rig.StandCast(WorldCastStance.For(state), weight);
             var drivers = rig.CastDrivers().ToDictionary(d => d.Bone, d => d.Driver.WorldMatrix, StringComparer.Ordinal);
             // A point one forearm below each elbow, and one 20 cm above the head joint.
             return (Vector3.Transform(new(0, -.3f, 0), drivers["lowerarm_l"]), Vector3.Transform(new(0, -.3f, 0), drivers["lowerarm_r"]),
@@ -47,10 +47,10 @@ internal static class CastStanceChecks
 
         Ages(check);
 
-        var stance = GraphicsCastStance.For("waiting");
+        var stance = WorldCastStance.For("waiting");
         for (var i = 0; i < 240; i++) rig.StandCast(stance, 1);
         var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 600; i++) rig.StandCast(GraphicsCastStance.For("waiting"), WorldCastPose.Ease(.5, true, .001));
+        for (var i = 0; i < 600; i++) rig.StandCast(WorldCastStance.For("waiting"), WorldCastPose.Ease(.5, true, .001));
         check("Ten seconds of a stance reserve no memory", GC.GetAllocatedBytesForCurrentThread() == before);
     }
 
