@@ -89,6 +89,7 @@ one room.
   `WorldRainSplashes` [chooses where raindrops break on plants](activities/202612300635-rain-splashes.md).
   `WorldLantern` [decides when a lantern shines and how strongly](activities/202612300637-lantern-lights.md).
   `WorldCarryNotices` [writes what the player reads about a carried object](activities/202612300641-carry-notices.md).
+  `WorldCollectTarget` [writes what the page is told about a collection](activities/202612300646-collect-target.md).
   `WorldHudSample` [writes the compass, radar and weather sample](activities/202612300644-hud-sample.md) of the HUD.
 
 ## Steps
