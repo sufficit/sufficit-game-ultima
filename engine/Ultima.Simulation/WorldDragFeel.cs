@@ -9,7 +9,14 @@ internal sealed class WorldDragFeel
     // At most one hit in this time, so a load leaning on a wall does not keep shaking or flashing.
     internal const double HitRest = .4;
     private const double StillTime = .35, DustInterval = .11;
-    private double _sinceContact = 1, _still = 1, _dust;
+    private double _sinceContact = 1, _still = 1, _dust, _x, _z;
+    private bool _following;
+
+    /// <summary>
+    /// What one frame of the load is worth to a view: the camera trauma, whether dust rises now, whether it is the burst
+    /// of a hit, and the direction <see cref="WorldDragDust.Raise"/> takes.
+    /// </summary>
+    internal readonly record struct Effect(double Trauma, bool Dust, bool Burst, WorldDrag.Point Direction);
 
     /// <summary>Metres per second, smoothed.</summary>
     internal double Speed { get; private set; }
@@ -28,6 +35,31 @@ internal sealed class WorldDragFeel
         (Speed, Distance, HitStrength, _dust) = (0, 0, 0, 0);
         (Hits, Starts) = (0, 0);
         (_sinceContact, _still) = (1, 1);
+    }
+
+    /// <summary>
+    /// Follows the held load for one frame, with the player still at the old place; null when nothing is dragged. A new
+    /// grip starts from nothing. Without <paramref name="dust"/> the view draws none and the next puff waits.
+    /// </summary>
+    internal Effect Follow(PlayerDrag? load, double playerX, double playerZ, double delta, bool blocked, bool dust)
+    {
+        if (load is null)
+        {
+            _following = false;
+            return default;
+        }
+        if (!_following)
+        {
+            Reset();
+            (_following, _x, _z) = (true, load.X, load.Z);
+        }
+        var travel = new WorldDrag.Point(load.X - _x, load.Z - _z);
+        (_x, _z) = (load.X, load.Z);
+        var hits = Hits;
+        var trauma = Advance(delta, load.Pulled ? load.Step[3] : 0, blocked);
+        if (!dust) return new(trauma, false, false, travel);
+        if (Hits > hits) return new(trauma, true, true, new(load.X - playerX, load.Z - playerZ));
+        return new(trauma, RaisesDust(delta), false, travel);
     }
 
     /// <summary>Takes one step and returns the camera trauma it is worth, 0 for most.</summary>

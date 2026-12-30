@@ -12,30 +12,14 @@ internal sealed partial class GraphicsGameScene
     private readonly WorldDragFeel _dragFeel = new();
     private readonly CameraShake _shake = new();
     private readonly WorldDragDust _dragDust = new();
-    private double _dragX, _dragZ;
-    private bool _feltDrag;
 
     private void FeelDrag(double delta)
     {
-        if (_held is not { Drag: { } drag })
-        {
-            _feltDrag = false;
-            return;
-        }
-        if (!_feltDrag)
-        {
-            _dragFeel.Reset();
-            (_feltDrag, _dragX, _dragZ) = (true, drag.X, drag.Z);
-        }
-        var travel = new WorldDrag.Point(drag.X - _dragX, drag.Z - _dragZ);
-        (_dragX, _dragZ) = (drag.X, drag.Z);
-        var hits = _dragFeel.Hits;
-        var trauma = _dragFeel.Advance(delta, drag.Pulled ? drag.Step[3] : 0, _playerSession.Drag.Impact[0] != 0);
-        if (Has(GraphicsFeatures.ImpactEffects)) _shake.Add(trauma);
-        if (_dust is null || !Has(GraphicsFeatures.Footprints)) return;
-        if (_dragFeel.Hits > hits)
-            RaiseDragDust(drag, new(drag.X - _sim.X, drag.Z - _sim.Z), true);
-        else if (_dragFeel.RaisesDust(delta)) RaiseDragDust(drag, travel, false);
+        var drag = _held?.Drag;
+        var effect = _dragFeel.Follow(drag, _sim.X, _sim.Z, delta, _playerSession.Drag.Impact[0] != 0,
+            _dust is not null && Has(GraphicsFeatures.Footprints));
+        if (Has(GraphicsFeatures.ImpactEffects)) _shake.Add(effect.Trauma);
+        if (drag is not null && effect.Dust) RaiseDragDust(drag, effect.Direction, effect.Burst);
     }
 
     private void RaiseDragDust(PlayerDrag drag, WorldDrag.Point direction, bool burst)

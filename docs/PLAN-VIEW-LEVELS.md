@@ -83,6 +83,7 @@ one room.
   `WorldTunnelGuide` [chooses the line that shows the tunnel points](activities/202612300534-tunnel-guide.md).
   `WorldCompanion` [walks the companion and makes it listen](activities/202612300543-companion-walk.md).
   `WorldTalk` and `WorldGuide` [choose the conversation partner and turn the guide](activities/202612300550-talk-partner.md).
+  `WorldDragFeel.Follow` [decides when a pushed load shakes the view or raises dust](activities/202612300606-drag-effects.md).
 
 ## Steps
 

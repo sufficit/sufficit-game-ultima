@@ -36,6 +36,8 @@ internal static class WorldDragFeelChecks
         }
         check("Dust rises from the edge the load leaves behind", behind);
 
+        Follows(check);
+
         var shake = new CameraShake();
         shake.Add(.7);
         shake.Add(.7);
@@ -48,5 +50,43 @@ internal static class WorldDragFeelChecks
         }
         check($"The camera shake is bounded and ends at rest ({frames} frames)",
             most is > .3 and <= 1 && frames < 45 && shake.Right == 0 && shake.Up == 0);
+    }
+
+    // A load pushed east by a player who stands one metre west of it.
+    private static void Follows(Action<string, bool> check)
+    {
+        var body = new PlayerSimulation();
+        var load = new PlayerDrag(0, .5, .5, .5, 0, new double[8]);
+        load.Follow(1, 0, 0);
+        var feel = new WorldDragFeel();
+        var push = new double[18];
+        (push[0], push[4]) = (.01, .01);
+        WorldDragFeel.Effect Push(bool dust)
+        {
+            load.Take(body, push);
+            return feel.Follow(load, load.X - 1, load.Z, Frame, false, dust);
+        }
+        check("Nothing dragged has no effect", feel.Follow(null, 0, 0, Frame, true, true) == default);
+        check("The first push of a grip shakes the view", Push(true).Trauma > 0 && feel.Starts == 1);
+        var (puffs, bursts, along) = (0, 0, true);
+        for (var i = 0; i < 60; i++)
+        {
+            var effect = Push(true);
+            if (effect.Burst) bursts++;
+            if (!effect.Dust) continue;
+            puffs++;
+            along &= effect.Direction.X > 0 && effect.Direction.Z == 0;
+        }
+        check($"A pushed load raises dust along its travel ({puffs}/s)", puffs is > 5 and < 11 && bursts == 0 && along);
+        var silent = true;
+        for (var i = 0; i < 60; i++) silent &= !Push(false).Dust;
+        check("A view without dust gets none", silent);
+        load.Stay(body);
+        var hit = feel.Follow(load, load.X - 1, load.Z, Frame, true, true);
+        check("A hit raises a burst away from the player", hit is { Dust: true, Burst: true, Trauma: > .4 } && Math.Abs(hit.Direction.X - 1) < 1e-9);
+        feel.Follow(null, 0, 0, Frame, false, true);
+        load.Follow(9, 0, 9);
+        var again = feel.Follow(load, 8, 9, Frame, false, true);
+        check("A new grip forgets the last one", again == default && feel.Hits == 0 && feel.Distance == 0);
     }
 }
