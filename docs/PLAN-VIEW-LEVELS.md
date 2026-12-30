@@ -106,6 +106,7 @@ one room.
   `WorldSkyPaint` and `WorldMoonPhase` [paint the sky and the phase of the moon](activities/202612300847-sky-paint.md).
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
   `WorldShrubTouch.Branch` [says how far each branch gives way](activities/202612300746-shrub-bend.md).
+  `WorldShrubGrid` [ties each leaf to the points that bend it](activities/202612300910-shrub-grid.md).
   `WorldStepDust` [moves, grows and fades the dust of steps](activities/202612300510-step-dust.md).
   `WorldDustPuff` [paints a puff and turns it to the camera](activities/202612300851-dust-puff.md).
   `WorldDragDust` [chooses the dust a pushed load raises](activities/202612300520-drag-dust.md).
