@@ -25,6 +25,7 @@ internal static class RulesAndNpcChecks
         WorldLanternChecks.Run(Check);
         WorldSunChecks.Run(Check);
         WorldHudChecks.Run(Check);
+        WorldHudSampleChecks.Run(Check);
         PlayerPoseRecordChecks.Run(Check);
         WorldRemoteSpawnChecks.Run(Check);
         SpeechCueChecks.Run(Check);
