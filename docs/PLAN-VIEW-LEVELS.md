@@ -209,3 +209,5 @@ one room.
   Dell G3 (GTX 1050 Ti). The reference computers for Medium and Simple are still to be chosen.
 - The same recorded input ends at the same position in all three views.
 - A test fails when an effect makes the scene rebuild every frame, as footprints did.
+  [Covered so far](activities/202612301306-effect-rebuild-checks.md): boot prints, step dust, rain splashes, falling
+  flowers and bent shrubs.

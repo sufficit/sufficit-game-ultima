@@ -20,6 +20,7 @@ internal static class GraphicsShrubContactChecks
         var scene = new Scene();
         var shrubs = new GraphicsShrubContact(scene, mesh, set);
         var node = scene.Nodes.Single();
+        var built = SceneParts.Of(scene);
         var bound = node.Mesh!.Primitives[0];
         check("Every shrub vertex keeps its full weight", bound.Weights!.All(w => Math.Abs(w.X + w.Y + w.Z + w.W - 1) < 1e-5f && w.X >= 0 && w.Z >= 0));
 
@@ -55,5 +56,6 @@ internal static class GraphicsShrubContactChecks
         set.Refresh((x, _, _, _) => x < 10);
         shrubs.Advance(.05, body, _ => false);
         check("A collected shrub leaves no bent double", shrubs.Bent == 0 && !set.Current.IsVisible(0) && !set.IsShown(0));
+        check("Bending shrubs never edits a node list, mesh or material", built.Length > 0 && built.SequenceEqual(SceneParts.Of(scene)));
     }
 }
