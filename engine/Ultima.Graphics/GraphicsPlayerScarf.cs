@@ -20,7 +20,7 @@ internal sealed class GraphicsPlayerScarf
     internal static GraphicsPlayerScarf? Wear(Node actor, Node visual, int shirt)
     {
         if (visual.Find("spine_03") is not { } chest) return null;
-        var colour = Vector3.Lerp(Linear(shirt), Vector3.One, .22f);
+        var colour = Vector3.Lerp(WorldColour.Linear(shirt), Vector3.One, .22f);
         var material = new Material { Name = "outfit-scarf-color", BaseColorFactor = new(colour, 1), MetallicFactor = 0, RoughnessFactor = .85f };
         // Positions are in the avatar file's space (metres, face toward +Z), as the Babylon.js game sets them.
         var collar = MeshBuilder.ToMesh("outfit-scarf-collar", GraphicsShapes.Torus(.15f, .062f, 20, material));
@@ -49,14 +49,6 @@ internal sealed class GraphicsPlayerScarf
         Matrix4x4.Invert(Relative(chest, visual), out var inverse);
         node.LocalMatrix = inFile * inverse;
         return chest.AddChild(node);
-    }
-
-    private static Vector3 Linear(int rgb) => new(Channel(rgb >> 16), Channel(rgb >> 8), Channel(rgb));
-
-    private static float Channel(int packed)
-    {
-        var srgb = (packed & 255) / 255f;
-        return srgb <= .04045f ? srgb / 12.92f : MathF.Pow((srgb + .055f) / 1.055f, 2.4f);
     }
 
     private static Matrix4x4 Relative(Node? node, Node root) => node is null || node == root
