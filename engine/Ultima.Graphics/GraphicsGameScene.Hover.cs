@@ -57,7 +57,7 @@ internal sealed partial class GraphicsGameScene
         {
             _previewRing = Scene.Add(new Node("collect-ring-1")
             {
-                Mesh = MeshBuilder.ToMesh("collect-ring", GraphicsShapes.Torus(2 * (float)SoilRadius, .06f, 32, _glow)),
+                Mesh = MeshBuilder.ToMesh("collect-ring", GraphicsShapes.Torus(2 * (float)WorldCollected.SoilRadius, .06f, 32, _glow)),
                 Translation = hit.Point + new Vector3(0, .04f, 0),
             });
         }

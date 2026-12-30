@@ -11,7 +11,6 @@ internal sealed partial class GraphicsGameScene
     // the hit. Events wait in a queue the host drains (GraphicsEvents). Scattered objects and placements are gathered the same way.
     private readonly Queue<string> _events = new();
     private string _actionTarget = WorldCollectTarget.None;
-    private const double SoilRadius = 1;
     private double _armMin = double.PositiveInfinity;
 
     /// <summary>Action markers sent to the page, for the measurement probe.</summary>
@@ -54,26 +53,10 @@ internal sealed partial class GraphicsGameScene
     /// </summary>
     internal void SetCollected(string json)
     {
-        using var document = System.Text.Json.JsonDocument.Parse(json);
-        if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array) return;
-        var brushes = new List<double>();
-        var water = _world.Ground.Edits.Water(_garden.Scatters.Collected).ToLookup(op => op.ResourceId("water"), StringComparer.Ordinal);
-        foreach (var entry in document.RootElement.EnumerateArray())
-        {
-            if (Text(entry, "id") is { } id)
-            {
-                if (!_garden.Scatters.Collected.Add(id)) continue;
-                foreach (var op in water[id]) brushes.AddRange([op.X, op.Z, op.R, 0]);
-            }
-            if (Text(entry, "kind") != "soil") continue;
-            double x = Number(entry, "x"), z = Number(entry, "z");
-            if (!double.IsFinite(x + z)) continue;
-            _world.Ground.Surface.AddDig(x, z);
-            brushes.AddRange([x, z, SoilRadius, 1]);
-        }
+        if (WorldCollected.Apply(json, _world.Ground, _garden.Scatters.Collected) is not { } brushes) return;
         CutScenery();
         HideCollectedPlacements();
-        if (brushes.Count > 0) RepaintGround([.. brushes]);
+        if (brushes.Length > 0) RepaintGround(brushes);
     }
 
     // After the player's character frame: sends the markers the action crossed.
