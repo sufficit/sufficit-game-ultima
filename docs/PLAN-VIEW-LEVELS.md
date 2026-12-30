@@ -46,6 +46,7 @@ one room.
   [with their plan and the size of loose stones](activities/202612292313-scatter-plans.md).
   `WorldScatters` [lists those copies](activities/202612292322-scatter-list.md) and what was collected or moved.
   `WorldGardenObjects` [joins them all](activities/202612292340-garden-objects.md) and decides when to build the collision again.
+  It also [lists the solids around a carried object](activities/202612300103-garden-solids.md).
   `WorldSceneryModel` [loads and plants the standard scenery](activities/202612292357-scenery-loading.md).
   `WorldGeneratedScatter` [plants the generated pines and boulders](activities/202612300014-generated-scatter.md).
   `WorldPlacementPose` [reads where each placed object stands](activities/202612300024-placement-pose.md).

@@ -99,38 +99,8 @@ internal sealed partial class GraphicsGameScene
         return met is not { } hit || ScatterOf(hit.Node) == item.Set && hit.Instance == item.Index;
     }
 
-    private readonly List<double> _solidBounds = [];
-
-    // World bounds (engine x, z and height ranges) of the solid objects touching a rectangle, without the held copy.
-    // The answer is reused by the next call: a drag asks every frame.
-    private ReadOnlySpan<double> SolidBounds(double x, double z, double halfX, double halfZ)
-    {
-        var values = _solidBounds;
-        values.Clear();
-        void Add(ObstacleShape shape, Vector3 translation, Quaternion rotation, Vector3 scale)
-        {
-            var (min, max) = shape.WorldBounds(translation, rotation, scale);
-            if (min.X >= x + halfX || max.X <= x - halfX || -max.Z >= z + halfZ || -min.Z <= z - halfZ) return;
-            values.Add(min.X);
-            values.Add(max.X);
-            values.Add(-max.Z);
-            values.Add(-min.Z);
-            values.Add(min.Y);
-            values.Add(max.Y);
-        }
-        foreach (var set in _garden.Scatters.All)
-        {
-            if (set.Shape is not { } shape) continue;
-            for (var i = 0; i < set.Current.Count; i++)
-            {
-                // The largest garden object is well inside this margin; a drag asks every frame.
-                var place = set.Current.Translation(i);
-                if (Math.Abs(place.X - x) > halfX + 8 || Math.Abs(-place.Z - z) > halfZ + 8) continue;
-                if (set.IsShown(i) && !Holds(set, i)) Add(shape, place, set.Current.Rotation(i), set.Current.Scale(i));
-            }
-        }
-        foreach (var placed in _garden.Placed.All.Values)
-            if (placed.Shown && placed.Shape is { } shape) Add(shape, placed.Translation, placed.Rotation, placed.Scale);
-        return System.Runtime.InteropServices.CollectionsMarshal.AsSpan(values);
-    }
+    // The solid objects touching a rectangle, without the held copy.
+    private ReadOnlySpan<double> SolidBounds(double x, double z, double halfX, double halfZ) =>
+        _held is { Attached: true, Item: var item }
+            ? _garden.SolidsNear(x, z, halfX, halfZ, item.Set, item.Index) : _garden.SolidsNear(x, z, halfX, halfZ);
 }

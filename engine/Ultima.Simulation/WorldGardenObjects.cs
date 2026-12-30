@@ -1,3 +1,6 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+
 namespace Ultima.Terrain;
 
 /// <summary>
@@ -34,5 +37,46 @@ internal sealed class WorldGardenObjects<TSet> where TSet : WorldScatterSet
         Roofs.AddTo(Obstacles);
         player.Movement.SetColliders(Obstacles.Colliders);
         player.StepSurfaces.Set(Obstacles.Steps);
+    }
+
+    // The largest garden object is well inside this margin.
+    private const double SolidMargin = 8;
+    private readonly List<double> _solids = [];
+
+    /// <summary>
+    /// World bounds (engine x, z and height ranges, six values each) of the solid objects touching a rectangle, without
+    /// the copy being carried (-1 for none). The next call reuses the answer: a drag asks every frame.
+    /// </summary>
+    internal ReadOnlySpan<double> SolidsNear(double x, double z, double halfX, double halfZ, TSet? carriedSet = null, int carried = -1)
+    {
+        _solids.Clear();
+        foreach (var set in Scatters.All)
+        {
+            if (set.Shape is not { } shape) continue;
+            var skipped = ReferenceEquals(set, carriedSet) ? carried : -1;
+            for (var i = 0; i < set.Count; i++)
+            {
+                var place = set.Translation(i);
+                if (i == skipped || Math.Abs(place.X - x) > halfX + SolidMargin || Math.Abs(-place.Z - z) > halfZ + SolidMargin) continue;
+                if (set.IsShown(i)) AddSolid(shape, place, set.Rotation(i), set.Scale(i), x, z, halfX, halfZ);
+            }
+        }
+        foreach (var placed in Placed.All.Values)
+            if (placed.Shown && placed.Shape is { } shape)
+                AddSolid(shape, placed.Translation, placed.Rotation, placed.Scale, x, z, halfX, halfZ);
+        return CollectionsMarshal.AsSpan(_solids);
+    }
+
+    private void AddSolid(ObstacleShape shape, Vector3 translation, Quaternion rotation, Vector3 scale,
+        double x, double z, double halfX, double halfZ)
+    {
+        var (min, max) = shape.WorldBounds(translation, rotation, scale);
+        if (min.X >= x + halfX || max.X <= x - halfX || -max.Z >= z + halfZ || -min.Z <= z - halfZ) return;
+        _solids.Add(min.X);
+        _solids.Add(max.X);
+        _solids.Add(-max.Z);
+        _solids.Add(-min.Z);
+        _solids.Add(min.Y);
+        _solids.Add(max.Y);
     }
 }
