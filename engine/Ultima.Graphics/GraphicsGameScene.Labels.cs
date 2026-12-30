@@ -8,7 +8,6 @@ internal sealed partial class GraphicsGameScene
 {
     // Name labels above remote players: a small plate the engine paints (WorldLabelPlate), turned to the
     // camera every frame, at the height the engine gives (WorldLabelHeight).
-    private const int LabelLimit = 24;
     private readonly Dictionary<Node, Node> _labels = [];
 
     /// <summary>Name labels drawn, for the measurement probe.</summary>
@@ -17,7 +16,7 @@ internal sealed partial class GraphicsGameScene
     private void SetLabel(Node body, string? name)
     {
         RemoveLabel(body);
-        var text = WorldLabelFont.Plain(name ?? "", LabelLimit).Trim();
+        var text = WorldLabelText.Name(name);
         if (text.Length > 0) _labels[body] = Scene.Add(Label(text));
     }
 
