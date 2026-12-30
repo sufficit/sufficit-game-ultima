@@ -85,7 +85,7 @@ internal sealed partial class GraphicsGameScene
 
     private void AdvanceFrame(double delta)
     {
-        delta = Math.Clamp(delta, 0, .05);
+        delta = WorldFramePace.Step(delta);
         _now += delta * 1000;
         _tickFrames++;
         RecordFrame();

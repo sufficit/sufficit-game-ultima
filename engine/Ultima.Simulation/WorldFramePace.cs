@@ -9,6 +9,12 @@ internal sealed class WorldFramePace(int window = WorldFramePace.DefaultWindow)
     /// <summary>Ten seconds at 60 Hz.</summary>
     internal const int DefaultWindow = 600;
 
+    /// <summary>The longest step the world advances in one frame, in seconds: after a pause it slows down instead of jumping.</summary>
+    internal const double LongestStep = .05;
+
+    /// <summary>The seconds the world advances for a frame that took <paramref name="delta"/> seconds.</summary>
+    internal static double Step(double delta) => Math.Clamp(delta, 0, LongestStep);
+
     private readonly double[] _intervals = new double[window];
     private readonly double[] _sorted = new double[window];
     private int _next;
