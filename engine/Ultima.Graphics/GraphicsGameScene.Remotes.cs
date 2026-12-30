@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Text.Json;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 using Sufficit.Graphics.Geometry;
@@ -8,12 +7,11 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Other players from the live session. The engine (PlayerRemoteAvatars) eases each avatar toward its last pose;
+    // Other players from the live session. The engine (PlayerSession) lists them and eases each avatar toward its last pose;
     // the wanderer model is the body, a stand-in body until it arrives (GraphicsGameScene.Characters).
     private const int RemoteStride = 18;
     private readonly Dictionary<string, (int Serial, Node Node)> _remotes = new(StringComparer.Ordinal);
     private readonly Dictionary<int, Node> _remoteNodes = [];
-    private int _remoteSerial;
 
     /// <summary>The player's pose in engine coordinates, reported to the live session.</summary>
     internal double[] Pose => [_sim.X, _sim.Z, _sim.Yaw];
@@ -24,44 +22,31 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Applies remote player updates (JSON array of {op: "add"|"remove"|"pose", id, name, x, z, yaw}).</summary>
     internal void ApplyRemotes(string json)
     {
-        using var document = JsonDocument.Parse(json);
-        foreach (var update in document.RootElement.EnumerateArray())
+        foreach (var update in WorldRemoteUpdate.Read(json))
         {
-            if (Text(update, "id") is not { } id) continue;
-            switch (Text(update, "op"))
+            if (update.Op == "remove")
             {
-                case "remove":
-                    RemoveRemote(id);
-                    break;
-                case "add":
-                    AddRemote(id, Text(update, "name"));
-                    break;
-                case "pose":
-                    AddRemote(id, Text(update, "name"));
-                    double x = Number(update, "x"), z = Number(update, "z"), yaw = Number(update, "yaw");
-                    _playerSession.TargetRemote(_remotes[id].Serial, x, z, double.IsFinite(yaw) ? yaw : 0, double.NaN);
-                    break;
+                RemoveRemote(update.Id);
+                continue;
             }
+            AddRemote(update.Id, update.Name);
+            if (update.Op == "pose") _playerSession.MoveRemote(update);
         }
     }
 
     private void AddRemote(string id, string? name)
     {
-        if (_remotes.ContainsKey(id)) return;
-        var serial = _remoteSerial++;
-        var (x, z) = WorldRemoteSpawn.Slot(serial);
-        _playerSession.RemoteAvatars!.Add(serial, name?.Length ?? 0, x, GroundHeight(x, z) + .03, z, 0);
+        if (_playerSession.JoinRemote(id, name, _world.Ground) is not { } place) return;
         var node = RemoteBody(id);
-        node.Translation = ToGraphics(x, GroundHeight(x, z) + StandGap, z);
-        _remotes[id] = (serial, node);
-        _remoteNodes[serial] = node;
+        node.Translation = ToGraphics(place.X, place.Y, place.Z);
+        _remotes[id] = (place.Serial, node);
+        _remoteNodes[place.Serial] = node;
         SetLabel(node, name);
     }
 
     private void RemoveRemote(string id)
     {
-        if (!_remotes.Remove(id, out var remote)) return;
-        _playerSession.RemoteAvatars!.Remove(remote.Serial);
+        if (!_playerSession.LeaveRemote(id) || !_remotes.Remove(id, out var remote)) return;
         _remoteNodes.Remove(remote.Serial);
         _rigs.Remove(remote.Node);
         RemoveLabel(remote.Node);

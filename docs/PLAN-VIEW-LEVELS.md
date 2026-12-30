@@ -65,6 +65,7 @@ one room.
   `PlayerActionRun` [plays the action of digging or gathering](activities/202612300245-player-action-run.md).
   `PlayerSession.Collect` [decides what a collection click does](activities/202612300255-player-collect.md).
   `WorldCastPlaces` [chooses where each character of a scene stands](activities/202612300304-cast-places.md).
+  `PlayerSession.JoinRemote` [lists the other players](activities/202612300326-remote-players.md) and tells where they wait.
 
 ## Steps
 
