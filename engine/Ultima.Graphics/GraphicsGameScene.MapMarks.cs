@@ -9,7 +9,7 @@ internal sealed partial class GraphicsGameScene
 {
     // The server map's marks, as the Babylon.js game draws them: a coloured disc on each finished cell, and an amber
     // ring with the owner and the progress over each running job. Neither blocks the player nor takes a click.
-    private const float MapTileRadius = 1.9f, MapTileThickness = .01f, MapJobLabelTall = .4f;
+    private const float MapJobLabelTall = .4f;
     private readonly Dictionary<(long X, long Z), Node> _mapTiles = [];
     private readonly Dictionary<string, GraphicsMapJob> _mapJobs = new(StringComparer.Ordinal);
     private readonly WorldMarkList<(long X, long Z), WorldMapTile> _mapTileList = new(tile => (tile.X, tile.Z));
@@ -23,10 +23,10 @@ internal sealed partial class GraphicsGameScene
     // The whole list each time; cells that left it lose their disc.
     private void SetMapTiles(string json)
     {
-        var (changed, gone) = _mapTileList.Update(WorldMapTile.ReadAll(json).Where(tile => MapTileColor(tile.Type) is not null));
+        var (changed, gone) = _mapTileList.Update(WorldMapTile.ReadAll(json).Where(tile => WorldMapTile.Color(tile.Type) is not null));
         foreach (var (cx, cz, type) in changed)
         {
-            if (MapTileColor(type) is not { } color) continue;
+            if (WorldMapTile.Color(type) is not { } color) continue;
             var key = (cx, cz);
             if (_mapTiles.TryGetValue(key, out var current)) Scene.Nodes.Remove(current);
             if (!_mapTileMaterials.TryGetValue(type, out var material))
@@ -37,7 +37,7 @@ internal sealed partial class GraphicsGameScene
                     AlphaMode = color.W < 1 ? AlphaMode.Blend : AlphaMode.Opaque,
                 };
             }
-            var disc = GraphicsShapes.SmoothCylinder(MapTileThickness, MapTileRadius, MapTileRadius, 24, material);
+            var disc = GraphicsShapes.SmoothCylinder(WorldMapTile.Thickness, WorldMapTile.Radius, WorldMapTile.Radius, 24, material);
             _mapTiles[key] = Scene.Add(new Node("map-tile") { Mesh = MeshBuilder.ToMesh("map-tile", disc), Translation = MapPoint(cx, cz, WorldMapTile.Lift) });
         }
         foreach (var key in gone)
@@ -109,13 +109,4 @@ internal sealed partial class GraphicsGameScene
         var (x, z) = TerrainMapGrid.CellCenter(cx, cz);
         return ToGraphics(x, GroundHeight(x, z) + lift, z);
     }
-
-    private static Vector4? MapTileColor(string type) => type switch
-    {
-        "pit" => new(.22f, .15f, .10f, .92f),
-        "path" => new(.78f, .68f, .48f, .90f),
-        "water" => new(.16f, .42f, .72f, .80f),
-        "rock" => new(.45f, .45f, .48f, 1),
-        _ => null,
-    };
 }

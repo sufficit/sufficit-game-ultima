@@ -12,6 +12,12 @@ internal static class WorldMapMarksChecks
             tiles.SequenceEqual([new WorldMapTile(3, -4, "path"), new WorldMapTile(-1, 0, "rock")]));
         check("A tile list that is not an object marks nothing", WorldMapTile.ReadAll("[]").Count == 0);
 
+        check("Pits, paths, water and rock leave a mark, and any other type leaves none",
+            new[] { "pit", "path", "water", "rock" }.All(type => WorldMapTile.Color(type) is not null) &&
+            WorldMapTile.Color("house") is null && WorldMapTile.Color("") is null);
+        check("Only the mark of a rock hides the ground under it",
+            WorldMapTile.Color("rock")?.W == 1 && new[] { "pit", "path", "water" }.All(type => WorldMapTile.Color(type)?.W < 1));
+
         var jobs = WorldMapJob.ReadAll("""
             [{"id":"a","cx":2,"cz":-3,"ownerName":"Ana","progress":0.426},
              {"id":"","cx":1,"cz":1},{"id":"b","cx":1},{"cx":1,"cz":1},9,
