@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Json;
 
 namespace Ultima.Terrain;
@@ -7,6 +8,15 @@ internal sealed record WorldMapJob(string Id, long X, long Z, string Owner, int 
 {
     /// <summary>How far above the ground the job's ring and its line are, in metres: the line reads clear of the ring.</summary>
     internal const double RingLift = .3, LineLift = 1.5;
+
+    /// <summary>The size of the job's ring and the height of its line's plate, in metres.</summary>
+    internal const float RingDiameter = 3.2f, RingThickness = .2f, LineTall = .4f;
+
+    /// <summary>The colour of the job's line, as 0xRRGGBB.</summary>
+    internal const uint LineTone = 0xFFD27D;
+
+    /// <summary>The linear colour of the ring's glow.</summary>
+    internal static Vector3 RingGlow { get; } = new(.95f, .62f, .12f);
 
     /// <summary>The most characters of the owner's name that the line shows.</summary>
     internal const int OwnerLimit = 16;
