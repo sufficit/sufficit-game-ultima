@@ -79,6 +79,7 @@ internal static class PlayerSessionChecks
         CheckGrip(check, ground);
         CheckPutDown(check, ground);
         PlayerGrabChecks.Run(check, ground);
+        PlayerCarryActionChecks.Run(check, ground);
         WorldCarryOriginChecks.Run(check);
         WorldCarrySettleChecks.Run(check);
         CheckSetup(check, ground);

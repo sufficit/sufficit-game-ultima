@@ -40,21 +40,25 @@ internal sealed partial class GraphicsGameScene
     {
         if (_sim.Frozen || !WorldMechanics.Current.Carry || _action is not null || _world.BuildTool.Mode != "off" ||
             _player is null || !_rigs.TryGetValue(_player, out var rig) || !rig.CanCarry) return;
-        if (_held is { Drag: not null })
+        switch (_playerSession.CarryAction)
         {
-            ReleaseDrag();
-            return;
+            case PlayerCarryAction.Release:
+                ReleaseDrag();
+                break;
+            case PlayerCarryAction.NoFooting:
+                Notice("Apoie os pés no chão para manusear o objeto.");
+                break;
+            case PlayerCarryAction.PutDown:
+                DropCarry();
+                break;
+            default:
+                GrabCarry(pointer);
+                break;
         }
-        if (!_playerSession.CanHandleCarry)
-        {
-            Notice("Apoie os pés no chão para manusear o objeto.");
-            return;
-        }
-        if (_held is not null)
-        {
-            DropCarry();
-            return;
-        }
+    }
+
+    private void GrabCarry(RayHit? pointer)
+    {
         if (SelectCarry(pointer) is not { } choice)
         {
             Notice("Aproxime-se e vire para um objeto que possa carregar.");
@@ -99,15 +103,8 @@ internal sealed partial class GraphicsGameScene
         }
         if (held.Carry.Advance(_playerSession.Carry, delta)) CloseHands(rig, held.Carry);
         rig.Carry(held.Carry.Pose, held.Carry.Closure);
-        if (held.Carry.Ready) TakeCopy(held);
-    }
-
-    private void TakeCopy(Held held)
-    {
-        var origin = held.Origin = WorldCarryOrigin.Of(held.Item);
-        var from = origin.Translation;
-        held.Carry.Take(from.X, from.Y, -from.Z, held.Item.Yaw);
-        if (origin.Uprooted) Uproot(held.Item, from);
+        if (held.Carry.TakeWhenReady(held.Item) is not { } origin) return;
+        if (origin.Uprooted) Uproot(held.Item, origin.Translation);
         _garden.Touch();
     }
 
@@ -172,7 +169,7 @@ internal sealed partial class GraphicsGameScene
             ReleaseDrag();
             return;
         }
-        if (held.Origin is { } origin)
+        if (held.Carry.Origin is { } origin)
         {
             if (origin.Uprooted) Replant(held.Item.Id);
             origin.Return(held.Item);

@@ -6,6 +6,11 @@ internal sealed partial class PlayerSession
     internal bool CanHandleCarry => !Posture.Airborne &&
         Posture.Target is PlayerPosture.Kind.Standing or PlayerPosture.Kind.Crouching;
 
+    /// <summary>What the carry button does now. A dragged object can be let go in any posture.</summary>
+    internal PlayerCarryAction CarryAction => Drag.Active ? PlayerCarryAction.Release
+        : !CanHandleCarry ? PlayerCarryAction.NoFooting
+        : Carry.Active ? PlayerCarryAction.PutDown : PlayerCarryAction.Grab;
+
     internal double CarryCapacity =>
         WorldCarry.Capacity(Body.Mass, (Body.UpperArmScale + Body.ForearmScale) * .5, Posture.JumpVigor);
 

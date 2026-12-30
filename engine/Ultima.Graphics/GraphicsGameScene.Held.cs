@@ -11,9 +11,6 @@ internal sealed partial class GraphicsGameScene
         internal PlayerCarry Carry { get; } = new(item.HalfX, item.HalfZ, item.Height, item.Bottom);
         internal bool Attached => Drag is not null || Carry.Attached;
 
-        /// <summary>Where the lifted object stood, or null while it has not left its place.</summary>
-        internal WorldCarryOrigin? Origin { get; set; }
-
         /// <summary>The engine's state of an object pushed or pulled on the ground, or null when it is lifted.</summary>
         internal PlayerDrag? Drag { get; init; }
 

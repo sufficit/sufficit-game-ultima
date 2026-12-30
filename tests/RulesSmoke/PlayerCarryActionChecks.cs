@@ -1,0 +1,50 @@
+using System.Numerics;
+using Ultima.Terrain;
+
+// What the carry button does and when a lifted object leaves its place, without a view.
+internal static class PlayerCarryActionChecks
+{
+    internal static void Run(Action<string, bool> check, WorldGround ground)
+    {
+        var player = new PlayerSession();
+        player.Configure(PlayerSession.DefaultBody, ground.Surface);
+        player.ResetPosture(1);
+        var solid = new ObstacleShape([Vector3.Zero, Vector3.UnitX, Vector3.UnitY]);
+
+        WorldCarryItem<WorldScatterSet> Item(double mass)
+        {
+            var set = new WorldScatterSet("catalog:thing:", "prop.log", [new(0, .1f, -.7f)], [], [], solid);
+            return new(set, 0, 1, .2, .2, .5, 0, .2, null, mass);
+        }
+
+        PlayerGrab Take(double mass) => player.Grab(Item(mass), new(0, .3f, -.5f), 0, 0, 0);
+
+        check("Free hands take an object", player.CarryAction == PlayerCarryAction.Grab);
+        check("Lifted, the same button puts it down",
+            Take(2) == PlayerGrab.Lifted && player.CarryAction == PlayerCarryAction.PutDown);
+        player.Posture.Toggle(PlayerPosture.Kind.Lying);
+        check("A lifted object is not put down without footing", player.CarryAction == PlayerCarryAction.NoFooting);
+
+        player.EndCarry();
+        player.ResetPosture(1);
+        check("Dragged, the same button lets it go",
+            Take(player.CarryCapacity * 2) == PlayerGrab.Dragged && player.CarryAction == PlayerCarryAction.Release);
+        player.Posture.Toggle(PlayerPosture.Kind.Lying);
+        check("A dragged object is let go in any posture", player.CarryAction == PlayerCarryAction.Release);
+        player.EndCarry();
+        check("Free hands also need footing", player.CarryAction == PlayerCarryAction.NoFooting);
+
+        var item = Item(2);
+        var lift = new WorldCarry();
+        var held = new PlayerCarry(.2, .2, .5, 0);
+        lift.TryBegin(1, 2, 50);
+        held.Advance(lift, .01);
+        check("An object stays in its place until the hands have it",
+            held.TakeWhenReady(item) is null && !held.Attached && held.Origin is null);
+        held.Advance(lift, 5);
+        var origin = held.TakeWhenReady(item);
+        check("It leaves from where it stood, in engine axes", origin is not null && ReferenceEquals(origin, held.Origin) &&
+            held.Attached && Math.Abs(held.Y - .1) < 1e-6 && Math.Abs(held.Z - .7) < 1e-6);
+        check("It leaves only once", held.TakeWhenReady(item) is null && held.Origin is not null);
+    }
+}

@@ -27,6 +27,9 @@ internal sealed class PlayerCarry(double halfX, double halfZ, double height, dou
     /// <summary>The hands have the object, which still has to leave its place through <see cref="Take"/>.</summary>
     internal bool Ready => !Attached && Pose[0] != 0;
 
+    /// <summary>Where the object stood, or null while it has not left its place.</summary>
+    internal WorldCarryOrigin? Origin { get; private set; }
+
     internal double X { get; private set; }
     internal double Y { get; private set; }
     internal double Z { get; private set; }
@@ -64,6 +67,19 @@ internal sealed class PlayerCarry(double halfX, double halfZ, double height, dou
     {
         (_fromX, _fromY, _fromZ, _fromYaw) = (X, Y, Z, Yaw) = (x, y, z, yaw);
         Attached = true;
+    }
+
+    /// <summary>
+    /// The object leaves its place once the hands have it, and blocks nobody from then on. Returns where it stood in
+    /// the frame it leaves, null in every other frame.
+    /// </summary>
+    internal WorldCarryOrigin? TakeWhenReady<TSet>(WorldCarryItem<TSet> item) where TSet : WorldScatterSet
+    {
+        if (!Ready) return null;
+        Origin = WorldCarryOrigin.Of(item);
+        var from = Origin.Translation;
+        Take(from.X, from.Y, -from.Z, item.Yaw);
+        return Origin;
     }
 
     /// <summary>Places the object between the two palms, in engine space.</summary>
