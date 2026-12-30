@@ -9,7 +9,6 @@ internal sealed partial class GraphicsGameScene
     // Painted water: one translucent disc per water of the engine (WorldWaters), with the engine's ripple normal
     // map repeating every three metres, as the Babylon.js game draws it (game-water.js). The current of the
     // ground's slope scrolls the ripples.
-    private const double WaterPeriod = 3;
     private const int WaterSides = 24, WaterTextureSize = 128;
     private readonly Dictionary<string, Node> _water = new(StringComparer.Ordinal);
     private readonly Dictionary<Node, WorldWater> _waterNodes = [];
@@ -33,34 +32,31 @@ internal sealed partial class GraphicsGameScene
         }
         foreach (var (id, water) in _waters.All)
         {
-            if (!_water.TryGetValue(id, out var node)) node = _water[id] = Scene.Add(WaterDisc(id, (float)water.Op.R));
+            if (!_water.TryGetValue(id, out var node)) node = _water[id] = Scene.Add(WaterDisc(id, (float)water.Op.R, (float)water.RippleRepeat));
             node.Translation = ToGraphics(water.Op.X, water.Level, water.Op.Z);
             _waterNodes[node] = water;
         }
     }
 
-    // Still water uploads nothing. The offset moves the sampling window against the visible flow.
+    // Still water uploads nothing. The engine drifts the ripples of the rest (WorldWater.Drift).
     private void AdvanceWater(double delta)
     {
         foreach (var (node, water) in _waterNodes)
         {
             if (water.Still || !node.Visible ||
                 node.Mesh?.Primitives[0].Material?.NormalTexture is not { Transform: { } transform } ripples) continue;
-            var offset = new Vector2(
-                (float)((transform.Offset.X - water.East * delta / WaterPeriod) % 1),
-                (float)((transform.Offset.Y - water.North * delta / WaterPeriod) % 1));
-            ripples.Transform = transform with { Offset = offset };
+            var (east, north) = water.Drift(transform.Offset.X, transform.Offset.Y, delta);
+            ripples.Transform = transform with { Offset = new((float)east, (float)north) };
         }
     }
 
-    private Node WaterDisc(string id, float radius)
+    private Node WaterDisc(string id, float radius, float repeat)
     {
         _ripples ??= new Texture
         {
             Name = "water-ripples",
             Image = Image.FromPixels(WaterTextureSize, WaterTextureSize, TerrainSceneryTextures.Water(WaterTextureSize), name: "water-ripples"),
         };
-        var repeat = (float)(2 * radius / WaterPeriod);
         var material = new Material
         {
             Name = "water", BaseColorFactor = new(.10f, .34f, .55f, .74f), EmissiveFactor = new(.02f, .05f, .08f), MetallicFactor = 0,
