@@ -1,5 +1,3 @@
-using Ultima.Models.Core;
-
 namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
@@ -36,7 +34,7 @@ internal sealed partial class GraphicsGameScene
             if (asset is { IsCompletedSuccessfully: true, Result: { } template })
             {
                 var colors = PlayerOutfit.CastColors(_playerIdentity);
-                (colors[3], colors[4]) = (Rgb(_packet.Body.Skin), Rgb(_packet.Body.Hair));
+                (colors[3], colors[4]) = (WorldColour.Pack(_packet.Body.Skin), WorldColour.Pack(_packet.Body.Hair));
                 if (GraphicsCastSkin.Attach(template, rig, colors, _playerIdentity, (float)_packet.Body.Height, rig.SkinDrivers()) is { } skin)
                 {
                     _playerAvatar = new(_playerSession, rig, skin, _packet.Body);
@@ -49,8 +47,4 @@ internal sealed partial class GraphicsGameScene
             _playerSession.Action.Progress, delta);
         WearGarments();
     }
-
-    private static int Rgb(BodyColor color) =>
-        ((int)Math.Round(Math.Clamp(color.Red, 0, 1) * 255) << 16) | ((int)Math.Round(Math.Clamp(color.Green, 0, 1) * 255) << 8) |
-        (int)Math.Round(Math.Clamp(color.Blue, 0, 1) * 255);
 }

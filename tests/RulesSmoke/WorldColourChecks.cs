@@ -1,4 +1,5 @@
 using System.Numerics;
+using Ultima.Models.Core;
 using Ultima.Terrain;
 
 // The colour conversions are decided with no scene, page or graphics card.
@@ -20,6 +21,10 @@ internal static class WorldColourChecks
             Near(WorldColour.Hair(0x808080, false), new Vector3(.3705130f)));
         check("A profile colour is lifted more than an authored one",
             Near(WorldColour.Hair(0x808080, true), new Vector3(.4484244f)));
+        check("A body colour is packed in its place, and channels out of range stop at the ends",
+            WorldColour.Pack(new(.2, .4, .6)) == 0x336699 && WorldColour.Pack(new(2, -1, 1)) == 0xFF00FF);
+        check("A written colour is read channel by channel, without conversion to linear light",
+            Near(WorldColour.Read("#336699"), new(.2f, .4f, .6f)));
     }
 
     private static bool Near(Vector3 a, Vector3 b) => Vector3.Distance(a, b) < 5e-6f;
