@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Ultima.Models.Core;
 
 namespace Ultima.Terrain;
@@ -17,6 +18,17 @@ internal static class WorldLanterns
 
     // Settings layout: pole height, light colour, intensity, lumens (NaN when unset), activation distance, enabled.
     internal const int SettingsSize = 6;
+
+    /// <summary>Reads a lantern's settings from the server's placement.</summary>
+    internal static void Settings(JsonElement placement, Span<double> output)
+    {
+        var parameters = placement.TryGetProperty("parameters", out var values) ? values : default;
+        double Parameter(string name) =>
+            parameters.ValueKind == JsonValueKind.Object && parameters.TryGetProperty(name, out var value) &&
+            value.ValueKind == JsonValueKind.Number ? value.GetDouble() : double.NaN;
+        Settings(Parameter("poleHeight"), Parameter("lightRgb"), Parameter("lightIntensity"), Parameter("lightLumens"),
+            Parameter("activationDistance"), Parameter("lightEnabled"), output);
+    }
 
     /// <summary>
     /// Clamps the stored parameters (NaN when absent) to the model's ranges, with the model's defaults. Lumens stay NaN

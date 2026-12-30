@@ -34,24 +34,15 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Lanterns shining, for the measurement probe.</summary>
     internal int LitLanterns => _lanterns.Count(lantern => lantern.Light.Light!.Intensity > 0);
 
-    // Draws a lantern with the engine's measurements and gives the engine's shape for the same post.
-    private (Node Node, ObstacleShape Shape) PlaceLantern(JsonElement p)
+    // Draws a lantern with the engine's measurements; the engine stands it and holds its shape.
+    private Node DrawLantern(JsonElement p)
     {
-        var parameters = p.TryGetProperty("parameters", out var values) ? values : default;
-        double Parameter(string name) =>
-            parameters.ValueKind == JsonValueKind.Object && parameters.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number
-                ? v.GetDouble() : double.NaN;
         Span<double> settings = stackalloc double[WorldLanterns.SettingsSize];
-        WorldLanterns.Settings(Parameter("poleHeight"), Parameter("lightRgb"), Parameter("lightIntensity"), Parameter("lightLumens"),
-            Parameter("activationDistance"), Parameter("lightEnabled"), settings);
+        WorldLanterns.Settings(p, settings);
         var pole = (float)settings[0];
         var rgb = (int)settings[1];
         var color = new Vector3(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
-        var pose = WorldPlacementPose.Read(p, double.NaN, GroundHeight);
-        var node = new Node("place-" + Text(p, "uid"))
-        {
-            Translation = pose.Translation, Rotation = pose.Rotation, Scale = pose.Scale,
-        };
+        var node = new Node("place");
         node.AddChild(Part("lantern-base", GraphicsShapes.Cylinder(WorldLanternShape.BaseHeight, WorldLanternShape.BaseRadius,
             WorldLanternShape.BaseRadius, WorldLanternShape.Sides, _lanternMetal), WorldLanternShape.BaseCenter));
         node.AddChild(Part("lantern-post", GraphicsShapes.Cylinder(pole, WorldLanternShape.PostRadius, WorldLanternShape.PostRadius,
@@ -73,7 +64,7 @@ internal sealed partial class GraphicsGameScene
             Light = new Light { Name = "garden-light", Kind = LightKind.Point, Color = color, Intensity = 0, Range = (float)WorldLampReceivers.Range },
         });
         _lanterns.Add(new Lantern(settings.ToArray(), Number(p, "x"), Number(p, "z"), lit, unlit, light));
-        return (node, WorldLanternShape.Create(pole));
+        return node;
     }
 
     private static Node Part(string name, MeshPrimitive primitive, float height)

@@ -57,8 +57,9 @@ one room.
   `WorldPlacementRequest` [reads and orders the map's objects](activities/202612300034-placement-order.md).
   `WorldPlacementTurn` [decides how one map replaces another](activities/202612300040-placement-swap.md).
   `WorldGardenObjects.Place` [stands each one, solid from then on](activities/202612300151-placement-stand.md).
-  `WorldWorkshopScatter` [plants the models received in the game](activities/202612300050-workshop-scatter.md). The 3D
-  scene still decides when to build workshop and placed models, so part of the collision still starts there.
+  `WorldWorkshopScatter` [plants the models received in the game](activities/202612300050-workshop-scatter.md).
+  `WorldPlacementLoading` [loads the map's models and places them](activities/202612300208-placement-loading.md). The 3D
+  scene still decides when to scatter workshop models and when to place the map again after one arrives.
 
 ## Steps
 

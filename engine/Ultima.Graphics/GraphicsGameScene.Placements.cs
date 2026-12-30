@@ -44,65 +44,34 @@ internal sealed partial class GraphicsGameScene
         return DrawPlacementsAsync(json);
     }
 
+    // The engine loads the models and stands each object (WorldPlacementLoading); this only draws them.
     private async Task DrawPlacementsAsync(string json)
     {
-        var turn = _garden.Placed.Begin();
-        var wanted = WorldPlacementRequest.Read(json, _sim.X, _sim.Z);
-        foreach (var (_, asset, _) in wanted)
-            if (asset != "prop.lantern") _ = AssetAsync(asset);
-        var loaded = new List<(WorldPlacementRequest Request, Node Node, ObstacleShape? Shape)>();
-        var lanterns = new List<WorldPlacementRequest>();
         var stoneLanterns = new List<(Node Node, JsonElement Placement)>();
-        foreach (var request in wanted)
+        var current = await WorldPlacementLoading.RunAsync(json, _library, _garden, _sim.X, _sim.Z, GroundHeight, replaced =>
         {
-            var (_, asset, placement) = request;
-            if (asset == "prop.lantern")
+            if (replaced)
             {
-                lanterns.Add(request);
-                continue;
+                foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
+                _placements.Clear();
             }
-            var source = await AssetAsync(asset);
-            // A newer map arrived while assets loaded: it replaces this one.
-            if (!_garden.Placed.IsCurrent(turn)) return;
-            if (source is null) continue;
-            var node = Place(source, _library.Size(asset), placement);
-            if (asset == StoneLanternAsset) stoneLanterns.Add((node, placement));
-            if (turn.Filling) Hold(request, node);
-            else loaded.Add((request, node, null));
-        }
-        if (!turn.Filling)
+            _lanterns.Clear();
+        }, model =>
         {
-            foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
-            _placements.Clear();
-        }
-        _garden.Placed.Finish(turn);
-        _lanterns.Clear();
-        foreach (var request in lanterns)
-        {
-            var (node, shape) = PlaceLantern(request.Placement);
-            loaded.Add((request, node, shape));
-        }
+            var node = model is { Source: { } source, Canon: { } canon } ? DrawModel(source, canon, model.Tint) : DrawLantern(model.Request.Placement);
+            node.Name = "place-" + model.Request.Uid;
+            node.Translation = model.Placed.Translation;
+            node.Rotation = model.Placed.Rotation;
+            node.Scale = model.Placed.Scale;
+            node.Visible = model.Placed.Shown;
+            _placements[model.Request.Uid] = Scene.Add(node);
+            if (model.Request.Asset == StoneLanternAsset) stoneLanterns.Add((node, model.Request.Placement));
+        });
+        if (!current) return;
         foreach (var (node, placement) in stoneLanterns) LightStoneLantern(node, placement);
-        foreach (var (request, node, shape) in loaded) Hold(request, node, shape);
         // The ground may have been reshaped while the assets loaded.
         GroundPlacements();
         HideCollectedPlacements();
-    }
-
-    private double PlacementFoot(string asset) => asset == "prop.lantern" ? WorldLanternShape.BaseRadius : _library.Foot(asset);
-
-    // Hands a placement to the engine and draws it where the engine stands it. Without a shape of its own it has the
-    // geometry of its model.
-    private void Hold(WorldPlacementRequest request, Node node, ObstacleShape? shape = null)
-    {
-        var (uid, asset, _) = request;
-        var placed = new WorldPlacedObject(asset, node.Translation, node.Rotation, node.Scale, request.OwnHeight,
-            request.OwnHeight ? 0 : PlacementFoot(asset),
-            () => shape ?? _library.Shape(asset));
-        _garden.Place(uid, placed, GroundHeight);
-        node.Translation = placed.Translation;
-        node.Visible = placed.Shown;
-        _placements[uid] = Scene.Add(node);
     }
 
     // Placements without a height of their own stand on the ground, also after it is reshaped.
@@ -117,23 +86,16 @@ internal sealed partial class GraphicsGameScene
 
     // The engine and Babylon.js are left-handed and Babylon.js turns glTF content half a turn when it converts it; in
     // this mirrored scene that leaves a half turn under the placement's own yaw (see the plan, checkpoint 4).
-    private Node Place(Scene source, double size, JsonElement p)
+    private Node DrawModel(Scene source, double[] canon, int tint)
     {
-        // The prototype is normalized as in the Babylon.js game (WorldAssetCanon): largest side = canonical size, base centred.
-        var bounds = source.ComputeBounds();
-        var canon = WorldAssetCanon.Normalize(size, bounds.Min.X, bounds.Min.Y, bounds.Min.Z, bounds.Max.X, bounds.Max.Y, bounds.Max.Z);
-        var pose = WorldPlacementPose.Read(p, (bounds.Max.Y - bounds.Min.Y) * canon[0], GroundHeight);
-        var node = new Node("place-" + Text(p, "uid"))
-        {
-            Translation = pose.Translation, Rotation = pose.Rotation, Scale = pose.Scale,
-        };
+        var node = new Node("place");
         var turned = node.AddChild(new Node("handedness") { Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI) });
         var normalized = turned.AddChild(new Node("canon")
         {
             Translation = new((float)canon[1], (float)canon[2], (float)canon[3]),
             Scale = new Vector3((float)canon[0]),
         });
-        foreach (var root in source.Nodes) normalized.AddChild(Clone(root, pose.Tint));
+        foreach (var root in source.Nodes) normalized.AddChild(Clone(root, tint));
         return node;
     }
 
