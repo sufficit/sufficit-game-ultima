@@ -68,6 +68,7 @@ one room.
   `PlayerSession.JoinRemote` [lists the other players](activities/202612300326-remote-players.md) and tells where they wait.
   `WorldCastPose` [decides who sits or shows a state](activities/202612300334-cast-pose.md) in a scene.
   `PlayerSession.Collectable` [decides what the pointer marks](activities/202612300343-collect-preview.md) for collection.
+  `WorldRelocation` [reads the copies players moved](activities/202612300348-relocation-records.md) from the map.
 
 ## Steps
 

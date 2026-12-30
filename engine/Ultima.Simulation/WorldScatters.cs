@@ -30,6 +30,18 @@ internal sealed class WorldScatters<TSet> where TSet : WorldScatterSet
         All.Add(set);
     }
 
+    /// <summary>
+    /// Remembers a server record, as the copy's model may still be loading, and moves the copy there. The copy in the
+    /// player's hands stays until it is put down.
+    /// </summary>
+    internal void Record(WorldRelocation record, string? carriedId)
+    {
+        var place = (Translation: new Vector3((float)record.X, (float)record.Y, (float)-record.Z),
+            Rotation: Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-record.Yaw));
+        Relocations[record.Id] = place;
+        if (record.Id != carriedId) Relocate(record.Id, place.Translation, place.Rotation);
+    }
+
     /// <summary>Stands a copy at its recorded place, when its set is already planted.</summary>
     internal void Relocate(string id, Vector3 translation, Quaternion rotation)
     {

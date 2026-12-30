@@ -18,6 +18,7 @@ internal static class WorldCarryChecks
         WorldPlacedObjectsChecks.Run(check);
         WorldPlacementPoseChecks.Run(check);
         WorldPlacementRequestChecks.Run(check);
+        WorldRelocationChecks.Run(check);
         WorldPlacementTurnChecks.Run(check);
         WorldPlacementStandChecks.Run(check);
         WorldCarveRoofsChecks.Run(check);

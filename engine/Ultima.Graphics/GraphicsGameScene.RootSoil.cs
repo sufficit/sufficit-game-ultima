@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Text.Json;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 using Sufficit.Graphics.Geometry;
@@ -47,13 +46,11 @@ internal sealed partial class GraphicsGameScene
         if (bare > 0) hollow.Node.Scale = new(bare, .006f, bare);
     }
 
-    // The bare soil a shared record keeps; its time is in seconds.
-    private void ReadHollow(string id, JsonElement edit)
+    // The bare soil a shared record keeps, unless it is already drawn.
+    private void ShowHollow(WorldRelocation record)
     {
-        if (!edit.TryGetProperty("hollow", out var hollow) || hollow.ValueKind != JsonValueKind.Object) return;
-        double x = Number(hollow, "x"), y = Number(hollow, "y"), z = Number(hollow, "z"), radius = Number(hollow, "r"), at = Number(hollow, "at") * 1000;
-        if (!double.IsFinite(x + y + z + radius + at) || _hollows.TryGetValue(id, out var known) && known.SinceMs == at) return;
-        Bare(id, x, y, z, radius, at);
+        if (record.Hollow is not { } hollow || _hollows.TryGetValue(record.Id, out var known) && known.SinceMs == hollow.SinceMs) return;
+        Bare(record.Id, hollow.X, hollow.Y, hollow.Z, hollow.Radius, hollow.SinceMs);
     }
 
     private void Replant(string id)
