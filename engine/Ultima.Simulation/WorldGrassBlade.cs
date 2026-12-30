@@ -1,10 +1,21 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
-/// <summary>How a blade of grass gives way to the wind and to a shoe, for every view alike.</summary>
+/// <summary>How a blade of grass looks and gives way to the wind and to a shoe, for every view alike.</summary>
 internal static class WorldGrassBlade
 {
     /// <summary>Share of a shoe's press that the grass follows.</summary>
     internal const float PressResponse = .88f;
+
+    /// <summary>How rough grass is near the player and far away, from 0 (mirror) to 1.</summary>
+    internal const float NearRoughness = .85f, FarRoughness = 1;
+
+    /// <summary>The tint over the colour of the blades, the same near and far.</summary>
+    internal static Vector3 Tint { get; } = new(.86f, .93f, .82f);
+
+    /// <summary>The light a blade gives on its own, so grass in the shade is not black.</summary>
+    internal static Vector3 Glow { get; } = new(.06f, .10f, .03f);
 
     /// <summary>
     /// Share of the wind a point of the blade follows, from its height above the root in metres: none at the root,

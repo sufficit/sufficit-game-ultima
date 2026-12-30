@@ -150,6 +150,7 @@ one room.
   `WorldTunnelGuide` and `WorldDustPuff` [say how the tunnel line and the step dust look](activities/202612301203-guide-look.md).
   `WorldGuide` and `WorldLantern` [say how the guide's ring and the stone lantern's light look](activities/202612301205-guide-ring-look.md).
   `WorldCastExchange` also [says how that line and title look](activities/202612301207-exchange-look.md).
+  `WorldGrassBlade` and `WorldCollectMark` [say how grass and the collection mark look](activities/202612301210-grass-look.md).
   `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)
