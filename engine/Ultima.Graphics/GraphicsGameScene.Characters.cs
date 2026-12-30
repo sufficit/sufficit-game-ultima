@@ -134,17 +134,12 @@ internal sealed partial class GraphicsGameScene
         rig.Pose(frame, false);
     }
 
-    // Tells the engine where the three characters stand, so the player collides with the Guardian and the companion.
+    // The engine decides where the three characters stand and which of them block the player; the scene moves the nodes.
     private void PlaceCharacters()
     {
-        var guardianY = WorldGuide.Height(_world.Ground);
-        _companion.Stand(_world.Ground);
+        var guardianY = _playerSession.PlaceCharacters(_sim, _companion, _world.Ground);
         if (_guardian is not null) _guardian.Translation = ToGraphics(GuideX, guardianY, GuideZ);
         PlaceWanderer();
-        _playerSession.SetCharacterPositions(_sim.X, GroundHeight(_sim.X, _sim.Z) + StandGap, _sim.Z, GuideX, guardianY, GuideZ, _companion.X, _companion.Y, _companion.Z);
-        // A character the situation does not have must not block the player.
-        if (!WorldMechanics.Current.Guide) _playerSession.Characters.Remove(PlayerCharacterSpace.Guide);
-        if (!WorldMechanics.Current.Companion) _playerSession.Characters.Remove(PlayerCharacterSpace.Companion);
     }
 
     private void PlaceWanderer()

@@ -97,6 +97,7 @@ one room.
   `WorldCollectTarget` [writes what the page is told about a collection](activities/202612300646-collect-target.md).
   `WorldCollected` [applies what the world already gave](activities/202612300717-collected-resources.md).
   `PlayerSession.ReadSpawn` and `PlaceBody` [put the player back at a place](activities/202612300720-player-spawn.md).
+  `PlayerSession.PlaceCharacters` [stands the characters that block the player](activities/202612300723-character-places.md).
   `WorldHudSample` [writes the compass, radar and weather sample](activities/202612300644-hud-sample.md) of the HUD.
 
 ## Steps
