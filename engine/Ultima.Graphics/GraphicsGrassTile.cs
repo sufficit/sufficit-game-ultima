@@ -8,9 +8,8 @@ namespace Ultima.Terrain.Graphics;
 
 internal static class GraphicsGrassTile
 {
-    // The flexible joint moves 7.2 mm per m/s. Rising from the individual root to 10 cm
-    // grows its blend weight quadratically, so both wind axes leave rooted vertices still.
-    private const float TipBend = .0072f;
+    // The flexible joint follows WorldGrassBlade.Lean. Each vertex blends to it by WorldGrassBlade.Sway,
+    // so both wind axes leave rooted vertices still.
 
     internal static Node Build(string name, double[] samples, Material material, Func<double, double, double> groundAt) =>
         Decode(name, TerrainGrassModel.Build(samples, TerrainGrassModel.Tier.Compact, groundAt), material, false);
@@ -129,6 +128,6 @@ internal static class GraphicsGrassTile
     internal static void SetWind(Node tile, Vector3 velocity)
     {
         var skin = tile.Skin!;
-        skin.Joints[1].Translation = -skin.InverseBindMatrices[1].Translation + new Vector3(velocity.X, 0, velocity.Z) * TipBend;
+        skin.Joints[1].Translation = -skin.InverseBindMatrices[1].Translation + WorldGrassBlade.Lean(velocity);
     }
 }

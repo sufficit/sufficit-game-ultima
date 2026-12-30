@@ -1,3 +1,4 @@
+using System.Numerics;
 using Ultima.Terrain;
 
 // How grass gives way is decided with no scene, page or graphics card.
@@ -15,5 +16,9 @@ internal static class WorldGrassBladeChecks
         check("The planted lawn has its own green and glows a little in the shade",
             WorldGrassBlade.LawnTint is { X: .82f, Y: .92f, Z: .72f } && WorldGrassBlade.LawnGlow is { X: .05f, Y: .08f, Z: .025f });
         check("The planted lawn is a little smoother than wild grass", WorldGrassBlade.LawnRoughness == .82f);
+        check("The tip of a blade leans 7.2 mm for each metre per second of wind",
+            Vector3.Distance(WorldGrassBlade.Lean(new(10, 0, -5)), new(.072f, 0, -.036f)) < 1e-6f);
+        check("Wind never lifts or sinks a blade, and still air leaves it upright",
+            WorldGrassBlade.Lean(new(3, 8, 2)).Y == 0 && WorldGrassBlade.Lean(Vector3.Zero) == Vector3.Zero);
     }
 }
