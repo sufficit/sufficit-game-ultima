@@ -30,6 +30,7 @@ internal static class GraphicsRainSplashChecks
         var splashes = new GraphicsRainSplashes(scene);
         var set = Copies();
         splashes.Register(Plant("Leaves"), set);
+        var built = SceneParts.Of(scene);
         int Most(float rain, double from)
         {
             var most = 0;
@@ -48,6 +49,7 @@ internal static class GraphicsRainSplashChecks
             Math.Abs(node.Translation.X - 5) <= 1 && Math.Abs(node.Translation.Z) <= 1 && node.Translation.Y is > 1 and < 1.1f && node.Scale.X >= .035f));
         set.Refresh((x, _, _, _) => x < 10);
         check("A collected plant takes no drops", Most(1, 30) == 0);
+        check("Splashes never edit a node list, mesh or material", built.Length > 0 && built.SequenceEqual(SceneParts.Of(scene)));
 
         var bare = new GraphicsRainSplashes(new Scene());
         bare.Register(Plant("bark"), Copies());
