@@ -41,7 +41,7 @@ internal sealed partial class GraphicsGameScene
         {
             var position = body.Translation + new Vector3(0, WorldLabelHeight.Name(CastLabelDrop(body)), 0);
             label.Translation = position;
-            label.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(eye.X - position.X, eye.Z - position.Z));
+            label.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, WorldLabelTurn.Yaw(eye.X, eye.Z, position.X, position.Z));
         }
     }
 
