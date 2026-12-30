@@ -26,7 +26,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var (key, node) in _farGrass)
         {
             if (ring.Left(key, _sim.X, _sim.Z)) RemoveGroundCover(_farGrass, key);
-            else if (node is not null) node.Visible = ring.Crosses(key, _sim.X, _sim.Z, near * .64, range);
+            else if (node is not null) node.Visible = ring.ShowsFar(key, _sim.X, _sim.Z, near, range);
         }
         if (next is not { } tile) return;
         var samples = _world.Ground.Palette.BuildGrassTile(tile.X, tile.Z, (int)quality[3], WorldHalf, ring.Size);
@@ -36,7 +36,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         var added = Scene.Add(GraphicsGrassTile.BuildFar($"grass-distant:{tile.X}:{tile.Z}", samples, _farGrassMaterial, GrassGround));
-        added.Visible = ring.Crosses(tile, _sim.X, _sim.Z, near * .64, range);
+        added.Visible = ring.ShowsFar(tile, _sim.X, _sim.Z, near, range);
         _farGrass[tile] = added;
     }
 }

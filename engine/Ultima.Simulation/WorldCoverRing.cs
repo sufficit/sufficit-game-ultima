@@ -42,6 +42,13 @@ internal readonly record struct WorldCoverRing(int Size, double Reach, double Sp
         return double.Hypot(Math.Max(0, dx - half), Math.Max(0, dz - half)) < range && double.Hypot(dx + half, dz + half) > inner;
     }
 
+    // Far blades start to grow at this share of the near grass's range, where the near blades start to shrink.
+    private const double FarStart = .64;
+
+    /// <summary>Whether a tile of far grass holds any blade to draw, given how far the near and the far grass go.</summary>
+    internal bool ShowsFar((int X, int Z) tile, double x, double z, double near, double range) =>
+        Crosses(tile, x, z, near * FarStart, range);
+
     /// <summary>Whether any of these brushes ([x, z, radius, geometry flag] each) reaches the tile.</summary>
     internal bool Touched((int X, int Z) tile, double[] brushes)
     {
