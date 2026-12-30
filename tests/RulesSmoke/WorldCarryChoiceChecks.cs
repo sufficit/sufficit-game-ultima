@@ -33,6 +33,10 @@ internal static class WorldCarryChoiceChecks
         check("The pointer chooses its copy, even behind the player", Pick(logs, (logs, 2, new(0, .3f, .6f)))?.Item.Index == 2);
         check("A copy without a shape is not chosen",
             WorldCarryChoice.Select([logs], _ => null, 0, 0, 0, 0, null, (_, _) => true) is null);
+        var sight = WorldCarryChoice.Sight(1, 2, 3, new(1, 2.74f, -5));
+        check("The way to an object starts at the player's eyes and ends just short of it", sight is { } s &&
+            Vector3.Distance(s.Eye, new(1, 2.74f, -3)) < 1e-5 && Vector3.Distance(s.Direction, -Vector3.UnitZ) < 1e-5 && Math.Abs(s.Length - 1.96) < 1e-5);
+        check("Nothing stands between the eyes and a point right at them", WorldCarryChoice.Sight(1, 2, 3, new(1, 2.74f, -3.03f)) is null);
         check("Workshop copies are not lifted", Pick(Logs("workshop:log:", new Vector3(0, .3f, -.7f))) is null);
     }
 }

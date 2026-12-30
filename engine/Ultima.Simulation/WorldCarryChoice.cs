@@ -8,6 +8,21 @@ internal static class WorldCarryChoice
     // The largest garden object is well inside this square; most copies stop here.
     private const float Around = 8;
 
+    // The player looks for the object from this height above the feet, and the way ends just short of it.
+    private const float SightHeight = .74f, SightGap = .04f;
+
+    /// <summary>
+    /// The way from the player's eyes to the point the hands go to (renderer axes), which must hold nothing solid;
+    /// null when the point is too close for anything to stand between. The player's place is in engine axes.
+    /// </summary>
+    internal static (Vector3 Eye, Vector3 Direction, float Length)? Sight(double x, double feet, double z, Vector3 point)
+    {
+        var eye = new Vector3((float)x, (float)feet, (float)-z) + new Vector3(0, SightHeight, 0);
+        var path = point - eye;
+        var length = path.Length() - SightGap;
+        return length <= 0 ? null : (eye, Vector3.Normalize(path), length);
+    }
+
     /// <summary>Only the garden's own scatters have ids the server accepts; workshop objects follow the world journal.</summary>
     internal static bool Carriable(WorldScatterSet set) => WorldAssetPhysics.Kind(set.Asset) > 0 &&
         (set.ResourceId(0).StartsWith("catalog:", StringComparison.Ordinal) || set.ResourceId(0).StartsWith("scenery:", StringComparison.Ordinal));

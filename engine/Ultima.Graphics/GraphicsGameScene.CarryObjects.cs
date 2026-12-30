@@ -31,18 +31,15 @@ internal sealed partial class GraphicsGameScene
             aimed = (set, hit.Instance, hit.Point);
         }
         var feet = PlayerHeightOnGround;
-        var eye = ToGraphics(_sim.X, feet, _sim.Z) + new Vector3(0, .74f, 0);
         return WorldCarryChoice.Select(_garden.Scatters.All, CarryShapeOf, _sim.X, feet, _sim.Z, _sim.Yaw, aimed,
-            (item, point) => ClearPath(item, eye, point));
+            (item, point) => ClearPath(item, feet, point));
     }
 
     // Nothing solid between the eyes and the hands' target.
-    private bool ClearPath(WorldCarryItem<GraphicsScatterSet> item, Vector3 eye, Vector3 point)
+    private bool ClearPath(WorldCarryItem<GraphicsScatterSet> item, double feet, Vector3 point)
     {
-        var path = point - eye;
-        var length = path.Length() - .04f;
-        if (length <= 0) return true;
-        var met = Scene.Raycast(new Ray(eye, Vector3.Normalize(path)), length, node => ScatterOf(node) is { } set ? set.Shape is not null :
+        if (WorldCarryChoice.Sight(_sim.X, feet, _sim.Z, point) is not { } sight) return true;
+        var met = Scene.Raycast(new Ray(sight.Eye, sight.Direction), sight.Length, node => ScatterOf(node) is { } set ? set.Shape is not null :
             PlacementUid(node) is { } uid && _garden.Placed.Asset(uid) is { } asset && WorldObstacleRules.Label(asset, true) is not null);
         return met is not { } hit || ScatterOf(hit.Node) == item.Set && hit.Instance == item.Index;
     }
