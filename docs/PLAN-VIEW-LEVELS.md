@@ -89,6 +89,7 @@ one room.
   `WorldRootHollows` [keeps the bare soil uprooted plants leave](activities/202612300443-root-hollows.md).
   `WorldRootHollows.ClodHeight` [hangs the clod under an uprooted plant](activities/202612300743-root-clod.md).
   `WorldFootprints` [keeps the boot prints and fades them](activities/202612300450-footprints.md).
+  `WorldGrassPress` [bends the grass under a shoe and lets it rise](activities/202612300825-grass-press.md).
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
   `WorldShrubTouch.Branch` [says how far each branch gives way](activities/202612300746-shrub-bend.md).
   `WorldStepDust` [moves, grows and fades the dust of steps](activities/202612300510-step-dust.md).

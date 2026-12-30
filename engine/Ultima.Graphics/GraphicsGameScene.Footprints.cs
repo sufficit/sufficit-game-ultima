@@ -43,5 +43,6 @@ internal sealed partial class GraphicsGameScene
                 _dust.Kick(print.AsSpan(14));
             }
         }
+        _grassPress.Show();
     }
 }
