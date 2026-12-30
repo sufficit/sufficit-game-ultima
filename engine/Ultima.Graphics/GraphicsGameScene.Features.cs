@@ -4,7 +4,6 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private const float BloomStrength = .05f;
     private float _minimumScale = -1;
     private int _bloomPercent = 100;
 
@@ -20,7 +19,7 @@ internal sealed partial class GraphicsGameScene
         _footprints?.Show(Has(GraphicsFeatures.Footprints));
         if (!Has(GraphicsFeatures.Footprints)) ClearStepEffects();
         if (_renderer is not { } renderer) return;
-        renderer.Lighting.Bloom = Has(GraphicsFeatures.Bloom) ? BloomStrength * _bloomPercent / 100 : 0;
+        renderer.Lighting.Bloom = Has(GraphicsFeatures.Bloom) ? WorldLightScale.BloomOf(_bloomPercent) : 0;
         // The renderer reads these settings every frame: a floor of 1 keeps the scene at its full resolution.
         if (renderer.Quality.DynamicResolution is not { } resolution) return;
         if (_minimumScale < 0) _minimumScale = resolution.MinScale;

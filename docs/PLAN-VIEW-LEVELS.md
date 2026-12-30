@@ -167,6 +167,7 @@ one room.
   `WorldEyewearShape` and `WorldCrowdBody` also [say how glasses and crowd walkers look](activities/202612301224-eyewear-look.md).
   `WorldRoomLight` and `WorldSky` [say how rooms are lit and what tints the outdoor light](activities/202612301227-room-light.md).
   `WorldLightScale` [says how strong the outdoor light is](activities/202612301235-light-scale.md).
+  It also [says how strong the glow is](activities/202612301303-bloom-strength.md).
   `WorldGrassBlade` also [says how far the wind leans a blade](activities/202612301237-grass-lean.md).
   `WorldCastFrame` [holds the measurements of a character](activities/202612301239-cast-frame.md).
   `WorldScarfShape` [holds the measurements of the scarf](activities/202612301241-scarf-shape.md).
