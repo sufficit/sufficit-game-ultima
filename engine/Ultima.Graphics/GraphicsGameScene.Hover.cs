@@ -36,7 +36,7 @@ internal sealed partial class GraphicsGameScene
             _previewObject = Scene.Add(new Node("collect-preview:" + _previewName)
             {
                 Mesh = Glowing(mesh), Translation = instances.Translation(hit.Instance), Rotation = instances.Rotation(hit.Instance),
-                Scale = instances.Scale(hit.Instance) * 1.03f,
+                Scale = instances.Scale(hit.Instance) * (float)PlayerSession.MarkScale,
             });
         }
         else if (PlacementUid(hit.Node) is { } uid && _placements.TryGetValue(uid, out var placement))
@@ -44,21 +44,21 @@ internal sealed partial class GraphicsGameScene
             if (!Collectable("placed:" + uid)) return;
             _previewName = placement.Name;
             _previewObject = Scene.Add(GlowCopy(placement, "collect-preview:" + placement.Name));
-            _previewObject.Scale *= 1.03f;
+            _previewObject.Scale *= (float)PlayerSession.MarkScale;
         }
         else if (!Collectable(null)) return;
         else if (_waterNodes.ContainsKey(hit.Node))
         {
             _previewName = hit.Node.Name;
             _previewObject = Scene.Add(GlowCopy(hit.Node, "collect-preview:" + _previewName));
-            _previewObject.Scale *= 1.03f;
+            _previewObject.Scale *= (float)PlayerSession.MarkScale;
         }
         else
         {
             _previewRing = Scene.Add(new Node("collect-ring-1")
             {
                 Mesh = MeshBuilder.ToMesh("collect-ring", GraphicsShapes.Torus(2 * (float)WorldCollected.SoilRadius, .06f, 32, _glow)),
-                Translation = hit.Point + new Vector3(0, .04f, 0),
+                Translation = hit.Point + new Vector3(0, (float)PlayerSession.MarkLift, 0),
             });
         }
     }

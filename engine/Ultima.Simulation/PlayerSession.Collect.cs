@@ -10,6 +10,12 @@ internal sealed partial class PlayerSession
     /// <summary>Whether the pointer may mark what a click would collect: only in collect mode, with the player free.</summary>
     internal static bool Previews(PlayerSimulation body, string? mode) => mode == "collect" && !body.Frozen;
 
+    /// <summary>How much larger the mark is than the object it covers, so the two do not overlap.</summary>
+    internal const double MarkScale = 1.03;
+
+    /// <summary>How far above the ground the ring that marks reachable soil lies, in metres.</summary>
+    internal const double MarkLift = .04;
+
     /// <summary>Whether a click at a point would be accepted, by the same rule that refuses it.</summary>
     internal static bool Collectable(PlayerSimulation body, WorldGround ground, double x, double y, double z, bool collected) =>
         WorldInteraction.CollectionRefusal(Reaches(body, ground, x, y, z), collected) is null;

@@ -22,6 +22,9 @@ internal static class PlayerCollectChecks
         check("Nothing is marked outside collect mode",
             PlayerSession.Previews(body, "collect") && !PlayerSession.Previews(body, "place") && !PlayerSession.Previews(body, null));
 
+        check("The mark is slightly larger than its object and lies just above the ground",
+            PlayerSession.MarkScale is > 1 and < 1.1 && PlayerSession.MarkLift is > 0 and < .1);
+
         check("A point too far is refused and starts nothing",
             session.Collect(body, ground, "dig", 9, middle, 4, false, false, false) == (false, WorldInteraction.TooFar) && !session.Action.Active);
         check("What was already collected is refused",
