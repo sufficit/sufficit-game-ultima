@@ -84,6 +84,7 @@ one room.
   `WorldCompanion` [walks the companion and makes it listen](activities/202612300543-companion-walk.md).
   `WorldTalk` and `WorldGuide` [choose the conversation partner and turn the guide](activities/202612300550-talk-partner.md).
   `WorldDragFeel.Follow` [decides when a pushed load shakes the view or raises dust](activities/202612300606-drag-effects.md).
+  `WorldCastRoster` [reads who is in a scene and who talks to whom](activities/202612300612-cast-roster.md).
 
 ## Steps
 

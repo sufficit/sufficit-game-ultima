@@ -11,43 +11,30 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     private const string CastPrefix = "cast:";
-    private const int MaxCastMembers = 48;
     private readonly Dictionary<int, CastMember> _castMembers = [];
 
     private void SetCast(string json)
     {
         if (_interior?.Cast is not { } layout) return;
         using var document = JsonDocument.Parse(json);
-        var snapshot = document.RootElement;
-        var roster = new List<JsonElement>();
-        var indices = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var entry in CastArray(snapshot, "characters"))
-        {
-            if (roster.Count == MaxCastMembers) break;
-            if (entry.ValueKind != JsonValueKind.Object || Text(entry, "id") is not { Length: > 0 and <= 128 } id ||
-                !indices.TryAdd(id, roster.Count)) continue;
-            roster.Add(entry);
-        }
+        var roster = WorldCastRoster.Read(document.RootElement);
         foreach (var key in _remotes.Keys.Where(key => key.StartsWith(CastPrefix, StringComparison.Ordinal) &&
-                     !indices.ContainsKey(key[CastPrefix.Length..])).ToArray())
+                     !roster.Contains(key[CastPrefix.Length..])).ToArray())
         {
             if (_castMembers.Remove(_remotes[key].Serial, out var gone)) RemoveCastTask(gone);
             RemoveRemote(key);
         }
 
         var places = CastPlaces(layout);
-        var entries = roster.Select(entry => new WorldCastEntry(Text(entry, "station"), Text(entry, "state"),
-            CastIndex(entry, "spot"), CastIndex(entry, "desk"))).ToArray();
+        var entries = roster.Places();
         var host = places.Host(entries);
         var seats = places.Homes(entries, host);
-        var allAssigned = entries.All(entry => entry.Spot >= 0);
-        var serials = new int[roster.Count];
-        var homes = new double[roster.Count * 3];
-        for (var i = 0; i < roster.Count; i++)
+        var serials = new int[entries.Length];
+        var homes = new double[entries.Length * 3];
+        for (var i = 0; i < entries.Length; i++)
         {
-            var entry = roster[i];
-            var key = CastPrefix + Text(entry, "id");
-            var name = CastText(entry, "name", 28);
+            var (id, name, _, entry) = roster.Characters[i];
+            var key = CastPrefix + id;
             AddRemote(key, null);
             var (serial, node) = _remotes[key];
             serials[i] = serial;
@@ -61,25 +48,14 @@ internal sealed partial class GraphicsGameScene
                 ? ToGraphics(desk.X, GroundHeight(desk.X, desk.Z) + StandGap, desk.Z) : null;
         }
 
-        if (roster.Count > 0) _castSkinAsset ??= LoadCastSkinAsync();
-        var pairs = new List<int>();
+        if (entries.Length > 0) _castSkinAsset ??= LoadCastSkinAsync();
         var links = new Dictionary<(int From, int To), string>();
-        foreach (var exchange in CastArray(snapshot, "exchanges").Take(256))
-        {
-            if (exchange.ValueKind != JsonValueKind.Object || Text(exchange, "from") is not { } from ||
-                Text(exchange, "to") is not { } to || !indices.TryGetValue(from, out var a) || !indices.TryGetValue(to, out var b) || a == b) continue;
-            links[(serials[a], serials[b])] = CastText(exchange, "title", 40);
-            if (!allAssigned)
-            {
-                pairs.Add(a);
-                pairs.Add(b);
-            }
-        }
+        foreach (var (a, b, title) in roster.Exchanges) links[(serials[a], serials[b])] = title;
         SyncCastLinks(links);
         var meetings = (layout.Meetings ?? []).SelectMany(place =>
             new[] { place.A.X, place.A.Z, place.A.Yaw, place.B.X, place.B.Z, place.B.Yaw }).ToArray();
         _world.Cast.Configure(homes, meetings);
-        _world.Cast.Plan(serials, pairs.ToArray(), host);
+        _world.Cast.Plan(serials, roster.Pairs(), host);
     }
 
     private static WorldCastPlaces CastPlaces(SceneCastSettings layout) => new(
@@ -89,26 +65,12 @@ internal sealed partial class GraphicsGameScene
 
     private static WorldCastSeat CastSeat(SceneSeat seat) => new(seat.X, seat.Z, seat.Yaw, seat.Slide);
 
-    private static int CastIndex(JsonElement entry, string key) =>
-        entry.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number &&
-        value.TryGetInt32(out var index) && index is >= 0 and < 256 ? index : -1;
-
-    private static IEnumerable<JsonElement> CastArray(JsonElement entry, string key) =>
-        entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty(key, out var values) && values.ValueKind == JsonValueKind.Array
-            ? values.EnumerateArray() : [];
-
-    private static string CastText(JsonElement entry, string key, int length)
-    {
-        var value = Text(entry, key)?.Trim() ?? "";
-        return value.Length <= length ? value : value[..(char.IsHighSurrogate(value[length - 1]) ? length - 1 : length)];
-    }
-
     private void UpdateCastLabel(Node node, CastMember member, string name, JsonElement entry)
     {
-        var state = CastText(entry, "state", 16);
+        var state = WorldCastRoster.Line(entry, "state", 16);
         if (state.Length == 0) state = "idle";
         var task = entry.TryGetProperty("task", out var details) && details.ValueKind == JsonValueKind.Object
-            ? CastText(details, "title", 40) : "";
+            ? WorldCastRoster.Line(details, "title", 40) : "";
         member.Since = GraphicsCastAge.Since(details);
         var caption = state + "|" + task;
         var badge = entry.TryGetProperty("profile", out var profile) && profile.ValueKind == JsonValueKind.Object
