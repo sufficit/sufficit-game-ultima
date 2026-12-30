@@ -61,8 +61,8 @@ internal sealed partial class GraphicsGameScene
             Scene.Add(new Node("interior-light")
             {
                 Translation = ToGraphics(point.X, point.Y, point.Z),
-                Light = new Light { Name = "interior-light", Kind = LightKind.Point, Color = new(1, .94f, .84f),
-                    Range = 8, Intensity = (float)point.Intensity * 16 }
+                Light = new Light { Name = "interior-light", Kind = LightKind.Point, Color = WorldRoomLight.LampColour,
+                    Range = WorldRoomLight.LampRange, Intensity = WorldRoomLight.Lamp(point.Intensity) }
             });
         foreach (var sign in interior.Signs ?? [])
         {
@@ -111,10 +111,11 @@ internal sealed partial class GraphicsGameScene
     private void ApplyInteriorLighting(SceneLighting lighting, string background)
     {
         lighting.Background = WorldColour.Read(background);
-        lighting.SunDirection = ToGraphics(.4, -1, -.6);
-        lighting.SunColor = new(.8f, .88f, 1);
-        lighting.SunIntensity = .27f;
-        lighting.HemisphereIntensity = .72f * _ambientPercent / 100;
+        var (x, y, z) = WorldRoomLight.SunTravel;
+        lighting.SunDirection = ToGraphics(x, y, z);
+        lighting.SunColor = WorldRoomLight.SunColour;
+        lighting.SunIntensity = WorldRoomLight.SunIntensity;
+        lighting.HemisphereIntensity = WorldRoomLight.Ambient(_ambientPercent);
         lighting.EnvironmentIntensity = 0;
         lighting.Shadows = _projectedShadows;
         lighting.AmbientOcclusion = _occlusionPercent / 100f;
