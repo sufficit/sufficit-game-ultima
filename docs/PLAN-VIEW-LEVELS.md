@@ -77,6 +77,7 @@ one room.
   `WorldRootHollows` [keeps the bare soil uprooted plants leave](activities/202612300443-root-hollows.md).
   `WorldFootprints` [keeps the boot prints and fades them](activities/202612300450-footprints.md).
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
+  `WorldStepDust` [moves, grows and fades the dust of steps](activities/202612300510-step-dust.md).
 
 ## Steps
 

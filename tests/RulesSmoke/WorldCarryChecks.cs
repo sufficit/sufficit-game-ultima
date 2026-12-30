@@ -27,6 +27,7 @@ internal static class WorldCarryChecks
         WorldRootHollowsChecks.Run(check);
         WorldFootprintsChecks.Run(check);
         WorldShrubTouchChecks.Run(check);
+        WorldStepDustChecks.Run(check);
         WorldPlacementTurnChecks.Run(check);
         WorldPlacementStandChecks.Run(check);
         WorldCarveRoofsChecks.Run(check);
