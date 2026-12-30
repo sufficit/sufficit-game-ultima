@@ -16,7 +16,7 @@ internal sealed partial class GraphicsGameScene
         var swimming = 0;
         foreach (var (uid, node) in _placements)
         {
-            if (_placementAssets.GetValueOrDefault(uid) != FishAsset) continue;
+            if (_garden.Placed.Asset(uid) != FishAsset) continue;
             swimming++;
             if (!_fishHomes.TryGetValue(node, out var home)) _fishHomes[node] = home = node.Translation;
             // Each home gives its own phase and pace, so a shoal does not move as one.

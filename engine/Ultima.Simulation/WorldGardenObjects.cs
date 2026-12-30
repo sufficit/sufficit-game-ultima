@@ -23,6 +23,18 @@ internal sealed class WorldGardenObjects<TSet> where TSet : WorldScatterSet
     /// <summary>Records that an object came, left, moved or was taken.</summary>
     internal void Touch() => _changed = true;
 
+    /// <summary>
+    /// Stands an object of the map in the garden: on the ground, unless it has a height of its own, blocking from now
+    /// on, unless it was collected.
+    /// </summary>
+    internal void Place(string uid, WorldPlacedObject placed, Func<double, double, double> height)
+    {
+        placed.Shown = !Scatters.Collected.Contains("placed:" + uid);
+        placed.Ground(height);
+        Placed.Set(uid, placed);
+        Touch();
+    }
+
     /// <summary>Whether the player's collision is out of date. A new body starts without the garden's blockers.</summary>
     internal bool IsStale(PlayerSession player) => _changed || !ReferenceEquals(_movement, player.Movement);
 

@@ -43,7 +43,7 @@ internal sealed partial class GraphicsGameScene
         var length = path.Length() - .04f;
         if (length <= 0) return true;
         var met = Scene.Raycast(new Ray(eye, Vector3.Normalize(path)), length, node => ScatterOf(node) is { } set ? set.Shape is not null :
-            PlacementUid(node) is { } uid && _placementAssets.TryGetValue(uid, out var asset) && WorldObstacleRules.Label(asset, true) is not null);
+            PlacementUid(node) is { } uid && _garden.Placed.Asset(uid) is { } asset && WorldObstacleRules.Label(asset, true) is not null);
         return met is not { } hit || ScatterOf(hit.Node) == item.Set && hit.Instance == item.Index;
     }
 

@@ -23,7 +23,7 @@ internal sealed partial class GraphicsGameScene
         var strength = Has(GraphicsFeatures.Wind) ? _light[WorldLighting.Wind] : 0;
         foreach (var (uid, node) in _placements)
         {
-            if (!node.Visible || _placementAssets.GetValueOrDefault(uid) is not { } asset || FlowerColor(asset) is not { } color) continue;
+            if (!node.Visible || _garden.Placed.Asset(uid) is not { } asset || FlowerColor(asset) is not { } color) continue;
             var height = (float)WorldAssetCanon.Size(asset) * node.Scale.Y;
             if (!_fallingFlowers.TryGetValue(asset, out var flowers))
                 _fallingFlowers[asset] = flowers = new(Scene, "fallen-" + asset, color, 1600);

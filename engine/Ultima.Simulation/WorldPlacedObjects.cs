@@ -23,6 +23,9 @@ internal sealed class WorldPlacedObjects
 
     internal void Set(string uid, WorldPlacedObject placed) => _objects[uid] = placed;
 
+    /// <summary>The asset of an object on the map, or null when it is not there.</summary>
+    internal string? Asset(string uid) => _objects.TryGetValue(uid, out var placed) ? placed.Asset : null;
+
     /// <summary>Shows every object except the collected ones (resource id "placed:" plus the uid).</summary>
     internal void Refresh(IReadOnlySet<string> collected)
     {

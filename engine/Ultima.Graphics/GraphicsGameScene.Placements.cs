@@ -26,9 +26,6 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Placements drawn, for the measurement probe.</summary>
     internal int PlacementCount => _placements.Count;
 
-    // The asset of each placement, for collecting it (resource id "placed:" plus the uid).
-    private readonly Dictionary<string, string> _placementAssets = new(StringComparer.Ordinal);
-
     // A collected placement stays in the map until the server removes it; meanwhile it is not drawn.
     private void HideCollectedPlacements()
     {
@@ -70,7 +67,7 @@ internal sealed partial class GraphicsGameScene
             if (source is null) continue;
             var node = Place(source, _library.Size(asset), placement);
             if (asset == StoneLanternAsset) stoneLanterns.Add((node, placement));
-            if (turn.Filling) Show(request, node);
+            if (turn.Filling) Hold(request, node);
             else loaded.Add((request, node, null));
         }
         if (!turn.Filling)
@@ -86,8 +83,6 @@ internal sealed partial class GraphicsGameScene
             loaded.Add((request, node, shape));
         }
         foreach (var (node, placement) in stoneLanterns) LightStoneLantern(node, placement);
-        _placementAssets.Clear();
-        foreach (var (uid, asset, _) in wanted) _placementAssets[uid] = asset;
         foreach (var (request, node, shape) in loaded) Hold(request, node, shape);
         // The ground may have been reshaped while the assets loaded.
         GroundPlacements();
@@ -96,36 +91,28 @@ internal sealed partial class GraphicsGameScene
 
     private double PlacementFoot(string asset) => asset == "prop.lantern" ? WorldLanternShape.BaseRadius : _library.Foot(asset);
 
-    // Hands a placement to the engine and draws it. Without a shape of its own it has the geometry of its model.
+    // Hands a placement to the engine and draws it where the engine stands it. Without a shape of its own it has the
+    // geometry of its model.
     private void Hold(WorldPlacementRequest request, Node node, ObstacleShape? shape = null)
     {
         var (uid, asset, _) = request;
-        _garden.Placed.Set(uid, new(asset, node.Translation, node.Rotation, node.Scale, request.OwnHeight,
+        var placed = new WorldPlacedObject(asset, node.Translation, node.Rotation, node.Scale, request.OwnHeight,
             request.OwnHeight ? 0 : PlacementFoot(asset),
-            () => shape ?? _library.Shape(asset)));
+            () => shape ?? _library.Shape(asset));
+        _garden.Place(uid, placed, GroundHeight);
+        node.Translation = placed.Translation;
+        node.Visible = placed.Shown;
         _placements[uid] = Scene.Add(node);
     }
 
     // Placements without a height of their own stand on the ground, also after it is reshaped.
     private void GroundPlacements()
     {
-        foreach (var (uid, node) in _placements) GroundPlacement(uid, node);
-    }
-
-    private void GroundPlacement(string uid, Node node)
-    {
-        var placed = _garden.Placed.All[uid];
-        if (placed.Ground(GroundHeight)) node.Translation = placed.Translation;
-    }
-
-    private void Show(WorldPlacementRequest request, Node node)
-    {
-        var uid = request.Uid;
-        _placementAssets[uid] = request.Asset;
-        Hold(request, node);
-        node.Visible = _garden.Placed.All[uid].Shown = !_garden.Scatters.Collected.Contains("placed:" + uid);
-        GroundPlacement(uid, node);
-        _garden.Touch();
+        foreach (var (uid, node) in _placements)
+        {
+            var placed = _garden.Placed.All[uid];
+            if (placed.Ground(GroundHeight)) node.Translation = placed.Translation;
+        }
     }
 
     // The engine and Babylon.js are left-handed and Babylon.js turns glTF content half a turn when it converts it; in
