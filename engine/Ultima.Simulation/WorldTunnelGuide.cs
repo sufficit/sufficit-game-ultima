@@ -19,18 +19,18 @@ internal static class WorldTunnelGuide
     {
         var segments = new List<Segment>();
         if (points.Count == 0) return segments;
-        var from = Raised(points[0]);
+        var start = Raised(points[0]);
         if (points.Count == 1)
         {
-            segments.Add(new(from, from with { Y = from.Y + Post }));
+            segments.Add(new(start, start with { Y = start.Y + Post }));
             return segments;
         }
         for (var i = 1; i < points.Count; i++)
         {
             var to = Raised(points[i]);
-            double x = to.X - from.X, y = to.Y - from.Y, z = to.Z - from.Z;
-            if (Math.Sqrt(x * x + y * y + z * z) >= Shortest) segments.Add(new(from, to));
-            from = to;
+            double x = to.X - start.X, y = to.Y - start.Y, z = to.Z - start.Z;
+            if (Math.Sqrt(x * x + y * y + z * z) >= Shortest) segments.Add(new(start, to));
+            start = to;
         }
         return segments;
     }
