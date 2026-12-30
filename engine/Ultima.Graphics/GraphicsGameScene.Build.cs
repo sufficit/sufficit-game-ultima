@@ -19,12 +19,7 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Selects the tool; JSON {mode, asset, r, dh, mat}, where missing values keep the current ones.</summary>
     internal void SetBuildMode(string json)
     {
-        using var document = JsonDocument.Parse(json);
-        var options = document.RootElement;
-        if (options.ValueKind != JsonValueKind.Object) return;
-        double Value(string name) => Number(options, name) is var n && double.IsFinite(n) ? n : 0;
-        var changed = _world.BuildTool.Select(Text(options, "mode") is { Length: > 0 } mode ? mode : "off", Text(options, "asset") ?? "",
-            Value("r"), Value("dh"), Text(options, "mat") ?? "");
+        if (_world.BuildTool.Select(json) is not { } changed) return;
         if (changed) ClearTunnelGuide();
         if (_world.BuildTool.Mode != "collect") ClearPreview();
     }

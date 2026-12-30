@@ -46,6 +46,23 @@ internal sealed class WorldBuildTool
         return changed;
     }
 
+    /// <summary>
+    /// Selects from the page's request, JSON {mode, asset, r, dh, mat}: a missing mode turns the tool off and other
+    /// missing values keep the current ones. Returns whether the mode changed, or null when the request is not an object.
+    /// </summary>
+    internal bool? Select(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var request = document.RootElement;
+        if (request.ValueKind != JsonValueKind.Object) return null;
+        string Text(string name) =>
+            request.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+        double Number(string name) =>
+            request.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&
+            value.GetDouble() is var number && double.IsFinite(number) ? number : 0;
+        return Select(Text("mode"), Text("asset"), Number("r"), Number("dh"), Text("mat"));
+    }
+
     /// <summary>Forgets the tunnel points (the renderer removes its guide).</summary>
     internal void ClearTunnel() => _tunnel.Clear();
 

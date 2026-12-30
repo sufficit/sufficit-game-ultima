@@ -29,6 +29,7 @@ internal static class WorldCarryChecks
         WorldKoiSwimChecks.Run(check);
         WorldCrowdStandChecks.Run(check);
         WorldBuildCommandChecks.Run(check);
+        WorldBuildRequestChecks.Run(check);
         WorldChunkQueueChecks.Run(check);
         WorldChunkPainterChecks.Run(check);
         WorldRainSplashesChecks.Run(check);
