@@ -50,6 +50,11 @@ internal static class TerrainGroundSplatChecks
                 return steps == 3 && blend.Data.SequenceEqual(TerrainGroundSplat.Weights(varied, side, lawnTile, grain));
             })));
 
+        check("The ground is rough", TerrainGroundSplat.Roughness == .92f);
+        check("The stone grain gets back in linear light what its tile was divided by",
+            Math.Abs(TerrainGroundSplat.GrainStrength - Math.Pow((1.68 + .055) / 1.055, 2.4)) < .2);
+        check("The lawn surface is tinted green", TerrainGroundSplat.LawnTint is { X: .893f, Y: 1.283f, Z: .873f });
+
         var (shiftU, shiftV) = TerrainGroundSplat.GrainShift(2);
         check("The stone grain moves .57 by .83 metres for each metre of height",
             Math.Abs(shiftU * TerrainSurface.Chunk - 1.14) < 1e-9 && Math.Abs(shiftV * TerrainSurface.Chunk - 1.66) < 1e-9
