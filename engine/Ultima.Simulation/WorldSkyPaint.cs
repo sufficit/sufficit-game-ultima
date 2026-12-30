@@ -7,6 +7,12 @@ internal static class WorldSkyPaint
 {
     internal const int Width = 64, Height = 512, Clouds = 46;
 
+    /// <summary>
+    /// Metres from the eye to the painted sky: the distance the renderer marches its fog to for the bare background, and
+    /// past the last loaded ground.
+    /// </summary>
+    internal const float Radius = 150;
+
     private static readonly (float At, Vector3 Color)[] Stops =
         [(0, new(49, 97, 158)), (.45f, new(122, 163, 204)), (.72f, new(182, 201, 220)), (1, new(213, 223, 232))];
 
