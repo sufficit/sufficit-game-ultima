@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace Ultima.Terrain;
@@ -27,6 +29,17 @@ internal sealed record WorldRelocation(string Id, double X, double Y, double Z, 
         double x = Number(edit, "x"), y = Number(edit, "y"), z = Number(edit, "z"), yaw = Number(edit, "rot");
         if (!double.IsFinite(x + y + z)) return null;
         return new(id, x, y, z, double.IsFinite(yaw) ? yaw : 0, ReadHollow(edit));
+    }
+
+    /// <summary>The event that shares this place with the other players; the server sets the time of the soil.</summary>
+    internal string ShareEvent(string asset)
+    {
+        static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+        var hollow = Hollow is { } bare
+            ? $",\"hollow\":{{\"x\":{N(bare.X)},\"y\":{N(bare.Y)},\"z\":{N(bare.Z)},\"r\":{N(bare.Radius)}}}" : "";
+        var (id, model) = (JavaScriptEncoder.Default.Encode(Id), JavaScriptEncoder.Default.Encode(asset));
+        return $"{{\"worldOp\":{{\"action\":\"relocate\",\"id\":\"{id}\",\"asset\":\"{model}\"," +
+            $"\"x\":{N(X)},\"y\":{N(Y)},\"z\":{N(Z)},\"rot\":{N(Yaw)}{hollow}}}}}";
     }
 
     // The record's time is in seconds.

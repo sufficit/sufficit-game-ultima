@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Numerics;
 using System.Text.Encodings.Web;
 using Sufficit.Graphics;
@@ -46,7 +45,7 @@ internal sealed partial class GraphicsGameScene
                 ReleaseDrag();
                 break;
             case PlayerCarryAction.NoFooting:
-                Notice("Apoie os pés no chão para manusear o objeto.");
+                Notice(WorldCarryNotices.NoFooting);
                 break;
             case PlayerCarryAction.PutDown:
                 DropCarry();
@@ -61,30 +60,15 @@ internal sealed partial class GraphicsGameScene
     {
         if (SelectCarry(pointer) is not { } choice)
         {
-            Notice("Aproxime-se e vire para um objeto que possa carregar.");
+            Notice(WorldCarryNotices.NothingNear);
             return;
         }
         var (item, point) = choice;
         var kind = item.Set.IsMoved(item.Index) ? 1 : item.Kind;
-        var label = WorldResourceLabels.Label(item.Set.Asset);
-        var weight = item.Mass.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',') + " kg";
-        switch (_playerSession.Grab(item, point, _sim.X, _sim.Z, _sim.Yaw))
-        {
-            case PlayerGrab.Lifted:
-                _held = new(item);
-                Notice($"{(kind == 2 ? "Arrancando" : "Pegando")} {label} · ≈ {weight} · esforço {Math.Round(_playerSession.Carry.Effort * 100)}%");
-                break;
-            case PlayerGrab.Dragged:
-                HoldDrag(item, point, pointer is not null);
-                Notice($"{label} · ≈ {weight}. Avance para empurrar, recue para puxar ou ande de lado para mudar o apoio. Aperte o mesmo botão para soltar.");
-                break;
-            case PlayerGrab.OutOfReach:
-                Notice("Aproxime-se do ponto de apoio para mover o objeto.");
-                break;
-            default:
-                Notice($"{label} pesa cerca de {weight} e está pesado demais para levantar.");
-                break;
-        }
+        var result = _playerSession.Grab(item, point, _sim.X, _sim.Z, _sim.Yaw);
+        if (result == PlayerGrab.Lifted) _held = new(item);
+        else if (result == PlayerGrab.Dragged) HoldDrag(item, point, pointer is not null);
+        Notice(WorldCarryNotices.Grabbed(result, item.Set.Asset, item.Mass, kind == 2, _playerSession.Carry.Effort));
     }
 
     // After the gait and the posture of this frame: the arms reach for the object. The palms are last frame's.
@@ -139,7 +123,7 @@ internal sealed partial class GraphicsGameScene
         var item = held.Item;
         if (!_playerSession.PutDown(carry, _world.Ground, _sim, _packet.Body.KneeHeight, SolidBounds))
         {
-            Notice("Não há espaço para colocar o objeto aqui.");
+            Notice(WorldCarryNotices.NoRoom);
             return;
         }
         _garden.Scatters.PutDown(item, carry.X, carry.Y, carry.Z, carry.Yaw);
@@ -147,17 +131,13 @@ internal sealed partial class GraphicsGameScene
         EndCarry();
         CutScenery();
         ShareRelocation(item, carry.X, carry.Y, carry.Z, carry.Yaw);
-        Notice("Objeto colocado no chão.");
+        Notice(WorldCarryNotices.PutDown);
     }
 
     private void ShareRelocation(WorldCarryItem<GraphicsScatterSet> item, double x, double y, double z, double yaw)
     {
-        static string N(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-        var hollow = _rootHollows.All.TryGetValue(item.Id, out var bare)
-            ? $",\"hollow\":{{\"x\":{N(bare.X)},\"y\":{N(bare.Y)},\"z\":{N(bare.Z)},\"r\":{N(bare.Radius)}}}" : "";
-        var (id, asset) = (JavaScriptEncoder.Default.Encode(item.Id), JavaScriptEncoder.Default.Encode(item.Set.Asset));
-        _events.Enqueue($"{{\"worldOp\":{{\"action\":\"relocate\",\"id\":\"{id}\",\"asset\":\"{asset}\"," +
-            $"\"x\":{N(x)},\"y\":{N(y)},\"z\":{N(z)},\"rot\":{N(yaw)}{hollow}}}}}");
+        WorldRootHollow? hollow = _rootHollows.All.TryGetValue(item.Id, out var bare) ? bare : null;
+        _events.Enqueue(new WorldRelocation(item.Id, x, y, z, yaw, hollow).ShareEvent(item.Set.Asset));
     }
 
     // The player is moved elsewhere: the object goes back where it was lifted, a plant into the ground again.

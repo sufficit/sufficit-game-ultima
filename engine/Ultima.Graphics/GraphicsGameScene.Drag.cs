@@ -63,6 +63,6 @@ internal sealed partial class GraphicsGameScene
         FollowRootBall(item);
         EndCarry();
         CutScenery();
-        Notice("Objeto solto.");
+        Notice(WorldCarryNotices.Released);
     }
 }
