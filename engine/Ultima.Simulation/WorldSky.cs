@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
 internal static class WorldSky
@@ -5,6 +7,9 @@ internal static class WorldSky
     private const double Radians = Math.PI / 180;
     private const double GreenwichLatitude = 51.4779 * Radians;
     private const double OrbitalEpoch = 946598400000; // 1999-12-31 00:00 UTC
+
+    /// <summary>The linear colours of the light that comes from the sky and from the ground, outdoors.</summary>
+    internal static readonly Vector3 SkyTint = new(.62f, .72f, .86f), GroundTint = new(.32f, .30f, .24f);
 
     internal readonly record struct Direction(double East, double Up, double North);
     internal readonly record struct Sample(Direction Sun, Direction Moon, double Illumination, int Phase,

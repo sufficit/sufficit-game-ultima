@@ -40,6 +40,7 @@ internal static class WorldCarryChecks
         WorldJointTurnChecks.Run(check);
         WorldCameraReachChecks.Run(check);
         WorldRoomFinishChecks.Run(check);
+        WorldRoomLightChecks.Run(check);
         WorldWaterLookChecks.Run(check);
         WorldSkyDiscChecks.Run(check);
         WorldMapJobLookChecks.Run(check);
