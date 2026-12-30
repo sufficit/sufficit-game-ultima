@@ -1,11 +1,12 @@
 using Ultima.Models.Core;
 
-namespace Ultima.Terrain.Graphics;
+namespace Ultima.Terrain;
 
-internal static class GraphicsIris
+/// <summary>Gives the iris of an eye image the eye colour of the body, for every view.</summary>
+public static class WorldIris
 {
-    // Match character-appearance.js on a private copy of the decoded RGBA image.
-    internal static void Tint(Span<byte> rgba, BodyColor eyes)
+    /// <summary>Tints decoded RGBA pixels in place; the pupil, the white and the opacity stay as they are.</summary>
+    public static void Tint(Span<byte> rgba, BodyColor eyes)
     {
         if (rgba.Length % 4 != 0) throw new ArgumentException("Expected complete RGBA pixels.", nameof(rgba));
         for (var i = 0; i < rgba.Length; i += 4)

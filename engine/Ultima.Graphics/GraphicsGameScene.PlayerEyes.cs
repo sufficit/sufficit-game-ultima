@@ -21,7 +21,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (_eyesApplied || _playerSkin is null || _eyePixels is not { } source) return;
         var pixels = source.ToArray();
-        GraphicsIris.Tint(pixels, _packet.Body.Eyes);
+        WorldIris.Tint(pixels, _packet.Body.Eyes);
         var side = (int)Math.Sqrt(pixels.Length / 4);
         _playerSkin.UseEyeImage(Image.FromPixels(side, side, pixels, name: "avatar-eyes-tinted"));
         _eyesApplied = true;

@@ -1,5 +1,5 @@
 // Decodes the avatar's eye image for the Sufficit.Graphics game scene: the browser decodes the JPEG, C# tints the iris
-// (GraphicsIris). Works in the rendering worker and on the main thread. Square RGBA texels; empty when unavailable,
+// (WorldIris). Works in the rendering worker and on the main thread. Square RGBA texels; empty when unavailable,
 // and the avatar then keeps the brown iris of its own file.
 export async function loadEyeImage(base) {
     try {
