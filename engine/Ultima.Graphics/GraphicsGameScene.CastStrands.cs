@@ -14,16 +14,12 @@ internal sealed partial class GraphicsGameScene
         var eye = _renderer.Camera.Position;
         CastMember? closest = null;
         var best = float.PositiveInfinity;
-        // Keep the full-density groom for the closest head. The outer radius avoids rebuilding at the boundary.
+        // The engine chooses the head that keeps the full-density groom.
         foreach (var member in _castMembers.Values)
         {
             if (!_castStrandsEnabled || member.Skin is not { } skin) continue;
-            var distance = Vector3.DistanceSquared(eye, skin.HeadPosition);
-            var retained = ReferenceEquals(member, _detailedCast);
-            var radius = retained ? 3.1f : 2.7f;
-            var score = retained ? distance * .90f : distance;
-            if (distance >= radius * radius || score >= best) continue;
-            (closest, best) = (member, score);
+            if (WorldHairDetail.Prefers(Vector3.DistanceSquared(eye, skin.HeadPosition), ReferenceEquals(member, _detailedCast), ref best))
+                closest = member;
         }
         if (!ReferenceEquals(closest, _detailedCast))
         {
