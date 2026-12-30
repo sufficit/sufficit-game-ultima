@@ -1,6 +1,7 @@
 using System.Numerics;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
+using Ultima.Terrain;
 using Ultima.Terrain.Graphics;
 
 internal static class GraphicsRainSplashChecks
@@ -40,7 +41,7 @@ internal static class GraphicsRainSplashChecks
             return most;
         }
         check("Drops do not break on plants in clear weather", Most(0, 0) == 0);
-        check("Rain breaks on the near plant only", Most(1, 10) is > 0 and <= GraphicsRainSplashes.PerPlant);
+        check("Rain breaks on the near plant only", Most(1, 10) is > 0 and <= WorldRainSplashes.PerPlant);
         for (var i = 0; i < 40 && splashes.Visible == 0; i++) splashes.Advance(20 + i * .05, 1, Vector3.Zero);
         var shown = scene.Nodes.Where(node => node.Visible).ToArray();
         check("A splash sits on the leaves the drop reaches", shown.Length > 0 && shown.All(node =>
