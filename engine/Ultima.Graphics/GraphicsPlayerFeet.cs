@@ -79,8 +79,7 @@ internal sealed class GraphicsPlayerFeet
         var world = World(node);
         var from = World(child).Translation - world.Translation;
         var to = target - world.Translation;
-        if (from.LengthSquared() < 1e-10f || to.LengthSquared() < 1e-10f) return;
-        Orient(node, world * Matrix4x4.CreateFromQuaternion(Between(Vector3.Normalize(from), Vector3.Normalize(to))));
+        if (WorldJointTurn.Between(from, to, flip: true) is { } turn) Orient(node, world * Matrix4x4.CreateFromQuaternion(turn));
     }
 
     // Gives the joint a world orientation through its parent's current transform; bind translation and scale stay.
@@ -88,20 +87,6 @@ internal sealed class GraphicsPlayerFeet
     {
         if (!Matrix4x4.Invert(World(node.Parent), out var inverseParent)) return;
         if (Matrix4x4.Decompose(world * inverseParent, out _, out var rotation, out _)) node.Rotation = Quaternion.Normalize(rotation);
-    }
-
-    private static Quaternion Between(Vector3 from, Vector3 to)
-    {
-        var dot = Vector3.Dot(from, to);
-        if (dot < -.9999f)
-        {
-            // Opposite directions: half a turn around any axis across them.
-            var across = Vector3.Cross(Vector3.UnitX, from);
-            if (across.LengthSquared() < 1e-6f) across = Vector3.Cross(Vector3.UnitY, from);
-            return Quaternion.CreateFromAxisAngle(Vector3.Normalize(across), MathF.PI);
-        }
-        var axis = Vector3.Cross(from, to);
-        return Quaternion.Normalize(new Quaternion(axis.X, axis.Y, axis.Z, 1 + dot));
     }
 
     private Matrix4x4 World(Node? node) => Relative(node, _actor) * _actor.LocalMatrix;

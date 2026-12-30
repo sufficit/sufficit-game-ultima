@@ -73,12 +73,8 @@ internal sealed class GraphicsPlayerPalms
     {
         if (!Matrix4x4.Invert(joint.WorldMatrix, out var inverse)) return;
         Vector3 from = Vector3.Transform(endpoint, inverse), to = Vector3.Transform(goal, inverse);
-        if (from.LengthSquared() < 1e-10f || to.LengthSquared() < 1e-10f) return;
-        (from, to) = (Vector3.Normalize(from), Vector3.Normalize(to));
-        var w = 1 + Vector3.Dot(from, to);
-        // Opposite directions have no single shortest turn; the pose stays for this frame.
-        if (w < 1e-6f) return;
-        var turn = Quaternion.Normalize(new Quaternion(Vector3.Cross(from, to), w));
+        // Towards the opposite side the pose stays for this frame.
+        if (WorldJointTurn.Between(from, to, flip: false) is not { } turn) return;
         joint.Rotation = Quaternion.Normalize(Quaternion.Concatenate(turn, joint.Rotation));
     }
 }
