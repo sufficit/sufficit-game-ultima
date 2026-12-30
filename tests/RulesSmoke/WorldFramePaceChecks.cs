@@ -17,6 +17,11 @@ internal static class WorldFramePaceChecks
         check("Old frames leave the frame pace window", pace.P95() == 16 && pace.Count == 100);
         check("The frame total keeps counting past the window and skips invalid intervals", pace.Total == 300);
 
+        check("A frame within the limit advances the world by its own time",
+            WorldFramePace.Step(1d / 60) == 1d / 60 && WorldFramePace.Step(.05) == .05);
+        check("A long pause advances the world by one limited step, and time never runs back",
+            WorldFramePace.Step(3) == .05 && WorldFramePace.Step(-1) == 0);
+
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 1000; i++) pace.Add(16);
         check("Recording a frame interval reserves no memory", GC.GetAllocatedBytesForCurrentThread() == before);
