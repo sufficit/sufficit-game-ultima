@@ -80,6 +80,7 @@ one room.
   `WorldStepDust` [moves, grows and fades the dust of steps](activities/202612300510-step-dust.md).
   `WorldDragDust` [chooses the dust a pushed load raises](activities/202612300520-drag-dust.md).
   `WorldFallingFlowers` [sheds, drifts and rests the flowers of the ipe trees](activities/202612300524-falling-flowers.md).
+  `WorldTunnelGuide` [chooses the line that shows the tunnel points](activities/202612300534-tunnel-guide.md).
 
 ## Steps
 

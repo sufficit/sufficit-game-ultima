@@ -8,29 +8,27 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // The tunnel points chosen so far, as the Babylon.js game shows them: an amber line just above the ground, or a
-    // short post while there is a single point. It leaves with the last point or when the tool changes.
-    private const float TunnelGuideLift = .2f, TunnelGuidePost = .35f, TunnelGuideRadius = .03f;
+    // The tunnel points chosen so far as an amber line; the engine chooses its pieces (WorldTunnelGuide). It leaves
+    // with the last point or when the tool changes.
+    private const float TunnelGuideRadius = .03f;
     private readonly List<Node> _tunnelGuide = [];
     private Material? _tunnelGuideGlow;
 
     private void DrawTunnelGuide(JsonElement points)
     {
         ClearTunnelGuide();
-        var path = new List<Vector3>();
-        foreach (var point in points.EnumerateArray())
-            path.Add(ToGraphics(Number(point, "x"), Number(point, "y") + TunnelGuideLift, Number(point, "z")));
-        if (path.Count == 1) path.Add(path[0] + new Vector3(0, TunnelGuidePost, 0));
-        for (var i = 1; i < path.Count; i++)
+        var chosen = new List<WorldTunnelGuide.Point>();
+        foreach (var point in points.EnumerateArray()) chosen.Add(new(Number(point, "x"), Number(point, "y"), Number(point, "z")));
+        foreach (var (from, to) in WorldTunnelGuide.Segments(chosen))
         {
-            var step = path[i] - path[i - 1];
+            Vector3 start = ToGraphics(from.X, from.Y, from.Z), end = ToGraphics(to.X, to.Y, to.Z);
+            var step = end - start;
             var length = step.Length();
-            if (length < .001f) continue;
             _tunnelGuideGlow ??= new Material { Name = "tunnel-guide", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = new(1, .8f, .33f), MetallicFactor = 0, RoughnessFactor = 1 };
             _tunnelGuide.Add(Scene.Add(new Node("tunnel-guide")
             {
                 Mesh = MeshBuilder.ToMesh("tunnel-guide", GraphicsShapes.Cylinder(length, TunnelGuideRadius, TunnelGuideRadius, 6, _tunnelGuideGlow)),
-                Translation = (path[i] + path[i - 1]) / 2, Rotation = FromUp(step / length),
+                Translation = (start + end) / 2, Rotation = FromUp(step / length),
             }));
         }
     }
