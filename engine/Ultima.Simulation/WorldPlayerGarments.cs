@@ -30,7 +30,7 @@ internal static class WorldPlayerGarments
     internal static Vector3 ScarfColour(int shirt) => Vector3.Lerp(WorldColour.Linear(shirt), Vector3.One, .22f);
 
     /// <summary>
-    /// The scale of the scarf's loose end, .20 m long: it shortens when the chest is close to the floor, as when lying
+    /// The scale of the scarf's loose end (WorldScarfShape.End): it shortens when the chest is close to the floor, as when lying
     /// down. Heights are in metres; full is the scale of the standing body.
     /// </summary>
     internal static double ScarfLength(double chest, double support, double full) => Math.Clamp((chest - support) / .20, .05, full);
