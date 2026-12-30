@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
 /// <summary>The standing guide: its fixed place, and the heading that turns to the player during a conversation.</summary>
@@ -5,6 +7,15 @@ internal sealed class WorldGuide
 {
     internal static double X => WorldCast.Current.GuideX;
     internal static double Z => WorldCast.Current.GuideZ;
+
+    /// <summary>The ring that marks the guide's place: how wide and how thick it is, in metres, and how many sides it has.</summary>
+    internal const float RingDiameter = 1.5f, RingThickness = .08f;
+
+    /// <inheritdoc cref="RingDiameter"/>
+    internal const int RingSides = 32;
+
+    /// <summary>The gold the ring shines with, whatever the light around it.</summary>
+    internal static Vector3 RingGlow { get; } = new(.95f, .75f, .2f);
 
     internal double Yaw { get; private set; }
 
