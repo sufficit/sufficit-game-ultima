@@ -69,27 +69,19 @@ internal sealed class GraphicsCrowd
         });
     }
 
-    // Each baked matrix turns a limb around X at the height of its joint. Mirroring Z for the renderer reverses the turn.
+    // The engine reads each limb's height and turns from the baked walk; the scene only hands them to its joints.
     internal static (Skin Skin, AnimationClip Clip) Walk(SkeletalClip walk)
     {
         var skin = new Skin();
         var animation = new AnimationClip { Name = "walk" };
         var inverse = new Matrix4x4[walk.Bones];
-        var stride = (walk.Bones + 1) * 16;
+        var times = WorldCrowdWalk.Times(walk);
         for (var bone = 0; bone < walk.Bones; bone++)
         {
-            float pivot = 0, widest = 0;
-            // The clip repeats, so its first frame also closes it.
-            var times = new float[walk.Frames + 1];
-            var values = new float[times.Length * 4];
-            for (var frame = 0; frame < times.Length; frame++)
-            {
-                var m = walk.Matrices.AsSpan(frame % walk.Frames * stride + bone * 16, 16);
-                if (Math.Abs(m[6]) > widest) (widest, pivot) = (Math.Abs(m[6]), -m[14] / m[6]);
-                times[frame] = (float)frame / walk.Fps;
-                var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan2(m[6], m[5]));
-                (values[frame * 4], values[frame * 4 + 3]) = (turn.X, turn.W);
-            }
+            var (pivot, turns) = WorldCrowdWalk.Limb(walk, bone);
+            var values = new float[turns.Length * 4];
+            for (var frame = 0; frame < turns.Length; frame++)
+                (values[frame * 4], values[frame * 4 + 3]) = (turns[frame].X, turns[frame].W);
             var joint = new Node("crowd-joint-" + bone) { Translation = new(0, pivot, 0) };
             skin.Joints.Add(joint);
             inverse[bone] = Matrix4x4.CreateTranslation(0, -pivot, 0);
