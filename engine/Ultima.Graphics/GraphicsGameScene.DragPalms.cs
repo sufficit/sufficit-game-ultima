@@ -12,20 +12,11 @@ internal sealed partial class GraphicsGameScene
     private double[] BindPalms(GraphicsCharacterRig rig, PlayerHeld<GraphicsScatterSet> held, PlayerDrag drag)
     {
         var copies = held.Item.Set.Current;
-        if (Scene.Nodes.FirstOrDefault(node => ReferenceEquals(node.Instances, copies))?.Mesh is not { } mesh) return [];
-        var vertices = new List<double>();
-        var indices = new List<int>();
-        foreach (var primitive in mesh.Primitives)
-        {
-            var first = vertices.Count / 3;
-            foreach (var point in primitive.Positions) vertices.AddRange([point.X, point.Y, -point.Z]);
-            if (primitive.Indices is { } listed) foreach (var index in listed) indices.Add(first + (int)index);
-            else for (var i = 0; i < primitive.Positions.Length; i++) indices.Add(first + i);
-        }
-        if (indices.Count == 0) return [];
+        if (Scene.Nodes.FirstOrDefault(node => ReferenceEquals(node.Instances, copies))?.Mesh is not { } mesh ||
+            WorldLoadSurface.Of(mesh.Primitives.Select(primitive => (primitive.Positions, primitive.Indices))) is not { } surface) return [];
         var query = drag.PalmQuery(GraphicsPlayerPalms.Mirror(ShoulderOf(rig, 0)), GraphicsPlayerPalms.Mirror(ShoulderOf(rig, 1)),
             held.Contact, held.Item.Place);
-        return _playerSession.BindPalms([.. vertices], [.. indices], query);
+        return _playerSession.BindPalms(surface.Vertices, surface.Indices, query);
     }
 
     // After the drawn body took its pose.

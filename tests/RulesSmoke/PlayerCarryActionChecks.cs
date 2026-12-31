@@ -81,5 +81,13 @@ internal static class PlayerCarryActionChecks
         var before = arms?.Gone;
         reached.Set.Refresh((_, _, _, _) => true);
         check("An object that left the garden is no longer held", before == false && arms?.Gone == true);
+
+        Vector3[] triangle = [new(0, 0, 1), new(1, 0, 2), new(0, 1, 3)];
+        var surface = WorldLoadSurface.Of([(triangle, null), (triangle, [2, 1, 0])]);
+        check("The parts of a load join into one surface in engine axes",
+            surface is not null && surface.Vertices.Length == 18 && surface.Vertices[2] == -1 && surface.Vertices[17] == -3 &&
+            surface.Indices.SequenceEqual([0, 1, 2, 5, 4, 3]));
+        check("A load without triangles offers no surface to the palms",
+            WorldLoadSurface.Of([]) is null && WorldLoadSurface.Of([(triangle, [])]) is null);
     }
 }
