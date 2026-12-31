@@ -74,19 +74,14 @@ internal sealed partial class GraphicsGameScene
     private void PoseCarry(GraphicsCharacterRig rig, double delta)
     {
         if (_held is not { } held) return;
-        if (!held.Item.Set.IsShown(held.Item.Index))
+        if (held.Gone)
         {
             EndCarry();
             return;
         }
-        if (held.Drag is { } dragged)
-        {
-            rig.Carry(dragged.Pose, held.Carry.Closure);
-            return;
-        }
-        if (held.Carry.Advance(_playerSession.Carry, delta)) CloseHands(rig, held.Carry);
-        rig.Carry(held.Carry.Pose, held.Carry.Closure);
-        if (held.Carry.TakeWhenReady(held.Item, _rootHollows, WorldNowMs) is not { } origin) return;
+        if (held.Advance(_playerSession.Carry, delta)) CloseHands(rig, held.Carry);
+        rig.Carry(held.Pose, held.Carry.Closure);
+        if (held.TakeWhenReady(_rootHollows, WorldNowMs) is not { } origin) return;
         if (origin.Uprooted) DrawHollow(held.Item.Id);
         _garden.Touch();
     }

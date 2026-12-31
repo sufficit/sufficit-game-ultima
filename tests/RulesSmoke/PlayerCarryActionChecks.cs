@@ -67,5 +67,19 @@ internal static class PlayerCarryActionChecks
         var dragged = PlayerHeld<WorldScatterSet>.Of(PlayerGrab.Dragged, item, chosen);
         check("A dragged object is in the hands at once, held at the chosen point",
             dragged is { Attached: true, Drag: not null } && dragged.Contact == chosen && dragged.Has(item.Set, 0));
+
+        var reached = Item(2);
+        var reach = new WorldCarry();
+        reach.TryBegin(1, 2, 50);
+        var arms = PlayerHeld<WorldScatterSet>.Of(PlayerGrab.Lifted, reached, null);
+        check("The arms follow the lift until the object leaves its place",
+            arms is not null && arms.Advance(reach, 5) && ReferenceEquals(arms.Pose, arms.Carry.Pose) &&
+            arms.TakeWhenReady(new(), 0) is not null && arms.Attached);
+        check("The arms of a drag follow its grip and lift nothing",
+            dragged is { Drag: { } grip } && ReferenceEquals(dragged.Pose, grip.Pose) && !dragged.Advance(reach, 5) &&
+            dragged.TakeWhenReady(new(), 0) is null && !dragged.Carry.Attached);
+        var before = arms?.Gone;
+        reached.Set.Refresh((_, _, _, _) => true);
+        check("An object that left the garden is no longer held", before == false && arms?.Gone == true);
     }
 }
