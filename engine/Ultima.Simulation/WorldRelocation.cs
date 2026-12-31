@@ -31,6 +31,14 @@ internal sealed record WorldRelocation(string Id, double X, double Y, double Z, 
         return new(id, x, y, z, double.IsFinite(yaw) ? yaw : 0, ReadHollow(edit));
     }
 
+    /// <summary>The record of a copy a player just let rest at an engine place, with the bare soil it left, if any.</summary>
+    internal static WorldRelocation Of<TSet>(WorldCarryItem<TSet> item, double x, double y, double z, double yaw, WorldRootHollows hollows)
+        where TSet : WorldScatterSet
+    {
+        WorldRootHollow? hollow = hollows.All.TryGetValue(item.Id, out var bare) ? bare : null;
+        return new(item.Id, x, y, z, yaw, hollow);
+    }
+
     /// <summary>The event that shares this place with the other players; the server sets the time of the soil.</summary>
     internal string ShareEvent(string asset)
     {

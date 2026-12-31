@@ -130,11 +130,8 @@ internal sealed partial class GraphicsGameScene
         Notice(WorldCarryNotices.PutDown);
     }
 
-    private void ShareRelocation(WorldCarryItem<GraphicsScatterSet> item, double x, double y, double z, double yaw)
-    {
-        WorldRootHollow? hollow = _rootHollows.All.TryGetValue(item.Id, out var bare) ? bare : null;
-        _events.Enqueue(new WorldRelocation(item.Id, x, y, z, yaw, hollow).ShareEvent(item.Set.Asset));
-    }
+    private void ShareRelocation(WorldCarryItem<GraphicsScatterSet> item, double x, double y, double z, double yaw) =>
+        _events.Enqueue(WorldRelocation.Of(item, x, y, z, yaw, _rootHollows).ShareEvent(item.Set.Asset));
 
     // The player is moved elsewhere: the object goes back where it was lifted, a plant into the ground again.
     private void InterruptCarry()

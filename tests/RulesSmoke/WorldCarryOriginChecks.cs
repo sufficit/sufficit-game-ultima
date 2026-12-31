@@ -68,5 +68,10 @@ internal static class WorldCarryOriginChecks
         plant.Stand(0, 0, 0, 1);
         check("A plant uprooted earlier returns loose and its soil stays bare",
             !held.Return(plant, hollows) && hollows.All.Count == 1 && Stands(plant, away, Quaternion.Identity) && plant.Set.IsMoved(0));
+
+        var shared = WorldRelocation.Of(plant, 4, 1, 5, .5, hollows);
+        check("An uprooted plant put down shares its place and the soil it left",
+            shared.Id == plant.Id && (shared.X, shared.Y, shared.Z, shared.Yaw) == (4, 1, 5, .5) && shared.Hollow == hollows.All[plant.Id]);
+        check("An object that left no soil shares only its place", WorldRelocation.Of(plant, 4, 1, 5, .5, new()).Hollow is null);
     }
 }
