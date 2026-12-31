@@ -57,12 +57,7 @@ internal sealed partial class GraphicsGameScene
                 return "";
             }
             LastClick = $"collect: {hit.Node.Name} at {hit.Point.X:0.##},{hit.Point.Y:0.##},{-hit.Point.Z:0.##} busy={_playerSession.Action.Active} frozen={_sim.Frozen}";
-            if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0) CollectObject(set.ResourceId(hit.Instance), set.Asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
-            else if (PlacementUid(hit.Node) is { } placed && _garden.Placed.Asset(placed) is { } asset)
-                CollectObject("placed:" + placed, asset, hit.Point.X, hit.Point.Y, -hit.Point.Z);
-            else if (_waterNodes.TryGetValue(hit.Node, out var water))
-                CollectObject(water.Id, "material.water", hit.Point.X, hit.Point.Y, -hit.Point.Z, water.Op);
-            else CollectSoil(hit.Point.X, hit.Point.Y, -hit.Point.Z);
+            Collect(CollectPickOf(hit), hit.Point.X, hit.Point.Y, -hit.Point.Z);
             return "";
         }
         var ground = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node));
@@ -73,6 +68,10 @@ internal sealed partial class GraphicsGameScene
         if (document.RootElement.TryGetProperty("guide", out var guide)) DrawTunnelGuide(guide);
         return WorldBuildCommand.Operation(document.RootElement, cid);
     }
+
+    // The engine decides what the met node stands for (WorldCollectPick), for the click and for the preview.
+    private WorldCollectPick CollectPickOf(RayHit hit) => WorldCollectPick.Of(
+        ScatterOf(hit.Node), hit.Instance, PlacementUid(hit.Node), _garden.Placed, _waterNodes.GetValueOrDefault(hit.Node));
 
     private GraphicsScatterSet? ScatterOf(Node node) =>
         node.Instances is { } instances ? _garden.Scatters.All.FirstOrDefault(set => ReferenceEquals(set.Current, instances)) : null;

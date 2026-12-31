@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Encodings.Web;
 using Ultima.Models.Core;
 
 namespace Ultima.Terrain.Graphics;
@@ -25,26 +24,14 @@ internal sealed partial class GraphicsGameScene
         return json;
     }
 
-    // A new action replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
-    private bool Collect(string action, double x, double y, double z, bool collected)
+    // A click in collect mode at an engine-space point: refuses with the engine's reason, digs or gathers. A new action
+    // replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
+    private void Collect(WorldCollectPick pick, double x, double y, double z)
     {
-        var (started, refusal) = _playerSession.Collect(_sim, _world.Ground, action, x, y, z, collected, _held is not null, _playerSkin is not null);
-        if (refusal is not null) _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(refusal)}\"}}");
-        return started;
-    }
-
-    // A click in collect mode on the ground at an engine-space point: refuses with the engine's reason or digs.
-    private void CollectSoil(double x, double y, double z)
-    {
-        if (!Collect("dig", x, y, z, false)) return;
-        _actionTarget = WorldCollectTarget.Soil(_world.Ground.Palette.MaterialLabel(x, y, z), x, z);
-    }
-
-    // A click in collect mode on a scattered object: refuses with the engine's reason or gathers it.
-    private void CollectObject(string id, string asset, double x, double y, double z, WorldEditOp? water = null)
-    {
-        if (!Collect("gather", x, y, z, _garden.Scatters.Collected.Contains(id))) return;
-        _actionTarget = WorldCollectTarget.Object(id, asset, x, z, water is null ? null : (water.X, water.Z, water.R));
+        var (started, refusal) = _playerSession.Collect(_sim, _world.Ground, pick.Action, x, y, z,
+            pick.IsCollected(_garden.Scatters.Collected), _held is not null, _playerSkin is not null);
+        if (refusal is not null) Notice(refusal);
+        if (started) _actionTarget = pick.Target(_world.Ground, x, y, z);
     }
 
     /// <summary>

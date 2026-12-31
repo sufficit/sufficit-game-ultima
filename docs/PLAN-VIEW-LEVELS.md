@@ -200,6 +200,7 @@ one room.
   `WorldLantern` [decides when a lantern shines and how strongly](activities/202612300637-lantern-lights.md).
   `WorldCarryNotices` [writes what the player reads about a carried object](activities/202612300641-carry-notices.md).
   `WorldCollectTarget` [writes what the page is told about a collection](activities/202612300646-collect-target.md).
+  `WorldCollectPick` [decides what a collection takes](activities/202612312115-collect-pick.md): a copy, an object, water or soil.
   `WorldCollected` [applies what the world already gave](activities/202612300717-collected-resources.md).
   `PlayerSession.ReadSpawn` and `PlaceBody` [put the player back at a place](activities/202612300720-player-spawn.md).
   `PlayerSession.PlaceCharacters` [stands the characters that block the player](activities/202612300723-character-places.md).

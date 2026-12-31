@@ -26,11 +26,11 @@ internal sealed partial class GraphicsGameScene
         var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
         var target = PickGarden(ray, water: true);
         if (target is not { } hit) return;
-        bool Collectable(string? id) => PlayerSession.Collectable(_sim, _world.Ground, hit.Point.X, hit.Point.Y, -hit.Point.Z,
-            id is not null && _garden.Scatters.Collected.Contains(id));
+        if (!PlayerSession.Collectable(_sim, _world.Ground, hit.Point.X, hit.Point.Y, -hit.Point.Z,
+            CollectPickOf(hit).IsCollected(_garden.Scatters.Collected))) return;
         if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0)
         {
-            if (!Collectable(set.ResourceId(hit.Instance)) || hit.Node.Mesh is not { } mesh) return;
+            if (hit.Node.Mesh is not { } mesh) return;
             var instances = set.Current;
             _previewName = $"{hit.Node.Name}#{hit.Instance}";
             _previewObject = Scene.Add(new Node("collect-preview:" + _previewName)
@@ -41,12 +41,10 @@ internal sealed partial class GraphicsGameScene
         }
         else if (PlacementUid(hit.Node) is { } uid && _placements.TryGetValue(uid, out var placement))
         {
-            if (!Collectable("placed:" + uid)) return;
             _previewName = placement.Name;
             _previewObject = Scene.Add(GlowCopy(placement, "collect-preview:" + placement.Name));
             _previewObject.Scale *= (float)PlayerSession.MarkScale;
         }
-        else if (!Collectable(null)) return;
         else if (_waterNodes.ContainsKey(hit.Node))
         {
             _previewName = hit.Node.Name;
