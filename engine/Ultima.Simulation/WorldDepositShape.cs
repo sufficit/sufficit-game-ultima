@@ -30,4 +30,51 @@ internal static class WorldDepositShape
         var side = new Vector3(MathF.Cos(turn), 0, MathF.Sin(turn)) * radius * 1.3f;
         return (side, new Vector3(-side.Z, 0, side.X) * .72f, radius * .74f, radius * .6f);
     }
+
+    /// <summary>
+    /// The triangles of every record of one kind, in engine axes: three points each, with one normal per point. The water
+    /// is a level sheet and a deposit is a lump. The points are listed as the renderer expects them after it mirrors Z.
+    /// </summary>
+    internal static (Vector3[] Points, Vector3[] Normals) Triangles(double[] records, int kind)
+    {
+        List<Vector3> points = [], normals = [];
+        for (var i = 0; i < records.Length; i += 6)
+        {
+            if (records[i] != kind) continue;
+            var center = new Vector3((float)records[i + 1], (float)records[i + 2], (float)records[i + 3]);
+            var radius = (float)records[i + 4];
+            if (kind == Water)
+            {
+                var right = Vector3.UnitX * (radius / 2);
+                var back = Vector3.UnitZ * (-(float)records[i + 5] / 2);
+                Add(center - right - back, center - right + back, center + right + back);
+                Add(center - right - back, center + right + back, center + right - back);
+                continue;
+            }
+            var (side, front, rise, sink) = Lump(center.X + center.Z, radius);
+            // The lump is given with Z mirrored.
+            side.Z = -side.Z;
+            front.Z = -front.Z;
+            var top = center + Vector3.UnitY * rise;
+            var bottom = center - Vector3.UnitY * sink;
+            Face(side, front);
+            Face(front, -side);
+            Face(-side, -front);
+            Face(-front, side);
+
+            void Face(Vector3 a, Vector3 b)
+            {
+                Add(center + b, center + a, top);
+                Add(center + a, center + b, bottom);
+            }
+        }
+        return ([.. points], [.. normals]);
+
+        void Add(Vector3 a, Vector3 b, Vector3 c)
+        {
+            var normal = Vector3.Normalize(Vector3.Cross(c - a, b - a));
+            points.AddRange([a, b, c]);
+            normals.AddRange([normal, normal, normal]);
+        }
+    }
 }
