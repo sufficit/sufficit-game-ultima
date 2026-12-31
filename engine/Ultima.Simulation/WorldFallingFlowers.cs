@@ -27,6 +27,9 @@ internal sealed class WorldFallingFlowers(int capacity, Random? random = null)
 
     private enum State : byte { Free, Falling, Resting }
 
+    /// <summary>How many flowers the pool holds.</summary>
+    internal int Capacity => _flowers.Length;
+
     /// <summary>Flowers in the air.</summary>
     internal int Falling => Count(State.Falling);
 
