@@ -16,8 +16,5 @@ internal sealed partial class GraphicsGameScene
 
         /// <summary>The clicked point of a drag, in renderer space.</summary>
         internal Vector3? Contact { get; init; }
-
-        /// <summary>Where the palms rest on the dragged mesh; empty when no surface was found.</summary>
-        internal Vector3[]? Palms { get; set; }
     }
 }

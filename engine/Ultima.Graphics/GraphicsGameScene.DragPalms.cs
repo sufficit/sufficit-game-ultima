@@ -9,8 +9,8 @@ internal sealed partial class GraphicsGameScene
     // surface points, the forward brace and the arm angles; GraphicsPlayerPalms aims the drawn bones at its answers.
     private readonly GraphicsPlayerPalms _palmRest = new();
 
-    // Surface points in the mesh's own renderer space, chosen once when the grip begins.
-    private Vector3[] BindPalms(GraphicsCharacterRig rig, Held held)
+    // The surface points under the palms, in the load's own space, chosen once when the grip begins; empty without a mesh.
+    private double[] BindPalms(GraphicsCharacterRig rig, Held held, PlayerDrag drag)
     {
         var copies = held.Item.Set.Current;
         if (Scene.Nodes.FirstOrDefault(node => ReferenceEquals(node.Instances, copies))?.Mesh is not { } mesh) return [];
@@ -24,28 +24,19 @@ internal sealed partial class GraphicsGameScene
             else for (var i = 0; i < primitive.Positions.Length; i++) indices.Add(first + i);
         }
         if (indices.Count == 0) return [];
-        if (held.Drag is not { } drag) return [];
         Vector3? contact = held.Contact is { } chosen ? GraphicsPlayerPalms.Mirror(chosen) : null;
         var query = drag.PalmQuery(GraphicsPlayerPalms.Mirror(ShoulderOf(rig, 0)), GraphicsPlayerPalms.Mirror(ShoulderOf(rig, 1)),
             contact, held.Item.Place);
-        var found = _playerSession.BindPalms([.. vertices], [.. indices], query);
-        return Array.TrueForAll(found, double.IsFinite) ? [GraphicsPlayerPalms.Read(found, 0), GraphicsPlayerPalms.Read(found, 3)] : [];
-    }
-
-    private static void SlidePalms(Held held, double[] places)
-    {
-        if (held.Palms is { Length: 2 } palms) (palms[0], palms[1]) = (GraphicsPlayerPalms.Read(places, 0), GraphicsPlayerPalms.Read(places, 3));
+        return _playerSession.BindPalms([.. vertices], [.. indices], query);
     }
 
     // After the drawn body took its pose.
-    private void RestPalms(GraphicsCharacterRig rig, Held held)
+    private void RestPalms(GraphicsCharacterRig rig, Held held, PlayerDrag drag)
     {
-        held.Palms ??= BindPalms(rig, held);
-        if (held.Palms.Length != 2) return;
-        _palmRest.Rest(_playerSession, rig, _playerAvatar?.Arms, OnLoad(held, held.Palms[0]), OnLoad(held, held.Palms[1]), _sim.Yaw);
+        if (!drag.PalmsSought) drag.RestPalms(BindPalms(rig, held, drag));
+        if (!drag.PalmsRest) return;
+        var place = held.Item.Place;
+        _palmRest.Rest(_playerSession, rig, _playerAvatar?.Arms, GraphicsPlayerPalms.Mirror(drag.PalmAt(0, place)),
+            GraphicsPlayerPalms.Mirror(drag.PalmAt(1, place)), _sim.Yaw);
     }
-
-    // A point of the load's own space, where the load stands now, both in renderer space.
-    private static Vector3 OnLoad(Held held, Vector3 point) =>
-        GraphicsPlayerPalms.Mirror(held.Item.Place.World(GraphicsPlayerPalms.Mirror(point)));
 }

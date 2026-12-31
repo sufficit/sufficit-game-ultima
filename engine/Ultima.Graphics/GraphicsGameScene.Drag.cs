@@ -31,13 +31,12 @@ internal sealed partial class GraphicsGameScene
     // Shows what the engine's step did to the held object.
     private void ShowDrag()
     {
-        if (_held is not { Drag: { } drag, Item: var item } held) return;
+        if (_held is not { Drag: { } drag, Item: var item }) return;
         if (drag.Released)
         {
             ReleaseDrag();
             return;
         }
-        if (drag.Slid) SlidePalms(held, drag.Palms);
         if (drag.Lead(item)) FollowRootBall(item);
     }
 

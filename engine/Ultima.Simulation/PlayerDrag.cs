@@ -34,8 +34,14 @@ internal sealed class PlayerDrag(double yaw, double halfX, double halfZ, double 
     /// <summary>The last step walked along the held face: the hands moved and the object stayed.</summary>
     internal bool Slid { get; private set; }
 
-    /// <summary>Places of the two palms on the object after a slide, x, y, z each, as the solver gives them.</summary>
+    /// <summary>Places of the two palms on the object, x, y, z each, in its own space. A slide moves them.</summary>
     internal double[] Palms { get; } = new double[6];
+
+    /// <summary>The surface under the palms was looked for, once per grip.</summary>
+    internal bool PalmsSought { get; private set; }
+
+    /// <summary>Both palms found a surface to rest on.</summary>
+    internal bool PalmsRest { get; private set; }
 
     /// <summary>The player can no longer hold the object; the view has to let it go.</summary>
     internal bool Released { get; private set; }
@@ -86,6 +92,19 @@ internal sealed class PlayerDrag(double yaw, double halfX, double halfZ, double 
         var b = place.Local(PalmGoal(right, middle, contact));
         return [a.X, a.Y, a.Z, b.X, b.Y, b.Z, place.Scale.X, place.Scale.Y, place.Scale.Z];
     }
+
+    /// <summary>Keeps the answer of <see cref="PlayerSession.BindPalms"/>; an empty or unreachable surface leaves the arms alone.</summary>
+    internal void RestPalms(ReadOnlySpan<double> found)
+    {
+        PalmsSought = true;
+        PalmsRest = found.Length == Palms.Length;
+        foreach (var value in found) PalmsRest &= double.IsFinite(value);
+        if (PalmsRest) found.CopyTo(Palms);
+    }
+
+    /// <summary>Where one palm rests now that the object stands in the given place. Side 0 is the left hand. Engine space.</summary>
+    internal Vector3 PalmAt(int side, WorldLoadPlace place) =>
+        place.World(new((float)Palms[side * 3], (float)Palms[side * 3 + 1], (float)Palms[side * 3 + 2]));
 
     /// <summary>Leaves the player and the object where they are.</summary>
     internal double[] Stay(PlayerSimulation body)

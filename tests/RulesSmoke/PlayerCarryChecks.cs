@@ -62,6 +62,15 @@ internal static class PlayerCarryChecks
             Near(gripped.X, 1) && Near(gripped.Z, -2));
         check("A point of the load goes back to where the palm asked",
             Vector3.Distance(place.World(new((float)query[0], (float)query[1], (float)query[2])), new(.8f, .8f, -1.5f)) < 1e-5f);
+        check("The palms look for a surface once per grip", !gripped.PalmsSought && !gripped.PalmsRest);
+        gripped.RestPalms([]);
+        check("Without a surface the arms are left alone", gripped.PalmsSought && !gripped.PalmsRest);
+        gripped.RestPalms([-.25, .6, -.4, double.NaN, .6, .4]);
+        check("One palm without a surface leaves both arms alone", !gripped.PalmsRest && gripped.Palms[0] == 0);
+        gripped.RestPalms([-.25, .6, -.4, -.25, .6, .4]);
+        check("The palms follow the load where it stands",
+            gripped.PalmsRest && Vector3.Distance(gripped.PalmAt(0, place), new(.8f, .8f, -1.5f)) < 1e-5f &&
+            Vector3.Distance(gripped.PalmAt(1, place with { Translation = new(2, .2f, -2) }), new(2.2f, .8f, -1.5f)) < 1e-5f);
         load.Settle();
         check("A released load rests in whole millimetres", Near(load.X, 1) && Near(load.Y, .201) && Near(load.Z, -2));
 

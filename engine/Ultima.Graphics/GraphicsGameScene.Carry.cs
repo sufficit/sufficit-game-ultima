@@ -102,9 +102,9 @@ internal sealed partial class GraphicsGameScene
     private void HoldCarry()
     {
         if (_held is not { Attached: true } held || _player is null || !_rigs.TryGetValue(_player, out var rig)) return;
-        if (held.Drag is not null)
+        if (held.Drag is { } drag)
         {
-            RestPalms(rig, held);
+            RestPalms(rig, held, drag);
             return;
         }
         held.Carry.Hold(held.Item, GraphicsPlayerPalms.Mirror(PalmOf(rig, 0)), GraphicsPlayerPalms.Mirror(PalmOf(rig, 1)), _sim.Yaw);
