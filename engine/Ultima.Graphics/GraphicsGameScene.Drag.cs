@@ -1,4 +1,3 @@
-using System.Numerics;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Geometry;
 
@@ -8,17 +7,6 @@ internal sealed partial class GraphicsGameScene
 {
     // Pushing and pulling an object too heavy to lift, the port of game-carry.js moveDrag: the engine
     // decides grip, speed, slope and impact (WorldDrag) and keeps the object's state (PlayerDrag); the scene shows it.
-
-    // The engine gripped the object (PlayerSession.Grab): the scene keeps what it needs to show it.
-    private void HoldDrag(WorldCarryItem<GraphicsScatterSet> item, Vector3 point, bool picked)
-    {
-        _held = new(item)
-        {
-            Drag = item.BeginDrag(),
-            Contact = picked ? point : null
-        };
-        _garden.Touch();
-    }
 
     // The solids around the held object, which the engine checks before moving it; nothing to check at rest.
     private ReadOnlySpan<double> SolidsAroundDrag()
@@ -41,7 +29,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     // A click on the held object moves the grip towards that point.
-    private void AimDrag(Held held, Ray ray)
+    private void AimDrag(PlayerHeld<GraphicsScatterSet> held, Ray ray)
     {
         var target = PickGarden(ray);
         if (held.Drag is not { } drag || target is not { } hit || ScatterOf(hit.Node) != held.Item.Set || hit.Instance != held.Item.Index) return;

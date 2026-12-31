@@ -46,6 +46,6 @@ internal sealed partial class GraphicsGameScene
 
     // The solid objects touching a rectangle, without the held copy.
     private ReadOnlySpan<double> SolidBounds(double x, double z, double halfX, double halfZ) =>
-        _held is { Attached: true, Item: var item }
+        _held?.Loose is { } item
             ? _garden.SolidsNear(x, z, halfX, halfZ, item.Set, item.Index) : _garden.SolidsNear(x, z, halfX, halfZ);
 }

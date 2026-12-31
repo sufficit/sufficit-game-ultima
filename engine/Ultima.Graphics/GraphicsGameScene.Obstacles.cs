@@ -12,7 +12,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (!_garden.IsStale(_playerSession)) return;
         SyncRootSoil();
-        var carried = _held is { Attached: true } held ? held.Item : null;
+        var carried = _held?.Loose;
         _garden.Block(_playerSession, carried?.Set, carried?.Index ?? -1);
     }
 }

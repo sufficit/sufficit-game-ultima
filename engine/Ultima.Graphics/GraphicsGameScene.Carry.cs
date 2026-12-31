@@ -9,13 +9,13 @@ internal sealed partial class GraphicsGameScene
 {
     // Lifting, carrying and putting down one garden object, the port of game-carry.js: the engine (WorldCarry, PlayerCarry)
     // decides effort, pose, place and footing, the hands of the drawn body hold the object, and the server shares where it was put.
-    private Held? _held;
+    private PlayerHeld<GraphicsScatterSet>? _held;
 
     /// <summary>The resource id in the player's hands, or null, for the measurement probe.</summary>
-    internal string? HeldId => _held is { Attached: true } held ? held.Item.Id : null;
+    internal string? HeldId => _held?.Loose?.Id;
 
     // The copy left its place: it blocks nobody until it is put down.
-    private bool Holds(GraphicsScatterSet set, int index) => _held is { Attached: true } held && held.Item.Set == set && held.Item.Index == index;
+    private bool Holds(GraphicsScatterSet set, int index) => _held?.Has(set, index) == true;
 
     private void Notice(string text) => _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(text)}\"}}");
 
@@ -62,8 +62,11 @@ internal sealed partial class GraphicsGameScene
         }
         var (item, point) = choice;
         var result = _playerSession.Grab(item, point, _sim.X, _sim.Z, _sim.Yaw);
-        if (result == PlayerGrab.Lifted) _held = new(item);
-        else if (result == PlayerGrab.Dragged) HoldDrag(item, point, pointer is not null);
+        if (PlayerHeld<GraphicsScatterSet>.Of(result, item, pointer is null ? null : GraphicsPlayerPalms.Mirror(point)) is { } held)
+        {
+            _held = held;
+            if (held.Drag is not null) _garden.Touch();
+        }
         Notice(WorldCarryNotices.Grabbed(result, item, _playerSession.Carry.Effort));
     }
 

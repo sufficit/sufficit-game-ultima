@@ -52,5 +52,20 @@ internal static class PlayerCarryActionChecks
         check("It leaves from where it stood, in engine axes", origin is not null && ReferenceEquals(origin, held.Origin) &&
             held.Attached && Math.Abs(held.Y - .1) < 1e-6 && Math.Abs(held.Z - .7) < 1e-6);
         check("It leaves only once", held.TakeWhenReady(item, new(), 0) is null && held.Origin is not null);
+
+        var chosen = new Vector3(0, .3f, .5f);
+        check("Hands that could not take an object hold nothing",
+            PlayerHeld<WorldScatterSet>.Of(PlayerGrab.TooHeavy, item, chosen) is null &&
+            PlayerHeld<WorldScatterSet>.Of(PlayerGrab.OutOfReach, item, chosen) is null);
+        var lifted = PlayerHeld<WorldScatterSet>.Of(PlayerGrab.Lifted, item, chosen);
+        check("A lifted object still blocks while the arms reach for it",
+            lifted is { Attached: false, Loose: null, Drag: null, Contact: null } && !lifted.Has(item.Set, 0));
+        lifted?.Carry.Take(0, 0, 0, 0);
+        check("It blocks nobody once the hands have it, and only that copy",
+            lifted is { Attached: true } && ReferenceEquals(lifted.Loose, item) && lifted.Has(item.Set, 0) &&
+            !lifted.Has(item.Set, 1) && !lifted.Has(Item(2).Set, 0));
+        var dragged = PlayerHeld<WorldScatterSet>.Of(PlayerGrab.Dragged, item, chosen);
+        check("A dragged object is in the hands at once, held at the chosen point",
+            dragged is { Attached: true, Drag: not null } && dragged.Contact == chosen && dragged.Has(item.Set, 0));
     }
 }

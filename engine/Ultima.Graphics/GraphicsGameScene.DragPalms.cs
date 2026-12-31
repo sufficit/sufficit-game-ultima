@@ -1,4 +1,3 @@
-using System.Numerics;
 using Sufficit.Graphics;
 
 namespace Ultima.Terrain.Graphics;
@@ -10,7 +9,7 @@ internal sealed partial class GraphicsGameScene
     private readonly GraphicsPlayerPalms _palmRest = new();
 
     // The surface points under the palms, in the load's own space, chosen once when the grip begins; empty without a mesh.
-    private double[] BindPalms(GraphicsCharacterRig rig, Held held, PlayerDrag drag)
+    private double[] BindPalms(GraphicsCharacterRig rig, PlayerHeld<GraphicsScatterSet> held, PlayerDrag drag)
     {
         var copies = held.Item.Set.Current;
         if (Scene.Nodes.FirstOrDefault(node => ReferenceEquals(node.Instances, copies))?.Mesh is not { } mesh) return [];
@@ -24,14 +23,13 @@ internal sealed partial class GraphicsGameScene
             else for (var i = 0; i < primitive.Positions.Length; i++) indices.Add(first + i);
         }
         if (indices.Count == 0) return [];
-        Vector3? contact = held.Contact is { } chosen ? GraphicsPlayerPalms.Mirror(chosen) : null;
         var query = drag.PalmQuery(GraphicsPlayerPalms.Mirror(ShoulderOf(rig, 0)), GraphicsPlayerPalms.Mirror(ShoulderOf(rig, 1)),
-            contact, held.Item.Place);
+            held.Contact, held.Item.Place);
         return _playerSession.BindPalms([.. vertices], [.. indices], query);
     }
 
     // After the drawn body took its pose.
-    private void RestPalms(GraphicsCharacterRig rig, Held held, PlayerDrag drag)
+    private void RestPalms(GraphicsCharacterRig rig, PlayerHeld<GraphicsScatterSet> held, PlayerDrag drag)
     {
         if (!drag.PalmsSought) drag.RestPalms(BindPalms(rig, held, drag));
         if (!drag.PalmsRest) return;
