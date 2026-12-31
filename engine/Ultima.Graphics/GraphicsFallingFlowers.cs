@@ -10,14 +10,12 @@ namespace Ultima.Terrain.Graphics;
 internal sealed class GraphicsFallingFlowers
 {
     private readonly NodeInstances _copies;
-    private readonly int _capacity;
 
-    internal GraphicsFallingFlowers(Scene scene, string name, Vector3 color, int capacity)
+    internal GraphicsFallingFlowers(Scene scene, string name, Vector3 color, WorldFallingFlowers world)
     {
-        _capacity = capacity;
-        World = new(capacity);
-        _copies = new(capacity) { DrawDistance = WorldFlowerLook.DrawDistance, FadeDistance = WorldFlowerLook.FadeDistance, ShadowDistance = WorldFlowerLook.ShadowDistance };
-        for (var i = 0; i < capacity; i++) _copies.SetVisible(i, false);
+        World = world;
+        _copies = new(world.Capacity) { DrawDistance = WorldFlowerLook.DrawDistance, FadeDistance = WorldFlowerLook.FadeDistance, ShadowDistance = WorldFlowerLook.ShadowDistance };
+        for (var i = 0; i < world.Capacity; i++) _copies.SetVisible(i, false);
         scene.Add(new Node(name) { Mesh = Blossom(name, color), Instances = _copies });
     }
 
@@ -27,7 +25,7 @@ internal sealed class GraphicsFallingFlowers
     /// <summary>Copies to the renderer the flowers that changed.</summary>
     internal void Draw()
     {
-        for (var i = 0; i < _capacity; i++)
+        for (var i = 0; i < World.Capacity; i++)
         {
             if (!World.TakeChange(i)) continue;
             var visible = World.Visible(i);
