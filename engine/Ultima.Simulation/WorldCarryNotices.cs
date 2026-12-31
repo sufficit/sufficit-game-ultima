@@ -11,6 +11,10 @@ internal static class WorldCarryNotices
     internal const string PutDown = "Objeto colocado no chão.";
     internal const string Released = "Objeto solto.";
 
+    /// <summary>The answer to an attempt to take <paramref name="item"/>, read before it leaves its place.</summary>
+    internal static string Grabbed<TSet>(PlayerGrab result, WorldCarryItem<TSet> item, double effort) where TSet : WorldScatterSet =>
+        Grabbed(result, item.Set.Asset, item.Mass, item.Rooted, effort);
+
     /// <summary>
     /// The answer to an attempt to take an object of <paramref name="mass"/> kilograms. <paramref name="uprooting"/>
     /// tells a plant still in the ground; <paramref name="effort"/> is the share of the player's strength it takes.

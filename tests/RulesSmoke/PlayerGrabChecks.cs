@@ -37,9 +37,14 @@ internal static class PlayerGrabChecks
 
         var plant = Item(capacity * 2, 2, solid);
         var rooted = Take(plant, near);
+        check("A plant in its place is rooted, and a loose object never is", plant.Rooted && !Item(2, 1, solid).Rooted);
+        check("Lifting a rooted plant tells it is uprooted",
+            WorldCarryNotices.Grabbed(PlayerGrab.Lifted, plant, .4).StartsWith("Arrancando ", StringComparison.Ordinal));
         plant.Set.Place(0, plant.Set.Translation(0), Quaternion.CreateFromAxisAngle(Vector3.UnitY, -.5f), true);
         check("A rooted plant is not dragged, and one out of the ground is",
             rooted == PlayerGrab.TooHeavy && Take(plant, near) == PlayerGrab.Dragged);
+        check("A plant already out of the ground is taken like a loose object", !plant.Rooted &&
+            WorldCarryNotices.Grabbed(PlayerGrab.Lifted, plant, .4).StartsWith("Pegando ", StringComparison.Ordinal));
         check("A copy's yaw is read in engine axes", Math.Abs(plant.Yaw - .5) < 1e-6);
         player.EndCarry();
     }

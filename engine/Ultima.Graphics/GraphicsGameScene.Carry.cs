@@ -61,11 +61,10 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         var (item, point) = choice;
-        var kind = item.Set.IsMoved(item.Index) ? 1 : item.Kind;
         var result = _playerSession.Grab(item, point, _sim.X, _sim.Z, _sim.Yaw);
         if (result == PlayerGrab.Lifted) _held = new(item);
         else if (result == PlayerGrab.Dragged) HoldDrag(item, point, pointer is not null);
-        Notice(WorldCarryNotices.Grabbed(result, item.Set.Asset, item.Mass, kind == 2, _playerSession.Carry.Effort));
+        Notice(WorldCarryNotices.Grabbed(result, item, _playerSession.Carry.Effort));
     }
 
     // After the gait and the posture of this frame: the arms reach for the object. The palms are last frame's.

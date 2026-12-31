@@ -8,6 +8,9 @@ internal sealed record WorldCarryItem<TSet>(TSet Set, int Index, int Kind, doubl
 {
     internal string Id => Set.ResourceId(Index);
 
+    /// <summary>A plant still in the ground: lifting it uproots it. Once moved it is a loose object.</summary>
+    internal bool Rooted => Kind == 2 && !Set.IsMoved(Index);
+
     /// <summary>How far the copy is turned now, in engine axes.</summary>
     internal double Yaw => -2 * Math.Atan2(Set.Rotation(Index).Y, Set.Rotation(Index).W);
 
