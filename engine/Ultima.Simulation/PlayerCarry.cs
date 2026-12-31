@@ -82,6 +82,18 @@ internal sealed class PlayerCarry(double halfX, double halfZ, double height, dou
         return Origin;
     }
 
+    /// <summary>
+    /// An interrupted carry: the object goes back where it was lifted, a plant this lift uprooted into the ground again.
+    /// Returns whether a plant was replanted, so its bare soil is gone. An object still in its place stays there.
+    /// </summary>
+    internal bool Return<TSet>(WorldCarryItem<TSet> item, WorldRootHollows hollows) where TSet : WorldScatterSet
+    {
+        if (Origin is not { } origin) return false;
+        if (origin.Uprooted) hollows.Replant(item.Id);
+        origin.Return(item);
+        return origin.Uprooted;
+    }
+
     /// <summary>Places the object between the two palms, in engine space.</summary>
     internal void Hold(Vector3 leftPalm, Vector3 rightPalm, double yaw)
     {

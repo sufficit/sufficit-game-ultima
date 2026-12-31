@@ -48,9 +48,9 @@ internal sealed partial class GraphicsGameScene
         if (bare > 0) node.Scale = new(bare, WorldRootHollows.HalfThickness, bare);
     }
 
-    private void Replant(string id)
+    // The engine replanted the plant: neither its bare soil nor its clod is drawn.
+    private void ClearRootSoil(string id)
     {
-        _rootHollows.Replant(id);
         if (_hollowNodes.Remove(id, out var hollow)) Scene.Nodes.Remove(hollow);
         if (_rootBalls.Remove(id, out var ball)) Scene.Nodes.Remove(ball);
     }

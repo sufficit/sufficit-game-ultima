@@ -145,12 +145,8 @@ internal sealed partial class GraphicsGameScene
             ReleaseDrag();
             return;
         }
-        if (held.Carry.Origin is { } origin)
-        {
-            if (origin.Uprooted) Replant(held.Item.Id);
-            origin.Return(held.Item);
-            FollowRootBall(held.Item);
-        }
+        if (held.Carry.Return(held.Item, _rootHollows)) ClearRootSoil(held.Item.Id);
+        FollowRootBall(held.Item);
         EndCarry();
         CutScenery();
     }

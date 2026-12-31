@@ -33,5 +33,35 @@ internal static class WorldCarryOriginChecks
         check("An object a player had moved returns to that place", Stands(plant, away, Quaternion.Identity) && plant.Set.IsMoved(0));
 
         check("An object without roots is never uprooted", !WorldCarryOrigin.Of(Item(null)).Uprooted);
+
+        static PlayerCarry Reach(double seconds)
+        {
+            var lift = new WorldCarry();
+            var carry = new PlayerCarry(.2, .2, .5, 0);
+            lift.TryBegin(1, 2, 50);
+            carry.Advance(lift, .01);
+            carry.Advance(lift, seconds);
+            return carry;
+        }
+
+        var hollows = new WorldRootHollows();
+        plant = Item((.2, .2));
+        check("Interrupted before the hands have it, the object stays in its place",
+            !Reach(0).Return(plant, hollows) && Stands(plant, home, turn) && !plant.Set.IsMoved(0));
+
+        var held = Reach(5);
+        held.TakeWhenReady(plant);
+        hollows.Uproot(plant.Id, 1, .2, 3, 0, .2, 0);
+        plant.Stand(4, 1, 5, 0);
+        check("An interrupted lift replants the plant and closes its soil",
+            held.Return(plant, hollows) && hollows.All.Count == 0 && Stands(plant, home, turn) && !plant.Set.IsMoved(0));
+
+        plant.Set.Place(0, away, Quaternion.Identity, true);
+        hollows.Uproot(plant.Id, 1, .2, 3, 0, .2, 0);
+        held = Reach(5);
+        held.TakeWhenReady(plant);
+        plant.Stand(0, 0, 0, 1);
+        check("A plant uprooted earlier returns loose and its soil stays bare",
+            !held.Return(plant, hollows) && hollows.All.Count == 1 && Stands(plant, away, Quaternion.Identity) && plant.Set.IsMoved(0));
     }
 }
