@@ -61,8 +61,7 @@ internal sealed class WorldScatters<TSet> where TSet : WorldScatterSet
     {
         if (drag.Moved)
         {
-            var spot = item.Set.Translation(item.Index);
-            drag.Follow(spot.X, spot.Y, -spot.Z);
+            drag.Follow(item);
             drag.Settle();
             PutDown(item, drag.X, drag.Y, drag.Z, drag.Yaw);
             return true;

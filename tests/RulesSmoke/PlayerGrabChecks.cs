@@ -46,6 +46,16 @@ internal static class PlayerGrabChecks
         check("A plant already out of the ground is taken like a loose object", !plant.Rooted &&
             WorldCarryNotices.Grabbed(PlayerGrab.Lifted, plant, .4).StartsWith("Pegando ", StringComparison.Ordinal));
         check("A copy's yaw is read in engine axes", Math.Abs(plant.Yaw - .5) < 1e-6);
+
+        var (drag, other) = (plant.BeginDrag(), plant.BeginDrag());
+        check("A drag begins where the object stands, in engine axes, with its measures",
+            drag is { X: 0, Y: 0, HalfX: .2, HalfZ: .2, Height: .5, Bottom: 0, Moved: false } &&
+            Math.Abs(drag.Z - .7) < 1e-6 && Math.Abs(drag.Yaw - .5) < 1e-6);
+        drag.Pose[1] = 9;
+        check("Each drag blends its own arm pose", other.Pose[1] != 9 && WorldDragSession.Pose[1] != 9);
+        plant.Set.Place(0, new(1, 2, -3), plant.Set.Rotation(0), true);
+        drag.Follow(plant);
+        check("A drag follows an object another player moved", drag is { X: 1, Y: 2, Z: 3, Moved: false });
         player.EndCarry();
     }
 }

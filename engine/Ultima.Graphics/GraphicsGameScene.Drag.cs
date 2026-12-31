@@ -14,8 +14,7 @@ internal sealed partial class GraphicsGameScene
     {
         _held = new(item)
         {
-            // The engine's array is shared; this drag blends its own copy.
-            Drag = new(item.Yaw, item.HalfX, item.HalfZ, item.Height, item.Bottom, [.. WorldDragSession.Pose]),
+            Drag = item.BeginDrag(),
             Contact = picked ? point : null
         };
         _garden.Touch();
@@ -25,8 +24,7 @@ internal sealed partial class GraphicsGameScene
     private ReadOnlySpan<double> SolidsAroundDrag()
     {
         if (_held is not { Drag: { } drag, Item: var item }) return [];
-        var place = item.Set.Current.Translation(item.Index);
-        drag.Follow(place.X, place.Y, -place.Z);
+        drag.Follow(item);
         return _sim.Moving ? SolidBounds(drag.X, drag.Z, drag.Reach, drag.Reach) : [];
     }
 
@@ -50,8 +48,7 @@ internal sealed partial class GraphicsGameScene
     {
         var target = PickGarden(ray);
         if (held.Drag is not { } drag || target is not { } hit || ScatterOf(hit.Node) != held.Item.Set || hit.Instance != held.Item.Index) return;
-        var place = held.Item.Set.Current.Translation(held.Item.Index);
-        _playerSession.Drag.Aim(hit.Point.X - place.X, place.Z - hit.Point.Z, drag.Yaw);
+        _playerSession.AimGrip(drag, held.Item, hit.Point);
     }
 
     private void ReleaseDrag()

@@ -19,4 +19,11 @@ internal sealed partial class PlayerSession
         return BeginDrag(item.Mass, place.X, -place.Z, item.Yaw, x, z, yaw, point.X, -point.Z)
             ? PlayerGrab.Dragged : PlayerGrab.TooHeavy;
     }
+
+    /// <summary>Moves the grip towards a point on the dragged object (renderer axes, Z mirrored).</summary>
+    internal void AimGrip<TSet>(PlayerDrag drag, WorldCarryItem<TSet> item, Vector3 point) where TSet : WorldScatterSet
+    {
+        var place = item.Set.Translation(item.Index);
+        Drag.Aim(point.X - place.X, place.Z - point.Z, drag.Yaw);
+    }
 }

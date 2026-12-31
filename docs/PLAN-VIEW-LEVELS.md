@@ -55,6 +55,7 @@ one room.
   and `CarryReady` [when it works](activities/202612300726-carry-ready.md).
   `CarryClick` [decides what a click does for the hands](activities/202612311702-carry-click.md).
   `WorldCarryItem.Rooted` [tells a plant still in the ground](activities/202612311720-carry-rooted.md).
+  `WorldCarryItem.BeginDrag` and `PlayerSession.AimGrip` [start a drag and move its grip](activities/202612311739-drag-item.md).
   `WorldCarryOrigin` [returns an interrupted object to its place](activities/202612300127-carry-origin.md).
   `WorldScatters` [records where a released object rests](activities/202612300155-carry-settle.md).
   `WorldSceneryModel` [loads and plants the standard scenery](activities/202612292357-scenery-loading.md).

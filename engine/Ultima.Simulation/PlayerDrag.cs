@@ -46,6 +46,13 @@ internal sealed class PlayerDrag(double yaw, double halfX, double halfZ, double 
     /// <summary>Takes the object's present place; another player may have moved it.</summary>
     internal void Follow(double x, double y, double z) => (X, Y, Z) = (x, y, z);
 
+    /// <summary>Takes the place where the garden's copy stands now.</summary>
+    internal void Follow<TSet>(WorldCarryItem<TSet> item) where TSet : WorldScatterSet
+    {
+        var place = item.Set.Translation(item.Index);
+        Follow(place.X, place.Y, -place.Z);
+    }
+
     /// <summary>Lets the object rest where it is, in the whole millimetres the journal keeps, so every client agrees.</summary>
     internal void Settle() => (X, Y, Z) = (Math.Round(X, 3), Math.Round(Y, 3), Math.Round(Z, 3));
 
