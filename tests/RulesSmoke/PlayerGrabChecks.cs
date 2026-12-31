@@ -56,6 +56,14 @@ internal static class PlayerGrabChecks
         plant.Set.Place(0, new(1, 2, -3), plant.Set.Rotation(0), true);
         drag.Follow(plant);
         check("A drag follows an object another player moved", drag is { X: 1, Y: 2, Z: 3, Moved: false });
+
+        // The same point of a tilted, turned and scaled copy, in renderer axes and in the engine's.
+        var turn = Quaternion.CreateFromYawPitchRoll(.7f, .3f, -.2f);
+        Vector3 at = new(1, 2, -3), size = new(2, 1, .5f), point = new(.4f, .6f, -.8f);
+        var tilted = new WorldCarryItem<WorldScatterSet>(new("catalog:thing:", "prop.log", [at], [turn], [size]), 0, 1, .2, .2, .5, 0, .2, null, 1);
+        var drawn = Vector3.Transform(point * size, turn) + at;
+        check("A tilted and scaled copy stands at the same place in engine axes",
+            Vector3.Distance(tilted.Place.World(point with { Z = -point.Z }), drawn with { Z = -drawn.Z }) < 1e-5f);
         player.EndCarry();
     }
 }

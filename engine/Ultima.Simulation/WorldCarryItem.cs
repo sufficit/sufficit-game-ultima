@@ -14,6 +14,16 @@ internal sealed record WorldCarryItem<TSet>(TSet Set, int Index, int Kind, doubl
     /// <summary>How far the copy is turned now, in engine axes.</summary>
     internal double Yaw => -2 * Math.Atan2(Set.Rotation(Index).Y, Set.Rotation(Index).W);
 
+    /// <summary>Where the copy stands now, in engine axes: mirroring Z turns the other way around X and Y.</summary>
+    internal WorldLoadPlace Place
+    {
+        get
+        {
+            var (at, turn) = (Set.Translation(Index), Set.Rotation(Index));
+            return new(at with { Z = -at.Z }, new(-turn.X, -turn.Y, turn.Z, turn.W), Set.Scale(Index));
+        }
+    }
+
     /// <summary>The state of a drag that begins now. The engine's arm pose is shared, so each drag blends its own copy.</summary>
     internal PlayerDrag BeginDrag()
     {
