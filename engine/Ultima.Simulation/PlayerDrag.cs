@@ -60,6 +60,19 @@ internal sealed class PlayerDrag(double yaw, double halfX, double halfZ, double 
         return shoulder with { Y = (float)Math.Min(shoulder.Y - .28, top - .25 * Height) };
     }
 
+    /// <summary>
+    /// What <see cref="PlayerSession.BindPalms"/> is asked when the grip begins: the point each palm wants, in the load's
+    /// own space, then the load's scale. The object takes the given place. Engine space.
+    /// </summary>
+    internal double[] PalmQuery(Vector3 left, Vector3 right, Vector3? contact, WorldLoadPlace place)
+    {
+        Follow(place.Translation.X, place.Translation.Y, place.Translation.Z);
+        var middle = (left + right) / 2;
+        var a = place.Local(PalmGoal(left, middle, contact));
+        var b = place.Local(PalmGoal(right, middle, contact));
+        return [a.X, a.Y, a.Z, b.X, b.Y, b.Z, place.Scale.X, place.Scale.Y, place.Scale.Z];
+    }
+
     /// <summary>Leaves the player and the object where they are.</summary>
     internal double[] Stay(PlayerSimulation body)
     {

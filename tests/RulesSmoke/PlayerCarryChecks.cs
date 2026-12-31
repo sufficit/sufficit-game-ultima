@@ -53,6 +53,15 @@ internal static class PlayerCarryChecks
         var chosen = load.PalmGoal(new(.2f, 1.4f, 0), new(0, 1.4f, 0), new Vector3(1, .8f, .5f));
         check("The palms ask for a comfortable height, or keep their width around the chosen point",
             Math.Abs(near.Y - .95051) < 1e-5 && near.X == .2f && Vector3.Distance(chosen, new(1.2f, .8f, .5f)) < 1e-5f);
+        var gripped = new PlayerDrag(0, .3, .3, 1, 0, new double[WorldCarry.PoseLength]);
+        var place = new WorldLoadPlace(new(1, .2f, -2), Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2), new(2, 1, .5f));
+        var query = gripped.PalmQuery(new(-.2f, 1.4f, 0), new(.2f, 1.4f, 0), new Vector3(1, .8f, -1.5f), place);
+        double[] wanted = [-.25, .6, -.4, -.25, .6, .4, 2, 1, .5];
+        check("The palms ask for their points in the space of a turned and scaled load",
+            query.Length == wanted.Length && query.Zip(wanted).All(pair => Math.Abs(pair.First - pair.Second) < 1e-5) &&
+            Near(gripped.X, 1) && Near(gripped.Z, -2));
+        check("A point of the load goes back to where the palm asked",
+            Vector3.Distance(place.World(new((float)query[0], (float)query[1], (float)query[2])), new(.8f, .8f, -1.5f)) < 1e-5f);
         load.Settle();
         check("A released load rests in whole millimetres", Near(load.X, 1) && Near(load.Y, .201) && Near(load.Z, -2));
 

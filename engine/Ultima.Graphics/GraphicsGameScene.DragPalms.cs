@@ -12,7 +12,7 @@ internal sealed partial class GraphicsGameScene
     // Surface points in the mesh's own renderer space, chosen once when the grip begins.
     private Vector3[] BindPalms(GraphicsCharacterRig rig, Held held)
     {
-        var (item, copies) = (held.Item, held.Item.Set.Current);
+        var copies = held.Item.Set.Current;
         if (Scene.Nodes.FirstOrDefault(node => ReferenceEquals(node.Instances, copies))?.Mesh is not { } mesh) return [];
         var vertices = new List<double>();
         var indices = new List<int>();
@@ -24,20 +24,10 @@ internal sealed partial class GraphicsGameScene
             else for (var i = 0; i < primitive.Positions.Length; i++) indices.Add(first + i);
         }
         if (indices.Count == 0) return [];
-        var (translation, rotation, scale) = (copies.Translation(item.Index), copies.Rotation(item.Index), copies.Scale(item.Index));
-        Vector3 left = ShoulderOf(rig, 0), right = ShoulderOf(rig, 1);
         if (held.Drag is not { } drag) return [];
-        drag.Follow(translation.X, translation.Y, -translation.Z);
-        Vector3 middle = GraphicsPlayerPalms.Mirror((left + right) / 2);
         Vector3? contact = held.Contact is { } chosen ? GraphicsPlayerPalms.Mirror(chosen) : null;
-        var query = new double[9];
-        for (var side = 0; side < 2; side++)
-        {
-            var goal = drag.PalmGoal(GraphicsPlayerPalms.Mirror(side == 0 ? left : right), middle, contact);
-            var point = GraphicsPlayerPalms.Mirror(goal);
-            GraphicsPlayerPalms.Write(query, side * 3, Vector3.Transform(point - translation, Quaternion.Inverse(rotation)) / scale);
-        }
-        (query[6], query[7], query[8]) = (scale.X, scale.Y, scale.Z);
+        var query = drag.PalmQuery(GraphicsPlayerPalms.Mirror(ShoulderOf(rig, 0)), GraphicsPlayerPalms.Mirror(ShoulderOf(rig, 1)),
+            contact, PlaceOf(held));
         var found = _playerSession.BindPalms([.. vertices], [.. indices], query);
         return Array.TrueForAll(found, double.IsFinite) ? [GraphicsPlayerPalms.Read(found, 0), GraphicsPlayerPalms.Read(found, 3)] : [];
     }
@@ -55,10 +45,15 @@ internal sealed partial class GraphicsGameScene
         _palmRest.Rest(_playerSession, rig, _playerAvatar?.Arms, OnLoad(held, held.Palms[0]), OnLoad(held, held.Palms[1]), _sim.Yaw);
     }
 
-    // A point of the load's own space, where the load stands now.
-    private static Vector3 OnLoad(Held held, Vector3 point)
+    // A point of the load's own space, where the load stands now, both in renderer space.
+    private static Vector3 OnLoad(Held held, Vector3 point) =>
+        GraphicsPlayerPalms.Mirror(PlaceOf(held).World(GraphicsPlayerPalms.Mirror(point)));
+
+    // Where the copy stands, in engine space: mirroring Z turns the other way around X and Y.
+    private static WorldLoadPlace PlaceOf(Held held)
     {
         var (copies, index) = (held.Item.Set.Current, held.Item.Index);
-        return Vector3.Transform(point * copies.Scale(index), copies.Rotation(index)) + copies.Translation(index);
+        var turn = copies.Rotation(index);
+        return new(GraphicsPlayerPalms.Mirror(copies.Translation(index)), new(-turn.X, -turn.Y, turn.Z, turn.W), copies.Scale(index));
     }
 }
