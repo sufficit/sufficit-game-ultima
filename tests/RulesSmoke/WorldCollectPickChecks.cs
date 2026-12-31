@@ -25,5 +25,21 @@ internal static class WorldCollectPickChecks
             resource.GetProperty("id").GetString() == "water:1" && resource.GetProperty("brush").GetProperty("r").GetDouble() == 5.5);
         using var soil = JsonDocument.Parse(gone.Target(ground, 1, 0, 2));
         check("The soil tells its kind", soil.RootElement.GetProperty("resource").GetProperty("kind").GetString() == "soil");
+        Preview(check, ground, copy, gone);
+    }
+
+    private static void Preview(Action<string, bool> check, WorldGround ground, WorldCollectPick copy, WorldCollectPick soil)
+    {
+        var body = new PlayerSimulation();
+        double x = body.X, y = body.HeightOnGround(ground), z = body.Z;
+        var nothing = new HashSet<string>();
+        check("A reachable object is marked a little larger than it is",
+            WorldCollectPreview.Of(copy, body, ground, x, y, z, nothing) is { Ring: false, Scale: PlayerSession.MarkScale });
+        check("Reachable soil gets a ring as wide as the pit, just above the ground",
+            WorldCollectPreview.Of(soil, body, ground, x, y, z, nothing) is { Ring: true, Radius: WorldCollected.SoilRadius } ring
+            && ring.X == x && ring.Y == y + PlayerSession.MarkLift && ring.Z == z);
+        check("Nothing is marked where a click would be refused",
+            WorldCollectPreview.Of(copy, body, ground, x, y, z, new HashSet<string> { "log:1" }) is null
+            && WorldCollectPreview.Of(soil, body, ground, x + 1000, y, z, nothing) is null);
     }
 }

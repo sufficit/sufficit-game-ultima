@@ -26,9 +26,18 @@ internal sealed partial class GraphicsGameScene
         var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
         var target = PickGarden(ray, water: true);
         if (target is not { } hit) return;
-        if (!PlayerSession.Collectable(_sim, _world.Ground, hit.Point.X, hit.Point.Y, -hit.Point.Z,
-            CollectPickOf(hit).IsCollected(_garden.Scatters.Collected))) return;
-        if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0)
+        if (WorldCollectPreview.Of(CollectPickOf(hit), _sim, _world.Ground, hit.Point.X, hit.Point.Y, -hit.Point.Z,
+            _garden.Scatters.Collected) is not { } mark) return;
+        if (mark.Ring)
+        {
+            _previewRing = Scene.Add(new Node("collect-ring-1")
+            {
+                Mesh = MeshBuilder.ToMesh("collect-ring", GraphicsShapes.Torus(2 * (float)mark.Radius,
+                    WorldCollectMark.RingThickness, WorldCollectMark.RingSides, _glow)),
+                Translation = new((float)mark.X, (float)mark.Y, -(float)mark.Z),
+            });
+        }
+        else if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0)
         {
             if (hit.Node.Mesh is not { } mesh) return;
             var instances = set.Current;
@@ -36,29 +45,20 @@ internal sealed partial class GraphicsGameScene
             _previewObject = Scene.Add(new Node("collect-preview:" + _previewName)
             {
                 Mesh = Glowing(mesh), Translation = instances.Translation(hit.Instance), Rotation = instances.Rotation(hit.Instance),
-                Scale = instances.Scale(hit.Instance) * (float)PlayerSession.MarkScale,
+                Scale = instances.Scale(hit.Instance) * (float)mark.Scale,
             });
         }
         else if (PlacementUid(hit.Node) is { } uid && _placements.TryGetValue(uid, out var placement))
         {
             _previewName = placement.Name;
             _previewObject = Scene.Add(GlowCopy(placement, "collect-preview:" + placement.Name));
-            _previewObject.Scale *= (float)PlayerSession.MarkScale;
+            _previewObject.Scale *= (float)mark.Scale;
         }
         else if (_waterNodes.ContainsKey(hit.Node))
         {
             _previewName = hit.Node.Name;
             _previewObject = Scene.Add(GlowCopy(hit.Node, "collect-preview:" + _previewName));
-            _previewObject.Scale *= (float)PlayerSession.MarkScale;
-        }
-        else
-        {
-            _previewRing = Scene.Add(new Node("collect-ring-1")
-            {
-                Mesh = MeshBuilder.ToMesh("collect-ring", GraphicsShapes.Torus(2 * (float)WorldCollected.SoilRadius,
-                    WorldCollectMark.RingThickness, WorldCollectMark.RingSides, _glow)),
-                Translation = hit.Point + new Vector3(0, (float)PlayerSession.MarkLift, 0),
-            });
+            _previewObject.Scale *= (float)mark.Scale;
         }
     }
 
