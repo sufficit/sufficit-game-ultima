@@ -39,8 +39,8 @@ internal sealed partial class GraphicsGameScene
     private bool ClearPath(WorldCarryItem<GraphicsScatterSet> item, double feet, Vector3 point)
     {
         if (WorldCarryChoice.Sight(_sim.X, feet, _sim.Z, point) is not { } sight) return true;
-        var met = Scene.Raycast(new Ray(sight.Eye, sight.Direction), sight.Length, node => ScatterOf(node) is { } set ? set.Shape is not null :
-            PlacementUid(node) is { } uid && _garden.Placed.Asset(uid) is { } asset && WorldObstacleRules.Label(asset, true) is not null);
+        var met = Scene.Raycast(new Ray(sight.Eye, sight.Direction), sight.Length, node =>
+            WorldCarryChoice.Blocks(ScatterOf(node), PlacementUid(node) is { } uid ? _garden.Placed.Asset(uid) : null));
         return met is not { } hit || ScatterOf(hit.Node) == item.Set && hit.Instance == item.Index;
     }
 

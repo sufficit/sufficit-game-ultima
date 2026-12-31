@@ -49,7 +49,8 @@ one room.
   It also [lists the solids around a carried object](activities/202612300103-garden-solids.md).
   `WorldCarryChoice` [chooses the object to lift](activities/202612300106-carry-choice.md) and `WorldCarryItem` measures it.
   `PlayerSession.Grab` [decides whether it is lifted, dragged or left](activities/202612300121-player-grab.md).
-  `WorldCarryChoice.Sight` gives [the way that must be clear](activities/202612300801-carry-sight.md) between the eyes and that object.
+  `WorldCarryChoice.Sight` gives [the way that must be clear](activities/202612300801-carry-sight.md) between the eyes and that object,
+  and `Blocks` [which objects can stand in it](activities/202612311645-carry-sight-blockers.md).
   `PlayerSession.CarryAction` [decides what the carry button does](activities/202612300220-carry-action.md)
   and `CarryReady` [when it works](activities/202612300726-carry-ready.md).
   `WorldCarryOrigin` [returns an interrupted object to its place](activities/202612300127-carry-origin.md).

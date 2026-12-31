@@ -23,6 +23,13 @@ internal static class WorldCarryChoice
         return length <= 0 ? null : (eye, Vector3.Normalize(path), length);
     }
 
+    /// <summary>
+    /// Whether an object can stand in that way: a scattered copy with a collision shape, or an object placed on the
+    /// map whose asset blocks. Anything else, such as the ground, never does.
+    /// </summary>
+    internal static bool Blocks(WorldScatterSet? set, string? placedAsset) => set is not null
+        ? set.Shape is not null : placedAsset is not null && WorldObstacleRules.Label(placedAsset, true) is not null;
+
     /// <summary>Only the garden's own scatters have ids the server accepts; workshop objects follow the world journal.</summary>
     internal static bool Carriable(WorldScatterSet set) => WorldAssetPhysics.Kind(set.Asset) > 0 &&
         (set.ResourceId(0).StartsWith("catalog:", StringComparison.Ordinal) || set.ResourceId(0).StartsWith("scenery:", StringComparison.Ordinal));

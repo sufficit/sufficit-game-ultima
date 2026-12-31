@@ -37,6 +37,13 @@ internal static class WorldCarryChoiceChecks
         check("The way to an object starts at the player's eyes and ends just short of it", sight is { } s &&
             Vector3.Distance(s.Eye, new(1, 2.74f, -3)) < 1e-5 && Vector3.Distance(s.Direction, -Vector3.UnitZ) < 1e-5 && Math.Abs(s.Length - 1.96) < 1e-5);
         check("Nothing stands between the eyes and a point right at them", WorldCarryChoice.Sight(1, 2, 3, new(1, 2.74f, -3.03f)) is null);
+        var solid = new WorldScatterSet("catalog:solid:", "prop.log", [Vector3.Zero], [], [],
+            new ObstacleShape([Vector3.Zero, Vector3.UnitX, Vector3.UnitY]));
+        check("Only scattered copies with a collision shape stand in the way",
+            WorldCarryChoice.Blocks(solid, null) && !WorldCarryChoice.Blocks(logs, null));
+        check("Placed objects that block stand in the way; bushes and the ground do not",
+            WorldCarryChoice.Blocks(null, "prop.lantern") && WorldCarryChoice.Blocks(null, "prop.table") &&
+            !WorldCarryChoice.Blocks(null, "scenery.bush") && !WorldCarryChoice.Blocks(null, null));
         check("Workshop copies are not lifted", Pick(Logs("workshop:log:", new Vector3(0, .3f, -.7f))) is null);
     }
 }
