@@ -46,11 +46,11 @@ internal static class PlayerCarryActionChecks
         lift.TryBegin(1, 2, 50);
         held.Advance(lift, .01);
         check("An object stays in its place until the hands have it",
-            held.TakeWhenReady(item) is null && !held.Attached && held.Origin is null);
+            held.TakeWhenReady(item, new(), 0) is null && !held.Attached && held.Origin is null);
         held.Advance(lift, 5);
-        var origin = held.TakeWhenReady(item);
+        var origin = held.TakeWhenReady(item, new(), 0);
         check("It leaves from where it stood, in engine axes", origin is not null && ReferenceEquals(origin, held.Origin) &&
             held.Attached && Math.Abs(held.Y - .1) < 1e-6 && Math.Abs(held.Z - .7) < 1e-6);
-        check("It leaves only once", held.TakeWhenReady(item) is null && held.Origin is not null);
+        check("It leaves only once", held.TakeWhenReady(item, new(), 0) is null && held.Origin is not null);
     }
 }

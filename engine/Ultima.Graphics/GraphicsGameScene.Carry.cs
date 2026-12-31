@@ -83,8 +83,8 @@ internal sealed partial class GraphicsGameScene
         }
         if (held.Carry.Advance(_playerSession.Carry, delta)) CloseHands(rig, held.Carry);
         rig.Carry(held.Carry.Pose, held.Carry.Closure);
-        if (held.Carry.TakeWhenReady(held.Item) is not { } origin) return;
-        if (origin.Uprooted) Uproot(held.Item, origin.Translation);
+        if (held.Carry.TakeWhenReady(held.Item, _rootHollows, WorldNowMs) is not { } origin) return;
+        if (origin.Uprooted) DrawHollow(held.Item.Id);
         _garden.Touch();
     }
 

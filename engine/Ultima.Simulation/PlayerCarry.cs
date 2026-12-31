@@ -70,15 +70,16 @@ internal sealed class PlayerCarry(double halfX, double halfZ, double height, dou
     }
 
     /// <summary>
-    /// The object leaves its place once the hands have it, and blocks nobody from then on. Returns where it stood in
-    /// the frame it leaves, null in every other frame.
+    /// The object leaves its place once the hands have it, and blocks nobody from then on. A plant still in the ground
+    /// leaves bare soil behind. Returns where it stood in the frame it leaves, null in every other frame.
     /// </summary>
-    internal WorldCarryOrigin? TakeWhenReady<TSet>(WorldCarryItem<TSet> item) where TSet : WorldScatterSet
+    internal WorldCarryOrigin? TakeWhenReady<TSet>(WorldCarryItem<TSet> item, WorldRootHollows hollows, double nowMs) where TSet : WorldScatterSet
     {
         if (!Ready) return null;
         Origin = WorldCarryOrigin.Of(item);
         var from = Origin.Translation;
         Take(from.X, from.Y, -from.Z, item.Yaw);
+        if (Origin.Uprooted && item.Root is { } root) hollows.Uproot(item.Id, X, Y, Z, item.Bottom, root.Radius, nowMs);
         return Origin;
     }
 

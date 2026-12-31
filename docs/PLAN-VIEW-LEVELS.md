@@ -59,6 +59,7 @@ one room.
   `WorldCarryItem.Place` [tells where the object stands in engine axes](activities/202612311756-carry-place.md).
   `WorldCarryOrigin` [returns an interrupted object to its place](activities/202612300127-carry-origin.md).
   `PlayerCarry.Return` [also replants a plant that lift uprooted](activities/202612311814-carry-return.md).
+  `PlayerCarry.TakeWhenReady` [opens the soil where a lifted plant stood](activities/202612311832-carry-uproot.md).
   `WorldScatters` [records where a released object rests](activities/202612300155-carry-settle.md).
   `WorldSceneryModel` [loads and plants the standard scenery](activities/202612292357-scenery-loading.md).
   `WorldGeneratedScatter` [plants the generated pines and boulders](activities/202612300014-generated-scatter.md).

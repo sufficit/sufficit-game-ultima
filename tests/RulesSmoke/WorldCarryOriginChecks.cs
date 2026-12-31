@@ -50,8 +50,12 @@ internal static class WorldCarryOriginChecks
             !Reach(0).Return(plant, hollows) && Stands(plant, home, turn) && !plant.Set.IsMoved(0));
 
         var held = Reach(5);
-        held.TakeWhenReady(plant);
-        hollows.Uproot(plant.Id, 1, .2, 3, 0, .2, 0);
+        check("A plant stays rooted until the hands have it",
+            Reach(0).TakeWhenReady(plant, hollows, 7) is null && hollows.All.Count == 0);
+        held.TakeWhenReady(plant, hollows, 7);
+        check("Lifting a rooted plant opens the soil where it stood", hollows.All.TryGetValue(plant.Id, out var hollow) &&
+            Math.Abs(hollow.X - 1) < 1e-6 && Math.Abs(hollow.Y - .2 - WorldRootHollows.Lift) < 1e-6 && Math.Abs(hollow.Z - 3) < 1e-6 &&
+            Math.Abs(hollow.Radius - .2 * WorldRootHollows.Spread) < 1e-9 && hollow.SinceMs == 7);
         plant.Stand(4, 1, 5, 0);
         check("An interrupted lift replants the plant and closes its soil",
             held.Return(plant, hollows) && hollows.All.Count == 0 && Stands(plant, home, turn) && !plant.Set.IsMoved(0));
@@ -59,7 +63,8 @@ internal static class WorldCarryOriginChecks
         plant.Set.Place(0, away, Quaternion.Identity, true);
         hollows.Uproot(plant.Id, 1, .2, 3, 0, .2, 0);
         held = Reach(5);
-        held.TakeWhenReady(plant);
+        held.TakeWhenReady(plant, hollows, 9);
+        check("Lifting a loose plant opens no new soil", hollows.All.Count == 1 && hollows.All[plant.Id].SinceMs == 0);
         plant.Stand(0, 0, 0, 1);
         check("A plant uprooted earlier returns loose and its soil stays bare",
             !held.Return(plant, hollows) && hollows.All.Count == 1 && Stands(plant, away, Quaternion.Identity) && plant.Set.IsMoved(0));

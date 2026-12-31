@@ -25,13 +25,6 @@ internal sealed partial class GraphicsGameScene
     private Node Clod(string name) =>
         Scene.Add(new Node(name) { Mesh = _clod ??= MeshBuilder.ToMesh("garden-root-soil", MeshBuilder.Sphere(1, 14, 8, RootSoil)) });
 
-    private void Uproot(WorldCarryItem<GraphicsScatterSet> item, Vector3 place)
-    {
-        if (item.Root is not { } root) return;
-        _rootHollows.Uproot(item.Id, place.X, place.Y, -place.Z, item.Bottom, root.Radius, WorldNowMs);
-        DrawHollow(item.Id);
-    }
-
     private void DrawHollow(string id)
     {
         if (_hollowNodes.Remove(id, out var old)) Scene.Nodes.Remove(old);
