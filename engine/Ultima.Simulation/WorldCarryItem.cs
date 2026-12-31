@@ -24,6 +24,21 @@ internal sealed record WorldCarryItem<TSet>(TSet Set, int Index, int Kind, doubl
         }
     }
 
+    /// <summary>
+    /// The clod of earth an uprooted plant carries: its centre in engine axes, its half sizes and whether it shows.
+    /// Null for a plant still in the ground and for an object without roots.
+    /// </summary>
+    internal (Vector3 Centre, Vector3 HalfSize, bool Shown)? Clod
+    {
+        get
+        {
+            if (Root is not { } root || !Set.IsMoved(Index)) return null;
+            var at = Set.Translation(Index);
+            return (new(at.X, at.Y + (float)WorldRootHollows.ClodHeight(Bottom, root.Depth), -at.Z),
+                new((float)root.Radius, (float)root.Depth, (float)root.Radius), Set.IsShown(Index));
+        }
+    }
+
     /// <summary>The state of a drag that begins now. The engine's arm pose is shared, so each drag blends its own copy.</summary>
     internal PlayerDrag BeginDrag()
     {

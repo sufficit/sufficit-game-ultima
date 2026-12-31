@@ -1,3 +1,4 @@
+using System.Numerics;
 using Ultima.Terrain;
 
 // Where uprooted plants left bare soil and how the grass closes it are decided with no scene, page or graphics card.
@@ -32,5 +33,19 @@ internal static class WorldRootHollowsChecks
         check("Turned soil is dark brown and dull",
             WorldRootHollows.Colour is { X: .133f, Y: .060f, Z: .025f } && WorldRootHollows.Roughness == .96f);
         check("The bare soil is a thin patch", WorldRootHollows.HalfThickness == .006f);
+
+        var plants = new WorldScatterSet("shrub:", "plant.shrub", [new(1, 2, 3), new(4, 5, 6)], [], []);
+        var plant = new WorldCarryItem<WorldScatterSet>(plants, 1, 2, .3, .3, .6, -.5, .3, (.08, .2), 1);
+        check("A plant still in the ground carries no clod", plant.Clod is null);
+        plants.Place(1, new(7, 8, 9), Quaternion.Identity, true);
+        check("An uprooted plant carries its clod in engine axes", plant.Clod is { Shown: true } clod &&
+            Vector3.Distance(clod.Centre, new(7, 7.41f, -9)) < 1e-5f && clod.HalfSize == new Vector3(.08f, .2f, .08f));
+        check("A moved object without roots carries no clod", (plant with { Root = null }).Clod is null);
+
+        var scatters = new WorldScatters<WorldScatterSet>();
+        scatters.All.Add(plants);
+        scatters.Record(Moved("shrub:0", null), null);
+        scatters.Record(Moved("rock:0", null), null);
+        check("Only moved copies already planted are listed", scatters.Moved().SequenceEqual([(plants, 0)]));
     }
 }

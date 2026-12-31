@@ -103,7 +103,8 @@ one room.
   `WorldCoverRing` [decides which tiles of grass surround the player](activities/202612300433-cover-rings.md).
   `WorldCoverRing.LawnFirst` [says which layer of grass builds first](activities/202612300734-cover-turns.md) in a frame.
   `WorldRootHollows` [keeps the bare soil uprooted plants leave](activities/202612300443-root-hollows.md).
-  `WorldRootHollows.ClodHeight` [hangs the clod under an uprooted plant](activities/202612300743-root-clod.md).
+  `WorldRootHollows.ClodHeight` [hangs the clod under an uprooted plant](activities/202612300743-root-clod.md)
+  and `WorldCarryItem.Clod` [says which plants carry one and its size](activities/202612312214-root-clod-place.md).
   `WorldFootprints` [keeps the boot prints and fades them](activities/202612300450-footprints.md).
   `WorldFootprintPose` [lays each print on the ground](activities/202612300907-footprint-pose.md).
   `WorldGrassPress` [bends the grass under a shoe and lets it rise](activities/202612300825-grass-press.md).

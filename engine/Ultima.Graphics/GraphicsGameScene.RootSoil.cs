@@ -52,27 +52,20 @@ internal sealed partial class GraphicsGameScene
     private void SyncRootSoil()
     {
         foreach (var (id, node) in _hollowNodes) Regrow(node, _rootHollows.All[id]);
-        foreach (var id in _garden.Scatters.Relocations.Keys)
-        {
-            foreach (var set in _garden.Scatters.All)
-            {
-                var index = set.IndexOf(id);
-                if (index < 0) continue;
-                if (CarryItemOf(set, index) is { } item) FollowRootBall(item);
-                break;
-            }
-        }
+        foreach (var (set, index) in _garden.Scatters.Moved())
+            if (CarryItemOf(set, index) is { } item) FollowRootBall(item);
     }
 
+    // The engine says whether the plant carries a clod, where and how large (WorldCarryItem.Clod).
     private void FollowRootBall(WorldCarryItem<GraphicsScatterSet> item)
     {
-        if (item.Root is not { } root || !item.Set.IsMoved(item.Index)) return;
+        if (item.Clod is not { } clod) return;
         if (!_rootBalls.TryGetValue(item.Id, out var ball))
         {
             _rootBalls[item.Id] = ball = Clod("garden-root-ball");
-            ball.Scale = new((float)root.Radius, (float)root.Depth, (float)root.Radius);
+            ball.Scale = clod.HalfSize;
         }
-        ball.Translation = item.Set.Current.Translation(item.Index) + new Vector3(0, (float)WorldRootHollows.ClodHeight(item.Bottom, root.Depth), 0);
-        ball.Visible = item.Set.IsShown(item.Index);
+        ball.Translation = ToGraphics(clod.Centre.X, clod.Centre.Y, clod.Centre.Z);
+        ball.Visible = clod.Shown;
     }
 }

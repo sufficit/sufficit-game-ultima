@@ -17,6 +17,21 @@ internal sealed class WorldScatters<TSet> where TSet : WorldScatterSet
     /// <summary>The latest place of each copy the players carried elsewhere, by resource id.</summary>
     internal Dictionary<string, (Vector3 Translation, Quaternion Rotation)> Relocations { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The planted copies among those the players carried elsewhere; the others still wait for their model.</summary>
+    internal IEnumerable<(TSet Set, int Index)> Moved()
+    {
+        foreach (var id in Relocations.Keys)
+        {
+            foreach (var set in All)
+            {
+                var index = set.IndexOf(id);
+                if (index < 0) continue;
+                yield return (set, index);
+                break;
+            }
+        }
+    }
+
     internal int Count => All.Sum(set => set.Count);
     internal int Hidden => All.Sum(set => set.Hidden);
 
