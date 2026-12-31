@@ -204,6 +204,7 @@ one room.
   `WorldCollectTarget` [writes what the page is told about a collection](activities/202612300646-collect-target.md).
   `WorldCollectPick` [decides what a collection takes](activities/202612312115-collect-pick.md): a copy, an object, water or soil.
   `WorldCollectPreview` [decides what the pointer marks](activities/202612312240-collect-marked.md): the object, a ring on the soil or nothing.
+  `WorldTreeFlowers` [decides which trees shed flowers](activities/202612312310-tree-flowers.md), in which colour and how often.
   `WorldCollected` [applies what the world already gave](activities/202612300717-collected-resources.md).
   `PlayerSession.ReadSpawn` and `PlaceBody` [put the player back at a place](activities/202612300720-player-spawn.md).
   `PlayerSession.PlaceCharacters` [stands the characters that block the player](activities/202612300723-character-places.md).

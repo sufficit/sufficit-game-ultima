@@ -7,6 +7,9 @@ internal sealed class WorldPlacedObjects
 
     internal IReadOnlyDictionary<string, WorldPlacedObject> All => _objects;
 
+    /// <summary>Goes through the objects without allocating, for the work of every frame.</summary>
+    public Dictionary<string, WorldPlacedObject>.Enumerator GetEnumerator() => _objects.GetEnumerator();
+
     private int _revision;
 
     /// <summary>Starts placing a map; the ones still being placed are no longer current.</summary>

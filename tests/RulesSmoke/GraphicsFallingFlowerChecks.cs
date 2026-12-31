@@ -7,7 +7,7 @@ internal static class GraphicsFallingFlowerChecks
     internal static void Run(Action<string, bool> check)
     {
         var scene = new Scene();
-        var flowers = new GraphicsFallingFlowers(scene, "test-flowers", Vector3.One, 4);
+        var flowers = new GraphicsFallingFlowers(scene, "test-flowers", Vector3.One, new(4));
         var copies = scene.Nodes.Single(node => node.Name == "test-flowers").Instances!;
         check("Flowers that never fell are not drawn", !copies.IsVisible(0));
         var built = SceneParts.Of(scene);
