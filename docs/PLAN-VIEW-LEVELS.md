@@ -106,6 +106,7 @@ one room.
   `WorldRootHollows.ClodHeight` [hangs the clod under an uprooted plant](activities/202612300743-root-clod.md)
   and `WorldCarryItem.Clod` [says which plants carry one and its size](activities/202612312214-root-clod-place.md).
   `WorldFootprints` [keeps the boot prints and fades them](activities/202612300450-footprints.md).
+  `WorldFootprints.Follows` [decides whose steps mark the ground and the shrubs](activities/202612312352-step-actors.md).
   `WorldFootprintPose` [lays each print on the ground](activities/202612300907-footprint-pose.md).
   `WorldGrassPress` [bends the grass under a shoe and lets it rise](activities/202612300825-grass-press.md).
   `WorldLabelPlate` [paints the labels above bodies and marks](activities/202612300827-label-plate.md).

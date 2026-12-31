@@ -22,5 +22,9 @@ internal static class WorldFootprintsChecks
 
         check("Steps are followed up to ten metres on each axis",
             WorldFootprints.Near(10, -10, 0, 0) && !WorldFootprints.Near(10.1, 0, 0, 0) && !WorldFootprints.Near(0, -10.1, 0, 0));
+        check("A hidden body leaves no steps, except the player's own",
+            WorldFootprints.Follows(true, false, 1, 1, 0, 0) && !WorldFootprints.Follows(false, false, 1, 1, 0, 0)
+            && WorldFootprints.Follows(false, true, 1, 1, 0, 0));
+        check("A shown body far away leaves no steps", !WorldFootprints.Follows(true, false, 11, 0, 0, 0));
     }
 }

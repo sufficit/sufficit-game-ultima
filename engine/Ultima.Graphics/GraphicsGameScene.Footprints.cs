@@ -1,3 +1,5 @@
+using Sufficit.Graphics;
+
 namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
@@ -9,6 +11,9 @@ internal sealed partial class GraphicsGameScene
 
     /// <summary>Boot prints on the ground, for the measurement probe.</summary>
     internal int PrintCount => _footprints?.Visible ?? 0;
+
+    private bool StepsFollowed(Node root) => WorldFootprints.Follows(root.Visible, ReferenceEquals(root, _player),
+        root.Translation.X, -root.Translation.Z, _sim.X, _sim.Z);
 
     private void AdvanceFootprints(double delta)
     {
@@ -25,8 +30,7 @@ internal sealed partial class GraphicsGameScene
         var seconds = WorldNowMs / 1000;
         foreach (var (root, rig) in _rigs)
         {
-            if (!root.Visible && !ReferenceEquals(root, _player)) continue;
-            if (!WorldFootprints.Near(root.Translation.X, -root.Translation.Z, _sim.X, _sim.Z)) continue;
+            if (!StepsFollowed(root)) continue;
             for (var side = 0; side < 2; side++)
             {
                 if (rig.Shoe(side) is not { } shoe) continue;

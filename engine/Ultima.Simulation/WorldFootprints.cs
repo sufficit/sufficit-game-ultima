@@ -30,6 +30,13 @@ internal sealed class WorldFootprints(int capacity, int levels)
     internal static bool Near(double x, double z, double playerX, double playerZ) =>
         !(Math.Abs(x - playerX) > Reach || Math.Abs(z - playerZ) > Reach);
 
+    /// <summary>
+    /// Whether a body's steps mark the ground, the grass and the shrubs: it is near the player and shown. The player's
+    /// own body always counts, because the first-person view hides it.
+    /// </summary>
+    internal static bool Follows(bool shown, bool own, double x, double z, double playerX, double playerZ) =>
+        (shown || own) && Near(x, z, playerX, playerZ);
+
     /// <summary>Adds a fresh print and returns the place it takes: a free one in turn, then the oldest.</summary>
     internal int Stamp(double opacity)
     {
