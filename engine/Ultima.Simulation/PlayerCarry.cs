@@ -95,6 +95,13 @@ internal sealed class PlayerCarry(double halfX, double halfZ, double height, dou
         return origin.Uprooted;
     }
 
+    /// <summary>Places the object between the two palms, in engine space, and stands the garden's copy there.</summary>
+    internal void Hold<TSet>(WorldCarryItem<TSet> item, Vector3 leftPalm, Vector3 rightPalm, double yaw) where TSet : WorldScatterSet
+    {
+        Hold(leftPalm, rightPalm, yaw);
+        item.Stand(X, Y, Z, Yaw);
+    }
+
     /// <summary>Places the object between the two palms, in engine space.</summary>
     internal void Hold(Vector3 leftPalm, Vector3 rightPalm, double yaw)
     {

@@ -73,5 +73,9 @@ internal static class WorldCarryOriginChecks
         check("An uprooted plant put down shares its place and the soil it left",
             shared.Id == plant.Id && (shared.X, shared.Y, shared.Z, shared.Yaw) == (4, 1, 5, .5) && shared.Hollow == hollows.All[plant.Id]);
         check("An object that left no soil shares only its place", WorldRelocation.Of(plant, 4, 1, 5, .5, new()).Hollow is null);
+
+        held.Hold(plant, new(-.12f, 1, .4f), new(.12f, 1, .4f), .5);
+        check("The garden's copy rides where the palms hold the object", Math.Abs(held.X) < 1e-5 && Math.Abs(held.Yaw - .5) < 1e-5 &&
+            Stands(plant, new((float)held.X, (float)held.Y, (float)-held.Z), Quaternion.CreateFromAxisAngle(Vector3.UnitY, -.5f)));
     }
 }

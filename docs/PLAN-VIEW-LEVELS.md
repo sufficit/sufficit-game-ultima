@@ -61,6 +61,7 @@ one room.
   `PlayerCarry.Return` [also replants a plant that lift uprooted](activities/202612311814-carry-return.md).
   `PlayerCarry.TakeWhenReady` [opens the soil where a lifted plant stood](activities/202612311832-carry-uproot.md).
   `WorldRelocation.Of` [records what the other players are told](activities/202612311851-carry-share.md) about a released object.
+  `PlayerCarry.Hold` and `PlayerDrag.Lead` [move the garden's copy with the hands](activities/202612311904-carry-follow.md).
   `WorldScatters` [records where a released object rests](activities/202612300155-carry-settle.md).
   `WorldSceneryModel` [loads and plants the standard scenery](activities/202612292357-scenery-loading.md).
   `WorldGeneratedScatter` [plants the generated pines and boulders](activities/202612300014-generated-scatter.md).

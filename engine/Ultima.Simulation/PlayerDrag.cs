@@ -53,6 +53,13 @@ internal sealed class PlayerDrag(double yaw, double halfX, double halfZ, double 
         Follow(place.X, place.Y, -place.Z);
     }
 
+    /// <summary>Stands the garden's copy where the last step pulled the object. False when that step left it in place.</summary>
+    internal bool Lead<TSet>(WorldCarryItem<TSet> item) where TSet : WorldScatterSet
+    {
+        if (Pulled) item.Stand(X, Y, Z, Yaw);
+        return Pulled;
+    }
+
     /// <summary>Lets the object rest where it is, in the whole millimetres the journal keeps, so every client agrees.</summary>
     internal void Settle() => (X, Y, Z) = (Math.Round(X, 3), Math.Round(Y, 3), Math.Round(Z, 3));
 

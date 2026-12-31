@@ -107,10 +107,8 @@ internal sealed partial class GraphicsGameScene
             RestPalms(rig, held);
             return;
         }
-        var (item, carry) = (held.Item, held.Carry);
-        carry.Hold(GraphicsPlayerPalms.Mirror(PalmOf(rig, 0)), GraphicsPlayerPalms.Mirror(PalmOf(rig, 1)), _sim.Yaw);
-        item.Stand(carry.X, carry.Y, carry.Z, carry.Yaw);
-        FollowRootBall(item);
+        held.Carry.Hold(held.Item, GraphicsPlayerPalms.Mirror(PalmOf(rig, 0)), GraphicsPlayerPalms.Mirror(PalmOf(rig, 1)), _sim.Yaw);
+        FollowRootBall(held.Item);
     }
 
     private void DropCarry()

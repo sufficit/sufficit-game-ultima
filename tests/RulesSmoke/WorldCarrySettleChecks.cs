@@ -31,13 +31,15 @@ internal static class WorldCarrySettleChecks
         var frame = new double[18];
         (frame[0], frame[2], frame[4], frame[5], frame[6]) = (.1, .3, .1004, .2, .3);
         drag.Take(new PlayerSimulation(), frame);
-        pushed.Stand(drag.X, drag.Y, drag.Z, drag.Yaw);
+        check("The garden's copy follows the step that pulled the object",
+            drag.Lead(pushed) && Stands(pushed, new((float)drag.X, (float)drag.Y, (float)-drag.Z), drag.Yaw) && pushed.Set.IsMoved(0));
         check("A dragged object is shared and remembered in whole millimetres",
             scatters.Release(pushed, drag) && Math.Abs(drag.X - 1.1) < 1e-9 && Stands(pushed, new(1.1f, .3f, -3.2f), .3) &&
             scatters.Relocations[pushed.Id].Translation == pushed.Set.Translation(0));
 
         var still = Item("still:");
         PlayerDrag Grip() => new(0, .2, .2, .5, 0, new double[10]);
+        check("A step that pulls nothing leaves the copy planted", !Grip().Lead(still) && Stands(still, home, 0) && !still.Set.IsMoved(0));
         check("An object released without moving stays planted and is not shared",
             !scatters.Release(still, Grip()) && Stands(still, home, 0) && !still.Set.IsMoved(0) && !scatters.Relocations.ContainsKey(still.Id));
 

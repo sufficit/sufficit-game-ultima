@@ -38,9 +38,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         if (drag.Slid) SlidePalms(held, drag.Palms);
-        if (!drag.Pulled) return;
-        item.Stand(drag.X, drag.Y, drag.Z, drag.Yaw);
-        FollowRootBall(item);
+        if (drag.Lead(item)) FollowRootBall(item);
     }
 
     // A click on the held object moves the grip towards that point.
