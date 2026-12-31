@@ -18,6 +18,10 @@ internal sealed partial class PlayerSession
         : !CanHandleCarry ? PlayerCarryAction.NoFooting
         : Carry.Active ? PlayerCarryAction.PutDown : PlayerCarryAction.Grab;
 
+    /// <summary>What a click does now: only free hands take an object, and only a free player moves the grip of a drag.</summary>
+    internal PlayerCarryClick CarryClick(PlayerSimulation body) => Drag.Active && !body.Frozen ? PlayerCarryClick.Aim
+        : Drag.Active || Carry.Active ? PlayerCarryClick.Nothing : PlayerCarryClick.Grab;
+
     internal double CarryCapacity =>
         WorldCarry.Capacity(Body.Mass, (Body.UpperArmScale + Body.ForearmScale) * .5, Posture.JumpVigor);
 

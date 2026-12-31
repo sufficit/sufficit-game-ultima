@@ -19,9 +19,12 @@ internal static class PlayerCarryActionChecks
 
         PlayerGrab Take(double mass) => player.Grab(Item(mass), new(0, .3f, -.5f), 0, 0, 0);
 
+        var body = new PlayerSimulation();
+        check("A click with free hands takes an object", player.CarryClick(body) == PlayerCarryClick.Grab);
         check("Free hands take an object", player.CarryAction == PlayerCarryAction.Grab);
         check("Lifted, the same button puts it down",
             Take(2) == PlayerGrab.Lifted && player.CarryAction == PlayerCarryAction.PutDown);
+        check("A click does nothing while an object is lifted", player.CarryClick(body) == PlayerCarryClick.Nothing);
         player.Posture.Toggle(PlayerPosture.Kind.Lying);
         check("A lifted object is not put down without footing", player.CarryAction == PlayerCarryAction.NoFooting);
 
@@ -29,6 +32,9 @@ internal static class PlayerCarryActionChecks
         player.ResetPosture(1);
         check("Dragged, the same button lets it go",
             Take(player.CarryCapacity * 2) == PlayerGrab.Dragged && player.CarryAction == PlayerCarryAction.Release);
+        check("A click moves the grip of a dragged object", player.CarryClick(body) == PlayerCarryClick.Aim);
+        body.Frozen = true;
+        check("A frozen player keeps the grip where it is", player.CarryClick(body) == PlayerCarryClick.Nothing);
         player.Posture.Toggle(PlayerPosture.Kind.Lying);
         check("A dragged object is let go in any posture", player.CarryAction == PlayerCarryAction.Release);
         player.EndCarry();

@@ -53,6 +53,7 @@ one room.
   and `Blocks` [which objects can stand in it](activities/202612311645-carry-sight-blockers.md).
   `PlayerSession.CarryAction` [decides what the carry button does](activities/202612300220-carry-action.md)
   and `CarryReady` [when it works](activities/202612300726-carry-ready.md).
+  `CarryClick` [decides what a click does for the hands](activities/202612311702-carry-click.md).
   `WorldCarryOrigin` [returns an interrupted object to its place](activities/202612300127-carry-origin.md).
   `WorldScatters` [records where a released object rests](activities/202612300155-carry-settle.md).
   `WorldSceneryModel` [loads and plants the standard scenery](activities/202612292357-scenery-loading.md).

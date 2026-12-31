@@ -25,12 +25,9 @@ internal sealed partial class GraphicsGameScene
     // A click outside the build tools lifts the object under the pointer.
     private void PointCarry(Ray ray)
     {
-        if (_held is { Drag: not null } dragged && !_sim.Frozen)
-        {
-            AimDrag(dragged, ray);
-            return;
-        }
-        if (_held is not null) return;
+        var click = _playerSession.CarryClick(_sim);
+        if (click == PlayerCarryClick.Aim && _held is { } dragged) AimDrag(dragged, ray);
+        if (click != PlayerCarryClick.Grab) return;
         var target = PickGarden(ray);
         if (target is { } hit && hit.Instance >= 0 && ScatterOf(hit.Node) is { } set && WorldCarryChoice.Carriable(set)) ToggleCarry(hit);
     }
