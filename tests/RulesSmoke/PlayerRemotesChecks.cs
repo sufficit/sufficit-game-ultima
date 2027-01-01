@@ -32,6 +32,10 @@ internal static class PlayerRemotesChecks
         check("The first pose places the player there, with yaw 0 when it has no direction",
             frame.Length == PlayerRemoteAvatars.Stride && frame[0] == 1 &&
             Math.Abs(frame[1] - 20) < 1e-6 && Math.Abs(frame[3] - 20) < 1e-6 && frame[4] == 0);
+        PlayerRemoteRow standing = new(frame, 0);
+        var highest = ground.Surface.Height(standing.X, standing.Z) + PlayerSimulation.StandGap;
+        check("Another player's body stands no higher than the ground allows, lower only for the feet to reach it",
+            standing.Y <= highest + 1e-6 && standing.Y > highest - .5);
         session.MoveRemote(new("pose", "b", null, double.NaN, 5, 1));
         session.MoveRemote(new("pose", "nobody", null, 5, 5, 1));
         frame = session.RemoteAvatars.Tick(1 / 60d, 0, 0);
@@ -45,7 +49,7 @@ internal static class PlayerRemotesChecks
         two[PlayerRemoteAvatars.Stride + 5] = PlayerRemoteAvatars.PoseReady | PlayerRemoteAvatars.NearPlayer;
         check("Each avatar of a frame is read by name from its own row",
             PlayerRemoteRow.Count(two) == 2 && PlayerRemoteRow.Count([]) == 0 && resting.Serial == 0 && !resting.PoseReady &&
-            !waiting && posed.PoseReady && posed.Serial == 1 && posed.X == 2 && posed.Z == 4 && posed.Yaw == 5 &&
+            !waiting && posed.PoseReady && posed.Serial == 1 && posed.X == 2 && posed.Y == 3 && posed.Z == 4 && posed.Yaw == 5 &&
             posed.TorsoX == 7 && posed.TorsoZ == 8 && posed.HeadX == 9 && posed.Blink == 10 && posed.LeftArm == 11 && posed.RightArm == 12 &&
             posed.Legs.SequenceEqual([13d, 14, 15, 16, 17, 18]));
 

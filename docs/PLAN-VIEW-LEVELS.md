@@ -196,6 +196,7 @@ one room.
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)
   and [how the scarf's loose end hangs](activities/202612300815-scarf-end.md).
   `PlayerRemoteRow` [names what each remote avatar's frame carries](activities/202612300819-remote-rows.md).
+  Its `Y` [puts each body where its feet reach the ground](activities/202701010050-remote-height.md).
   `PlayerSession.AvatarPositions` [tells the lanterns where everyone stands](activities/202612300935-avatar-positions.md).
   `WorldCoverRing` [says which tiles of far grass show](activities/202612300940-far-grass-shown.md).
   `WorldCastStyle` [reads the look of each scene character](activities/202612300821-cast-style.md).

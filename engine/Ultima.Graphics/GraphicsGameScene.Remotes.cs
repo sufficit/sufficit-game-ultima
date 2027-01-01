@@ -61,7 +61,7 @@ internal sealed partial class GraphicsGameScene
             var row = new PlayerRemoteRow(frame, i);
             if (!_remoteNodes.TryGetValue(row.Serial, out var node)) continue;
             double x = row.X, z = row.Z, yaw = row.Yaw;
-            node.Translation = ToGraphics(x, GroundHeight(x, z) + StandGap, z);
+            node.Translation = ToGraphics(x, row.Y, z);
             node.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-yaw);
             if (!row.PoseReady || !_rigs.TryGetValue(node, out var rig)) continue;
             rig.Legs(row.Legs);

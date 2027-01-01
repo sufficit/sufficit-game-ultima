@@ -10,6 +10,10 @@ internal readonly ref struct PlayerRemoteRow(ReadOnlySpan<double> frame, int ind
 
     internal int Serial => (int)_row[0];
     internal double X => _row[1];
+
+    /// <summary>The body's height, lowered on a slope or in a stride until both feet reach the ground.</summary>
+    internal double Y => _row[2];
+
     internal double Z => _row[3];
     internal double Yaw => _row[4];
 
