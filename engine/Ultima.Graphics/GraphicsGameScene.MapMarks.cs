@@ -11,8 +11,7 @@ internal sealed partial class GraphicsGameScene
     // ring with the owner and the progress over each running job. Neither blocks the player nor takes a click.
     private readonly Dictionary<(long X, long Z), Node> _mapTiles = [];
     private readonly Dictionary<string, GraphicsMapJob> _mapJobs = new(StringComparer.Ordinal);
-    private readonly WorldMarkList<(long X, long Z), WorldMapTile> _mapTileList = new(tile => (tile.X, tile.Z));
-    private readonly WorldMarkList<string, WorldMapJob> _mapJobList = new(job => job.Id);
+    private readonly WorldMapMarks _mapMarks = new();
     private readonly Dictionary<string, Material> _mapTileMaterials = new(StringComparer.Ordinal);
     private Material? _mapJobGlow;
 
@@ -22,7 +21,7 @@ internal sealed partial class GraphicsGameScene
     // The whole list each time; cells that left it lose their disc.
     private void SetMapTiles(string json)
     {
-        var (changed, gone) = _mapTileList.Update(WorldMapTile.ReadAll(json).Where(tile => WorldMapTile.Color(tile.Type) is not null));
+        var (changed, gone) = _mapMarks.UpdateTiles(json);
         foreach (var (cx, cz, type) in changed)
         {
             if (WorldMapTile.Color(type) is not { } color) continue;
@@ -46,19 +45,18 @@ internal sealed partial class GraphicsGameScene
         }
     }
 
-    // The whole list each time; a label is redrawn only when its text changes.
+    // The whole list each time; the engine says which labels to draw again (WorldMapMarks).
     private void SetMapJobs(string json)
     {
-        var (changed, gone) = _mapJobList.Update(WorldMapJob.ReadAll(json));
-        foreach (var (id, cx, cz, owner, percent) in changed)
+        var (changed, gone) = _mapMarks.UpdateJobs(json);
+        foreach (var (id, cx, cz, text, rewritten) in changed)
         {
-            var text = WorldMapJob.Line(WorldLabelFont.Plain(owner, WorldMapJob.OwnerLimit).Trim(), percent);
             if (_mapJobs.TryGetValue(id, out var job))
             {
-                if (job.Text != text)
+                if (rewritten)
                 {
                     Scene.Nodes.Remove(job.Label);
-                    job = job with { Label = Scene.Add(Label(text, tall: WorldMapJob.LineTall, stateTone: WorldMapJob.LineTone)), Text = text };
+                    job = job with { Label = Scene.Add(Label(text, tall: WorldMapJob.LineTall, stateTone: WorldMapJob.LineTone)) };
                 }
                 _mapJobs[id] = job = job with { X = cx, Z = cz };
             }
@@ -66,7 +64,7 @@ internal sealed partial class GraphicsGameScene
             {
                 _mapJobGlow ??= new Material { Name = "map-job", BaseColorFactor = new(0, 0, 0, 1), EmissiveFactor = WorldMapJob.RingGlow, MetallicFactor = 0, RoughnessFactor = 1 };
                 var ring = Scene.Add(new Node("map-job") { Mesh = MeshBuilder.ToMesh("map-job", GraphicsShapes.Torus(WorldMapJob.RingDiameter, WorldMapJob.RingThickness, 24, _mapJobGlow)) });
-                _mapJobs[id] = job = new(cx, cz, ring, Scene.Add(Label(text, tall: WorldMapJob.LineTall, stateTone: WorldMapJob.LineTone)), text);
+                _mapJobs[id] = job = new(cx, cz, ring, Scene.Add(Label(text, tall: WorldMapJob.LineTall, stateTone: WorldMapJob.LineTone)));
             }
             PlaceMapJob(job);
         }
@@ -105,7 +103,7 @@ internal sealed partial class GraphicsGameScene
 
     private Vector3 MapPoint(long cx, long cz, double lift)
     {
-        var (x, z) = TerrainMapGrid.CellCenter(cx, cz);
-        return ToGraphics(x, GroundHeight(x, z) + lift, z);
+        var (x, y, z) = WorldMapMarks.Place(cx, cz, lift, GroundHeight);
+        return ToGraphics(x, y, z);
     }
 }

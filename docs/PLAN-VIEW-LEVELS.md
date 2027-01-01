@@ -91,6 +91,7 @@ one room.
   `WorldMapTile` and `WorldMapJob` [read the map's finished cells and running jobs](activities/202612300358-map-marks.md),
   and `WorldMarkList` [says which changed or left](activities/202612300702-mark-changes.md).
   They also say [how high each mark is](activities/202612300805-mark-height.md) above the ground.
+  `WorldMapMarks` [places them and says which lines to write again](activities/202701010020-map-places.md).
   `WorldPalmContact` [says how arms and back rest on a load](activities/202612300705-arm-rest.md).
   `PlayerDrag.PalmQuery` [says where the palms ask to rest on it](activities/202612311612-drag-palm-points.md).
   `WorldRoomSolids` [holds what stops the player and the camera](activities/202612300405-room-solids.md) in a room.

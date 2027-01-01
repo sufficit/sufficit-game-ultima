@@ -26,6 +26,7 @@ internal static class WorldCarryChecks
         PlayerCharacterPlacesChecks.Run(check);
         WorldMapMarksChecks.Run(check);
         WorldMarkListChecks.Run(check);
+        WorldMapPlacesChecks.Run(check);
         WorldArmRestChecks.Run(check);
         WorldRoomSolidsChecks.Run(check);
         WorldRoomShelterChecks.Run(check);
