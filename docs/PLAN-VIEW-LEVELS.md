@@ -169,6 +169,7 @@ one room.
   `WorldJointTurn` [turns a leg or arm joint to its goal](activities/202612301126-joint-turn.md).
   `WorldCameraReach` [says how far the camera may sit](activities/202612301132-camera-reach.md).
   `WorldRoomFinish` [says how a room's surfaces look](activities/202612301141-room-finish.md).
+  `WorldRoomSurfaces` [joins a room's boxes and marks the chosen station](activities/202701010353-room-surfaces.md).
   `WorldWaterLook` [says how painted water looks](activities/202612301145-water-look.md).
   `WorldWaterShape` [holds the shape of painted water](activities/202612301248-water-shape.md).
   `WorldFootprintLook` [says how boot prints look](activities/202612301250-footprint-look.md).

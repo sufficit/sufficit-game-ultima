@@ -11,8 +11,8 @@ internal sealed partial class GraphicsGameScene
 {
     private WorldRoomSolids _interiorSolids = new();
     private WorldRoomShelter _interiorShelter = new();
-    private readonly List<(string Station, Material Material, Vector4 Color)> _stationMaterials = [];
-    private string _interiorStation = "";
+    private WorldRoomSurfaces _interiorSurfaces = new([], false);
+    private readonly List<(WorldRoomSurfaces.Surface Surface, Material Material)> _stationMaterials = [];
 
     internal async Task BuildInteriorAsync(SceneSettings interior)
     {
@@ -29,25 +29,29 @@ internal sealed partial class GraphicsGameScene
         double[] bounds = walk is null ? [] : [walk.MinX, walk.MaxX, walk.MinZ, walk.MaxZ];
         _playerSession.ConfigureAuthoredScene(_world.Cast, bounds, solids.Bounds, interior.Camera.Radius, solids.Visible);
 
+        // The engine joins the boxes into surfaces and marks the chosen station; this only draws them.
+        var surfaces = new WorldRoomSurfaces(Array.ConvertAll(interior.Stations, station => station.Id), walk is not null);
+        foreach (var box in interior.Boxes)
+            surfaces.Add(new(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth), box.Color, box.Material, box.Station);
+        _interiorSurfaces = surfaces;
+
         var textures = await InteriorTexturesAsync(interior);
-        foreach (var group in interior.Boxes.GroupBy(box => (box.Color, box.Material, Station: walk is null ? box.Station : null)))
+        foreach (var surface in surfaces.All)
         {
-            var (color, finish, station) = group.Key;
-            var rgb = WorldColour.Read(color);
-            var look = WorldRoomFinish.Of(finish);
+            var look = surface.Look;
             var material = new Material
             {
-                Name = $"interior:{color}:{finish}",
-                BaseColorFactor = new Vector4(rgb, look.Opacity),
+                Name = surface.Name,
+                BaseColorFactor = surfaces.Colour(surface),
                 MetallicFactor = 0,
                 RoughnessFactor = look.Roughness,
                 AlphaMode = look.SeeThrough ? AlphaMode.Blend : AlphaMode.Opaque,
                 DoubleSided = look.SeeThrough,
-                EmissiveFactor = rgb * look.Glow
+                EmissiveFactor = surface.Glow
             };
-            if (finish is not null && textures.TryGetValue(finish, out var texture)) material.BaseColorTexture = texture;
-            if (station is not null) _stationMaterials.Add((station, material, material.BaseColorFactor));
-            var boxes = group.ToArray();
+            if (surface.Finish is not null && textures.TryGetValue(surface.Finish, out var texture)) material.BaseColorTexture = texture;
+            if (surface.Station is not null) _stationMaterials.Add((surface, material));
+            var boxes = surface.Boxes.ToArray();
             Scene.Add(new Node(material.Name)
             {
                 Mesh = MeshBuilder.ToMesh(material.Name, MeshBuilder.Box(Vector3.One, material)),
@@ -70,7 +74,6 @@ internal sealed partial class GraphicsGameScene
             label.Translation = ToGraphics(sign.X, sign.Y - sign.Height / 2, sign.Z);
             Scene.Add(label);
         }
-        SelectInteriorStation(interior.Stations.FirstOrDefault()?.Id ?? "");
     }
 
     private async Task<Dictionary<string, TextureReference>> InteriorTexturesAsync(SceneSettings interior)
@@ -102,10 +105,8 @@ internal sealed partial class GraphicsGameScene
 
     private void SelectInteriorStation(string station)
     {
-        if (_interior?.Stations.Any(candidate => candidate.Id == station) != true) return;
-        _interiorStation = station;
-        foreach (var (id, material, color) in _stationMaterials)
-            material.BaseColorFactor = id == station ? new Vector4(WorldColour.Read("#397B78"), color.W) : color;
+        if (!_interiorSurfaces.Choose(station)) return;
+        foreach (var (surface, material) in _stationMaterials) material.BaseColorFactor = _interiorSurfaces.Colour(surface);
     }
 
     private void ApplyInteriorLighting(SceneLighting lighting, string background)

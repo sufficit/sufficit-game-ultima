@@ -84,7 +84,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"castLinks\":").Append(_castLinks.Count);
         json.Append(",\"castLinkTitles\":").Append(_castLinks.Values.Count(link => link.Caption?.Visible == true));
         json.Append(",\"interiorBoxes\":").Append(_interior?.Boxes.Length ?? 0);
-        json.Append(",\"station\":\"").Append(_interiorStation).Append('"');
+        json.Append(",\"station\":\"").Append(_interiorSurfaces.Station).Append('"');
         json.Append(",\"buildMode\":\"").Append(BuildMode).Append('"');
         json.Append(",\"tunnelGuide\":").Append(_tunnelGuide.Count);
         json.Append(",\"view\":").Append(View);
