@@ -6,7 +6,7 @@ namespace Ultima.Terrain;
 /// The surfaces of an authored room: boxes of one colour and finish are one surface, and the boxes of a station stand
 /// apart so the chosen station can be marked. A view draws each surface in the colour given here.
 /// </summary>
-internal sealed class WorldRoomSurfaces
+internal sealed partial class WorldRoomSurfaces
 {
     /// <summary>The colour that marks the chosen station.</summary>
     internal static readonly Vector3 Chosen = WorldColour.Read("#397B78");
@@ -53,18 +53,4 @@ internal sealed class WorldRoomSurfaces
 
     /// <summary>The centre and the size of a box, in metres.</summary>
     internal readonly record struct Box(double X, double Y, double Z, double Width, double Height, double Depth);
-
-    /// <summary>Boxes that look alike.</summary>
-    internal sealed class Surface(string colour, string? finish, string? station)
-    {
-        internal string Name { get; } = $"interior:{colour}:{finish}";
-        internal string? Finish { get; } = finish;
-        internal string? Station { get; } = station;
-        internal WorldRoomFinish Look { get; } = WorldRoomFinish.Of(finish);
-        internal Vector3 Own { get; } = WorldColour.Read(colour);
-        internal List<Box> Boxes { get; } = [];
-
-        /// <summary>The light the surface gives off, in its own colour.</summary>
-        internal Vector3 Glow => Own * Look.Glow;
-    }
 }
