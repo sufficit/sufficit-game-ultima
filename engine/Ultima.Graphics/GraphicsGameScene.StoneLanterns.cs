@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Sufficit.Graphics;
 
 namespace Ultima.Terrain.Graphics;
@@ -6,17 +5,6 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // The stone lantern is a catalog model with a glowing flame; this adds the light that flame gives.
-    private const string StoneLanternAsset = "prop.stone-lantern";
-
-    private void LightStoneLantern(Node node, JsonElement p)
-    {
-        var light = node.AddChild(new Node("lantern-light")
-        {
-            Translation = new(0, WorldLantern.StoneFlameHeight, 0),
-            Light = new Light { Name = "garden-light", Kind = LightKind.Point, Color = WorldLantern.StoneColour, Intensity = 0, Range = (float)WorldLampReceivers.Range },
-        });
-        var lit = node.AddChild(new Node("lantern-lit"));
-        var unlit = node.AddChild(new Node("lantern-unlit"));
-        _lanterns.Add(new Lantern(WorldLantern.Stone(Number(p, "x"), Number(p, "z")), lit, unlit, light));
-    }
+    private void LightStoneLantern(Node node, WorldLantern lantern) =>
+        AddLanternLight(node, lantern, node.AddChild(new Node("lantern-lit")), node.AddChild(new Node("lantern-unlit")));
 }

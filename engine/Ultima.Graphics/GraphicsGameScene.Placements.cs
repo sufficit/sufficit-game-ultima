@@ -47,7 +47,7 @@ internal sealed partial class GraphicsGameScene
     // The engine loads the models and stands each object (WorldPlacementLoading); this only draws them.
     private async Task DrawPlacementsAsync(string json)
     {
-        var stoneLanterns = new List<(Node Node, JsonElement Placement)>();
+        var stoneLanterns = new List<(Node Node, WorldLantern Lantern)>();
         var current = await WorldPlacementLoading.RunAsync(json, _library, _garden, _sim.X, _sim.Z, GroundHeight, replaced =>
         {
             if (replaced)
@@ -58,17 +58,18 @@ internal sealed partial class GraphicsGameScene
             _lanterns.Clear();
         }, model =>
         {
-            var node = model is { Source: { } source, Canon: { } canon } ? DrawModel(source, canon, model.Tint) : DrawLantern(model.Request.Placement);
+            var lantern = WorldLantern.Of(model.Request.Asset, model.Request.Placement);
+            var node = model is { Source: { } source, Canon: { } canon } ? DrawModel(source, canon, model.Tint) : DrawLantern(lantern!);
             node.Name = "place-" + model.Request.Uid;
             node.Translation = model.Placed.Translation;
             node.Rotation = model.Placed.Rotation;
             node.Scale = model.Placed.Scale;
             node.Visible = model.Placed.Shown;
             _placements[model.Request.Uid] = Scene.Add(node);
-            if (model.Request.Asset == StoneLanternAsset) stoneLanterns.Add((node, model.Request.Placement));
+            if (model.Source is not null && lantern is not null) stoneLanterns.Add((node, lantern));
         });
         if (!current) return;
-        foreach (var (node, placement) in stoneLanterns) LightStoneLantern(node, placement);
+        foreach (var (node, lantern) in stoneLanterns) LightStoneLantern(node, lantern);
         // The ground may have been reshaped while the assets loaded.
         GroundPlacements();
         HideCollectedPlacements();

@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Text.Json;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 using Sufficit.Graphics.Geometry;
@@ -40,13 +39,9 @@ internal sealed partial class GraphicsGameScene
     internal int LitLanterns => _lanterns.Count(lantern => lantern.Light.Light!.Intensity > 0);
 
     // Draws a lantern with the engine's measurements; the engine stands it and holds its shape.
-    private Node DrawLantern(JsonElement p)
+    private Node DrawLantern(WorldLantern lantern)
     {
-        Span<double> settings = stackalloc double[WorldLanterns.SettingsSize];
-        WorldLanterns.Settings(p, settings);
-        var pole = (float)settings[0];
-        var rgb = (int)settings[1];
-        var color = WorldLanternLook.Light(rgb);
+        var (pole, color) = (lantern.Pole, lantern.Colour);
         var node = new Node("place");
         node.AddChild(Part("lantern-base", GraphicsShapes.Cylinder(WorldLanternShape.BaseHeight, WorldLanternShape.BaseRadius,
             WorldLanternShape.BaseRadius, WorldLanternShape.Sides, _lanternMetal), WorldLanternShape.BaseCenter));
@@ -56,20 +51,26 @@ internal sealed partial class GraphicsGameScene
             WorldLanternShape.RoofTopRadius, WorldLanternShape.RoofSides, _lanternMetal), WorldLanternShape.RoofCenter(pole)));
         var litGlass = new Material
         {
-            Name = "lantern-glass-" + rgb, BaseColorFactor = new(color, 1), EmissiveFactor = color,
+            Name = "lantern-glass-" + lantern.Rgb, BaseColorFactor = new(color, 1), EmissiveFactor = color,
             EmissiveStrength = WorldLanternLook.GlowStrength, MetallicFactor = 0, RoughnessFactor = WorldLanternLook.LitRoughness,
         };
         var glass = new Vector3(WorldLanternShape.GlassWidth, WorldLanternShape.GlassHeight, WorldLanternShape.GlassWidth);
         var glassCenter = WorldLanternShape.GlassCenter(pole);
         var lit = node.AddChild(Part("lantern-glass-lit", MeshBuilder.Box(glass, litGlass), glassCenter));
         var unlit = node.AddChild(Part("lantern-glass-unlit", MeshBuilder.Box(glass, _unlitGlass), glassCenter));
+        AddLanternLight(node, lantern, lit, unlit);
+        return node;
+    }
+
+    // The light hangs where the engine says, in its colour; it stays off until the first frame.
+    private void AddLanternLight(Node node, WorldLantern lantern, Node lit, Node unlit)
+    {
         var light = node.AddChild(new Node("lantern-light")
         {
-            Translation = new(0, glassCenter, 0),
-            Light = new Light { Name = "garden-light", Kind = LightKind.Point, Color = color, Intensity = 0, Range = (float)WorldLampReceivers.Range },
+            Translation = new(0, lantern.LightHeight, 0),
+            Light = new Light { Name = "garden-light", Kind = LightKind.Point, Color = lantern.Colour, Intensity = 0, Range = (float)WorldLampReceivers.Range },
         });
-        _lanterns.Add(new Lantern(new WorldLantern(settings, Number(p, "x"), Number(p, "z")), lit, unlit, light));
-        return node;
+        _lanterns.Add(new Lantern(lantern, lit, unlit, light));
     }
 
     private static Node Part(string name, MeshPrimitive primitive, float height)

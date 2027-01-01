@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Ultima.Terrain;
 
 // A lantern decides its light with no scene or graphics card.
@@ -32,6 +33,26 @@ internal static class WorldLanternLightChecks
         stone.Advance(true, 10, .3f, 0, far);
         check("The stone lantern always burns", stone.Shines && stone.Candela > 0);
         check("The stone lantern's light is warm", WorldLantern.StoneColour is { X: 1, Y: .72f, Z: .4f });
+        Placed(check);
+    }
+
+    // What the server's map says, read with no model loaded.
+    private static void Placed(Action<string, bool> check)
+    {
+        using var json = JsonDocument.Parse("""{"x":10,"z":20,"parameters":{"poleHeight":2,"lightRgb":65280,"activationDistance":2}}""");
+        var placement = json.RootElement;
+        var garden = WorldLantern.Of("prop.lantern", placement)!;
+        check("A placed lantern keeps its post and colour",
+            garden is { Pole: 2, Rgb: 65280, Colour: { X: 0, Y: 1, Z: 0 } });
+        check("A placed lantern's light hangs inside its glass", garden.LightHeight == WorldLanternShape.GlassCenter(2));
+        garden.Advance(true, 10, .3f, 0, [11, 20]);
+        var near = garden.Shines;
+        garden.Advance(true, 10, .3f, 0, [30, 20]);
+        check("A placed lantern's sensor watches its own place", near && !garden.Shines);
+        var stone = WorldLantern.Of("prop.stone-lantern", placement)!;
+        check("A placed stone lantern keeps its own flame, whatever the settings say",
+            stone.Colour == WorldLantern.StoneColour && stone.LightHeight == WorldLantern.StoneFlameHeight);
+        check("Other placed objects give no light", WorldLantern.Of("prop.bench", placement) is null);
     }
 
     // A lantern at (10, 20) with the model's default output, 1.05.
