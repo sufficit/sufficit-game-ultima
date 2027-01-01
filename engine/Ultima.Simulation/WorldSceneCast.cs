@@ -23,6 +23,16 @@ internal sealed partial class WorldSceneCast
         // Existing members keep their position when a new snapshot reassigns their seats.
     }
 
+    /// <summary>The home of each character in roster order, and the meeting seats, two per place.</summary>
+    internal void Configure(WorldCastSeat[] homes, WorldCastSeat[] meetings) => Configure(Flat(homes), Flat(meetings));
+
+    private static double[] Flat(WorldCastSeat[] seats)
+    {
+        var flat = new double[seats.Length * 3];
+        for (var i = 0; i < seats.Length; i++) (flat[i * 3], flat[i * 3 + 1], flat[i * 3 + 2]) = (seats[i].X, seats[i].Z, seats[i].Yaw);
+        return flat;
+    }
+
     internal int Count => _members.Count;
 
     /// <summary>Where a character is headed: x, z and the way it faces there.</summary>

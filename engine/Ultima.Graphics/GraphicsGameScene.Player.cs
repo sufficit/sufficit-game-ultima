@@ -7,7 +7,6 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private const double StandGap = PlayerSimulation.StandGap;
     // The player's state belongs to the engine; the scene reads it to draw.
     private readonly PlayerSimulation _sim = new();
     private Node? _player;

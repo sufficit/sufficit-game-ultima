@@ -32,5 +32,17 @@ internal static class WorldCastPlacesChecks
         check("Only a character with nobody shows its state in the body",
             WorldCastPlaces.Alone(roster[0], 0, host) && !WorldCastPlaces.Alone(roster[1], 1, host) &&
             !WorldCastPlaces.Alone(roster[2], 2, host) && !WorldCastPlaces.Alone(roster[3], 3, host));
+        WorldGround ground = new();
+        check("The line of a task stands on the ground at its desk, and a visitor without one has none",
+            places.TaskPlace(roster[0], 0, host, ground) == (1, ground.Surface.Height(1, 1) + PlayerSimulation.StandGap, 1) &&
+            places.TaskPlace(roster[2], 2, host, ground) is null);
+        WorldSceneCast cast = new();
+        cast.Configure([first, second with { Yaw = .5 }, sofa], places.Meetings);
+        cast.Plan([1, 2, 3], []);
+        check("Each character heads for its home and faces as it says",
+            cast.Destination(1) == (1, 1, 0) && cast.Destination(2) == (3, 1, .5) && cast.Destination(3) == (8, 8, 1));
+        cast.Plan([1, 2, 3], [0, 1]);
+        check("An exchange takes both sides of a meeting place",
+            cast.Destination(1) == (6, 6, 1) && cast.Destination(2) == (7, 6, -1));
     }
 }

@@ -81,7 +81,8 @@ one room.
   `PlayerSession.BodyStep` [gathers what the body follows in a frame](activities/202612300916-body-step.md).
   `PlayerSession.Freeze` [holds the player still during a conversation](activities/202612300920-player-freeze.md).
   `PlayerSession.Collect` [decides what a collection click does](activities/202612300255-player-collect.md).
-  `WorldCastPlaces` [chooses where each character of a scene stands](activities/202612300304-cast-places.md).
+  `WorldCastPlaces` [chooses where each character of a scene stands](activities/202612300304-cast-places.md)
+  and [where the line of a task stands](activities/202701010212-scene-homes.md).
   `PlayerSession.JoinRemote` [lists the other players](activities/202612300326-remote-players.md) and tells where they wait.
   `WorldCastPose` [decides who sits or shows a state](activities/202612300334-cast-pose.md) in a scene.
   It also [says how a seated body bends its legs and arms](activities/202701010121-seated-pose.md).

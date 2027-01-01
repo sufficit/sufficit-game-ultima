@@ -29,7 +29,6 @@ internal sealed partial class GraphicsGameScene
         var host = places.Host(entries);
         var seats = places.Homes(entries, host);
         var serials = new int[entries.Length];
-        var homes = new double[entries.Length * 3];
         for (var i = 0; i < entries.Length; i++)
         {
             var (id, name, _, entry) = roster.Characters[i];
@@ -38,22 +37,19 @@ internal sealed partial class GraphicsGameScene
             var (serial, node) = _remotes[key];
             serials[i] = serial;
             if (!_castMembers.TryGetValue(serial, out var member)) _castMembers.Add(serial, member = new CastMember());
-            var seat = member.Pose.Settle(seats[i], WorldCastPlaces.Alone(entries[i], i, host) ? entries[i].State : null);
-            (homes[i * 3], homes[i * 3 + 1], homes[i * 3 + 2]) = (seat.X, seat.Z, seat.Yaw);
+            seats[i] = member.Pose.Settle(seats[i], WorldCastPlaces.Alone(entries[i], i, host) ? entries[i].State : null);
             member.Style = WorldCastStyle.Read(entry, RemoteName(key));
             UpdateCastLabel(node, member, name, entry);
             // Without a task, or for a visitor with no desk, the line follows the body instead.
-            member.Desk = member.Task.Length > 0 && places.Desk(entries[i], i, host) is { } desk
-                ? ToGraphics(desk.X, GroundHeight(desk.X, desk.Z) + StandGap, desk.Z) : null;
+            member.Desk = member.Task.Length > 0 && places.TaskPlace(entries[i], i, host, _world.Ground) is { } desk
+                ? ToGraphics(desk.X, desk.Y, desk.Z) : null;
         }
 
         if (entries.Length > 0) _castSkinAsset ??= LoadCastSkinAsync();
         var links = new Dictionary<(int From, int To), string>();
         foreach (var (a, b, title) in roster.Exchanges) links[(serials[a], serials[b])] = title;
         SyncCastLinks(links);
-        var meetings = (layout.Meetings ?? []).SelectMany(place =>
-            new[] { place.A.X, place.A.Z, place.A.Yaw, place.B.X, place.B.Z, place.B.Yaw }).ToArray();
-        _world.Cast.Configure(homes, meetings);
+        _world.Cast.Configure(seats, places.Meetings);
         _world.Cast.Plan(serials, roster.Pairs(), host);
     }
 

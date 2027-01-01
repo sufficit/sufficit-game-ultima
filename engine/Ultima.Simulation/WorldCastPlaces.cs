@@ -8,6 +8,9 @@ internal sealed class WorldCastPlaces(WorldCastSeat[] seats, WorldCastSeat[] mee
 {
     private const double VisitorGap = .8, CounterGap = 1.65, Overflow = .9;
 
+    /// <summary>The meeting seats, two per place.</summary>
+    internal WorldCastSeat[] Meetings => meetings;
+
     /// <summary>The first character assigned to the counter, or -1.</summary>
     internal int Host(ReadOnlySpan<WorldCastEntry> roster)
     {
@@ -37,6 +40,11 @@ internal sealed class WorldCastPlaces(WorldCastSeat[] seats, WorldCastSeat[] mee
         var desk = entry.Desk < 0 && entry.Station is null ? index : entry.Desk;
         return desk >= 0 && desk < seats.Length ? seats[desk] : null;
     }
+
+    /// <summary>Where the line of a task stands, on the ground at its desk, or null when it follows the body.</summary>
+    internal (double X, double Y, double Z)? TaskPlace(WorldCastEntry entry, int index, int host, WorldGround ground) =>
+        Desk(entry, index, host) is { } desk
+            ? (desk.X, ground.Surface.Height(desk.X, desk.Z) + PlayerSimulation.StandGap, desk.Z) : null;
 
     private WorldCastSeat Home(WorldCastEntry entry, int index, int host, ref int resting)
     {
