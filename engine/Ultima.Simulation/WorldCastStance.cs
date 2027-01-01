@@ -10,6 +10,12 @@ internal readonly record struct WorldCastStance(string Name, double Torso, doubl
 {
     internal readonly record struct Arm(double Pitch, double Open, double Elbow, double Turn);
 
+    /// <summary>The joint angles of a body in a stance. Arms are mirrored here: a view applies them as they are.</summary>
+    internal readonly record struct Joints(double Torso, double Head, Arm Left, Arm Right);
+
+    /// <summary>How far an idle arm hangs away from the body, in radians.</summary>
+    internal const double ArmRest = .055;
+
     private static readonly Arm Folded = new(-.4, 0, -1.35, .95), OnHip = new(.25, .6, -1.1, 1.3), Limp = new(-.2, 0, -.1, 0);
 
     /// <summary>
@@ -25,4 +31,14 @@ internal readonly record struct WorldCastStance(string Name, double Torso, doubl
         "away" => new("facing-out", 0, 0, default, default),
         _ => new("idle", 0, 0, default, default),
     };
+
+    /// <summary>
+    /// Adds the stance to the pitches of the idle pose, so breathing goes on. <paramref name="weight"/> goes from 0,
+    /// the idle pose, to 1, the whole stance.
+    /// </summary>
+    internal Joints Over(double torso, double head, double left, double right, double weight) =>
+        new(torso + Torso * weight, head + Head * weight, Bend(Left, left, 1, weight), Bend(Right, right, -1, weight));
+
+    private static Arm Bend(in Arm arm, double pitch, int side, double weight) =>
+        new(pitch + arm.Pitch * weight, -side * (ArmRest + arm.Open * weight), arm.Elbow * weight, side * arm.Turn * weight);
 }
