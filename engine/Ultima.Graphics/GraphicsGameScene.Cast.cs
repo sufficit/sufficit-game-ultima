@@ -94,7 +94,7 @@ internal sealed partial class GraphicsGameScene
         if (!_castMembers.TryGetValue(serial, out var member)) return;
         var pose = member.Pose;
         var (seat, stance) = pose.Advance(x, z, yaw, delta);
-        if (seat) rig.SeatCast(pose.Slide, pose.Drop);
+        if (seat) rig.SeatCast(pose);
         if (stance) rig.StandCast(WorldCastStance.For(pose.State), pose.Weight);
         PoseCastSkin(member, rig, pose.Slide, pose.Drop);
         if (member.Skin is { } skin)

@@ -26,18 +26,18 @@ internal sealed partial class GraphicsCharacterRig
     }
 
     // Only the visible joints slide onto the cushion. The collision root stays on the open floor.
-    internal void SeatCast(double slide, float drop)
+    internal void SeatCast(WorldCastPose pose)
     {
-        var offset = new Vector3(0, -drop, (float)-slide);
+        var offset = new Vector3(0, -pose.Drop, (float)-pose.Slide);
         _upper.Translation = Flip(_pivots[_upper]) + offset;
         for (var side = 0; side < 2; side++)
         {
             _hips[side].Translation = Flip(_pivots[_hips[side]]) + offset;
-            _elbows[side].Rotation = Euler(slide == 0 ? 0 : -.9, 0, 0);
+            _elbows[side].Rotation = Euler(pose.Elbow, 0, 0);
         }
-        if (slide == 0) return;
-        Legs([-1.48, 1.5, 0, -1.48, 1.5, 0]);
-        _shoulders[0].Rotation = _shoulders[1].Rotation = Euler(-.38, 0, 0);
+        if (pose.Slide == 0) return;
+        Legs(WorldCastPose.SeatedLegs);
+        _shoulders[0].Rotation = _shoulders[1].Rotation = Euler(WorldCastPose.SeatedShoulder, 0, 0);
     }
 
     // Adds a stance to the idle pose Upper has just written, so breathing goes on. It must not allocate.

@@ -84,6 +84,7 @@ one room.
   `WorldCastPlaces` [chooses where each character of a scene stands](activities/202612300304-cast-places.md).
   `PlayerSession.JoinRemote` [lists the other players](activities/202612300326-remote-players.md) and tells where they wait.
   `WorldCastPose` [decides who sits or shows a state](activities/202612300334-cast-pose.md) in a scene.
+  It also [says how a seated body bends its legs and arms](activities/202701010121-seated-pose.md).
   `PlayerSession.Collectable` [decides what the pointer marks](activities/202612300343-collect-preview.md) for collection.
   `PlayerSession.MarkScale` and `MarkLift` [say how large and how high that mark is](activities/202612300810-collect-mark.md).
   `PlayerAuthoredLayers.WeightOf` [says which weight turns each joint](activities/202612300812-pose-weights.md) toward an authored pose.

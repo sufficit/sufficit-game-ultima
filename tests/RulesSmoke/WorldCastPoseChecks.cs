@@ -12,9 +12,13 @@ internal static class WorldCastPoseChecks
         check("At the seat, facing it, the body sits", pose.Advance(2.05, 3, 0, .1) == (true, false) && pose is { Slide: .4, Drop: .23f });
         check("Facing elsewhere it stands up, in one last seat frame",
             pose.Advance(2, 3, 1, .1) == (true, false) && pose.Drop == 0 && pose.Advance(2, 3, 1, .1) == (false, false));
+        check("Standing, the forearms hang straight", pose.Elbow == 0);
         pose.Settle(sofa, null);
         pose.Advance(2, 3, 0, .1);
         check("A seat reached backwards is higher", pose is { Slide: -.3, Drop: .12f });
+        check("A seated body bends both legs alike and rests its forearms",
+            pose.Elbow == -.9 && WorldCastPose.SeatedShoulder == -.38 &&
+            WorldCastPose.SeatedLegs.SequenceEqual([-1.48, 1.5, 0, -1.48, 1.5, 0]));
 
         pose = new();
         check("Whoever is away turns its back, unless seated",

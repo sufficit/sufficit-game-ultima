@@ -25,6 +25,15 @@ internal sealed class WorldCastPose
     /// <summary>How far the seated body goes down, in metres.</summary>
     internal float Drop { get; private set; }
 
+    /// <summary>The six leg angles of a seated body, left leg first.</summary>
+    internal static ReadOnlySpan<double> SeatedLegs => [-1.48, 1.5, 0, -1.48, 1.5, 0];
+
+    /// <summary>How far both shoulders of a seated body pitch forward, in radians.</summary>
+    internal const double SeatedShoulder = -.38;
+
+    /// <summary>How far both elbows bend: the forearms rest while seated and hang straight while standing.</summary>
+    internal double Elbow => Slide == 0 ? 0 : -.9;
+
     /// <summary>Gives the character its place and state. Returns the place, turned around for whoever is away.</summary>
     internal WorldCastSeat Settle(WorldCastSeat place, string? state)
     {
