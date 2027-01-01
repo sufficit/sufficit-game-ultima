@@ -30,5 +30,19 @@ internal readonly record struct WorldCastExchange(int From, int To, string Title
     internal static bool Readable(double x, double z, double fromX, double fromZ, double toX, double toZ) =>
         Math.Min(Square(x - fromX) + Square(z - fromZ), Square(x - toX) + Square(z - toZ)) < ReadingDistance * ReadingDistance;
 
+    /// <summary>
+    /// The line between the two, from the places of their feet in any axes with Y up: where it starts, its direction and
+    /// its length in metres. Nothing when they stand on the same place.
+    /// </summary>
+    internal static (Vector3 Start, Vector3 Direction, float Length)? Line(Vector3 from, Vector3 to)
+    {
+        var offset = to - from;
+        var length = offset.Length();
+        return length > .001f ? (from + Vector3.UnitY * LineHeight, offset / length, length) : null;
+    }
+
+    /// <summary>Where the title stands: above the middle of the two, in the axes of their places.</summary>
+    internal static Vector3 TitlePlace(Vector3 from, Vector3 to) => (from + to) * .5f + Vector3.UnitY * TitleHeight;
+
     private static double Square(double value) => value * value;
 }

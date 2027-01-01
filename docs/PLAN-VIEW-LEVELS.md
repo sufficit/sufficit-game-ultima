@@ -194,7 +194,8 @@ one room.
   `WorldScarfShape` [holds the measurements of the scarf](activities/202612301241-scarf-shape.md).
   `WorldStandIn` [builds the body shown before the models arrive](activities/202612301245-stand-in.md).
   `WorldCastStance` [says how a character stands for each state](activities/202612301230-cast-stance.md).
-  `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md).
+  `WorldCastExchange` [says how high the line and title of a conversation stand](activities/202612300758-exchange-height.md)
+  and [where each one is](activities/202701010243-exchange-places.md).
   `PlayerDrag` [says how far around a dragged object solids matter](activities/202612300756-drag-reach.md).
   `WorldPlayerGarments` [chooses what the player wears](activities/202612300714-player-garments.md)
   and [how the scarf's loose end hangs](activities/202612300815-scarf-end.md).

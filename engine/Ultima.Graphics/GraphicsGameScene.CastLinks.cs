@@ -55,21 +55,19 @@ internal sealed partial class GraphicsGameScene
         {
             var a = _remoteNodes[key.From].Translation;
             var b = _remoteNodes[key.To].Translation;
-            var offset = b - a;
-            var length = offset.Length();
-            line.Visible = length > .001f;
-            if (line.Visible)
+            var span = WorldCastExchange.Line(a, b);
+            line.Visible = span is not null;
+            if (span is var (start, direction, length))
             {
                 // The unit line runs along +Z. Scale to the current distance and aim it between the torso anchors.
-                var direction = offset / length;
                 var up = MathF.Abs(direction.Y) > .99f ? Vector3.UnitX : Vector3.UnitY;
                 line.LocalMatrix = Matrix4x4.CreateScale(1, 1, length) *
-                    Matrix4x4.CreateWorld(a + Vector3.UnitY * WorldCastExchange.LineHeight, -direction, up);
+                    Matrix4x4.CreateWorld(start, -direction, up);
             }
             if (caption is null) continue;
             caption.Visible = WorldCastExchange.Readable(player.X, player.Z, a.X, a.Z, b.X, b.Z);
             if (!caption.Visible) continue;
-            var center = (a + b) * .5f + Vector3.UnitY * WorldCastExchange.TitleHeight;
+            var center = WorldCastExchange.TitlePlace(a, b);
             caption.Translation = center;
             caption.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, WorldLabelTurn.Yaw(eye.X, eye.Z, center.X, center.Z));
         }

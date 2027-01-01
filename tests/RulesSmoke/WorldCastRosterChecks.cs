@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Json;
 using Ultima.Terrain;
 
@@ -36,6 +37,12 @@ internal static class WorldCastRosterChecks
         check("the title of a conversation hides far from both characters, even halfway", !WorldCastExchange.Readable(10, 0, 0, 0, 20, 0));
         check("the title of a conversation hides at exactly the reading distance",
             !WorldCastExchange.Readable(0, WorldCastExchange.ReadingDistance, 0, 0, 20, 0));
+        check("the line of a conversation goes from one character to the other, above the feet of both",
+            WorldCastExchange.Line(new(1, 2, 3), new(1, 2, 7)) is var (start, direction, length) &&
+            start == new Vector3(1, 2 + WorldCastExchange.LineHeight, 3) && direction == Vector3.UnitZ && length == 4);
+        check("two characters on the same place have no line between them", WorldCastExchange.Line(Vector3.One, Vector3.One) is null);
+        check("the title of a conversation stands above the middle of the two, also on a slope",
+            WorldCastExchange.TitlePlace(new(0, 0, 0), new(4, 2, -6)) == new Vector3(2, 1 + WorldCastExchange.TitleHeight, -3));
         check("characters that talk walk to each other", roster.Pairs().SequenceEqual([0, 1, 1, 0]));
 
         using var assigned = JsonDocument.Parse("""
