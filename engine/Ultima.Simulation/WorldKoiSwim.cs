@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Ultima.Terrain;
 
 /// <summary>
@@ -26,5 +28,19 @@ internal static class WorldKoiSwim
         // Turned along the circle, with a slight wag.
         var turn = -(Math.Atan2(cos, sin) + Wag * Math.Sin(milliseconds / 180 + homeX));
         return (cos * Circle, Math.Sin(angle * 1.7) * Rise, -sin * Circle, turn);
+    }
+
+    /// <summary>
+    /// Where a placed object swims at a time (renderer axes, as the object's own place), or null when it is not a koi.
+    /// Its home is the object's place, also after the ground under it is reshaped.
+    /// </summary>
+    internal static (Vector3 Translation, Quaternion Rotation)? Place(WorldPlacedObject placed, double milliseconds)
+    {
+        if (placed.Asset != Asset) return null;
+        var home = placed.Translation;
+        var swim = At(home.X, -home.Z, milliseconds);
+        // Mirroring Z for the renderer reverses the turn.
+        return (home + new Vector3((float)swim.X, (float)swim.Y, (float)-swim.Z),
+            Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)-swim.Turn));
     }
 }

@@ -102,6 +102,7 @@ one room.
   `WorldChunkQueue` [decides which ground chunk comes next](activities/202612300413-chunk-queue.md).
   `WorldWaters` [holds the map's painted water](activities/202612300427-water-surfaces.md): height, current and what floats.
   `WorldWater.Drift` [moves the ripples with the current](activities/202612300736-water-drift.md).
+  `WorldKoiSwim.Place` [tells where each placed koi swims](activities/202701010318-koi-place.md).
   `WorldCastTask.Tone` [picks the colour of a character's state](activities/202612300738-cast-tone.md).
   `WorldCastExchange.Readable` [says when the title of a conversation shows](activities/202612300740-cast-exchange.md).
   `WorldCoverRing` [decides which tiles of grass surround the player](activities/202612300433-cover-rings.md).
