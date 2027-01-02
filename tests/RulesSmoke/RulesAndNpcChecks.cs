@@ -31,6 +31,7 @@ internal static class RulesAndNpcChecks
         GraphicsGrassPressChecks.Run(Check);
         GraphicsShrubContactChecks.Run(Check);
         WorldLanternChecks.Run(Check);
+        WorldLanternLayerChecks.Run(Check);
         WorldSunChecks.Run(Check);
         WorldLightScaleChecks.Run(Check);
         WorldHudChecks.Run(Check);

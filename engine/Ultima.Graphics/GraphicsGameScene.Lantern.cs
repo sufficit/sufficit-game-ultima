@@ -4,6 +4,6 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // One placed lantern: the engine's lantern, which decides the light, and the nodes that show it.
-    private sealed record Lantern(WorldLantern State, Node Lit, Node Unlit, Node Light);
+    // The nodes that show one placed lantern; the engine decides its light (WorldLanternLayer).
+    private sealed record Lantern(Node Lit, Node Unlit, Node Light);
 }

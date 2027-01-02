@@ -38,11 +38,11 @@ internal sealed partial class GraphicsGameScene
         }
 
         var light = "null";
-        foreach (var lantern in _lanterns)
+        foreach (var (state, lantern) in _lanterns.All)
         {
             if (lantern.Light.Parent != node) continue;
             var source = lantern.Light.Light!;
-            var scale = lantern.State.Scale(LampScale, LampDayRatio, _light[WorldLighting.Daylight]);
+            var scale = state.Scale(LampScale, LampDayRatio, _light[WorldLighting.Daylight]);
             light = $"{{\"height\":{N(lantern.Light.WorldMatrix.Translation.Y - node.WorldMatrix.Translation.Y)}," +
                 $"\"output\":{N(source.Intensity / scale)},\"color\":{V(source.Color.X, source.Color.Y, source.Color.Z)}}}";
         }

@@ -9,7 +9,13 @@ internal sealed partial class GraphicsGameScene
 {
     // Garden lanterns, built with the Babylon.js game's measurements: base, post, four-sided roof and a glass box that
     // shows lit or unlit, with a point light switched by the engine's rules (WorldLanterns).
-    private readonly List<Lantern> _lanterns = [];
+    // The engine keeps them and decides their light (WorldLanternLayer).
+    private readonly WorldLanternLayer<Lantern> _lanterns = new(static (drawn, shines, candela) =>
+    {
+        drawn.Lit.Visible = shines;
+        drawn.Unlit.Visible = !shines;
+        drawn.Light.Light!.Intensity = candela;
+    });
     private readonly Material _lanternMetal = new()
     {
         Name = "lantern-metal", BaseColorFactor = new(WorldLanternLook.Metal, 1),
@@ -36,7 +42,7 @@ internal sealed partial class GraphicsGameScene
     internal float LampDayRatio { get; set; } = WorldLanternLook.DayRatio;
 
     /// <summary>Lanterns shining, for the measurement probe.</summary>
-    internal int LitLanterns => _lanterns.Count(lantern => lantern.Light.Light!.Intensity > 0);
+    internal int LitLanterns => _lanterns.Lit;
 
     // Draws a lantern with the engine's measurements; the engine stands it and holds its shape.
     private Node DrawLantern(WorldLantern lantern)
@@ -70,7 +76,7 @@ internal sealed partial class GraphicsGameScene
             Translation = new(0, lantern.LightHeight, 0),
             Light = new Light { Name = "garden-light", Kind = LightKind.Point, Color = lantern.Colour, Intensity = 0, Range = (float)WorldLampReceivers.Range },
         });
-        _lanterns.Add(new Lantern(lantern, lit, unlit, light));
+        _lanterns.Add(lantern, new Lantern(lit, unlit, light));
     }
 
     private static Node Part(string name, MeshPrimitive primitive, float height)
@@ -80,20 +86,11 @@ internal sealed partial class GraphicsGameScene
         return new Node(name) { Mesh = mesh, Translation = new(0, height, 0) };
     }
 
-    // Each frame: shows the light the engine decides for each lantern (WorldLantern).
+    // Each frame: the engine decides the light of each lantern.
     private void UpdateLanterns()
     {
-        if (_lanterns.Count == 0) return;
-        var avatars = _playerSession.AvatarPositions(_sim.X, _sim.Z);
-        var daylight = _light[WorldLighting.Daylight];
-        var allowed = Has(GraphicsFeatures.Lanterns);
-        foreach (var lantern in _lanterns)
-        {
-            var state = lantern.State;
-            state.Advance(allowed, LampScale, LampDayRatio, daylight, avatars);
-            lantern.Lit.Visible = state.Shines;
-            lantern.Unlit.Visible = !state.Shines;
-            lantern.Light.Light!.Intensity = state.Candela;
-        }
+        if (_lanterns.All.Count == 0) return;
+        _lanterns.Advance(Has(GraphicsFeatures.Lanterns), LampScale, LampDayRatio, _light[WorldLighting.Daylight],
+            _playerSession.AvatarPositions(_sim.X, _sim.Z));
     }
 }

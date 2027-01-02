@@ -218,6 +218,7 @@ one room.
   `WorldRainSplashes` [chooses where raindrops break on plants](activities/202612300635-rain-splashes.md).
   `WorldLantern` [decides when a lantern shines and how strongly](activities/202612300637-lantern-lights.md)
   and [which placed objects are lanterns](activities/202701010428-placed-lanterns.md).
+  `WorldLanternLayer` [keeps them and lights them each frame](activities/202701021350-lantern-layer.md).
   `WorldCarryNotices` [writes what the player reads about a carried object](activities/202612300641-carry-notices.md).
   `WorldCollectTarget` [writes what the page is told about a collection](activities/202612300646-collect-target.md).
   `WorldCollectPick` [decides what a collection takes](activities/202612312115-collect-pick.md): a copy, an object, water or soil.
