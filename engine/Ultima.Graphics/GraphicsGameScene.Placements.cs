@@ -7,8 +7,11 @@ namespace Ultima.Terrain.Graphics;
 internal sealed partial class GraphicsGameScene
 {
     // Shared placements use signed catalog assets, registered workshop models and garden lanterns.
-    // The engine holds where each one stands and what it blocks; the nodes only draw it.
-    private readonly Dictionary<string, Node> _placements = new(StringComparer.Ordinal);
+    // The engine holds where each one stands and what it blocks, and says which to stand, hide, move and remove
+    // (WorldPlacementLayer); the nodes only draw it.
+    private WorldPlacementLayer<Node>? _placementLayer;
+    private WorldPlacementLayer<Node> Placements =>
+        _placementLayer ??= new(_garden.Placed, StandPlacement, MovePlacement, ShowPlacement, DropPlacement);
     private readonly WorldModelLibrary _library;
     private HttpClient? _http;
 
@@ -24,13 +27,25 @@ internal sealed partial class GraphicsGameScene
     }
 
     /// <summary>Placements drawn, for the measurement probe.</summary>
-    internal int PlacementCount => _placements.Count;
+    internal int PlacementCount => Placements.Drawn.Count;
 
-    // A collected placement stays in the map until the server removes it; meanwhile it is not drawn.
+    private static void StandPlacement(Node node, WorldPlacedObject placed)
+    {
+        MovePlacement(node, placed.Translation, placed.Rotation);
+        node.Scale = placed.Scale;
+        node.Visible = placed.Shown;
+    }
+
+    private static void MovePlacement(Node node, Vector3 translation, Quaternion rotation) =>
+        (node.Translation, node.Rotation) = (translation, rotation);
+
+    private static void ShowPlacement(Node node, bool shown) => node.Visible = shown;
+
+    private void DropPlacement(Node node) => Scene.Nodes.Remove(node);
+
     private void HideCollectedPlacements()
     {
-        _garden.Placed.Refresh(_garden.Scatters.Collected);
-        foreach (var (uid, node) in _placements) node.Visible = _garden.Placed.All[uid].Shown;
+        Placements.Hide(_garden.Scatters.Collected);
         _garden.Touch();
     }
 
@@ -50,39 +65,21 @@ internal sealed partial class GraphicsGameScene
         var stoneLanterns = new List<(Node Node, WorldLantern Lantern)>();
         var current = await WorldPlacementLoading.RunAsync(json, _library, _garden, _sim.X, _sim.Z, GroundHeight, replaced =>
         {
-            if (replaced)
-            {
-                foreach (var node in _placements.Values) Scene.Nodes.Remove(node);
-                _placements.Clear();
-            }
+            if (replaced) Placements.Clear();
             _lanterns.Clear();
         }, model =>
         {
             var lantern = WorldLantern.Of(model.Request.Asset, model.Request.Placement);
             var node = model is { Source: { } source, Canon: { } canon } ? DrawModel(source, canon, model.Tint) : DrawLantern(lantern!);
             node.Name = "place-" + model.Request.Uid;
-            node.Translation = model.Placed.Translation;
-            node.Rotation = model.Placed.Rotation;
-            node.Scale = model.Placed.Scale;
-            node.Visible = model.Placed.Shown;
-            _placements[model.Request.Uid] = Scene.Add(node);
+            Placements.Add(model.Request.Uid, Scene.Add(node));
             if (model.Source is not null && lantern is not null) stoneLanterns.Add((node, lantern));
         });
         if (!current) return;
         foreach (var (node, lantern) in stoneLanterns) LightStoneLantern(node, lantern);
         // The ground may have been reshaped while the assets loaded.
-        GroundPlacements();
+        Placements.Ground(GroundHeight);
         HideCollectedPlacements();
-    }
-
-    // Placements without a height of their own stand on the ground, also after it is reshaped.
-    private void GroundPlacements()
-    {
-        foreach (var (uid, node) in _placements)
-        {
-            var placed = _garden.Placed.All[uid];
-            if (placed.Ground(GroundHeight)) node.Translation = placed.Translation;
-        }
     }
 
     // The engine and Babylon.js are left-handed and Babylon.js turns glTF content half a turn when it converts it; in

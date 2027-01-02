@@ -48,7 +48,7 @@ internal sealed partial class GraphicsGameScene
                 Scale = instances.Scale(hit.Instance) * (float)mark.Scale,
             });
         }
-        else if (PlacementUid(hit.Node) is { } uid && _placements.TryGetValue(uid, out var placement))
+        else if (PlacementUid(hit.Node) is { } uid && Placements.Drawn.TryGetValue(uid, out var placement))
         {
             _previewName = placement.Name;
             _previewObject = Scene.Add(GlowCopy(placement, "collect-preview:" + placement.Name));

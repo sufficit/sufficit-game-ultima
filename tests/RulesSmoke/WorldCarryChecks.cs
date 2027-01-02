@@ -16,6 +16,7 @@ internal static class WorldCarryChecks
         WorldScatterCopiesChecks.Run(check);
         WorldScattersChecks.Run(check);
         WorldPlacedObjectsChecks.Run(check);
+        WorldPlacementLayerChecks.Run(check);
         WorldPlacementPoseChecks.Run(check);
         WorldPlacementRequestChecks.Run(check);
         WorldRelocationChecks.Run(check);

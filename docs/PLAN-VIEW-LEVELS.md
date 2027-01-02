@@ -76,6 +76,7 @@ one room.
   `WorldGardenObjects.Place` [stands each one, solid from then on](activities/202612300151-placement-stand.md).
   `WorldWorkshopScatter` [plants the models received in the game](activities/202612300050-workshop-scatter.md).
   `WorldPlacementLoading` [loads the map's models and places them](activities/202612300208-placement-loading.md).
+  `WorldPlacementLayer` [keeps the placed objects drawn](activities/202701021406-placement-layer.md) and decides which to hide, move or drop.
   `WorldPlacementList` [keeps the list and tells when to place it again](activities/202612300226-placement-list.md).
   `WorldWorkshopScatter` also [reads the request to scatter](activities/202612300233-workshop-request.md) a received model.
   `PlayerActionRun` [plays the action of digging or gathering](activities/202612300245-player-action-run.md).

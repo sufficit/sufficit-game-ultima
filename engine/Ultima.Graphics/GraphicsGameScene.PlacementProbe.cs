@@ -16,7 +16,7 @@ internal sealed partial class GraphicsGameScene
         static string N(double value) => double.IsFinite(value) ? value.ToString("R", CultureInfo.InvariantCulture) : "null";
         static string V(float x, float y, float z) => $"[{N(x)},{N(y)},{N(z)}]";
         if (args.ValueKind != JsonValueKind.Array || args.GetArrayLength() == 0 || args[0].ValueKind != JsonValueKind.String ||
-            !_placements.TryGetValue(args[0].GetString()!, out var node)) return "null";
+            !Placements.Drawn.TryGetValue(args[0].GetString()!, out var node)) return "null";
 
         float low = float.PositiveInfinity, high = float.NegativeInfinity;
         var colors = new List<string>();

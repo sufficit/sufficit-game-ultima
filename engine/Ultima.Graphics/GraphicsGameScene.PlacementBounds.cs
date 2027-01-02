@@ -13,7 +13,7 @@ internal sealed partial class GraphicsGameScene
     internal string PlacementBoundsJson()
     {
         var json = new StringBuilder("{");
-        foreach (var (uid, node) in _placements)
+        foreach (var (uid, node) in Placements.Drawn)
         {
             // As Babylon.js measures an instance: the prototype's local box, its eight corners moved to the world.
             Matrix4x4.Invert(node.WorldMatrix, out var toLocal);

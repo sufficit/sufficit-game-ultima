@@ -123,7 +123,7 @@ internal sealed partial class GraphicsGameScene
                 // Whether a placement ("place-" plus its uid) is drawn; null when the scene has no such node.
                 {
                     var name = args.GetArrayLength() > 0 ? args[0].GetString() ?? "" : "";
-                    return name.StartsWith("place-", StringComparison.Ordinal) && _placements.TryGetValue(name[6..], out var placed)
+                    return name.StartsWith("place-", StringComparison.Ordinal) && Placements.Drawn.TryGetValue(name[6..], out var placed)
                         ? placed.Visible ? "true" : "false" : "null";
                 }
             case "placement":
@@ -133,7 +133,7 @@ internal sealed partial class GraphicsGameScene
                 {
                     var name = args.GetArrayLength() > 0 ? args[0].GetString() ?? "" : "";
                     if (_renderer is null || _viewWidth <= 0 || !name.StartsWith("place-", StringComparison.Ordinal) ||
-                        !_placements.TryGetValue(name[6..], out var placed)) return "null";
+                        !Placements.Drawn.TryGetValue(name[6..], out var placed)) return "null";
                     // The point a ray from above meets on the placement itself, so a click there lands on it.
                     var above = new Sufficit.Graphics.Geometry.Ray(placed.Translation + new System.Numerics.Vector3(0, 50, 0), -System.Numerics.Vector3.UnitY);
                     var at = Scene.Raycast(above, 100, node => PlacementUid(node) == name[6..])?.Point ?? placed.Translation;

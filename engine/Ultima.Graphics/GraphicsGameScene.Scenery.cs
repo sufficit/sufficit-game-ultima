@@ -61,7 +61,7 @@ internal sealed partial class GraphicsGameScene
     private void CutScenery()
     {
         _garden.Scatters.Refresh(GroundHeight, _world.Ground.Edits);
-        GroundPlacements();
+        Placements.Ground(GroundHeight);
         HideCollectedRoofs();
         _garden.Touch();
     }
