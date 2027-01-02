@@ -7,17 +7,16 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Draws the earth of an uprooted plant: the clod that travels with it and the bare soil it left, which the engine
-    // keeps and closes over weeks of world time (WorldRootHollows).
+    // Draws the earth of an uprooted plant: the clod that travels with it and the bare soil it left. The engine
+    // says which to draw, resize, move and remove (WorldRootSoilLayer).
     private static readonly Material RootSoil = new()
     {
         Name = "garden-root-soil", BaseColorFactor = new(WorldRootHollows.Colour, 1), MetallicFactor = 0,
         RoughnessFactor = WorldRootHollows.Roughness,
     };
 
-    private readonly WorldRootHollows _rootHollows = new();
-    private readonly Dictionary<string, Node> _hollowNodes = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Node> _rootBalls = new(StringComparer.Ordinal);
+    private WorldRootSoilLayer<Node>? _rootSoilLayer;
+    private WorldRootSoilLayer<Node> RootEarth => _rootSoilLayer ??= new(DrawHollow, DrawRootBall, RegrowHollow, PlaceRootBall, DropRootSoil);
     private Mesh? _clod;
 
     private double WorldNowMs => double.IsFinite(_epochAnchor) ? WorldEpochMs + _now - _epochAnchor : WorldEpochMs;
@@ -25,47 +24,39 @@ internal sealed partial class GraphicsGameScene
     private Node Clod(string name) =>
         Scene.Add(new Node(name) { Mesh = _clod ??= MeshBuilder.ToMesh("garden-root-soil", MeshBuilder.Sphere(1, 14, 8, RootSoil)) });
 
-    private void DrawHollow(string id)
+    private Node DrawHollow(WorldRootHollow hollow)
     {
-        if (_hollowNodes.Remove(id, out var old)) Scene.Nodes.Remove(old);
-        var hollow = _rootHollows.All[id];
-        var node = _hollowNodes[id] = Clod("garden-root-hollow");
+        var node = Clod("garden-root-hollow");
         node.Translation = ToGraphics(hollow.X, hollow.Y, hollow.Z);
-        Regrow(node, hollow);
+        return node;
     }
 
-    private void Regrow(Node node, WorldRootHollow hollow)
+    private static void RegrowHollow(Node node, float bare)
     {
-        var bare = (float)WorldRootHollows.Bare(hollow, WorldNowMs);
         node.Visible = bare > 0;
         if (bare > 0) node.Scale = new(bare, WorldRootHollows.HalfThickness, bare);
     }
 
-    // The engine replanted the plant: neither its bare soil nor its clod is drawn.
-    private void ClearRootSoil(string id)
+    private Node DrawRootBall(Vector3 halfSize)
     {
-        if (_hollowNodes.Remove(id, out var hollow)) Scene.Nodes.Remove(hollow);
-        if (_rootBalls.Remove(id, out var ball)) Scene.Nodes.Remove(ball);
+        var node = Clod("garden-root-ball");
+        node.Scale = halfSize;
+        return node;
     }
+
+    private static void PlaceRootBall(Node node, Vector3 centre, bool shown)
+    {
+        node.Translation = ToGraphics(centre.X, centre.Y, centre.Z);
+        node.Visible = shown;
+    }
+
+    private void DropRootSoil(Node node) => Scene.Nodes.Remove(node);
 
     // Moved plants show their clod as soon as their model is here; runs when the drawn set changes.
     private void SyncRootSoil()
     {
-        foreach (var (id, node) in _hollowNodes) Regrow(node, _rootHollows.All[id]);
+        RootEarth.Regrow(WorldNowMs);
         foreach (var (set, index) in _garden.Scatters.Moved())
-            if (WorldCarryChoice.Item(set, index) is { } item) FollowRootBall(item);
-    }
-
-    // The engine says whether the plant carries a clod, where and how large (WorldCarryItem.Clod).
-    private void FollowRootBall(WorldCarryItem<GraphicsScatterSet> item)
-    {
-        if (item.Clod is not { } clod) return;
-        if (!_rootBalls.TryGetValue(item.Id, out var ball))
-        {
-            _rootBalls[item.Id] = ball = Clod("garden-root-ball");
-            ball.Scale = clod.HalfSize;
-        }
-        ball.Translation = ToGraphics(clod.Centre.X, clod.Centre.Y, clod.Centre.Z);
-        ball.Visible = clod.Shown;
+            if (WorldCarryChoice.Item(set, index) is { } item) RootEarth.Follow(item);
     }
 }

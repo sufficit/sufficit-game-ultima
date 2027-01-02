@@ -81,8 +81,8 @@ internal sealed partial class GraphicsGameScene
         }
         if (held.Advance(_playerSession.Carry, delta)) CloseHands(rig, held.Carry);
         rig.Carry(held.Pose, held.Carry.Closure);
-        if (held.TakeWhenReady(_rootHollows, WorldNowMs) is not { } origin) return;
-        if (origin.Uprooted) DrawHollow(held.Item.Id);
+        if (held.TakeWhenReady(RootEarth.Hollows, WorldNowMs) is not { } origin) return;
+        if (origin.Uprooted) RootEarth.Open(held.Item.Id, WorldNowMs);
         _garden.Touch();
     }
 
@@ -106,7 +106,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         held.Carry.Hold(held.Item, GraphicsPlayerPalms.Mirror(PalmOf(rig, 0)), GraphicsPlayerPalms.Mirror(PalmOf(rig, 1)), _sim.Yaw);
-        FollowRootBall(held.Item);
+        RootEarth.Follow(held.Item);
     }
 
     private void DropCarry()
@@ -119,7 +119,7 @@ internal sealed partial class GraphicsGameScene
             return;
         }
         _garden.Scatters.PutDown(item, carry.X, carry.Y, carry.Z, carry.Yaw);
-        FollowRootBall(item);
+        RootEarth.Follow(item);
         EndCarry();
         CutScenery();
         ShareRelocation(item, carry.X, carry.Y, carry.Z, carry.Yaw);
@@ -127,7 +127,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     private void ShareRelocation(WorldCarryItem<GraphicsScatterSet> item, double x, double y, double z, double yaw) =>
-        _events.Enqueue(WorldRelocation.Of(item, x, y, z, yaw, _rootHollows).ShareEvent(item.Set.Asset));
+        _events.Enqueue(WorldRelocation.Of(item, x, y, z, yaw, RootEarth.Hollows).ShareEvent(item.Set.Asset));
 
     // The player is moved elsewhere: the object goes back where it was lifted, a plant into the ground again.
     private void InterruptCarry()
@@ -138,8 +138,8 @@ internal sealed partial class GraphicsGameScene
             ReleaseDrag();
             return;
         }
-        if (held.Carry.Return(held.Item, _rootHollows)) ClearRootSoil(held.Item.Id);
-        FollowRootBall(held.Item);
+        if (held.Carry.Return(held.Item, RootEarth.Hollows)) RootEarth.Close(held.Item.Id);
+        RootEarth.Follow(held.Item);
         EndCarry();
         CutScenery();
     }
