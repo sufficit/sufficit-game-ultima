@@ -79,6 +79,7 @@ internal static class WorldCarryChecks
         WorldFootprintLookChecks.Run(check);
         WorldShrubTouchChecks.Run(check);
         WorldShrubLayerChecks.Run(check);
+        WorldPageEventsChecks.Run(check);
         WorldShrubGridChecks.Run(check);
         WorldStepDustChecks.Run(check);
         WorldDustPuffChecks.Run(check);

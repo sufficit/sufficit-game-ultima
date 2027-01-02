@@ -237,6 +237,7 @@ one room.
   `PlayerSession.ReadSpawn` and `PlaceBody` [put the player back at a place](activities/202612300720-player-spawn.md).
   `PlayerSession.PlaceCharacters` [stands the characters that block the player](activities/202612300723-character-places.md).
   `PlayerCameraRig` [limits the zoom and says when the lens has a subject](activities/202612300732-camera-limits.md).
+  `WorldPageEvents` [keeps what the world tells the page](activities/202701021509-page-events.md) until the page asks.
   `WorldHudSample` [writes the compass, radar and weather sample](activities/202612300644-hud-sample.md) of the HUD.
 
 ## Steps

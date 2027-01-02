@@ -53,6 +53,6 @@ internal sealed partial class GraphicsGameScene
     {
         if (_sim.Frozen) return;
         _camera.View = _playerSession.Camera.Cycle(_sim.Yaw);
-        _events.Enqueue($"{{\"cameraView\":{{\"view\":{View},\"capture\":{(capture ? "true" : "false")}}}}}");
+        _events.CameraView(View, capture);
     }
 }

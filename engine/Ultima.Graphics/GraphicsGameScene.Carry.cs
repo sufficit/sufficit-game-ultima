@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Text.Encodings.Web;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Geometry;
 
@@ -17,7 +16,7 @@ internal sealed partial class GraphicsGameScene
     // The copy left its place: it blocks nobody until it is put down.
     private bool Holds(GraphicsScatterSet set, int index) => _held?.Has(set, index) == true;
 
-    private void Notice(string text) => _events.Enqueue($"{{\"status\":\"{JavaScriptEncoder.Default.Encode(text)}\"}}");
+    private void Notice(string text) => _events.Notice(text);
 
     /// <summary>The carry key or button: lifts the object in front of the player, or puts the held one down.</summary>
     internal void ToggleCarry() => ToggleCarry(null);
@@ -127,7 +126,7 @@ internal sealed partial class GraphicsGameScene
     }
 
     private void ShareRelocation(WorldCarryItem<GraphicsScatterSet> item, double x, double y, double z, double yaw) =>
-        _events.Enqueue(WorldRelocation.Of(item, x, y, z, yaw, RootEarth.Hollows).ShareEvent(item.Set.Asset));
+        _events.Add(WorldRelocation.Of(item, x, y, z, yaw, RootEarth.Hollows).ShareEvent(item.Set.Asset));
 
     // The player is moved elsewhere: the object goes back where it was lifted, a plant into the ground again.
     private void InterruptCarry()

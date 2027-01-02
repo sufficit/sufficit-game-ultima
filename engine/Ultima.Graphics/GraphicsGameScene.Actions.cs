@@ -1,4 +1,3 @@
-using System.Text;
 using Ultima.Models.Core;
 
 namespace Ultima.Terrain.Graphics;
@@ -7,22 +6,16 @@ internal sealed partial class GraphicsGameScene
 {
     // Player actions on this scene: collecting soil with a click plays the engine's dig clip (PlayerActions), the
     // body bends and reaches through the character frame, and the clip's markers go to the page, which collects on
-    // the hit. Events wait in a queue the host drains (GraphicsEvents). Scattered objects and placements are gathered the same way.
-    private readonly Queue<string> _events = new();
+    // the hit. Events wait in the engine (WorldPageEvents) until the host drains them (GraphicsEvents). Scattered objects and placements are gathered the same way.
+    private readonly WorldPageEvents _events = new();
     private string _actionTarget = WorldCollectTarget.None;
     private double _armMin = double.PositiveInfinity;
 
     /// <summary>Action markers sent to the page, for the measurement probe.</summary>
-    internal int MarkerCount { get; private set; }
+    internal int MarkerCount => _events.Markers;
 
     /// <summary>The events since the last call as a JSON array ({"status": text} or {"marker": {name, payload, target}}), or "".</summary>
-    internal string DrainEvents()
-    {
-        if (_events.Count == 0) return "";
-        var json = new StringBuilder("[").AppendJoin(',', _events).Append(']').ToString();
-        _events.Clear();
-        return json;
-    }
+    internal string DrainEvents() => _events.Drain();
 
     // A click in collect mode at an engine-space point: refuses with the engine's reason, digs or gathers. A new action
     // replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
@@ -51,9 +44,6 @@ internal sealed partial class GraphicsGameScene
     {
         _armMin = Math.Min(_armMin, frame[11]);
         foreach (var mark in _playerSession.Action.Advance(frame[14], frame[15], frame[16]))
-        {
-            _events.Enqueue(WorldCollectTarget.Marker(mark.Name, mark.Payload, _actionTarget));
-            MarkerCount++;
-        }
+            _events.Marker(mark.Name, mark.Payload, _actionTarget);
     }
 }

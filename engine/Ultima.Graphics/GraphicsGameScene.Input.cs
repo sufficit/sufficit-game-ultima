@@ -40,14 +40,14 @@ internal sealed partial class GraphicsGameScene
             case "pad":
                 // Flag 2: the gamepad is the device in use (the page shows its hints).
                 if ((_playerSession.Input.SetGamepad(Value(0), Value(1), Value(2), Value(3), Value(4), Value(5)) & 2) != 0)
-                    _events.Enqueue("{\"inputMode\":\"gamepad\"}");
+                    _events.Gamepad();
                 break;
             case "padButtons":
                 // Flags from PlayerGamepadButtons.Events: 1 interact, 2 close, 4 camera, 8 pressed, 32 carry.
                 var events = (int)_playerSession.SetPadButtons((int)Value(0), PlayerCanJump && !_sim.Frozen);
-                if ((events & 8) != 0) _events.Enqueue("{\"inputMode\":\"gamepad\"}");
-                if ((events & 1) != 0) _events.Enqueue("{\"interact\":true}");
-                if ((events & 2) != 0) _events.Enqueue("{\"close\":true}");
+                if ((events & 8) != 0) _events.Gamepad();
+                if ((events & 1) != 0) _events.Interact();
+                if ((events & 2) != 0) _events.Close();
                 if ((events & 4) != 0) CycleView(capture: false);
                 if ((events & 32) != 0) ToggleCarry();
                 break;
