@@ -25,7 +25,7 @@ internal sealed partial class GraphicsGameScene
             ReleaseDrag();
             return;
         }
-        if (drag.Lead(item)) FollowRootBall(item);
+        if (drag.Lead(item)) RootEarth.Follow(item);
     }
 
     // A click on the held object moves the grip towards that point.
@@ -41,7 +41,7 @@ internal sealed partial class GraphicsGameScene
         if (_held is not { Drag: { } drag } held) return;
         var item = held.Item;
         if (_garden.Scatters.Release(item, drag)) ShareRelocation(item, drag.X, drag.Y, drag.Z, drag.Yaw);
-        FollowRootBall(item);
+        RootEarth.Follow(item);
         EndCarry();
         CutScenery();
         Notice(WorldCarryNotices.Released);
