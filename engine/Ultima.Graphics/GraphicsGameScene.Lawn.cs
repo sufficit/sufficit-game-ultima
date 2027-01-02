@@ -5,11 +5,10 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private readonly Dictionary<(int X, int Z), Node?> _lawn = [];
     private TerrainLawnTemplate? _lawnSource;
     private Material? _lawnMaterial;
 
-    private int LawnCount => _lawn.Values.Count(node => node is not null);
+    private int LawnCount => LawnTiles.Drawn;
 
     // Use the same verified catalog strip and atlas as the Babylon garden. Procedural
     // grass provides coverage while the strip loads or if the asset is unavailable.

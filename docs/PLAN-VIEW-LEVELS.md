@@ -208,6 +208,7 @@ one room.
   Its `Y` [puts each body where its feet reach the ground](activities/202701010050-remote-height.md).
   `PlayerSession.AvatarPositions` [tells the lanterns where everyone stands](activities/202612300935-avatar-positions.md).
   `WorldCoverRing` [says which tiles of far grass show](activities/202612300940-far-grass-shown.md).
+  `WorldCoverLayer` [keeps the tiles of each layer of grass](activities/202701021302-cover-layers.md).
   `WorldCastStyle` [reads the look of each scene character](activities/202612300821-cast-style.md).
   `WorldChunkPainter` [paints a ground chunk over several frames](activities/202612300622-chunk-painter.md).
   `WorldRainSplashes` [chooses where raindrops break on plants](activities/202612300635-rain-splashes.md).

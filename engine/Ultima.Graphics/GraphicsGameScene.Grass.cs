@@ -6,7 +6,14 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private readonly Dictionary<(int X, int Z), Node?> _grass = [];
+    // The engine keeps the tiles of each layer; the scene only draws, shows and removes them.
+    private WorldCoverLayer<Node>? _nearTiles, _lawnTiles, _farTiles;
+    private WorldCoverLayer<Node> NearTiles => _nearTiles ??= new(DropCover);
+    private WorldCoverLayer<Node> LawnTiles => _lawnTiles ??= new(DropCover, ShowCover);
+    private WorldCoverLayer<Node> FarTiles => _farTiles ??= new(DropCover, ShowCover);
+    private void DropCover(Node node) => Scene.Nodes.Remove(node);
+    private static void ShowCover(Node node, bool visible) => node.Visible = visible;
+
     private readonly Material _grassMaterial = new()
     {
         Name = "garden-grass", BaseColorFactor = new(WorldGrassBlade.Tint, 1), EmissiveFactor = WorldGrassBlade.Glow,
@@ -33,23 +40,20 @@ internal sealed partial class GraphicsGameScene
 
     private void ClearGrass()
     {
-        foreach (var tiles in new[] { _grass, _lawn, _farGrass })
-        {
-            foreach (var node in tiles.Values)
-                if (node is not null) Scene.Nodes.Remove(node);
-            tiles.Clear();
-        }
+        NearTiles.Clear();
+        LawnTiles.Clear();
+        FarTiles.Clear();
     }
 
     /// <summary>Procedural grass tiles drawn, for the measurement probe.</summary>
-    internal int GrassCount => _grass.Values.Count(node => node is not null);
+    internal int GrassCount => NearTiles.Drawn;
 
     /// <summary>Near grass tiles already examined that hold no blade, for the measurement probe.</summary>
-    internal int GrassEmptyCount => _grass.Values.Count(node => node is null);
+    internal int GrassEmptyCount => NearTiles.Empty;
 
     /// <summary>Whether a near grass tile within reach still waits to be built, for the measurement probe.</summary>
     internal bool GrassPending =>
-        NearRing.NearestMissing(_grass, _sim.X, _sim.Z) is not null;
+        NearRing.NearestMissing(NearTiles.Tiles, _sim.X, _sim.Z) is not null;
 
     // With hold, the frame already built a terrain chunk: the next grass tile waits for the following frame.
     private void StreamGrass(bool hold)
@@ -80,7 +84,7 @@ internal sealed partial class GraphicsGameScene
     {
         var lawnFirst = WorldCoverRing.LawnFirst(_tickFrames);
         if (hasLawn && lawnFirst && StreamLawn(quality)) return;
-        var built = StreamGroundCover(_grass, NearRing, (int)quality[2], false);
+        var built = StreamGroundCover(NearTiles, NearRing, (int)quality[2], false);
         _coverParts.Mark(CoverNear);
         if (built || (hasLawn && !lawnFirst && StreamLawn(quality))) return;
         StreamFarGrass(quality);
@@ -89,79 +93,49 @@ internal sealed partial class GraphicsGameScene
 
     private bool StreamLawn(double[] quality)
     {
-        var built = StreamGroundCover(_lawn, LawnRing, (int)quality[5], true);
+        var built = StreamGroundCover(LawnTiles, LawnRing, (int)quality[5], true);
         _coverParts.Mark(CoverLawn);
         return built;
     }
 
-    private bool StreamGroundCover(Dictionary<(int X, int Z), Node?> tiles, WorldCoverRing ring, int divisions, bool lawn)
+    private bool StreamGroundCover(WorldCoverLayer<Node> tiles, WorldCoverRing ring, int divisions, bool lawn)
     {
-        var next = ring.NearestMissing(tiles, _sim.X, _sim.Z);
-        // Removing entries keeps a dictionary's enumeration valid, so the frame needs no copy of the tiles.
-        foreach (var (key, node) in tiles)
-        {
-            if (ring.Left(key, _sim.X, _sim.Z)) RemoveGroundCover(tiles, key);
-            else if (lawn && node is not null) node.Visible = ring.Within(key, _sim.X, _sim.Z);
-        }
-        if (next is not { } tile) return false;
+        if (tiles.Advance(ring, _sim.X, _sim.Z) is not { } tile) return false;
         var samples = _world.Ground.Palette.BuildGrassTile(tile.X, tile.Z, divisions, WorldBounds.Half, ring.Size);
         var name = $"{(lawn ? "lawn" : "grass")}-tile:{tile.X}:{tile.Z}";
-        if (samples.Length == 0) tiles[tile] = null;
-        else tiles[tile] = Scene.Add(lawn
+        tiles.Keep(tile, samples.Length == 0 ? null : Scene.Add(lawn
             ? GraphicsGrassTile.BuildLawn(name, _lawnSource!, samples, _lawnMaterial!, GrassGround)
-            : GraphicsGrassTile.Build(name, samples, _grassMaterial, GrassGround));
+            : GraphicsGrassTile.Build(name, samples, _grassMaterial, GrassGround)));
         return true;
     }
 
     // Brush bounds include terrain edits that affect eligibility as well as height.
     private void InvalidateGrass(double[] brushes)
     {
-        InvalidateGroundCover(_grass, NearRing, brushes);
-        InvalidateGroundCover(_lawn, LawnRing, brushes);
-        InvalidateGroundCover(_farGrass, FarRing, brushes);
-    }
-
-    private void InvalidateGroundCover(Dictionary<(int X, int Z), Node?> tiles, WorldCoverRing ring, double[] brushes)
-    {
-        // Removing entries keeps the enumeration valid.
-        foreach (var (key, _) in tiles)
-            if (ring.Touched(key, brushes)) RemoveGroundCover(tiles, key);
+        NearTiles.Invalidate(NearRing, brushes);
+        LawnTiles.Invalidate(LawnRing, brushes);
+        FarTiles.Invalidate(FarRing, brushes);
     }
 
     private double GrassGround(double x, double z) => _world.Ground.VisibleHeight(x, z, true, double.NaN, _playerSession.Body.KneeHeight);
 
     private void RefreshGrassForChunk(int chunkX, int chunkZ)
     {
-        RefreshGroundCover(_grass, NearRing, chunkX, chunkZ);
-        RefreshGroundCover(_lawn, LawnRing, chunkX, chunkZ);
-        RefreshGroundCover(_farGrass, FarRing, chunkX, chunkZ);
-    }
-
-    private void RefreshGroundCover(Dictionary<(int X, int Z), Node?> tiles, WorldCoverRing ring, int chunkX, int chunkZ)
-    {
-        if (tiles.Count == 0) return;
-        var (firstX, lastX) = ring.Over(chunkX);
-        var (firstZ, lastZ) = ring.Over(chunkZ);
-        for (var z = firstZ; z <= lastZ; z++)
-        for (var x = firstX; x <= lastX; x++)
-            RemoveGroundCover(tiles, (x, z));
-    }
-
-    private void RemoveGroundCover(Dictionary<(int X, int Z), Node?> tiles, (int X, int Z) key)
-    {
-        if (tiles.Remove(key, out var node) && node is not null) Scene.Nodes.Remove(node);
+        NearTiles.Refresh(NearRing, chunkX, chunkZ);
+        LawnTiles.Refresh(LawnRing, chunkX, chunkZ);
+        FarTiles.Refresh(FarRing, chunkX, chunkZ);
     }
 
     private void ApplyGrassWind()
     {
-        ApplyGroundCoverWind(_grass, NearRing.Size);
-        ApplyGroundCoverWind(_lawn, LawnRing.Size);
+        ApplyGroundCoverWind(NearTiles, NearRing.Size);
+        ApplyGroundCoverWind(LawnTiles, LawnRing.Size);
     }
 
-    private void ApplyGroundCoverWind(Dictionary<(int X, int Z), Node?> tiles, int size)
+    private void ApplyGroundCoverWind(WorldCoverLayer<Node> tiles, int size)
     {
         var weather = Scene.Weather;
-        foreach (var (tile, node) in tiles)
+        foreach (var (tile, node) in tiles.Tiles)
         {
             if (node is not { Visible: true }) continue;
             var center = ToGraphics((tile.X + .5) * size, 0, (tile.Z + .5) * size);
