@@ -15,13 +15,14 @@ internal sealed partial class GraphicsGameScene
         MetallicFactor = 0, RoughnessFactor = 1, AlphaMode = AlphaMode.Blend, DoubleSided = true,
     };
     private readonly Dictionary<Mesh, Mesh> _glowing = [];
-    private Node? _previewObject, _previewRing;
-    private string? _previewName;
+    // The engine keeps the mark and says when it leaves (WorldCollectMarkLayer).
+    private WorldCollectMarkLayer<Node>? _collectMarks;
+    private WorldCollectMarkLayer<Node> CollectMarks => _collectMarks ??= new(node => Scene.Nodes.Remove(node));
 
     /// <summary>The pointer over the view (x and y from 0 to 1), or outside it with a negative x.</summary>
     internal void Hover(double x, double y, double aspect)
     {
-        ClearPreview();
+        CollectMarks.Clear();
         if (_renderer is null || x < 0 || !PlayerSession.Previews(_sim, _world.BuildTool.Mode)) return;
         var ray = _renderer.Camera.ScreenRay((float)x, (float)y, (float)aspect);
         var target = PickGarden(ray, water: true);
@@ -30,43 +31,40 @@ internal sealed partial class GraphicsGameScene
             _garden.Scatters.Collected) is not { } mark) return;
         if (mark.Ring)
         {
-            _previewRing = Scene.Add(new Node("collect-ring-1")
+            CollectMarks.Show(mark, null, Scene.Add(new Node("collect-ring-1")
             {
                 Mesh = MeshBuilder.ToMesh("collect-ring", GraphicsShapes.Torus(2 * (float)mark.Radius,
                     WorldCollectMark.RingThickness, WorldCollectMark.RingSides, _glow)),
                 Translation = new((float)mark.X, (float)mark.Y, -(float)mark.Z),
-            });
+            }));
         }
         else if (ScatterOf(hit.Node) is { } set && hit.Instance >= 0)
         {
             if (hit.Node.Mesh is not { } mesh) return;
             var instances = set.Current;
-            _previewName = $"{hit.Node.Name}#{hit.Instance}";
-            _previewObject = Scene.Add(new Node("collect-preview:" + _previewName)
+            var name = $"{hit.Node.Name}#{hit.Instance}";
+            CollectMarks.Show(mark, name, Scene.Add(new Node("collect-preview:" + name)
             {
                 Mesh = Glowing(mesh), Translation = instances.Translation(hit.Instance), Rotation = instances.Rotation(hit.Instance),
                 Scale = instances.Scale(hit.Instance) * (float)mark.Scale,
-            });
+            }));
         }
         else if (PlacementUid(hit.Node) is { } uid && Placements.Drawn.TryGetValue(uid, out var placement))
         {
-            _previewName = placement.Name;
-            _previewObject = Scene.Add(GlowCopy(placement, "collect-preview:" + placement.Name));
-            _previewObject.Scale *= (float)mark.Scale;
+            MarkCopy(mark, placement);
         }
         else if (Waters.Of(hit.Node) is not null)
         {
-            _previewName = hit.Node.Name;
-            _previewObject = Scene.Add(GlowCopy(hit.Node, "collect-preview:" + _previewName));
-            _previewObject.Scale *= (float)mark.Scale;
+            MarkCopy(mark, hit.Node);
         }
     }
 
-    private void ClearPreview()
+    // Marks an object with a glowing copy of itself.
+    private void MarkCopy(WorldCollectPreview mark, Node source)
     {
-        if (_previewObject is not null) Scene.Nodes.Remove(_previewObject);
-        if (_previewRing is not null) Scene.Nodes.Remove(_previewRing);
-        (_previewObject, _previewRing, _previewName) = (null, null, null);
+        var copy = Scene.Add(GlowCopy(source, "collect-preview:" + source.Name));
+        copy.Scale *= (float)mark.Scale;
+        CollectMarks.Show(mark, source.Name, copy);
     }
 
     // The same nodes with every mesh drawn in the glow material.
@@ -99,8 +97,8 @@ internal sealed partial class GraphicsGameScene
     private string PreviewJson()
     {
         static string N(double value) => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
-        var ground = _previewRing is { } ring ? $"{{\"x\":{N(ring.Translation.X)},\"y\":{N(ring.Translation.Y)},\"z\":{N(-ring.Translation.Z)}}}" : "null";
-        var objects = _previewName is null ? "" : "\"" + System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(_previewName) + "\"";
+        var ground = CollectMarks.Ring is { } ring ? $"{{\"x\":{N((float)ring.X)},\"y\":{N((float)ring.Y)},\"z\":{N((float)ring.Z)}}}" : "null";
+        var objects = CollectMarks.Object is not { } name ? "" : "\"" + System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(name) + "\"";
         return $"{{\"objects\":[{objects}],\"ground\":{ground}}}";
     }
 }

@@ -21,7 +21,7 @@ internal sealed partial class GraphicsGameScene
     {
         if (_world.BuildTool.Select(json) is not { } changed) return;
         if (changed) TunnelGuide.Clear();
-        if (_world.BuildTool.Mode != "collect") ClearPreview();
+        if (_world.BuildTool.Mode != "collect") CollectMarks.Clear();
     }
 
     /// <summary>

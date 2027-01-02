@@ -41,5 +41,6 @@ internal static class WorldCollectPickChecks
         check("Nothing is marked where a click would be refused",
             WorldCollectPreview.Of(copy, body, ground, x, y, z, new HashSet<string> { "log:1" }) is null
             && WorldCollectPreview.Of(soil, body, ground, x + 1000, y, z, nothing) is null);
+        WorldCollectMarkLayerChecks.Run(check);
     }
 }
