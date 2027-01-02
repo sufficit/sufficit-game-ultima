@@ -168,6 +168,7 @@ one room.
   `WorldWeatherAir` [turns the weather levels into rain, fog and wind](activities/202612300954-weather-air.md).
   `WorldWeatherNow` [holds the weather and says what a frame draws of it](activities/202701021229-weather-now.md).
   `WorldHairDetail` [chooses the head drawn hair by hair](activities/202612301003-hair-detail.md).
+  `WorldHairFocus` [keeps that head and says which one lost the detail](activities/202701021526-hair-focus.md).
   `WorldDustSettings` [reads the player's dust settings](activities/202612301012-dust-settings.md).
   `WorldMapTile` [says which map cells leave a mark and how it looks](activities/202612301021-map-tile-look.md).
   `WorldColour` [packs body colours and reads written ones](activities/202612301023-colour-reading.md).
