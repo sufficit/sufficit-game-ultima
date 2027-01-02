@@ -25,7 +25,7 @@ internal sealed partial class GraphicsGameScene
             SyncCarveRoofs();
             break;
         }
-        SettleMapMarks();
+        MapMarks.Settle();
         CutScenery();
         EditRevision++;
     }
