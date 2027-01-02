@@ -6,20 +6,8 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // The scattered copies a player can lift. The engine measures and chooses them (WorldCarryChoice);
-    // this scene supplies the meshes, the pointed copy and what its ray meets.
-    private readonly Dictionary<GraphicsScatterSet, WorldCarryShape> _carryShapes = [];
-
-    private WorldCarryItem<GraphicsScatterSet>? CarryItemOf(GraphicsScatterSet set, int index) =>
-        WorldCarryChoice.Carriable(set) && CarryShapeOf(set) is { } shape ? WorldCarryItem<GraphicsScatterSet>.Of(set, index, shape) : null;
-
-    private WorldCarryShape? CarryShapeOf(GraphicsScatterSet set)
-    {
-        if (_carryShapes.TryGetValue(set, out var known)) return known;
-        if (Scene.Nodes.FirstOrDefault(node => ReferenceEquals(node.Instances, set.Current))?.Mesh is not { } mesh ||
-            WorldCarryShape.Measure(mesh.Primitives.Select(primitive => primitive.Positions)) is not { } shape) return null;
-        return _carryShapes[set] = shape;
-    }
+    // The engine measures and chooses the scattered copy a player lifts (WorldCarryChoice);
+    // this scene supplies the pointed copy and what its ray meets.
 
     // The copy to lift: the one under the pointer, or the best one in front of the player.
     private (WorldCarryItem<GraphicsScatterSet> Item, Vector3 Point)? SelectCarry(RayHit? pointer)
@@ -31,7 +19,7 @@ internal sealed partial class GraphicsGameScene
             aimed = (set, hit.Instance, hit.Point);
         }
         var feet = PlayerHeightOnGround;
-        return WorldCarryChoice.Select(_garden.Scatters.All, CarryShapeOf, _sim.X, feet, _sim.Z, _sim.Yaw, aimed,
+        return WorldCarryChoice.Select(_garden.Scatters.All, _sim.X, feet, _sim.Z, _sim.Yaw, aimed,
             (item, point) => ClearPath(item, feet, point));
     }
 

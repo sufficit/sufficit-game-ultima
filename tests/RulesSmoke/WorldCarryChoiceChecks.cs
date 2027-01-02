@@ -12,7 +12,7 @@ internal static class WorldCarryChoiceChecks
         check("A model without points has no measures", WorldCarryShape.Measure([]) is null);
 
         var cube = new WorldCarryShape(new(-.1f, -.1f, -.1f), new(.1f, .1f, .1f), .1);
-        WorldScatterSet Logs(string id, params Vector3[] places) => new(id, "prop.log", places, [], []);
+        WorldScatterSet Logs(string id, params Vector3[] places) => new(id, "prop.log", places, [], []) { Parts = [[new(-.1f, -.1f, -.1f), new(.1f, .1f, .1f)]] };
         var big = new WorldScatterSet("catalog:big:", "prop.log", [Vector3.Zero], [], [new(2, 3, 4)]);
         var item = WorldCarryItem<WorldScatterSet>.Of(big, 0, cube);
         check("A copy's measures follow its own scale", Math.Abs(item.HalfX - .2) < 1e-6 && Math.Abs(item.HalfZ - .4) < 1e-6 &&
@@ -25,14 +25,19 @@ internal static class WorldCarryChoiceChecks
         var logs = Logs("catalog:log:", new(0, .3f, -1.1f), new(0, .3f, -.7f), new(0, .3f, .7f));
         (WorldCarryItem<WorldScatterSet> Item, Vector3 Point)? Pick(WorldScatterSet set, (WorldScatterSet, int, Vector3)? pointer = null,
             Func<WorldCarryItem<WorldScatterSet>, Vector3, bool>? clear = null) =>
-            WorldCarryChoice.Select([set], _ => cube, 0, 0, 0, 0, pointer, clear ?? ((_, _) => true));
+            WorldCarryChoice.Select([set], 0, 0, 0, 0, pointer, clear ?? ((_, _) => true));
         var near = Pick(logs);
         check("The nearest copy in front is chosen, at its closest side", near is { } n && n.Item.Index == 1 && Math.Abs(n.Point.Z + .6) < 1e-5);
         check("A blocked copy gives way to the next one", Pick(logs, clear: (one, _) => one.Index != 1)?.Item.Index == 0);
         check("Nothing is chosen when every way is blocked", Pick(logs, clear: (_, _) => false) is null);
         check("The pointer chooses its copy, even behind the player", Pick(logs, (logs, 2, new(0, .3f, .6f)))?.Item.Index == 2);
         check("A copy without a shape is not chosen",
-            WorldCarryChoice.Select([logs], _ => null, 0, 0, 0, 0, null, (_, _) => true) is null);
+            WorldCarryChoice.Select([fern, big], 0, 0, 0, 0, null, (_, _) => true) is null && WorldCarryChoice.Item(big, 0) is null);
+        check("A set measures its own model once", logs.CarryShape is { } own && own.Min == cube.Min && own.Max == cube.Max &&
+            ReferenceEquals(own, logs.CarryShape));
+        check("A copy is measured from its set; a workshop copy is not",
+            WorldCarryChoice.Item(logs, 1) is { Index: 1 } measured && Math.Abs(measured.HalfX - .1) < 1e-6 &&
+            WorldCarryChoice.Item(Logs("workshop:log:", Vector3.Zero), 0) is null);
         var sight = WorldCarryChoice.Sight(1, 2, 3, new(1, 2.74f, -5));
         check("The way to an object starts at the player's eyes and ends just short of it", sight is { } s &&
             Vector3.Distance(s.Eye, new(1, 2.74f, -3)) < 1e-5 && Vector3.Distance(s.Direction, -Vector3.UnitZ) < 1e-5 && Math.Abs(s.Length - 1.96) < 1e-5);

@@ -42,7 +42,7 @@ internal sealed partial class GraphicsGameScene
         Scene.Add(new Node("scatter-" + model.Id)
         {
             Mesh = model.Mesh,
-            Instances = Scatter(model.Copies, model.Id, model.IdPrefix, model.Id, model.Shape, 0, foot: model.Foot),
+            Instances = Scatter(model.Mesh, model.Copies, model.Id, model.IdPrefix, model.Id, model.Shape, 0, foot: model.Foot),
         });
         return true;
     }

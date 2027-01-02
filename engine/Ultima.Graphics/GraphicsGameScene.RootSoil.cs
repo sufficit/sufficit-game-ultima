@@ -53,7 +53,7 @@ internal sealed partial class GraphicsGameScene
     {
         foreach (var (id, node) in _hollowNodes) Regrow(node, _rootHollows.All[id]);
         foreach (var (set, index) in _garden.Scatters.Moved())
-            if (CarryItemOf(set, index) is { } item) FollowRootBall(item);
+            if (WorldCarryChoice.Item(set, index) is { } item) FollowRootBall(item);
     }
 
     // The engine says whether the plant carries a clod, where and how large (WorldCarryItem.Clod).

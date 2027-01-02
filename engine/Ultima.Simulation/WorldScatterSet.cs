@@ -34,6 +34,14 @@ internal class WorldScatterSet(string idPrefix, string asset, Vector3[] translat
     /// <summary>Radius of a round blocker per unit of scale, or 0 to follow the shape's footprint.</summary>
     internal double Radius { get; } = radius;
 
+    /// <summary>The points of each part of the model, which give the measures a copy is lifted with.</summary>
+    internal IEnumerable<IEnumerable<Vector3>>? Parts { private get; init; }
+
+    private WorldCarryShape? _carryShape;
+
+    /// <summary>The model's measures, taken on the first request; null without any point.</summary>
+    internal WorldCarryShape? CarryShape => _carryShape ??= Parts is null ? null : WorldCarryShape.Measure(Parts);
+
     internal string ResourceId(int index) => idPrefix + index;
 
     /// <summary>The copy with this resource id, or -1 when the id belongs to another set.</summary>

@@ -19,7 +19,7 @@ internal sealed partial class GraphicsGameScene
             case WorldGeneratedScatter.Pine or WorldGeneratedScatter.Boulder:
                 foreach (var model in WorldGeneratedScatter.Plant(descriptor, _world.Ground.Surface))
                 {
-                    Scene.Add(new Node("scatter-" + model.Name) { Mesh = model.Mesh, Instances = Scatter(model.Copies, model.Key, model.IdPrefix,
+                    Scene.Add(new Node("scatter-" + model.Name) { Mesh = model.Mesh, Instances = Scatter(model.Mesh, model.Copies, model.Key, model.IdPrefix,
                         model.Asset, model.Shape, model.Radius, model.CameraShape) });
                     if (model.Asset == WorldGeneratedScatter.Pine) RainSplashes.Register(model.Mesh, _garden.Scatters.All[^1]);
                 }

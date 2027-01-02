@@ -32,7 +32,7 @@ one room.
 
 ## What is missing
 
-- The 3D scene still chooses which object is in reach, measures the drawn palms and shows the held object.
+- The 3D scene still casts the ray to the pointed object, measures the drawn palms and shows the held object.
 - The engine holds the scattered copies (`WorldScatterSet`) and the [objects placed on the map](activities/202612292050-placed-objects.md)
   (`WorldPlacedObjects`), and `Ultima.Assets` turns a model file into its
   [collision shape](activities/202612292108-model-shapes.md) without a view and
@@ -48,6 +48,7 @@ one room.
   `WorldGardenObjects` [joins them all](activities/202612292340-garden-objects.md) and decides when to build the collision again.
   It also [lists the solids around a carried object](activities/202612300103-garden-solids.md).
   `WorldCarryChoice` [chooses the object to lift](activities/202612300106-carry-choice.md) and `WorldCarryItem` measures it.
+  `WorldScatterSet.CarryShape` [keeps the measures of each model](activities/202701021250-carry-measure.md).
   `PlayerSession.Grab` [decides whether it is lifted, dragged or left](activities/202612300121-player-grab.md).
   `WorldCarryChoice.Sight` gives [the way that must be clear](activities/202612300801-carry-sight.md) between the eyes and that object,
   and `Blocks` [which objects can stand in it](activities/202612311645-carry-sight-blockers.md).

@@ -34,11 +34,15 @@ internal static class WorldCarryChoice
     internal static bool Carriable(WorldScatterSet set) => WorldAssetPhysics.Kind(set.Asset) > 0 &&
         (set.ResourceId(0).StartsWith("catalog:", StringComparison.Ordinal) || set.ResourceId(0).StartsWith("scenery:", StringComparison.Ordinal));
 
+    /// <summary>One copy with its measures, or null when it cannot be lifted.</summary>
+    internal static WorldCarryItem<TSet>? Item<TSet>(TSet set, int index) where TSet : WorldScatterSet =>
+        Carriable(set) && set.CarryShape is { } shape ? WorldCarryItem<TSet>.Of(set, index, shape) : null;
+
     /// <summary>
     /// The pointed copy, or the best one in front of the player, with the point the hands go to (renderer axes, Z
     /// mirrored). The player's place and yaw are in engine axes. Returns null when nothing can be reached.
     /// </summary>
-    internal static (WorldCarryItem<TSet> Item, Vector3 Point)? Select<TSet>(IEnumerable<TSet> sets, Func<TSet, WorldCarryShape?> shapeOf,
+    internal static (WorldCarryItem<TSet> Item, Vector3 Point)? Select<TSet>(IEnumerable<TSet> sets,
         double x, double feet, double z, double yaw, (TSet Set, int Index, Vector3 Point)? pointer,
         Func<WorldCarryItem<TSet>, Vector3, bool> clear) where TSet : WorldScatterSet
     {
@@ -53,7 +57,7 @@ internal static class WorldCarryChoice
                 if (pointer is { } hit && hit.Index != i) continue;
                 var place = set.Translation(i);
                 if (!set.IsShown(i) || Math.Abs(place.X - player.X) > Around || Math.Abs(place.Z - player.Z) > Around) continue;
-                if (shapeOf(set) is not { } shape) break;
+                if (set.CarryShape is not { } shape) break;
                 var item = WorldCarryItem<TSet>.Of(set, i, shape);
                 var point = pointer?.Point ?? NearestOn(set, i, shape, player);
                 items.Add((item, point));

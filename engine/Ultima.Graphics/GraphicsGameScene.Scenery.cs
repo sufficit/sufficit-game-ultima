@@ -38,7 +38,7 @@ internal sealed partial class GraphicsGameScene
         var node = new Node("scatter-" + model.Id)
         {
             Mesh = model.Mesh,
-            Instances = Scatter(model.Copies, model.Id, model.IdPrefix, model.Id, model.Shape, 0, foot: model.Foot),
+            Instances = Scatter(model.Mesh, model.Copies, model.Id, model.IdPrefix, model.Id, model.Shape, 0, foot: model.Foot),
         };
         PrepareShrubs(model.Id, node, model.Mesh);
         RainSplashes.Register(model.Mesh, _garden.Scatters.All[^1]);
@@ -47,12 +47,12 @@ internal sealed partial class GraphicsGameScene
 
     // Hands copies the engine planted to the garden and returns their instances.
     // idPrefix plus a copy's index is its resource id for collecting.
-    private NodeInstances Scatter(WorldScatterCopies copies, string key, string idPrefix, string asset,
+    private NodeInstances Scatter(Mesh mesh, WorldScatterCopies copies, string key, string idPrefix, string asset,
         ObstacleShape? shape, double radius, ObstacleShape? cameraShape = null, double foot = 0)
     {
         if (copies.Count > 0) _firstScatter[key] = copies.First;
         var set = new GraphicsScatterSet(idPrefix, asset, copies.Translations, copies.Rotations, copies.Scales, shape, radius,
-            cameraShape, foot);
+            cameraShape, foot) { Parts = mesh.Primitives.Select(primitive => primitive.Positions) };
         _garden.Scatters.Add(set, GroundHeight, _world.Ground.Edits);
         _garden.Touch();
         return set.Current;
