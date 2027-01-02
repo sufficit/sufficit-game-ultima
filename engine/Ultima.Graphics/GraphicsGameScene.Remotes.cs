@@ -49,6 +49,7 @@ internal sealed partial class GraphicsGameScene
         _remoteNodes.Remove(remote.Serial);
         _rigs.Remove(remote.Node);
         NameLabels.Remove(remote.Serial);
+        CastTasks.Remove(remote.Serial);
         Scene.Nodes.Remove(remote.Node);
     }
 

@@ -1,4 +1,3 @@
-using System.Numerics;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 
@@ -9,11 +8,6 @@ internal sealed partial class GraphicsGameScene
     private sealed class CastMember
     {
         internal WorldCastLabel? Shown;
-        internal string Task = "", State = "idle";
-        internal DateTimeOffset? Since;
-        internal int Age = -1;
-        internal Vector3? Desk;
-        internal Node? Line;
         internal readonly WorldCastPose Pose = new();
         internal bool Portrait, Sheltered;
         internal GraphicsCastSkin? Skin;

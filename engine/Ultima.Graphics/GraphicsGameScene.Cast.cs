@@ -20,7 +20,7 @@ internal sealed partial class GraphicsGameScene
         foreach (var key in _remotes.Keys.Where(key => key.StartsWith(CastPrefix, StringComparison.Ordinal) &&
                      !roster.Contains(key[CastPrefix.Length..])).ToArray())
         {
-            if (_castMembers.Remove(_remotes[key].Serial, out var gone)) RemoveCastTask(gone);
+            _castMembers.Remove(_remotes[key].Serial);
             RemoveRemote(key);
         }
 
@@ -39,10 +39,11 @@ internal sealed partial class GraphicsGameScene
             if (!_castMembers.TryGetValue(serial, out var member)) _castMembers.Add(serial, member = new CastMember());
             seats[i] = member.Pose.Settle(seats[i], WorldCastPlaces.Alone(entries[i], i, host) ? entries[i].State : null);
             member.Style = WorldCastStyle.Read(entry, RemoteName(key));
-            UpdateCastLabel(serial, member, name, entry);
+            var task = WorldCastTask.Read(entry);
+            UpdateCastLabel(serial, member, name, task, entry);
             // Without a task, or for a visitor with no desk, the line follows the body instead.
-            member.Desk = member.Task.Length > 0 && places.TaskPlace(entries[i], i, host, _world.Ground) is { } desk
-                ? ToGraphics(desk.X, desk.Y, desk.Z) : null;
+            CastTasks.Set(serial, task, task.Title.Length > 0 && places.TaskPlace(entries[i], i, host, _world.Ground) is { } desk
+                ? ToGraphics(desk.X, desk.Y, desk.Z) : null);
         }
 
         if (entries.Length > 0) _castSkinAsset ??= LoadCastSkinAsync();
@@ -60,19 +61,14 @@ internal sealed partial class GraphicsGameScene
 
     private static WorldCastSeat CastSeat(SceneSeat seat) => new(seat.X, seat.Z, seat.Yaw, seat.Slide);
 
-    private void UpdateCastLabel(int serial, CastMember member, string name, JsonElement entry)
+    private void UpdateCastLabel(int serial, CastMember member, string name, WorldCastTask task, JsonElement entry)
     {
-        var task = WorldCastTask.Read(entry);
-        member.Since = task.Since;
         var shown = WorldCastLabel.Read(name, task, entry);
         if (member.Shown == shown) return;
 
         member.Shown = shown;
         NameLabels.Set(serial, shown.Title);
         var label = NameLabels.Drawn[serial];
-        // The task is a line of its own, drawn with the next frame: it belongs to the desk, the name to the body.
-        (member.Task, member.State) = (task.Title, task.State);
-        RemoveCastTask(member);
         var portrait = CastPortrait(shown.Badge);
         member.Portrait = portrait is not null;
         if (portrait is not null)
@@ -110,8 +106,8 @@ internal sealed partial class GraphicsGameScene
             var p = node.Translation;
             json.Append(FormattableString.Invariant($"{{\"id\":\"{JsonEncodedText.Encode(key[CastPrefix.Length..])}\",\"x\":{p.X},\"z\":{-p.Z},\"yaw\":{-2 * Math.Atan2(node.Rotation.Y, node.Rotation.W)}"));
             json.Append(",\"caption\":\"").Append(JsonEncodedText.Encode(member.Shown?.Caption ?? "")).Append('"')
-                .Append(",\"age\":\"").Append(WorldCastAge.Text(member.Age)).Append('"')
-                .Append(",\"atDesk\":").Append(member.Desk is not null ? "true" : "false")
+                .Append(",\"age\":\"").Append(WorldCastAge.Text(CastTasks.Age(serial))).Append('"')
+                .Append(",\"atDesk\":").Append(CastTasks.AtDesk(serial) ? "true" : "false")
                 .Append(",\"rigged\":").Append(_rigs.ContainsKey(node) ? "true" : "false")
                 .Append(",\"seated\":").Append(member.Pose.Drop > 0 ? "true" : "false")
                 .Append(",\"stance\":\"").Append(member.Pose.Weight >= 1 ? WorldCastStance.For(member.Pose.State).Name : "").Append('"')
