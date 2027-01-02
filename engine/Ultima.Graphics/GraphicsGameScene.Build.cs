@@ -20,7 +20,7 @@ internal sealed partial class GraphicsGameScene
     internal void SetBuildMode(string json)
     {
         if (_world.BuildTool.Select(json) is not { } changed) return;
-        if (changed) ClearTunnelGuide();
+        if (changed) TunnelGuide.Clear();
         if (_world.BuildTool.Mode != "collect") ClearPreview();
     }
 
@@ -65,7 +65,7 @@ internal sealed partial class GraphicsGameScene
         var answer = _world.BuildTool.Click(point.Point.X, point.Point.Y, -point.Point.Z);
         if (answer.Length == 0) return "";
         using var document = JsonDocument.Parse(answer);
-        if (document.RootElement.TryGetProperty("guide", out var guide)) DrawTunnelGuide(guide);
+        if (document.RootElement.TryGetProperty("guide", out var guide)) ShowTunnelGuide(guide);
         return WorldBuildCommand.Operation(document.RootElement, cid);
     }
 
