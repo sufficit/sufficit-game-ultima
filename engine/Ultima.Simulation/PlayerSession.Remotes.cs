@@ -21,6 +21,9 @@ internal sealed partial class PlayerSession
         return (serial, x, y, z);
     }
 
+    /// <summary>The serial of another player, or null when that player is not here.</summary>
+    internal int? RemoteSerial(string id) => _remoteSerials.TryGetValue(id, out var serial) ? serial : null;
+
     /// <summary>Forgets the other players: a new scene starts empty, while this session outlives scenes.</summary>
     internal void ResetRemotes()
     {

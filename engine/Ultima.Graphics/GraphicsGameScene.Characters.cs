@@ -50,12 +50,7 @@ internal sealed partial class GraphicsGameScene
     // The remote players change to the companion's model; the companion itself walks only where the situation has one.
     private void AddCompanion(GraphicsCharacterModel model)
     {
-        foreach (var (remoteId, remote) in _remotes.ToArray())
-        {
-            var node = Rebody(remote.Node, RemoteName(remoteId), model);
-            _remotes[remoteId] = (remote.Serial, node);
-            _remoteNodes[remote.Serial] = node;
-        }
+        Remotes.Redraw((id, node) => Rebody(node, RemoteName(id), model));
         if (!WorldMechanics.Current.Companion) return;
         _wanderer = Body(WandererName, model);
         PlaceCharacters();

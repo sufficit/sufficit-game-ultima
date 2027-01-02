@@ -39,16 +39,12 @@ internal sealed partial class GraphicsGameScene
 
     private static WorldCastSeat CastSeat(SceneSeat seat) => new(seat.X, seat.Z, seat.Yaw, seat.Slide);
 
-    private int JoinCast(string key)
-    {
-        AddRemote(key, null);
-        return _remotes[key].Serial;
-    }
+    private int JoinCast(string key) => Remotes.Join(key, null, _world.Ground);
 
     private void LeaveCast(int serial, string key)
     {
         _castMembers.Remove(serial);
-        RemoveRemote(key);
+        Remotes.Leave(key);
     }
 
     private void UpdateCastLabel(int serial, WorldCastMember actor)
@@ -87,7 +83,7 @@ internal sealed partial class GraphicsGameScene
     private string CastStatus()
     {
         var json = new StringBuilder("[");
-        foreach (var (key, (serial, node)) in _remotes)
+        foreach (var (serial, key, node) in Remotes.All)
         {
             if (!_castMembers.TryGetValue(serial, out var member)) continue;
             if (json.Length > 1) json.Append(',');

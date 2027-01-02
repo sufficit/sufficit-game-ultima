@@ -160,6 +160,7 @@ one room.
   `WorldCastTaskLayer` [keeps the task lines drawn](activities/202701021422-cast-task-layer.md) and says when to redraw one.
   `WorldCastMembers` [keeps the characters of a scene](activities/202701021429-cast-members.md) and applies each roster.
   `WorldCarveRoofLayer` [keeps the rock roofs drawn](activities/202701021437-carve-roof-layer.md) and redraws only those that changed.
+  `WorldRemoteLayer` [keeps the other players drawn](activities/202701021444-remote-layer.md) and applies what the live session tells.
   `WorldLabelTurn` [turns every label to the camera](activities/202612300948-label-turn.md).
   `WorldLabelText` [says how much of a name, task or sign a label shows](activities/202612301254-label-text.md).
   `WorldWeatherAir` [turns the weather levels into rain, fog and wind](activities/202612300954-weather-air.md).

@@ -9,7 +9,7 @@ internal sealed partial class GraphicsGameScene
     private WorldCastTaskLayer<Node>? _castTaskLayer;
     private WorldCastTaskLayer<Node> CastTasks => _castTaskLayer ??= new(
         (text, tone) => Scene.Add(Label(text.PadRight(1), tall: .16f, stateTone: tone)),
-        serial => _remoteNodes[serial].Translation,
+        serial => Remotes[serial].Translation,
         serial => CastMembers.Drop(serial),
         PlaceLabel, line => Scene.Nodes.Remove(line));
 

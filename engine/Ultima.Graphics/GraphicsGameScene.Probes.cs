@@ -30,8 +30,7 @@ internal sealed partial class GraphicsGameScene
             case "remotePose":
                 {
                     var id = args.GetArrayLength() > 0 ? args[0].GetString() : null;
-                    if (id is null || !_remotes.TryGetValue("p2p-" + id, out var remote) || !remote.Node.Visible) return "null";
-                    var node = remote.Node;
+                    if (id is null || Remotes.Find("p2p-" + id) is not { } node || !node.Visible) return "null";
                     var yaw = -2 * Math.Atan2(node.Rotation.Y, node.Rotation.W);
                     return $"{{\"x\":{N(node.Translation.X)},\"z\":{N(-node.Translation.Z)},\"ry\":{N(yaw)},\"rigged\":{(_rigs.ContainsKey(node) ? "true" : "false")}}}";
                 }

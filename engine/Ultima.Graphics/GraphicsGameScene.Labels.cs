@@ -10,7 +10,7 @@ internal sealed partial class GraphicsGameScene
     // where each one stands and how it turns to the camera (WorldNameLabelLayer).
     private WorldNameLabelLayer<Node>? _nameLabelLayer;
     private WorldNameLabelLayer<Node> NameLabels => _nameLabelLayer ??= new(text => Scene.Add(Label(text)),
-        serial => _remoteNodes[serial].Translation,
+        serial => Remotes[serial].Translation,
         serial => CastMembers.Drop(serial),
         PlaceLabel, label => Scene.Nodes.Remove(label));
 

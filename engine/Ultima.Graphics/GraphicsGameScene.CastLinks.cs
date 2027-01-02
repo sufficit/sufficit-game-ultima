@@ -42,8 +42,8 @@ internal sealed partial class GraphicsGameScene
         var eye = _renderer.Camera.Position;
         foreach (var (key, (line, caption, _)) in CastLinks.Drawn)
         {
-            var a = _remoteNodes[key.From].Translation;
-            var b = _remoteNodes[key.To].Translation;
+            var a = Remotes[key.From].Translation;
+            var b = Remotes[key.To].Translation;
             var span = WorldCastExchange.Line(a, b);
             line.Visible = span is not null;
             if (span is var (start, direction, length))
