@@ -101,9 +101,9 @@ internal sealed partial class GraphicsGameScene
         _frameParts.Mark(PartCharacters);
         if (_interior is null)
         {
-            // A chunk still being painted stays in the painter; without one, the frame built a whole chunk.
+            // Work with no chunk left in painting means that the frame built a whole one.
             _terrainParts.Begin();
-            var builtChunk = StreamTerrain() && _painter.Chunk is null;
+            var builtChunk = StreamTerrain() && !GroundChunks.Painting;
             _terrainParts.Mark(WorldChunkPainter.BuildPart);
             _terrainParts.End();
             _frameParts.Mark(PartTerrain);

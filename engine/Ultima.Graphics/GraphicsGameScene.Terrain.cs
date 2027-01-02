@@ -49,11 +49,9 @@ internal sealed partial class GraphicsGameScene
         return mesh;
     }
 
-    // Which chunk to drop, build or build again next; the scene builds and draws it.
-    private readonly WorldChunkQueue _chunkQueue = new();
-    private readonly Dictionary<(int X, int Z), Node> _chunks = [];
-    // The chunk painted over several frames; the engine decides the order and how much each frame takes.
-    private readonly WorldChunkPainter _painter = new();
+    // The engine keeps the chunks and decides which to drop, build or paint again; the scene draws and removes them.
+    private WorldChunkLayer<Node>? _groundChunks;
+    private WorldChunkLayer<Node> GroundChunks => _groundChunks ??= new(DrawChunk, DropChunk, ChunkBuilt);
 
     // The ground tiles, shared by every chunk: grass, dirt and, when it loaded, the lawn surface.
     private Texture[]? _groundTiles;
@@ -83,16 +81,15 @@ internal sealed partial class GraphicsGameScene
             Sampler = new Sampler(),
         };
         _groundTiles = textures;
-        _painter.Discard();
         // The palette ground stays until the streaming replaces it, nearest first and a few rows per frame: painting even
         // one whole chunk in a frame would hold it.
-        _chunkQueue.MarkAll(_chunks);
+        GroundChunks.RepaintAll();
     }
 
     private Texture? _groundGrain;
 
     /// <summary>Chunks currently in the scene.</summary>
-    internal int ChunkCount => _chunks.Count;
+    internal int ChunkCount => GroundChunks.Chunks.Count;
 
     // Fills the whole window at once, so the first frame already has ground under the player.
     private void FillTerrain()
@@ -178,82 +175,30 @@ internal sealed partial class GraphicsGameScene
         Scale = new Vector2((float)(TerrainSurface.Chunk / metres)),
     };
 
-    // Keeps the window centred on the player: drops chunks that left it and builds the nearest missing chunk.
-    // Returns whether it built one; the frame loop calls it once per frame so building never stalls a frame for long.
-    // The colours are most of a chunk's cost, so a chunk at the rim of the window is painted over several frames before
-    // it is built, after its heights are sampled the same way; edited chunks and the ground next to the player are
-    // built at once.
-    private bool StreamTerrain(bool whole = false)
+    // One frame of the ground around the player; returns whether the engine built or painted a chunk.
+    private bool StreamTerrain(bool whole = false) =>
+        GroundChunks.Advance(_world.Ground, _sim.X, _sim.Z, tiles: _groundTiles is not null,
+            lawn: _groundTiles is { Length: > 2 }, _terrainParts, whole);
+
+    // The engine's shared surface, with the world edits, sculpts and tunnels; building also registers the rendered
+    // triangles for the camera trace (TerrainVisibleGround), as in the Babylon.js game.
+    private Node DrawChunk((int X, int Z) chunk, WorldChunkPaint? painted)
     {
-        _chunkQueue.CentreOn(_sim.X, _sim.Z);
-        // Removing entries keeps a dictionary's enumeration valid, so the frame needs no copy of the keys.
-        foreach (var (key, _) in _chunks)
-            if (_chunkQueue.Left(key)) RemoveChunk(key);
-        _terrainParts.Mark(WorldChunkPainter.WindowPart);
-
-        // An edited chunk keeps its old mesh until the new one is built, so the ground never has a hole in it
-        // (a click or a camera ray in that frame still meets terrain).
-        if (_chunkQueue.TakeStale(_chunks) is { } stale)
-        {
-            ReplaceChunk(stale, null);
-            return true;
-        }
-
-        if (_chunkQueue.NearestMissing(_chunks) is not { } chunk) return RepaintChunk();
-
-        WorldChunkPaint? painted = null;
-        if (!whole && _chunkQueue.CanWait(chunk))
-        {
-            chunk = _chunkQueue.FinishFirst(_chunks, chunk, _painter.Chunk);
-            if (chunk != _painter.Chunk) StartPainting(chunk);
-            painted = _painter.Advance(_terrainParts);
-            if (painted is null) return true;
-        }
-
-        // The engine's shared surface, with the world edits, sculpts and tunnels; Build also registers the rendered
-        // triangles for the camera trace (TerrainVisibleGround), as in the Babylon.js game.
         var mesh = BuildChunkMesh(chunk.X, chunk.Z, painted);
         Scene.Meshes.Add(mesh);
-        _chunks[chunk] = Scene.Add(new Node(mesh.Name) { Mesh = mesh });
-        if (_world.Ground.HasTunnel(chunk.X, chunk.Z)) _volumeChunks.Add(chunk);
+        return Scene.Add(new Node(mesh.Name) { Mesh = mesh });
+    }
+
+    // Removing the node and its mesh lets the renderer release the GPU buffers.
+    private void DropChunk(Node node)
+    {
+        Scene.Nodes.Remove(node);
+        Scene.Meshes.Remove(node.Mesh!);
+    }
+
+    private void ChunkBuilt((int X, int Z) chunk)
+    {
         RefreshGrassForChunk(chunk.X, chunk.Z);
-        _chunkParts.Mark(ChunkGrass);
-        _chunkParts.End();
-        return true;
-    }
-
-    // Advances the chunk to paint again, a few rows per frame; returns whether there was one.
-    private bool RepaintChunk()
-    {
-        var started = _painter.Chunk;
-        if (_chunkQueue.NextRepaint(_chunks, started) is not { } key)
-        {
-            _painter.Discard();
-            return false;
-        }
-
-        if (key != started) StartPainting(key);
-        if (_painter.Advance(_terrainParts) is not { } painted) return true;
-        _chunkQueue.Painted(key);
-        ReplaceChunk(key, painted);
-        return true;
-    }
-
-    private void StartPainting((int X, int Z) chunk) =>
-        _painter.Start(_world.Ground, chunk, tiles: _groundTiles is not null, lawn: _groundTiles is { Length: > 2 }, _terrainParts);
-
-    // Builds a chunk again in place; the old mesh leaves the scene only once the new one is in it.
-    private void ReplaceChunk((int X, int Z) key, WorldChunkPaint? painted)
-    {
-        var old = _chunks[key];
-        var rebuilt = BuildChunkMesh(key.X, key.Z, painted);
-        Scene.Meshes.Add(rebuilt);
-        _chunks[key] = Scene.Add(new Node(rebuilt.Name) { Mesh = rebuilt });
-        _volumeChunks.Remove(key);
-        if (_world.Ground.HasTunnel(key.X, key.Z)) _volumeChunks.Add(key);
-        Scene.Nodes.Remove(old);
-        Scene.Meshes.Remove(old.Mesh!);
-        RefreshGrassForChunk(key.X, key.Z);
         _chunkParts.Mark(ChunkGrass);
         _chunkParts.End();
     }
@@ -280,19 +225,5 @@ internal sealed partial class GraphicsGameScene
         AddExcavation(mesh, cx, cz, heights?.Complete());
         _chunkParts.Mark(ChunkDigging);
         return mesh;
-    }
-
-    // Chunks whose drawn mesh is the volumetric one (a tunnel passes through), as built.
-    private readonly HashSet<(int X, int Z)> _volumeChunks = [];
-
-    // Removing the node and its mesh lets the renderer release the GPU buffers.
-    private void RemoveChunk((int X, int Z) key)
-    {
-        var node = _chunks[key];
-        _chunks.Remove(key);
-        _volumeChunks.Remove(key);
-        Scene.Nodes.Remove(node);
-        Scene.Meshes.Remove(node.Mesh!);
-        _world.Ground.Visible.Forget(key.X, key.Z);
     }
 }

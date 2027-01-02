@@ -64,6 +64,7 @@ internal static class WorldCarryChecks
         WorldWatersChecks.Run(check);
         WorldCoverRingChecks.Run(check);
         WorldCoverLayerChecks.Run(check);
+        WorldChunkLayerChecks.Run(check);
         WorldRootHollowsChecks.Run(check);
         WorldFootprintsChecks.Run(check);
         WorldFootprintPoseChecks.Run(check);

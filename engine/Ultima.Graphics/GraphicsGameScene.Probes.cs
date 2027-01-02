@@ -99,9 +99,9 @@ internal sealed partial class GraphicsGameScene
             case "debugChunk":
                 {
                     int cx = (int)Math.Floor(Argument(0) / TerrainSurface.Chunk), cz = (int)Math.Floor(Argument(1) / TerrainSurface.Chunk);
-                    if (!_chunks.TryGetValue((cx, cz), out var node)) return "{\"chunk\":\"ausente\"}";
+                    if (!GroundChunks.Chunks.TryGetValue((cx, cz), out var node)) return "{\"chunk\":\"ausente\"}";
                     var vertices = node.Mesh?.Primitives.Sum(primitive => primitive.Positions.Length) ?? 0;
-                    return $"{{\"chunk\":\"{cx},{cz}\",\"volume\":{(_volumeChunks.Contains((cx, cz)) ? "true" : "false")},\"totalVertices\":{vertices},\"terrainEngine\":\"csharp-wasm\",\"meshSource\":\"generated\"}}";
+                    return $"{{\"chunk\":\"{cx},{cz}\",\"volume\":{(GroundChunks.HasTunnel((cx, cz)) ? "true" : "false")},\"totalVertices\":{vertices},\"terrainEngine\":\"csharp-wasm\",\"meshSource\":\"generated\"}}";
                 }
             case "playerBody":
                 // The resolved body, as the engine's player packet carries it.

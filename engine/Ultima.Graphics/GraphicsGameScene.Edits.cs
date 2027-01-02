@@ -36,8 +36,7 @@ internal sealed partial class GraphicsGameScene
     private void RepaintGround(double[] brushes, bool gradual = false)
     {
         _world.Ground.SyncPaints(_garden.Scatters.Collected);
-        _painter.Discard();
-        _chunkQueue.Mark(_chunks, brushes, gradual);
+        GroundChunks.Edit(brushes, gradual);
         InvalidateGrass(brushes);
         SyncWater();
     }

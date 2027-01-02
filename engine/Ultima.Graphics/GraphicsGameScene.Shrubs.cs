@@ -48,7 +48,7 @@ internal sealed partial class GraphicsGameScene
     // The ground, scattered copy or placed object under a ray. A bent shrub answers as the copy it stands for.
     private RayHit? PickGarden(Ray ray, bool water = false)
     {
-        var hit = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node) || ScatterOf(node) is not null ||
+        var hit = Scene.Raycast(ray, 400, node => GroundChunks.Chunks.ContainsValue(node) || ScatterOf(node) is not null ||
             PlacementUid(node) is not null || _shrubs?.Draws(node) == true || water && _waterNodes.ContainsKey(node));
         return hit is not null && _shrubNode is { } scatter && _shrubs is { } shrubs && shrubs.Draws(hit.Node)
             ? hit with { Node = scatter, Instance = shrubs.CopyAt(hit.Instance) } : hit;

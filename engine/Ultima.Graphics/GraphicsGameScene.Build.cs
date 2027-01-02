@@ -60,7 +60,7 @@ internal sealed partial class GraphicsGameScene
             Collect(CollectPickOf(hit), hit.Point.X, hit.Point.Y, -hit.Point.Z);
             return "";
         }
-        var ground = Scene.Raycast(ray, 400, node => _chunks.ContainsValue(node));
+        var ground = Scene.Raycast(ray, 400, node => GroundChunks.Chunks.ContainsValue(node));
         if (ground is not { } point) return "";
         var answer = _world.BuildTool.Click(point.Point.X, point.Point.Y, -point.Point.Z);
         if (answer.Length == 0) return "";
