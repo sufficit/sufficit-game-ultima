@@ -6,42 +6,26 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // Name labels above remote players: a small plate the engine paints (WorldLabelPlate), turned to the
-    // camera every frame, at the height the engine gives (WorldLabelHeight).
-    private readonly Dictionary<Node, Node> _labels = [];
+    // Name labels above remote players: a small plate the engine paints (WorldLabelPlate). The engine keeps them and says
+    // where each one stands and how it turns to the camera (WorldNameLabelLayer).
+    private WorldNameLabelLayer<Node>? _nameLabelLayer;
+    private WorldNameLabelLayer<Node> NameLabels => _nameLabelLayer ??= new(text => Scene.Add(Label(text)),
+        serial => _remoteNodes[serial].Translation,
+        serial => _castMembers.TryGetValue(serial, out var member) ? member.Pose.Drop : 0,
+        PlaceLabel, label => Scene.Nodes.Remove(label));
 
     /// <summary>Name labels drawn, for the measurement probe.</summary>
-    internal int LabelCount => _labels.Count;
+    internal int LabelCount => NameLabels.Drawn.Count;
 
-    private void SetLabel(Node body, string? name)
+    private static void PlaceLabel(Node label, Vector3 position, float yaw)
     {
-        RemoveLabel(body);
-        var text = WorldLabelText.Name(name);
-        if (text.Length > 0) _labels[body] = Scene.Add(Label(text));
+        label.Translation = position;
+        label.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
     }
 
-    private void RemoveLabel(Node body)
-    {
-        if (_labels.Remove(body, out var label)) Scene.Nodes.Remove(label);
-    }
-
-    // A body replaced by another (the stand-in giving way to the model) keeps its label.
-    private void MoveLabel(Node from, Node to)
-    {
-        if (_labels.Remove(from, out var label)) _labels[to] = label;
-    }
-
-    // Each frame: every label stands above its body and faces the camera.
     private void PlaceLabels()
     {
-        if (_renderer is null || _labels.Count == 0) return;
-        var eye = _renderer.Camera.Position;
-        foreach (var (body, label) in _labels)
-        {
-            var position = body.Translation + new Vector3(0, WorldLabelHeight.Name(CastLabelDrop(body)), 0);
-            label.Translation = position;
-            label.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, WorldLabelTurn.Yaw(eye.X, eye.Z, position.X, position.Z));
-        }
+        if (_renderer is not null) NameLabels.Place(_renderer.Camera.Position);
     }
 
     private static Node Label(string text, float? worldWidth = null, float tall = .22f, uint? stateTone = null)

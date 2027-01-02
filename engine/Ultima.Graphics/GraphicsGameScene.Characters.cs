@@ -103,7 +103,6 @@ internal sealed partial class GraphicsGameScene
         var node = rig is null ? Body(name, model) : Scene.Add((_rigs[rig.Root] = rig).Root);
         if (ReferenceEquals(old, _player)) ResetPlayerSkin();
         (node.Translation, node.Rotation) = (old.Translation, old.Rotation);
-        MoveLabel(old, node);
         return node;
     }
 

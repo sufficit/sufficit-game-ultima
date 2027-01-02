@@ -156,6 +156,7 @@ one room.
   `WorldCastPortrait` [accepts the portrait of a character](activities/202612300707-cast-portrait.md).
   `WorldCastLabel` [chooses what the label of a character shows](activities/202612300729-cast-label.md).
   `WorldLabelHeight` [says how high names and tasks stand](activities/202612300754-label-height.md).
+  `WorldNameLabelLayer` [keeps the names drawn](activities/202701021412-name-label-layer.md) and says where each one stands.
   `WorldLabelTurn` [turns every label to the camera](activities/202612300948-label-turn.md).
   `WorldLabelText` [says how much of a name, task or sign a label shows](activities/202612301254-label-text.md).
   `WorldWeatherAir` [turns the weather levels into rain, fog and wind](activities/202612300954-weather-air.md).

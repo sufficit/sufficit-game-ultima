@@ -40,7 +40,7 @@ internal sealed partial class GraphicsGameScene
         node.Translation = ToGraphics(place.X, place.Y, place.Z);
         _remotes[id] = (place.Serial, node);
         _remoteNodes[place.Serial] = node;
-        SetLabel(node, name);
+        NameLabels.Set(place.Serial, name);
     }
 
     private void RemoveRemote(string id)
@@ -48,7 +48,7 @@ internal sealed partial class GraphicsGameScene
         if (!_playerSession.LeaveRemote(id) || !_remotes.Remove(id, out var remote)) return;
         _remoteNodes.Remove(remote.Serial);
         _rigs.Remove(remote.Node);
-        RemoveLabel(remote.Node);
+        NameLabels.Remove(remote.Serial);
         Scene.Nodes.Remove(remote.Node);
     }
 

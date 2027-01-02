@@ -34,12 +34,12 @@ internal sealed partial class GraphicsGameScene
             var (id, name, _, entry) = roster.Characters[i];
             var key = CastPrefix + id;
             AddRemote(key, null);
-            var (serial, node) = _remotes[key];
+            var serial = _remotes[key].Serial;
             serials[i] = serial;
             if (!_castMembers.TryGetValue(serial, out var member)) _castMembers.Add(serial, member = new CastMember());
             seats[i] = member.Pose.Settle(seats[i], WorldCastPlaces.Alone(entries[i], i, host) ? entries[i].State : null);
             member.Style = WorldCastStyle.Read(entry, RemoteName(key));
-            UpdateCastLabel(node, member, name, entry);
+            UpdateCastLabel(serial, member, name, entry);
             // Without a task, or for a visitor with no desk, the line follows the body instead.
             member.Desk = member.Task.Length > 0 && places.TaskPlace(entries[i], i, host, _world.Ground) is { } desk
                 ? ToGraphics(desk.X, desk.Y, desk.Z) : null;
@@ -60,7 +60,7 @@ internal sealed partial class GraphicsGameScene
 
     private static WorldCastSeat CastSeat(SceneSeat seat) => new(seat.X, seat.Z, seat.Yaw, seat.Slide);
 
-    private void UpdateCastLabel(Node node, CastMember member, string name, JsonElement entry)
+    private void UpdateCastLabel(int serial, CastMember member, string name, JsonElement entry)
     {
         var task = WorldCastTask.Read(entry);
         member.Since = task.Since;
@@ -68,8 +68,8 @@ internal sealed partial class GraphicsGameScene
         if (member.Shown == shown) return;
 
         member.Shown = shown;
-        SetLabel(node, shown.Title);
-        var label = _labels[node];
+        NameLabels.Set(serial, shown.Title);
+        var label = NameLabels.Drawn[serial];
         // The task is a line of its own, drawn with the next frame: it belongs to the desk, the name to the body.
         (member.Task, member.State) = (task.Title, task.State);
         RemoveCastTask(member);
@@ -99,9 +99,6 @@ internal sealed partial class GraphicsGameScene
             skin.UpdateHairWeather(_weather.RainOn(member.Sheltered), delta);
         }
     }
-
-    private float CastLabelDrop(Node body) => body.Name is { } name && name.StartsWith("remote-" + CastPrefix, StringComparison.Ordinal) &&
-        _remotes.TryGetValue(name[7..], out var remote) && _castMembers.TryGetValue(remote.Serial, out var member) ? member.Pose.Drop : 0;
 
     private string CastStatus()
     {
