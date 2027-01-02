@@ -20,6 +20,10 @@ internal sealed partial class PlayerSession
         return new(body, PlayerAnatomy.Create("humano", body.Height, body));
     }
 
+    /// <summary>Puts the player in an authored room, with the camera at this distance.</summary>
+    internal void EnterRoom(WorldSceneCast cast, WorldRoom room, double orbitRadius) =>
+        ConfigureAuthoredScene(cast, room.Walk, room.Solids.Bounds, orbitRadius, room.Solids.Visible);
+
     // Walk bounds are empty, or [min x, max x, min z, max z] in metres.
     internal void ConfigureAuthoredScene(WorldSceneCast cast, double[] bounds, double[] boxes, double orbitRadius, int stepSurfaceCount)
     {

@@ -9,40 +9,30 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private WorldRoomSolids _interiorSolids = new();
-    private WorldRoomShelter _interiorShelter = new();
-    private WorldRoomSurfaces _interiorSurfaces = new([], false);
+    private WorldRoom _room = new([], []);
     private readonly List<(WorldRoomSurfaces.Surface Surface, Material Material)> _stationMaterials = [];
 
     internal async Task BuildInteriorAsync(SceneSettings interior)
     {
-        var solids = new WorldRoomSolids();
-        foreach (var box in interior.Boxes)
-            if (box.Solid) solids.AddVisible(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth);
-        foreach (var box in interior.Colliders ?? [])
-            solids.AddInvisible(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth);
-        _interiorSolids = solids;
-        var shelter = new WorldRoomShelter();
-        foreach (var box in interior.Boxes) shelter.Add(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth);
-        _interiorShelter = shelter;
+        // The engine builds the room from its boxes; this only draws the surfaces.
         var walk = interior.Walk;
-        double[] bounds = walk is null ? [] : [walk.MinX, walk.MaxX, walk.MinZ, walk.MaxZ];
-        _playerSession.ConfigureAuthoredScene(_world.Cast, bounds, solids.Bounds, interior.Camera.Radius, solids.Visible);
-
-        // The engine joins the boxes into surfaces and marks the chosen station; this only draws them.
-        var surfaces = new WorldRoomSurfaces(Array.ConvertAll(interior.Stations, station => station.Id), walk is not null);
+        var room = new WorldRoom(Array.ConvertAll(interior.Stations, station => station.Id),
+            walk is null ? [] : [walk.MinX, walk.MaxX, walk.MinZ, walk.MaxZ]);
         foreach (var box in interior.Boxes)
-            surfaces.Add(new(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth), box.Color, box.Material, box.Station);
-        _interiorSurfaces = surfaces;
+            room.Add(new(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth), box.Color, box.Material, box.Station, box.Solid);
+        foreach (var box in interior.Colliders ?? [])
+            room.AddInvisible(new(box.X, box.Y, box.Z, box.Width, box.Height, box.Depth));
+        _room = room;
+        _playerSession.EnterRoom(_world.Cast, room, interior.Camera.Radius);
 
         var textures = await InteriorTexturesAsync(interior);
-        foreach (var surface in surfaces.All)
+        foreach (var surface in room.Surfaces.All)
         {
             var look = surface.Look;
             var material = new Material
             {
                 Name = surface.Name,
-                BaseColorFactor = surfaces.Colour(surface),
+                BaseColorFactor = room.Surfaces.Colour(surface),
                 MetallicFactor = 0,
                 RoughnessFactor = look.Roughness,
                 AlphaMode = look.SeeThrough ? AlphaMode.Blend : AlphaMode.Opaque,
@@ -105,8 +95,8 @@ internal sealed partial class GraphicsGameScene
 
     private void SelectInteriorStation(string station)
     {
-        if (!_interiorSurfaces.Choose(station)) return;
-        foreach (var (surface, material) in _stationMaterials) material.BaseColorFactor = _interiorSurfaces.Colour(surface);
+        if (!_room.Surfaces.Choose(station)) return;
+        foreach (var (surface, material) in _stationMaterials) material.BaseColorFactor = _room.Surfaces.Colour(surface);
     }
 
     private void ApplyInteriorLighting(SceneLighting lighting, string background)

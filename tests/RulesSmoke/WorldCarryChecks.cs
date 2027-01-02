@@ -44,6 +44,7 @@ internal static class WorldCarryChecks
         WorldCameraReachChecks.Run(check);
         WorldRoomFinishChecks.Run(check);
         WorldRoomSurfacesChecks.Run(check);
+        WorldRoomChecks.Run(check);
         WorldRoomLightChecks.Run(check);
         WorldCastStanceChecks.Run(check);
         WorldWaterLookChecks.Run(check);
