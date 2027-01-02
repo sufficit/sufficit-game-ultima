@@ -9,7 +9,12 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private const string CastPrefix = "cast:";
+    private const string CastPrefix = WorldCastMembers.Prefix;
+
+    // The engine keeps the characters and applies each roster (WorldCastMembers); the scene keeps what it drew of them.
+    private WorldCastMembers? _castMemberRules;
+    private WorldCastMembers CastMembers => _castMemberRules ??= new(JoinCast, LeaveCast, UpdateCastLabel,
+        (serial, task, desk) => CastTasks.Set(serial, task, desk is { } at ? ToGraphics(at.X, at.Y, at.Z) : null));
     private readonly Dictionary<int, CastMember> _castMembers = [];
 
     private void SetCast(string json)
@@ -17,36 +22,9 @@ internal sealed partial class GraphicsGameScene
         if (_interior?.Cast is not { } layout) return;
         using var document = JsonDocument.Parse(json);
         var roster = WorldCastRoster.Read(document.RootElement);
-        foreach (var key in _remotes.Keys.Where(key => key.StartsWith(CastPrefix, StringComparison.Ordinal) &&
-                     !roster.Contains(key[CastPrefix.Length..])).ToArray())
-        {
-            _castMembers.Remove(_remotes[key].Serial);
-            RemoveRemote(key);
-        }
-
         var places = CastPlaces(layout);
-        var entries = roster.Places();
-        var host = places.Host(entries);
-        var seats = places.Homes(entries, host);
-        var serials = new int[entries.Length];
-        for (var i = 0; i < entries.Length; i++)
-        {
-            var (id, name, _, entry) = roster.Characters[i];
-            var key = CastPrefix + id;
-            AddRemote(key, null);
-            var serial = _remotes[key].Serial;
-            serials[i] = serial;
-            if (!_castMembers.TryGetValue(serial, out var member)) _castMembers.Add(serial, member = new CastMember());
-            seats[i] = member.Pose.Settle(seats[i], WorldCastPlaces.Alone(entries[i], i, host) ? entries[i].State : null);
-            member.Style = WorldCastStyle.Read(entry, RemoteName(key));
-            var task = WorldCastTask.Read(entry);
-            UpdateCastLabel(serial, member, name, task, entry);
-            // Without a task, or for a visitor with no desk, the line follows the body instead.
-            CastTasks.Set(serial, task, task.Title.Length > 0 && places.TaskPlace(entries[i], i, host, _world.Ground) is { } desk
-                ? ToGraphics(desk.X, desk.Y, desk.Z) : null);
-        }
-
-        if (entries.Length > 0) _castSkinAsset ??= LoadCastSkinAsync();
+        var (serials, seats, host) = CastMembers.Arrange(roster, places, _world.Ground);
+        if (serials.Length > 0) _castSkinAsset ??= LoadCastSkinAsync();
         var links = new Dictionary<(int From, int To), string>();
         foreach (var (a, b, title) in roster.Exchanges) links[(serials[a], serials[b])] = title;
         CastLinks.Sync(links);
@@ -61,12 +39,22 @@ internal sealed partial class GraphicsGameScene
 
     private static WorldCastSeat CastSeat(SceneSeat seat) => new(seat.X, seat.Z, seat.Yaw, seat.Slide);
 
-    private void UpdateCastLabel(int serial, CastMember member, string name, WorldCastTask task, JsonElement entry)
+    private int JoinCast(string key)
     {
-        var shown = WorldCastLabel.Read(name, task, entry);
-        if (member.Shown == shown) return;
+        AddRemote(key, null);
+        return _remotes[key].Serial;
+    }
 
-        member.Shown = shown;
+    private void LeaveCast(int serial, string key)
+    {
+        _castMembers.Remove(serial);
+        RemoveRemote(key);
+    }
+
+    private void UpdateCastLabel(int serial, WorldCastMember actor)
+    {
+        if (!_castMembers.TryGetValue(serial, out var member)) _castMembers.Add(serial, member = new CastMember(actor));
+        var shown = actor.Label!.Value;
         NameLabels.Set(serial, shown.Title);
         var label = NameLabels.Drawn[serial];
         var portrait = CastPortrait(shown.Badge);
@@ -84,7 +72,7 @@ internal sealed partial class GraphicsGameScene
     private void PoseCast(int serial, GraphicsCharacterRig rig, double x, double z, double yaw, double delta)
     {
         if (!_castMembers.TryGetValue(serial, out var member)) return;
-        var pose = member.Pose;
+        var pose = member.Actor.Pose;
         var (seat, stance) = pose.Advance(x, z, yaw, delta);
         if (seat) rig.SeatCast(pose);
         if (stance) rig.StandCast(WorldCastStance.For(pose.State), pose.Weight);
@@ -105,12 +93,12 @@ internal sealed partial class GraphicsGameScene
             if (json.Length > 1) json.Append(',');
             var p = node.Translation;
             json.Append(FormattableString.Invariant($"{{\"id\":\"{JsonEncodedText.Encode(key[CastPrefix.Length..])}\",\"x\":{p.X},\"z\":{-p.Z},\"yaw\":{-2 * Math.Atan2(node.Rotation.Y, node.Rotation.W)}"));
-            json.Append(",\"caption\":\"").Append(JsonEncodedText.Encode(member.Shown?.Caption ?? "")).Append('"')
+            json.Append(",\"caption\":\"").Append(JsonEncodedText.Encode(member.Actor.Label?.Caption ?? "")).Append('"')
                 .Append(",\"age\":\"").Append(WorldCastAge.Text(CastTasks.Age(serial))).Append('"')
                 .Append(",\"atDesk\":").Append(CastTasks.AtDesk(serial) ? "true" : "false")
                 .Append(",\"rigged\":").Append(_rigs.ContainsKey(node) ? "true" : "false")
-                .Append(",\"seated\":").Append(member.Pose.Drop > 0 ? "true" : "false")
-                .Append(",\"stance\":\"").Append(member.Pose.Weight >= 1 ? WorldCastStance.For(member.Pose.State).Name : "").Append('"')
+                .Append(",\"seated\":").Append(member.Actor.Pose.Drop > 0 ? "true" : "false")
+                .Append(",\"stance\":\"").Append(member.Actor.Pose.Weight >= 1 ? WorldCastStance.For(member.Actor.Pose.State).Name : "").Append('"')
                 .Append(",\"portrait\":").Append(member.Portrait ? "true" : "false")
                 .Append(",\"skinned\":").Append(member.Skin is not null ? "true" : "false")
                 .Append(",\"glasses\":").Append(member.Skin?.Glasses == true ? "true" : "false")

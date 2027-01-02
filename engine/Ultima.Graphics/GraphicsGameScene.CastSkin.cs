@@ -45,6 +45,6 @@ internal sealed partial class GraphicsGameScene
                 member.Skin = GraphicsCastSkin.Attach(template, rig, PlayerOutfit.CastColors(id), id);
             }
         }
-        member.Skin?.Update(member.Style, slide, drop);
+        member.Skin?.Update(member.Actor.Style, slide, drop);
     }
 }

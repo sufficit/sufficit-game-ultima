@@ -11,7 +11,7 @@ internal sealed partial class GraphicsGameScene
     private WorldNameLabelLayer<Node>? _nameLabelLayer;
     private WorldNameLabelLayer<Node> NameLabels => _nameLabelLayer ??= new(text => Scene.Add(Label(text)),
         serial => _remoteNodes[serial].Translation,
-        serial => _castMembers.TryGetValue(serial, out var member) ? member.Pose.Drop : 0,
+        serial => CastMembers.Drop(serial),
         PlaceLabel, label => Scene.Nodes.Remove(label));
 
     /// <summary>Name labels drawn, for the measurement probe.</summary>

@@ -5,13 +5,11 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private sealed class CastMember
+    private sealed class CastMember(WorldCastMember actor)
     {
-        internal WorldCastLabel? Shown;
-        internal readonly WorldCastPose Pose = new();
+        internal WorldCastMember Actor => actor;
         internal bool Portrait, Sheltered;
         internal GraphicsCastSkin? Skin;
-        internal WorldCastStyle Style;
         internal bool SkinAttempted;
     }
 }
