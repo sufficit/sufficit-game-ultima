@@ -1,5 +1,3 @@
-using Ultima.Models.Core;
-
 namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
@@ -8,7 +6,6 @@ internal sealed partial class GraphicsGameScene
     // body bends and reaches through the character frame, and the clip's markers go to the page, which collects on
     // the hit. Events wait in the engine (WorldPageEvents) until the host drains them (GraphicsEvents). Scattered objects and placements are gathered the same way.
     private readonly WorldPageEvents _events = new();
-    private string _actionTarget = WorldCollectTarget.None;
     private double _armMin = double.PositiveInfinity;
 
     /// <summary>Action markers sent to the page, for the measurement probe.</summary>
@@ -19,13 +16,8 @@ internal sealed partial class GraphicsGameScene
 
     // A click in collect mode at an engine-space point: refuses with the engine's reason, digs or gathers. A new action
     // replaces one still playing, as in the Babylon.js game (a quick second dig is not lost).
-    private void Collect(WorldCollectPick pick, double x, double y, double z)
-    {
-        var (started, refusal) = _playerSession.Collect(_sim, _world.Ground, pick.Action, x, y, z,
-            pick.IsCollected(_garden.Scatters.Collected), _held is not null, _playerSkin is not null);
-        if (refusal is not null) Notice(refusal);
-        if (started) _actionTarget = pick.Target(_world.Ground, x, y, z);
-    }
+    private void Collect(WorldCollectPick pick, double x, double y, double z) =>
+        _playerSession.Collect(_sim, _world.Ground, pick, x, y, z, _garden.Scatters.Collected, _held is not null, _playerSkin is not null, _events);
 
     /// <summary>
     /// The resources the world already gave (JSON array of {id, kind, x, z}): collected objects leave the scene and
@@ -43,7 +35,6 @@ internal sealed partial class GraphicsGameScene
     private void AdvanceAction(double[] frame)
     {
         _armMin = Math.Min(_armMin, frame[11]);
-        foreach (var mark in _playerSession.Action.Advance(frame[14], frame[15], frame[16]))
-            _events.Marker(mark.Name, mark.Payload, _actionTarget);
+        _playerSession.AdvanceAction(frame[14], frame[15], frame[16], _events);
     }
 }

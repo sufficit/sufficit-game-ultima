@@ -44,5 +44,6 @@ internal static class PlayerCollectChecks
             session.Collect(body, ground, "dig", 4, middle, 5, false, false, false) == (true, null) && session.Action is { Active: true, X: 4, Z: 5 });
         session.Collect(body, ground, "dig", 9, middle, 4, false, false, false);
         check("A refused click keeps the action playing", session.Action is { Active: true, X: 4, Z: 5 });
+        PlayerCollectEventsChecks.Run(check, ground);
     }
 }

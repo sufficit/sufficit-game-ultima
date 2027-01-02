@@ -33,4 +33,25 @@ internal sealed partial class PlayerSession
         Action.Begin(clip, x, z);
         return (true, null);
     }
+
+    // What the last accepted click collects, as the JSON the page reads.
+    private string _collectTarget = WorldCollectTarget.None;
+
+    /// <summary>
+    /// A collection click on what the view's ray met: starts the action and keeps its target, or tells the page why
+    /// it was refused. A refused click leaves the target of the action still playing.
+    /// </summary>
+    internal void Collect(PlayerSimulation body, WorldGround ground, WorldCollectPick pick, double x, double y, double z,
+        IReadOnlySet<string> collected, bool holding, bool dressed, WorldPageEvents events)
+    {
+        var (started, refusal) = Collect(body, ground, pick.Action, x, y, z, pick.IsCollected(collected), holding, dressed);
+        if (refusal is not null) events.Notice(refusal);
+        if (started) _collectTarget = pick.Target(ground, x, y, z);
+    }
+
+    /// <summary>Takes the time the character frame reached and tells the page the markers the action crossed.</summary>
+    internal void AdvanceAction(double elapsed, double previous, double progress, WorldPageEvents events)
+    {
+        foreach (var mark in Action.Advance(elapsed, previous, progress)) events.Marker(mark.Name, mark.Payload, _collectTarget);
+    }
 }

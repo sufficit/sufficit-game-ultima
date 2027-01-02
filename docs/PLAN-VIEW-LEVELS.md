@@ -231,6 +231,7 @@ one room.
   `WorldCarryNotices` [writes what the player reads about a carried object](activities/202612300641-carry-notices.md).
   `WorldCollectTarget` [writes what the page is told about a collection](activities/202612300646-collect-target.md).
   `WorldCollectPick` [decides what a collection takes](activities/202612312115-collect-pick.md): a copy, an object, water or soil.
+  `PlayerSession.AdvanceAction` [tells the page what the hit collects](activities/202701021517-collect-events.md).
   `WorldCollectPreview` [decides what the pointer marks](activities/202612312240-collect-marked.md): the object, a ring on the soil or nothing.
   `WorldTreeFlowers` [decides which trees shed flowers](activities/202612312310-tree-flowers.md), in which colour and how often.
   `WorldCollected` [applies what the world already gave](activities/202612300717-collected-resources.md).
