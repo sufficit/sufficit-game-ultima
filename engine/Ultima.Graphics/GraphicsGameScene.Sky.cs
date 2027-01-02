@@ -6,13 +6,13 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    // The sun and the moon as glowing spheres along the engine's sky directions, with the size, glow and distance the
-    // engine gives (WorldSkyDisc). The renderer fogs them like any mesh; the moon turns its lit face to the sun (WorldMoonPhase).
+    // The sun and the moon as glowing spheres with the size and glow the engine gives (WorldSkyDisc), where it places
+    // them (WorldSkyPlaces). The renderer fogs them like any mesh.
     private Node? _sunDisc, _moonDisc, _skyDome;
-    private double _skyLevel = -1;
+    private readonly WorldSkyPlaces _skyPlaces = new();
 
     /// <summary>Whether the sun and the moon discs are showing, for the measurement probe.</summary>
-    internal (bool Sun, bool Moon) SkyDiscs => (_sunDisc?.Visible == true, _moonDisc?.Visible == true);
+    internal (bool Sun, bool Moon) SkyDiscs => (_skyPlaces.SunShows, _skyPlaces.MoonShows);
 
     private static Node Disc(string name, WorldSkyDisc look)
     {
@@ -20,7 +20,7 @@ internal sealed partial class GraphicsGameScene
         return new Node(name) { Mesh = MeshBuilder.ToMesh(name, MeshBuilder.Sphere(look.Diameter / 2, 16, 10, material)), Visible = false };
     }
 
-    // Each frame, after the camera: the discs keep their direction from the eye and show by the engine's levels.
+    // Each frame, after the camera: the engine says where the sky's parts stand around the eye and which ones show.
     private void PlaceSky()
     {
         if (_renderer is null) return;
@@ -29,19 +29,15 @@ internal sealed partial class GraphicsGameScene
         _skyDome ??= Scene.Add(GraphicsSkyDome.Create("sky"));
         var eye = _renderer.Camera.Position;
         _skyDome.Translation = eye;
-        if (_skyLevel != _light[WorldLighting.SkyLevel])
+        if (_skyPlaces.Place(_light, eye))
         {
-            _skyLevel = _light[WorldLighting.SkyLevel];
-            _skyDome.Mesh!.Primitives[0].Material!.BaseColorFactor = WorldSkyPaint.Tint(_skyLevel);
-            // The first frame has no light yet.
-            _skyDome.Visible = _skyLevel > 0;
+            _skyDome.Mesh!.Primitives[0].Material!.BaseColorFactor = _skyPlaces.Tint;
+            _skyDome.Visible = _skyPlaces.PaintShows;
         }
-        const int sky = WorldLighting.Sky;
-        var sun = ToGraphics(_light[sky], _light[sky + 1], _light[sky + 2]);
-        _sunDisc.Translation = eye + sun * WorldSkyDisc.Distance;
-        _moonDisc.Rotation = WorldMoonPhase.Facing(sun);
-        _moonDisc.Translation = eye + ToGraphics(_light[sky + 3], _light[sky + 4], _light[sky + 5]) * WorldSkyDisc.Distance;
-        _sunDisc.Visible = WorldSkyDisc.Shows(_light[WorldLighting.SunDisc]);
-        _moonDisc.Visible = WorldSkyDisc.Shows(_light[WorldLighting.Moon]);
+        _sunDisc.Translation = _skyPlaces.Sun;
+        _moonDisc.Rotation = _skyPlaces.MoonFacing;
+        _moonDisc.Translation = _skyPlaces.Moon;
+        _sunDisc.Visible = _skyPlaces.SunShows;
+        _moonDisc.Visible = _skyPlaces.MoonShows;
     }
 }

@@ -190,6 +190,7 @@ one room.
   `WorldWaterShape` [holds the shape of painted water](activities/202612301248-water-shape.md).
   `WorldFootprintLook` [says how boot prints look](activities/202612301250-footprint-look.md).
   `WorldSkyDisc` [says how the sun and the moon look](activities/202612301155-sky-discs.md).
+  `WorldSkyPlaces` [places them and the painted sky around the eye](activities/202701021540-sky-places.md) and says which ones show.
   `WorldMapJob` [says how a running job's mark looks](activities/202612301157-map-job-look.md).
   `WorldFlowerLook` [says how a fallen flower looks](activities/202612301200-flower-look.md).
   `WorldSplashLook` [says how a rain splash looks](activities/202612301201-splash-look.md)
