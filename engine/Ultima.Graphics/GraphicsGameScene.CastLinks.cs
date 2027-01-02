@@ -6,7 +6,9 @@ namespace Ultima.Terrain.Graphics;
 
 internal sealed partial class GraphicsGameScene
 {
-    private readonly Dictionary<(int From, int To), (Node Line, Node? Caption, string Title)> _castLinks = [];
+    // The engine says which lines and titles to draw and remove (WorldCastLinkLayer).
+    private WorldCastLinkLayer<Node>? _castLinkLayer;
+    private WorldCastLinkLayer<Node> CastLinks => _castLinkLayer ??= new(DrawCastLine, DrawCastTitle, DropCastLink);
     private static readonly Mesh CastLinkMesh = CreateCastLinkMesh();
 
     private static Mesh CreateCastLinkMesh()
@@ -22,36 +24,23 @@ internal sealed partial class GraphicsGameScene
         return mesh;
     }
 
-    private void SyncCastLinks(Dictionary<(int From, int To), string> active)
+    private Node DrawCastLine() => Scene.Add(new Node("cast-exchange") { Mesh = CastLinkMesh, Visible = false });
+
+    private Node DrawCastTitle(string text)
     {
-        foreach (var key in _castLinks.Keys.Where(key => !active.ContainsKey(key)).ToArray())
-        {
-            var (line, caption, _) = _castLinks[key];
-            Scene.Nodes.Remove(line);
-            if (caption is not null) Scene.Nodes.Remove(caption);
-            _castLinks.Remove(key);
-        }
-        foreach (var (key, title) in active)
-        {
-            var text = WorldLabelFont.Plain(title, WorldCastExchange.TitleLetters).Trim();
-            var (line, caption, previous) = _castLinks.GetValueOrDefault(key);
-            line ??= Scene.Add(new Node("cast-exchange") { Mesh = CastLinkMesh, Visible = false });
-            if (previous != text)
-            {
-                if (caption is not null) Scene.Nodes.Remove(caption);
-                caption = text.Length == 0 ? null : Scene.Add(Label(text, tall: WorldCastExchange.TitleTall, stateTone: WorldCastExchange.TitleTone));
-                if (caption is not null) caption.Visible = false;
-            }
-            _castLinks[key] = (line, caption, text);
-        }
+        var title = Scene.Add(Label(text, tall: WorldCastExchange.TitleTall, stateTone: WorldCastExchange.TitleTone));
+        title.Visible = false;
+        return title;
     }
+
+    private void DropCastLink(Node node) => Scene.Nodes.Remove(node);
 
     private void PlaceCastLinks()
     {
-        if (_renderer is null || _castLinks.Count == 0) return;
+        if (_renderer is null || CastLinks.Drawn.Count == 0) return;
         var player = ToGraphics(_sim.X, 0, _sim.Z);
         var eye = _renderer.Camera.Position;
-        foreach (var (key, (line, caption, _)) in _castLinks)
+        foreach (var (key, (line, caption, _)) in CastLinks.Drawn)
         {
             var a = _remoteNodes[key.From].Translation;
             var b = _remoteNodes[key.To].Translation;

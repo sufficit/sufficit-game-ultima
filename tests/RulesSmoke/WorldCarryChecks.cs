@@ -63,6 +63,7 @@ internal static class WorldCarryChecks
         WorldLanternLightChecks.Run(check);
         WorldWatersChecks.Run(check);
         WorldWaterLayerChecks.Run(check);
+        WorldCastLinkLayerChecks.Run(check);
         WorldCoverRingChecks.Run(check);
         WorldCoverLayerChecks.Run(check);
         WorldChunkLayerChecks.Run(check);

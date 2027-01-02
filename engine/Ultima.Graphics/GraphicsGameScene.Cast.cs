@@ -48,7 +48,7 @@ internal sealed partial class GraphicsGameScene
         if (entries.Length > 0) _castSkinAsset ??= LoadCastSkinAsync();
         var links = new Dictionary<(int From, int To), string>();
         foreach (var (a, b, title) in roster.Exchanges) links[(serials[a], serials[b])] = title;
-        SyncCastLinks(links);
+        CastLinks.Sync(links);
         _world.Cast.Configure(seats, places.Meetings);
         _world.Cast.Plan(serials, roster.Pairs(), host);
     }
