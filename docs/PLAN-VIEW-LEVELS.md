@@ -153,6 +153,7 @@ one room.
   `WorldLabelTurn` [turns every label to the camera](activities/202612300948-label-turn.md).
   `WorldLabelText` [says how much of a name, task or sign a label shows](activities/202612301254-label-text.md).
   `WorldWeatherAir` [turns the weather levels into rain, fog and wind](activities/202612300954-weather-air.md).
+  `WorldWeatherNow` [holds the weather and says what a frame draws of it](activities/202701021229-weather-now.md).
   `WorldHairDetail` [chooses the head drawn hair by hair](activities/202612301003-hair-detail.md).
   `WorldDustSettings` [reads the player's dust settings](activities/202612301012-dust-settings.md).
   `WorldMapTile` [says which map cells leave a mark and how it looks](activities/202612301021-map-tile-look.md).

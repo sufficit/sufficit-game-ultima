@@ -28,6 +28,6 @@ internal sealed partial class GraphicsGameScene
         }
         if (closest?.Skin is not { } target) return;
         target.SetDetailedHair(true);
-        target.AdvanceStrands(_now / 1000, delta, closest.Sheltered, WorldWeather.Find(_weatherMode).Wind);
+        target.AdvanceStrands(_now / 1000, delta, closest.Sheltered, _weather.Wind);
     }
 }

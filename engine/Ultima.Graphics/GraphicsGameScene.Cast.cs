@@ -96,7 +96,7 @@ internal sealed partial class GraphicsGameScene
         if (member.Skin is { } skin)
         {
             member.Sheltered = _room.Shelter.Covers(x, rig.Root.Translation.Y, z);
-            skin.UpdateHairWeather(member.Sheltered ? 0 : _castRain, delta);
+            skin.UpdateHairWeather(_weather.RainOn(member.Sheltered), delta);
         }
     }
 
