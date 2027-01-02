@@ -20,11 +20,8 @@ internal sealed partial class GraphicsGameScene
         MetallicFactor = 0, RoughnessFactor = WorldGrassBlade.NearRoughness, DoubleSided = true,
         PressResponse = WorldGrassBlade.PressResponse, GroundCoverDepth = .5f,
     };
-    private double[]? _grassQuality;
-    private int _grassDensity = 50, _grassNear = 100;
-
-    private double[] GrassQuality => _grassQuality ??= WorldTerrainQuality.GrassValues(
-        Humanoid.ResolveBody(null).Species, "dense", true, "", _grassDensity, _grassNear, 100);
+    private readonly WorldCoverOptions _coverOptions = new(Humanoid.ResolveBody(null).Species);
+    private double[] GrassQuality => _coverOptions.Values;
 
     // The engine decides which tiles of each layer surround the player; the scene builds and draws them.
     private WorldCoverRing NearRing => WorldCoverRing.Near(GrassQuality[0]);
@@ -33,9 +30,7 @@ internal sealed partial class GraphicsGameScene
 
     private void ApplyGrassOptions(int density, int near)
     {
-        if (_grassDensity == density && _grassNear == near) return;
-        if (_grassDensity != density) ClearGrass();
-        (_grassDensity, _grassNear, _grassQuality) = (density, near, null);
+        if (_coverOptions.Choose(density, near)) ClearGrass();
     }
 
     private void ClearGrass()
@@ -59,7 +54,6 @@ internal sealed partial class GraphicsGameScene
     private void StreamGrass(bool hold)
     {
         var quality = GrassQuality;
-        var hasLawn = _lawnMaterial is not null;
         // Tiles stream around the player, so both layers sink towards the end of their range around the player too.
         Scene.GroundCoverCenter = ToGraphics(_sim.X, 0, _sim.Z);
         _grassMaterial.GroundCoverRange = (float)quality[0];
@@ -71,30 +65,25 @@ internal sealed partial class GraphicsGameScene
         }
         if (hold) return;
         _coverParts.Begin();
-        StreamCoverLayers(quality, hasLawn);
+        (_coverTurns ??= new(StreamCover)).Advance(_tickFrames, _lawnMaterial is not null);
         _coverParts.End();
     }
 
     // What the frame spends on each layer of the ground cover, for the measurement panel.
     private readonly WorldFrameParts _coverParts = new("near", "lawn", "far");
-    private const int CoverNear = 0, CoverLawn = 1, CoverFar = 2;
+    private WorldCoverTurns? _coverTurns;
 
-    // Keeps the layers progressing without building more than one tile in a frame.
-    private void StreamCoverLayers(double[] quality, bool hasLawn)
+    // The engine says which layer advances; the scene builds its next tile, if any.
+    private bool StreamCover(int layer)
     {
-        var lawnFirst = WorldCoverRing.LawnFirst(_tickFrames);
-        if (hasLawn && lawnFirst && StreamLawn(quality)) return;
-        var built = StreamGroundCover(NearTiles, NearRing, (int)quality[2], false);
-        _coverParts.Mark(CoverNear);
-        if (built || (hasLawn && !lawnFirst && StreamLawn(quality))) return;
-        StreamFarGrass(quality);
-        _coverParts.Mark(CoverFar);
-    }
-
-    private bool StreamLawn(double[] quality)
-    {
-        var built = StreamGroundCover(LawnTiles, LawnRing, (int)quality[5], true);
-        _coverParts.Mark(CoverLawn);
+        var quality = GrassQuality;
+        var built = layer switch
+        {
+            WorldCoverTurns.Near => StreamGroundCover(NearTiles, NearRing, (int)quality[2], false),
+            WorldCoverTurns.Lawn => StreamGroundCover(LawnTiles, LawnRing, (int)quality[5], true),
+            _ => StreamFarGrass(quality),
+        };
+        _coverParts.Mark(layer);
         return built;
     }
 

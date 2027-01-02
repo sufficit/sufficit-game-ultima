@@ -15,21 +15,22 @@ internal sealed partial class GraphicsGameScene
     /// <summary>Far grass tiles that hold blades, for the measurement probe.</summary>
     internal int FarGrassCount => FarTiles.Drawn;
 
-    private void StreamFarGrass(double[] quality)
+    private bool StreamFarGrass(double[] quality)
     {
         double near = quality[0], range = quality[1];
         _farGrassMaterial.GroundCoverStart = (float)near;
         _farGrassMaterial.GroundCoverRange = (float)range;
         var ring = FarRing;
-        if (FarTiles.AdvanceFar(ring, _sim.X, _sim.Z, near, range) is not { } tile) return;
+        if (FarTiles.AdvanceFar(ring, _sim.X, _sim.Z, near, range) is not { } tile) return false;
         var samples = _world.Ground.Palette.BuildGrassTile(tile.X, tile.Z, (int)quality[3], WorldBounds.Half, ring.Size);
         if (samples.Length == 0)
         {
             FarTiles.Keep(tile, null);
-            return;
+            return true;
         }
         var added = Scene.Add(GraphicsGrassTile.BuildFar($"grass-distant:{tile.X}:{tile.Z}", samples, _farGrassMaterial, GrassGround));
         added.Visible = ring.ShowsFar(tile, _sim.X, _sim.Z, near, range);
         FarTiles.Keep(tile, added);
+        return true;
     }
 }
