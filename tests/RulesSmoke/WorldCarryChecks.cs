@@ -78,6 +78,7 @@ internal static class WorldCarryChecks
         WorldFootprintPoseChecks.Run(check);
         WorldFootprintLookChecks.Run(check);
         WorldShrubTouchChecks.Run(check);
+        WorldShrubLayerChecks.Run(check);
         WorldShrubGridChecks.Run(check);
         WorldStepDustChecks.Run(check);
         WorldDustPuffChecks.Run(check);

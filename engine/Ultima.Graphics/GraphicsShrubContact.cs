@@ -17,14 +17,13 @@ internal sealed class GraphicsShrubContact
     private readonly Node _node;
     private readonly NodeInstances _copies = new(Capacity);
     private readonly InstancePoses _poses = new(Capacity, WorldShrubGrid.Count);
-    // The copy each bent double stands for on screen, or -1.
-    private readonly int[] _drawn = new int[Capacity];
+    private readonly WorldShrubLayer _layer;
     private readonly WorldShrubGrid _grid;
 
     internal GraphicsShrubContact(Scene scene, Mesh prototype, GraphicsScatterSet set)
     {
         _set = set;
-        Array.Fill(_drawn, -1);
+        _layer = new(Capacity, set.Bend, _copies.SetVisible);
         var bounds = prototype.Bounds;
         _grid = new(bounds.Min, bounds.Max);
         _touch = new(set, (bounds.Max - bounds.Min) / 2, Capacity);
@@ -64,18 +63,9 @@ internal sealed class GraphicsShrubContact
 
     private void Draw()
     {
+        _layer.Show(_touch);
         for (var slot = 0; slot < Capacity; slot++)
-        {
-            var copy = _touch.CopyAt(slot);
-            if (_drawn[slot] != copy)
-            {
-                if (_drawn[slot] >= 0) _set.Bend(_drawn[slot], false);
-                if (copy >= 0) _set.Bend(copy, true);
-                _drawn[slot] = copy;
-                _copies.SetVisible(slot, copy >= 0);
-            }
-            if (copy >= 0) Pose(slot, copy);
-        }
+            if (_touch.CopyAt(slot) is >= 0 and var copy) Pose(slot, copy);
         _node.Visible = _touch.Bent > 0;
     }
 

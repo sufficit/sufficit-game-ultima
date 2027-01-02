@@ -138,6 +138,7 @@ one room.
   `WorldShrubTouch` [chooses the shrubs that give way to a body](activities/202612300502-shrub-touch.md).
   `WorldShrubTouch.Branch` [says how far each branch gives way](activities/202612300746-shrub-bend.md).
   It also [says how many shrubs bend at once and the room they need](activities/202612301259-shrub-room.md).
+  `WorldShrubLayer` [keeps which shrub each bent double stands for](activities/202701021459-shrub-layer.md).
   `WorldShrubGrid` [ties each leaf to the points that bend it](activities/202612300910-shrub-grid.md).
   `WorldCrowdWalk` [reads how a crowd's limbs swing](activities/202612300913-crowd-walk.md).
   `WorldStepDust` [moves, grows and fades the dust of steps](activities/202612300510-step-dust.md).
