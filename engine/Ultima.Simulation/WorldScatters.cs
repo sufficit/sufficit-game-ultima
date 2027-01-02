@@ -1,4 +1,7 @@
+using System.Globalization;
 using System.Numerics;
+using System.Text;
+using System.Text.Json;
 
 namespace Ultima.Terrain;
 
@@ -8,6 +11,8 @@ namespace Ultima.Terrain;
 /// </summary>
 internal sealed class WorldScatters<TSet> where TSet : WorldScatterSet
 {
+    private readonly Dictionary<string, double[]> _first = new(StringComparer.Ordinal);
+
     /// <summary>The planted sets, in planting order. Add to it only through <see cref="Add"/>.</summary>
     internal List<TSet> All { get; } = [];
 
@@ -34,6 +39,26 @@ internal sealed class WorldScatters<TSet> where TSet : WorldScatterSet
 
     internal int Count => All.Sum(set => set.Count);
     internal int Hidden => All.Sum(set => set.Hidden);
+
+    /// <summary>Adds the set of a model's copies and remembers where its first copy was planned, under <paramref name="key"/>.</summary>
+    internal void Add(string key, WorldScatterCopies copies, TSet set, Func<double, double, double> height, WorldEditJournal edits)
+    {
+        if (copies.Count > 0) _first[key] = copies.First;
+        Add(set, height, edits);
+    }
+
+    /// <summary>{key: [x, y, z, scale, scale y, yaw]} of each model's first copy as planned, in engine axes, for parity tests.</summary>
+    internal string FirstJson()
+    {
+        var json = new StringBuilder("{");
+        foreach (var (key, values) in _first)
+        {
+            if (json.Length > 1) json.Append(',');
+            json.Append('"').Append(JsonEncodedText.Encode(key)).Append("\":[")
+                .AppendJoin(',', values.Select(v => v.ToString("0.#####", CultureInfo.InvariantCulture))).Append(']');
+        }
+        return json.Append('}').ToString();
+    }
 
     /// <summary>Adds a planted set. The map may have arrived first: its moved copies start where the players left them.</summary>
     internal void Add(TSet set, Func<double, double, double> height, WorldEditJournal edits)

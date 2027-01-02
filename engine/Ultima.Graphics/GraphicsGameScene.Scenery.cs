@@ -1,7 +1,4 @@
-using System.Globalization;
 using System.Numerics;
-using System.Text;
-using System.Text.Json;
 using Sufficit.Graphics;
 using Sufficit.Graphics.Assets;
 
@@ -12,7 +9,6 @@ internal sealed partial class GraphicsGameScene
     // Garden scenery scattered from catalog assets (WorldSceneryPlan): each asset is baked into one prototype mesh, as
     // the Babylon.js game merges it, and drawn with one instanced node. Positions, scales and yaws come from
     // TerrainScatter with the same seed, so both renderers place every copy alike.
-    private readonly Dictionary<string, double[]> _firstScatter = new(StringComparer.Ordinal);
 
     // The garden guide stands at the default environment's position.
     private static double GuideX => WorldCast.Current.GuideX;
@@ -50,10 +46,9 @@ internal sealed partial class GraphicsGameScene
     private NodeInstances Scatter(Mesh mesh, WorldScatterCopies copies, string key, string idPrefix, string asset,
         ObstacleShape? shape, double radius, ObstacleShape? cameraShape = null, double foot = 0)
     {
-        if (copies.Count > 0) _firstScatter[key] = copies.First;
         var set = new GraphicsScatterSet(idPrefix, asset, copies.Translations, copies.Rotations, copies.Scales, shape, radius,
             cameraShape, foot) { Parts = mesh.Primitives.Select(primitive => primitive.Positions) };
-        _garden.Scatters.Add(set, GroundHeight, _world.Ground.Edits);
+        _garden.Scatters.Add(key, copies, set, GroundHeight, _world.Ground.Edits);
         _garden.Touch();
         return set.Current;
     }
@@ -64,18 +59,5 @@ internal sealed partial class GraphicsGameScene
         Placements.Ground(GroundHeight);
         HideCollectedRoofs();
         _garden.Touch();
-    }
-
-    // {asset: [x, y, z, scale, scale y, yaw]} of each asset's first copy, in engine coordinates, for parity tests.
-    private string FirstScatterJson()
-    {
-        var json = new StringBuilder("{");
-        foreach (var (id, values) in _firstScatter)
-        {
-            if (json.Length > 1) json.Append(',');
-            json.Append('"').Append(JsonEncodedText.Encode(id)).Append("\":[")
-                .Append(string.Join(',', values.Select(v => v.ToString("0.#####", CultureInfo.InvariantCulture)))).Append(']');
-        }
-        return json.Append('}').ToString();
     }
 }

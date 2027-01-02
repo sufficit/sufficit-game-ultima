@@ -48,5 +48,21 @@ internal static class WorldScattersChecks
         check("A record moves only the copy with its id",
             stones.IsMoved(1) && !stones.IsMoved(0) && logs.Translation(1) == new Vector3(10, 0, -10.5f));
         check("Only the carried copy of its own set stops blocking", Blocking() == 4 && Blocking(stones, 0) == 3);
+
+        var surface = new TerrainSurface(flatHeight: 0);
+        var copies = WorldScatterCopies.Plant("instances", "glb-flora.fern", [40, 1, 1.2, double.NaN, double.NaN, 0, double.NaN], surface, 0, 0);
+        var none = WorldScatterCopies.Plant("instances", "glb-flora.fern", [0, 1, 1.2, double.NaN, double.NaN, 0, double.NaN], surface, 0, 0);
+        var planted = new WorldScatters<WorldScatterSet>();
+        check("No first copy is reported before planting", planted.FirstJson() == "{}");
+        WorldScatterSet Ferns(WorldScatterCopies of) => new("fern:", "flora.fern", of.Translations, of.Rotations, of.Scales);
+        planted.Add("flora.fern", copies, Ferns(copies), Flat, edits);
+        if (none.Count == 0) planted.Add("flora.none", none, Ferns(none), Flat, edits);
+        planted.Relocate("fern:0", new(90, 0, 0), Quaternion.Identity);
+        using var first = JsonDocument.Parse(planted.FirstJson());
+        var reported = first.RootElement.EnumerateObject().ToArray();
+        check("Only models with copies report a first copy", copies.Count > 0 && reported.Length == 1 && reported[0].Name == "flora.fern");
+        var values = reported[0].Value.EnumerateArray().Select(value => value.GetDouble()).ToArray();
+        check("The first copy is reported as planned, even after it moved", values.Length == copies.First.Length &&
+            values.Zip(copies.First).All(pair => Math.Abs(pair.First - pair.Second) < 1e-5));
     }
 }

@@ -45,6 +45,7 @@ one room.
   `WorldScatterCopies` [plants the scattered copies](activities/202612292258-scatter-planting.md),
   [with their plan and the size of loose stones](activities/202612292313-scatter-plans.md).
   `WorldScatters` [lists those copies](activities/202612292322-scatter-list.md) and what was collected or moved.
+  It also [remembers the first copy of each model](activities/202701021545-scatter-first.md) for the parity tests.
   `WorldGardenObjects` [joins them all](activities/202612292340-garden-objects.md) and decides when to build the collision again.
   It also [lists the solids around a carried object](activities/202612300103-garden-solids.md).
   `WorldCarryChoice` [chooses the object to lift](activities/202612300106-carry-choice.md) and `WorldCarryItem` measures it.

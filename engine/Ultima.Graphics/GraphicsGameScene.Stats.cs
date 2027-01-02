@@ -105,7 +105,7 @@ internal sealed partial class GraphicsGameScene
         json.Append(",\"gait\":").Append(Number(PlayerGait));
         json.Append(",\"wanderer\":[").Append(Number(WandererPosition.X)).Append(',').Append(Number(WandererPosition.Z)).Append(']');
         json.Append(",\"scenery\":").Append(SceneryCount);
-        json.Append(",\"scatter\":").Append(FirstScatterJson());
+        json.Append(",\"scatter\":").Append(_garden.Scatters.FirstJson());
         json.Append(",\"placementBounds\":").Append(PlacementBoundsJson());
         json.Append(",\"player\":[").Append(Number(_sim.X)).Append(',').Append(Number(_sim.Z)).Append(']');
         json.Append(",\"passes\":{");
