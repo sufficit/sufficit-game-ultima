@@ -54,7 +54,7 @@ internal sealed partial class GraphicsGameScene
             _previewObject = Scene.Add(GlowCopy(placement, "collect-preview:" + placement.Name));
             _previewObject.Scale *= (float)mark.Scale;
         }
-        else if (_waterNodes.ContainsKey(hit.Node))
+        else if (Waters.Of(hit.Node) is not null)
         {
             _previewName = hit.Node.Name;
             _previewObject = Scene.Add(GlowCopy(hit.Node, "collect-preview:" + _previewName));

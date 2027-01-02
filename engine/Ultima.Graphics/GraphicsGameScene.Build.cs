@@ -71,7 +71,7 @@ internal sealed partial class GraphicsGameScene
 
     // The engine decides what the met node stands for (WorldCollectPick), for the click and for the preview.
     private WorldCollectPick CollectPickOf(RayHit hit) => WorldCollectPick.Of(
-        ScatterOf(hit.Node), hit.Instance, PlacementUid(hit.Node), _garden.Placed, _waterNodes.GetValueOrDefault(hit.Node));
+        ScatterOf(hit.Node), hit.Instance, PlacementUid(hit.Node), _garden.Placed, Waters.Of(hit.Node));
 
     private GraphicsScatterSet? ScatterOf(Node node) =>
         node.Instances is { } instances ? _garden.Scatters.All.FirstOrDefault(set => ReferenceEquals(set.Current, instances)) : null;

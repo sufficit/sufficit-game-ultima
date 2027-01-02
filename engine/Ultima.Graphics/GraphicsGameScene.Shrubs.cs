@@ -49,7 +49,7 @@ internal sealed partial class GraphicsGameScene
     private RayHit? PickGarden(Ray ray, bool water = false)
     {
         var hit = Scene.Raycast(ray, 400, node => GroundChunks.Chunks.ContainsValue(node) || ScatterOf(node) is not null ||
-            PlacementUid(node) is not null || _shrubs?.Draws(node) == true || water && _waterNodes.ContainsKey(node));
+            PlacementUid(node) is not null || _shrubs?.Draws(node) == true || water && Waters.Of(node) is not null);
         return hit is not null && _shrubNode is { } scatter && _shrubs is { } shrubs && shrubs.Draws(hit.Node)
             ? hit with { Node = scatter, Instance = shrubs.CopyAt(hit.Instance) } : hit;
     }
